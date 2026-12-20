@@ -336,7 +336,10 @@ async function main(argv) {
   const lista = existsSync(fisier) ? JSON.parse(readFileSync(fisier, 'utf8')).avertismente : null
   const porneste = rest.includes('--porneste-din-nou') && pornireDinNouPermisa(repo, gard)
   const scrie = rest.includes('--scrie') || porneste
-  const initiala = gard === 'configurare' ? INITIALA_CONFIGURARE : gard === 'contracte' ? INITIALA_CONTRACTE : undefined
+  // Lists with no fixed anchor read their whole history; in the public repository that history starts again
+  // at the newest registered rebase that names the list.
+  const initiala = gard === 'configurare' ? INITIALA_CONFIGURARE : gard === 'contracte' ? INITIALA_CONTRACTE
+    : pornireDinNouPermisa(repo, gard) ? reperDinDepozit(repo, '0'.repeat(40)) : undefined
   if (!lista && initiala) { console.error(`OPRIT: lista gardului „${gard}” cu reper lipsește sau este invalidă.`); return 1 }
   if (!lista && !scrie) { console.error(`OPRIT: gardul „${gard}” nu are listă (${path.relative(repo, fisier)}); scrieți-o o dată cu --scrie.`); return 1 }
   // O listă pornită din nou de la baza comparației nu se judecă față de ea.

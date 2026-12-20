@@ -30,7 +30,7 @@ function prepareRuntimeCase(directory = root) {
   const shell = pinnedHeadlessShell(directory)
   if (!fs.existsSync(shell.executable)) {
     const install = spawnSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['playwright', 'install', 'chromium-headless-shell'],
-      { cwd: directory, stdio: 'inherit', windowsHide: true, shell: process.platform === 'win32', env: { ...getEnvironment(), PLAYWRIGHT_BROWSERS_PATH: shell.browsers } })
+      { cwd: directory, stdio: 'inherit', windowsHide: true, shell: process.platform === 'win32', env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: shell.browsers } })
     if (install.error || install.status !== 0 || !fs.existsSync(shell.executable)) throw install.error ?? new Error('Could not install the pinned headless Chromium.')
   }
   return shell

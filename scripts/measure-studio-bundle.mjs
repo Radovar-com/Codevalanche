@@ -22,6 +22,13 @@ async function open(route) {
   await context.addCookies([{ name: 'codevalanche_session', url: origin, httpOnly: true, sameSite: 'Lax',
     value: `${payload}.${crypto.createHmac('sha256', secret).update(payload).digest('base64url')}` }])
   const page = await context.newPage()
+  // The desktop shell (Rust) answers the session read; `next start` alone has no such route. The benchmark
+  // measures the Studio bundle, so it answers that one read with the local session it signed above.
+  await page.route('**/api/codevalanche/auth/session', route => route.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, session: { tenantId: claims.tenantId, userId: claims.userId, displayName: claims.displayName,
+      email: claims.email, avatarUrl: null, authProvider: claims.provider, identitySource: claims.source,
+      entitlementsSource: claims.source, sourceVersion: null, globalRoles: [], projectRoles: {}, apps: [],
+      requestId: 'studio-bundle', identityAdapter: 'desktop-cookie', enterpriseRequired: false } }) }))
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const chunks = new Map()

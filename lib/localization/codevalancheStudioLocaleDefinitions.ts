@@ -32,6 +32,10 @@ import { CODEVALANCHE_STUDIO_PLAN_IN_CHAT_PLACEHOLDERS } from "./codevalancheStu
 
 /** Interpolated values of Studio keys declared directly in the main inventory. */
 const STUDIO_INVENTORY_PLACEHOLDERS: Readonly<Record<string, readonly string[]>> = {
+  "studio.workProof.checked": ["time"],
+  "studio.git.prTemplate.localCommit": ["branch","sha"],
+  "studio.browser.sessionNumber": ["number"],
+  "studio.previewAnnotation.recheck.compared": ["count"],
   "studio.workReview.repairPrompt": ["list"],
   "studio.workReview.prompt": ["platform"],
   "studio.artifacts.sendAll": ["count"],

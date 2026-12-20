@@ -159,7 +159,7 @@
     "c8": "11.0.0",
     "dependency-cruiser": "17.4.3",
     "esbuild": "0.28.2",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.0.1",
     "http-cache-semantics": "4.3.0",
     "import-meta-resolve": "4.2.0",

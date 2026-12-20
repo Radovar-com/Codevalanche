@@ -16,12 +16,13 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { reperDinDepozit } from './gard-nou.mjs'
 
 const aici = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.join(aici, '../..')
 export const GARDURI_CU_LISTA = ['configurare', 'contracte', 'arhitectura', 'organizare', 'tokenuri']
-const BAZA_MOTOR_NODE = 'af2531a1222443a97865e452f680d50942e0a80f'
-const BAZA_CALE_SETARI = 'fe8c08cadf50e8cf12f17c5dda4d5d8e52c645a1'
+const BAZA_MOTOR_NODE = reperDinDepozit(repo, 'af2531a1222443a97865e452f680d50942e0a80f')
+const BAZA_CALE_SETARI = reperDinDepozit(repo, 'fe8c08cadf50e8cf12f17c5dda4d5d8e52c645a1')
 
 /** Pașii porții pentru un depozit, inclusiv gardurile obligatorii. */
 export function pasi(areLista, bazaSchimbarii, faraLocale = false) {

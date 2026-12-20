@@ -1,6 +1,6 @@
 {
  "schema": "codevalanche.disciplina-taskuri-preview@1",
- "revizieInitiala": "4bf76d3acb4fad58280ba68f11caf15e22123a5c",
+ "revizieInitiala": "e65b25110b44da4cba78317262b752216a9bf334",
  "apeluri": {
   "desktop/native/rust/browser-runtime/src/policy.rs|spawn|45fc65cd7e1d0672fdda": 1
  }

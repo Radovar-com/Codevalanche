@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { numara, verificaIstoriculListei } from './gard-nou.mjs'
+import { numara, pornireDinNouPermisa, verificaIstoriculListei } from './gard-nou.mjs'
 
 const aici = path.dirname(fileURLToPath(import.meta.url))
 export const FISIER_LISTA = path.join(aici, 'texte-rust-lista.json')
@@ -162,7 +162,7 @@ function main(argv) {
   const acum = inventar(citeste(repo, opt('rev')))
   const total = Object.values(acum).reduce((n, t) => n + t.length, 0)
   const { noi, disparute } = compara(acum, lista)
-  if (argv.includes('--scrie-lista') && !noi.length) {
+  if (argv.includes('--scrie-lista') && (!noi.length || (argv.includes('--porneste-din-nou') && pornireDinNouPermisa(REPO_LISTA, 'texte-rust')))) {
     writeFileSync(FISIER_LISTA, JSON.stringify({ despre: 'Propoziții în engleză din Rust de producție, moștenite. Lista poate doar să scadă.', fisiere: acum }, null, 1) + '\n')
     console.log(`Listă scrisă: ${total} propoziții în ${Object.keys(acum).length} fișiere.`)
     return 0

@@ -98,7 +98,9 @@ export function inspectTokens(root='.') {
  })
  const baseline=JSON.parse(readFileSync(path.join(root,'scripts/design-tokens/exceptions.json'),'utf8'))
  const result=compareBaseline(current,baseline.findings)
- const original=JSON.parse(readFileSync(path.join(root,'audit/ASTRA-111/source-before.json'),'utf8'))
+ // The private repository kept its starting findings under audit/; the public one starts from the list it shipped with.
+ const before=path.join(root,'audit/ASTRA-111/source-before.json')
+ const original=existsSync(before)?JSON.parse(readFileSync(before,'utf8')):baseline.findings
  const additions=compareBaseline(baseline.findings,previousExceptions(root,baseline.findings,original)).new
  const styles=path.join(root,'app')
  let tokenCss=readFileSync(path.join(styles,'design-tokens.css'),'utf8')

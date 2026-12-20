@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "studio-skeleton-controls",
+  "description": "Caption and dragging only for the main Studio's bundled first frame. Native caption handlers additionally require its exact document URL; DesktopHost remains bound to the runtime proxy.",
+  "local": true,
+  "windows": ["main-studio"],
+  "webviews": ["main-studio"],
+  "permissions": ["studio-skeleton-controls", "core:window:allow-start-dragging"]
+}

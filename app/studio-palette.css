@@ -1,0 +1,57 @@
+/* Named packs use the same surface roles for a task, its coordinator and Settings. */
+:root[data-studio-palette="preset"] :is(.cv-sb, .cv-sbc-wrap) {
+  --sb-card: var(--cv-palette-card);
+  --sb-ring: var(--cv-palette-card-edge);
+  --sb-ring-hover: var(--cv-palette-card-hover-edge);
+  --sb-selected-soft: var(--codevalanche-studio-frame-selected);
+  --sb-ring-selected: var(--cv-palette-selected-edge);
+  --sb-seg-on: var(--cv-palette-card);
+  --sb-blue: var(--cv-info);
+  --sb-red-bg: color-mix(in srgb, var(--cv-fg) 5.5%, transparent);
+  --sb-amber-bg: color-mix(in srgb, var(--cv-fg) 5.5%, transparent);
+  --ember-core: var(--cv-accent);
+  --ember-mid: var(--cv-accent);
+  --ember-seam: var(--cv-fg);
+}
+:root[data-studio-palette="preset"] .cv-visual-chat {
+  --cv-fg: var(--ui-text-primary);
+  --cv-chat-surface: var(--cv-palette-card);
+  --cv-fg-secondary: var(--ui-text-secondary);
+  --cv-fg-muted: var(--ui-text-muted);
+}
+:root[data-studio-palette="preset"] .cv-user-bubble {
+  --cv-fg: var(--cv-palette-bubble-ink);
+  color: var(--cv-fg);
+  background: var(--cv-palette-bubble);
+  box-shadow: inset 0 0 0 1px var(--cv-palette-bubble-edge);
+}
+:root.dark[data-studio-palette="preset"] .cv-user-bubble {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 0 0 1px var(--cv-palette-bubble-edge);
+}
+:root[data-studio-palette="preset"] .cv-user-bubble > p { color: var(--cv-palette-bubble-ink); }
+:root[data-studio-palette="preset"] .cv-user-bubble a { color: inherit; text-decoration: underline; }
+:root[data-studio-palette="preset"] .codevalanche-composer-edge:not(:focus-within) {
+  box-shadow: none;
+}
+:root[data-studio-palette="preset"] .cv-composer-surface textarea::placeholder { color: var(--ui-text-placeholder); opacity: 1; }
+:root[data-studio-palette="preset"] .cv-coordinator-header { background: var(--ui-bg-surface); }
+:root[data-studio-palette="preset"] [data-slot="from-box"] { background: var(--cv-palette-card); border-color: var(--ui-border-subtle); }
+:root.dark[data-studio-palette="preset"] .codevalanche-desktop-settings-panel { --ui-bg-surface: var(--codevalanche-studio-frame-task); }
+:root[data-studio-palette="preset"] .codevalanche-desktop-settings-panel > nav { background: var(--codevalanche-studio-frame-side); border-color: var(--ui-border-subtle); }
+:root[data-studio-palette="preset"] .codevalanche-desktop-settings-panel nav [aria-current="page"] {
+  background: var(--codevalanche-studio-frame-selected);
+  box-shadow: inset 0 0 0 1px var(--cv-palette-selected-edge);
+}
+:root[data-studio-palette="preset"] .codevalanche-desktop-settings-panel .cv-card {
+  --cv-surface: var(--cv-palette-card);
+  --cv-border-subtle: var(--cv-palette-card-edge);
+}
+:root[data-studio-palette="preset"] .cv-agent-code {
+  --cv-code-string: var(--codevalanche-green);
+  --cv-code-keyword: var(--codevalanche-magenta);
+  --cv-code-property: var(--codevalanche-magenta);
+  --cv-code-number: var(--ui-warning);
+  --cv-code-text: var(--ui-text-secondary);
+  --cv-code-sign: var(--ui-text-secondary);
+}
+:root[data-studio-palette="preset"] .cv-agent-code :is(.sh__token--boolean, .sh__token--class) { color: var(--ui-warning); }

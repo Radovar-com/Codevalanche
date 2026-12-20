@@ -1,0 +1,308 @@
+{
+  "ar": {
+    "approval": {
+      "title": "يحتاج Codevalanche إلى موافقتك",
+      "body": "هناك تغيير ينتظر مراجعتك."
+    },
+    "question": {
+      "title": "لدى الوكيل سؤال",
+      "body": "هناك تشغيل ينتظر إجابتك."
+    },
+    "finished": {
+      "title": "انتهى الوكيل",
+      "body": "اكتملت مهمتك. افتح Codevalanche لمراجعة النتيجة."
+    },
+    "failure": {
+      "title": "حدث خطأ ما",
+      "body": "لم يكتمل التشغيل الأخير. افتح Codevalanche لترى ما حدث."
+    }
+  },
+  "de": {
+    "approval": {
+      "title": "Codevalanche braucht deine Genehmigung",
+      "body": "Eine Änderung wartet auf deine Prüfung."
+    },
+    "question": {
+      "title": "Der Agent hat eine Frage",
+      "body": "Ein Lauf wartet auf deine Antwort."
+    },
+    "finished": {
+      "title": "Agent fertig",
+      "body": "Deine Aufgabe ist erledigt. Öffne Codevalanche, um das Ergebnis zu prüfen."
+    },
+    "failure": {
+      "title": "Etwas ist fehlgeschlagen",
+      "body": "Der letzte Lauf wurde nicht abgeschlossen. Öffne Codevalanche, um zu sehen, was passiert ist."
+    }
+  },
+  "en": {
+    "approval": {
+      "title": "Codevalanche needs approval",
+      "body": "A change is waiting for your review."
+    },
+    "question": {
+      "title": "The agent has a question",
+      "body": "A run is waiting for your answer."
+    },
+    "finished": {
+      "title": "Agent finished",
+      "body": "Your task is complete. Open Codevalanche to review the result."
+    },
+    "failure": {
+      "title": "Something failed",
+      "body": "The last run did not complete. Open Codevalanche to see what happened."
+    }
+  },
+  "es": {
+    "approval": {
+      "title": "Codevalanche necesita tu aprobación",
+      "body": "Un cambio espera tu revisión."
+    },
+    "question": {
+      "title": "El agente tiene una pregunta",
+      "body": "Una ejecución espera tu respuesta."
+    },
+    "finished": {
+      "title": "El agente terminó",
+      "body": "Tu tarea está completa. Abre Codevalanche para revisar el resultado."
+    },
+    "failure": {
+      "title": "Algo falló",
+      "body": "La última ejecución no terminó. Abre Codevalanche para ver qué pasó."
+    }
+  },
+  "fr": {
+    "approval": {
+      "title": "Codevalanche a besoin de votre approbation",
+      "body": "Une modification attend votre vérification."
+    },
+    "question": {
+      "title": "L'agent a une question",
+      "body": "Une exécution attend votre réponse."
+    },
+    "finished": {
+      "title": "L'agent a terminé",
+      "body": "Votre tâche est terminée. Ouvrez Codevalanche pour examiner le résultat."
+    },
+    "failure": {
+      "title": "Un problème est survenu",
+      "body": "La dernière exécution n'a pas abouti. Ouvrez Codevalanche pour voir ce qui s'est passé."
+    }
+  },
+  "hi": {
+    "approval": {
+      "title": "Codevalanche को आपकी मंज़ूरी चाहिए",
+      "body": "एक बदलाव आपकी समीक्षा का इंतज़ार कर रहा है।"
+    },
+    "question": {
+      "title": "एजेंट का एक सवाल है",
+      "body": "एक रन आपके जवाब का इंतज़ार कर रहा है।"
+    },
+    "finished": {
+      "title": "एजेंट ने काम पूरा किया",
+      "body": "आपका काम पूरा हो गया। नतीजा देखने के लिए Codevalanche खोलें।"
+    },
+    "failure": {
+      "title": "कुछ विफल हो गया",
+      "body": "पिछला रन पूरा नहीं हुआ। क्या हुआ यह देखने के लिए Codevalanche खोलें।"
+    }
+  },
+  "id": {
+    "approval": {
+      "title": "Codevalanche memerlukan persetujuan Anda",
+      "body": "Sebuah perubahan menunggu tinjauan Anda."
+    },
+    "question": {
+      "title": "Agen punya pertanyaan",
+      "body": "Sebuah proses menunggu jawaban Anda."
+    },
+    "finished": {
+      "title": "Agen selesai",
+      "body": "Tugas Anda selesai. Buka Codevalanche untuk meninjau hasilnya."
+    },
+    "failure": {
+      "title": "Terjadi kegagalan",
+      "body": "Proses terakhir tidak selesai. Buka Codevalanche untuk melihat apa yang terjadi."
+    }
+  },
+  "it": {
+    "approval": {
+      "title": "Codevalanche ha bisogno della tua approvazione",
+      "body": "Una modifica attende la tua revisione."
+    },
+    "question": {
+      "title": "L'agente ha una domanda",
+      "body": "Un'esecuzione attende la tua risposta."
+    },
+    "finished": {
+      "title": "L'agente ha finito",
+      "body": "Il tuo compito è completato. Apri Codevalanche per esaminare il risultato."
+    },
+    "failure": {
+      "title": "Qualcosa non è andato a buon fine",
+      "body": "L'ultima esecuzione non è stata completata. Apri Codevalanche per vedere cosa è successo."
+    }
+  },
+  "ja": {
+    "approval": {
+      "title": "Codevalanche が承認を求めています",
+      "body": "変更があなたの確認を待っています。"
+    },
+    "question": {
+      "title": "エージェントから質問があります",
+      "body": "実行があなたの回答を待っています。"
+    },
+    "finished": {
+      "title": "エージェントが完了しました",
+      "body": "タスクが完了しました。Codevalanche を開いて結果を確認してください。"
+    },
+    "failure": {
+      "title": "問題が発生しました",
+      "body": "前回の実行は完了しませんでした。Codevalanche を開いて状況を確認してください。"
+    }
+  },
+  "ko": {
+    "approval": {
+      "title": "Codevalanche에서 승인이 필요합니다",
+      "body": "변경 사항이 검토를 기다리고 있습니다."
+    },
+    "question": {
+      "title": "에이전트에게 질문이 있습니다",
+      "body": "실행이 답변을 기다리고 있습니다."
+    },
+    "finished": {
+      "title": "에이전트 작업 완료",
+      "body": "작업이 완료되었습니다. Codevalanche를 열어 결과를 확인하세요."
+    },
+    "failure": {
+      "title": "문제가 발생했습니다",
+      "body": "마지막 실행이 완료되지 않았습니다. Codevalanche를 열어 무슨 일이 있었는지 확인하세요."
+    }
+  },
+  "pt-BR": {
+    "approval": {
+      "title": "O Codevalanche precisa da sua aprovação",
+      "body": "Uma alteração está aguardando sua revisão."
+    },
+    "question": {
+      "title": "O agente tem uma pergunta",
+      "body": "Uma execução está aguardando sua resposta."
+    },
+    "finished": {
+      "title": "O agente terminou",
+      "body": "Sua tarefa foi concluída. Abra o Codevalanche para revisar o resultado."
+    },
+    "failure": {
+      "title": "Algo deu errado",
+      "body": "A última execução não foi concluída. Abra o Codevalanche para ver o que aconteceu."
+    }
+  },
+  "ro": {
+    "approval": {
+      "title": "Codevalanche are nevoie de aprobarea ta",
+      "body": "O modificare așteaptă să o verifici."
+    },
+    "question": {
+      "title": "Agentul are o întrebare",
+      "body": "O rulare așteaptă răspunsul tău."
+    },
+    "finished": {
+      "title": "Agentul a terminat",
+      "body": "Sarcina ta e gata. Deschide Codevalanche ca să vezi rezultatul."
+    },
+    "failure": {
+      "title": "Ceva n-a mers",
+      "body": "Ultima rulare nu s-a încheiat. Deschide Codevalanche ca să vezi ce s-a întâmplat."
+    }
+  },
+  "ru": {
+    "approval": {
+      "title": "Codevalanche нужно ваше подтверждение",
+      "body": "Изменение ждёт вашей проверки."
+    },
+    "question": {
+      "title": "У агента есть вопрос",
+      "body": "Запуск ждёт вашего ответа."
+    },
+    "finished": {
+      "title": "Агент закончил",
+      "body": "Задача выполнена. Откройте Codevalanche, чтобы посмотреть результат."
+    },
+    "failure": {
+      "title": "Что-то пошло не так",
+      "body": "Последний запуск не завершился. Откройте Codevalanche, чтобы узнать, что произошло."
+    }
+  },
+  "tr": {
+    "approval": {
+      "title": "Codevalanche onayınızı bekliyor",
+      "body": "Bir değişiklik incelemenizi bekliyor."
+    },
+    "question": {
+      "title": "Aracının bir sorusu var",
+      "body": "Bir çalıştırma yanıtınızı bekliyor."
+    },
+    "finished": {
+      "title": "Aracı işini bitirdi",
+      "body": "Göreviniz tamamlandı. Sonucu incelemek için Codevalanche'ı açın."
+    },
+    "failure": {
+      "title": "Bir şeyler ters gitti",
+      "body": "Son çalıştırma tamamlanmadı. Ne olduğunu görmek için Codevalanche'ı açın."
+    }
+  },
+  "vi": {
+    "approval": {
+      "title": "Codevalanche cần bạn phê duyệt",
+      "body": "Một thay đổi đang chờ bạn xem xét."
+    },
+    "question": {
+      "title": "Tác nhân có một câu hỏi",
+      "body": "Một lượt chạy đang chờ câu trả lời của bạn."
+    },
+    "finished": {
+      "title": "Tác nhân đã xong",
+      "body": "Tác vụ của bạn đã hoàn tất. Mở Codevalanche để xem kết quả."
+    },
+    "failure": {
+      "title": "Đã xảy ra lỗi",
+      "body": "Lượt chạy gần nhất chưa hoàn tất. Mở Codevalanche để xem chuyện gì đã xảy ra."
+    }
+  },
+  "zh-Hans": {
+    "approval": {
+      "title": "Codevalanche 需要你的批准",
+      "body": "有一项更改等待你审阅。"
+    },
+    "question": {
+      "title": "智能体有一个问题",
+      "body": "一次运行正在等待你的回答。"
+    },
+    "finished": {
+      "title": "智能体已完成",
+      "body": "你的任务已完成。打开 Codevalanche 查看结果。"
+    },
+    "failure": {
+      "title": "出现故障",
+      "body": "上一次运行未能完成。打开 Codevalanche 查看发生了什么。"
+    }
+  },
+  "zh-Hant": {
+    "approval": {
+      "title": "Codevalanche 需要你的核准",
+      "body": "有一項變更正等待你審閱。"
+    },
+    "question": {
+      "title": "代理有一個問題",
+      "body": "一次執行正在等待你的回答。"
+    },
+    "finished": {
+      "title": "代理已完成",
+      "body": "你的工作已完成。開啟 Codevalanche 查看結果。"
+    },
+    "failure": {
+      "title": "發生錯誤",
+      "body": "上一次執行未能完成。開啟 Codevalanche 查看發生了什麼。"
+    }
+  }
+}

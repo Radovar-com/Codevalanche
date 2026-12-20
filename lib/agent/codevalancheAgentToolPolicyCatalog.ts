@@ -1,0 +1,258 @@
+import type { CodevalancheToolPolicyDescriptor, CodevalancheToolRedactionPolicy } from "./codevalancheAgentToolPolicyTypes.ts"
+import { CODEVALANCHE_AGENT_MCP_NO_SERVER_REASON } from "./codevalancheAgentMcpAvailability.ts"
+
+export const STANDARD_REDACTION: CodevalancheToolRedactionPolicy = {
+  level: "standard",
+  redactInputs: false,
+  redactOutputs: false,
+  evidence: "redacted_summary",
+}
+
+export const SENSITIVE_REDACTION: CodevalancheToolRedactionPolicy = {
+  level: "sensitive",
+  redactInputs: true,
+  redactOutputs: true,
+  evidence: "metadata_only",
+}
+
+export const SECRET_REDACTION: CodevalancheToolRedactionPolicy = {
+  level: "secret",
+  redactInputs: true,
+  redactOutputs: true,
+  evidence: "metadata_only",
+}
+
+export const CODEVALANCHE_TOOL_POLICY_DESCRIPTORS: readonly CodevalancheToolPolicyDescriptor[] = [
+  {
+    canonicalToolId: "fs.write",
+    aliases: ["fs.write", "fs.write_file", "fs.edit_file"],
+    label: "Workspace file write",
+    defaultBoundary: "workspace",
+    availableByDefault: true,
+    redactionPolicy: SENSITIVE_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "allowed",
+      plan: "blockedByPolicy",
+      full: "allowed",
+    },
+    reasons: {
+      allowed: "Workspace file writes are allowed by the current permission mode or grant.",
+      requiresApproval: "Workspace file writes require approval in Ask before changes.",
+      blockedByPolicy: "Plan mode does not allow workspace file writes.",
+    },
+  },
+  {
+    canonicalToolId: "terminal.exec",
+    aliases: ["terminal.exec"],
+    label: "Terminal command",
+    defaultBoundary: "run",
+    availableByDefault: true,
+    redactionPolicy: SECRET_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "requiresApproval",
+      plan: "blockedByPolicy",
+      full: "allowed",
+    },
+    reasons: {
+      allowed: "Terminal execution is allowed by the current permission mode or grant.",
+      requiresApproval: "Terminal execution requires approval for this command.",
+      blockedByPolicy: "Plan mode does not allow terminal execution.",
+    },
+  },
+  {
+    canonicalToolId: "remote.execute",
+    aliases: ["remote.execute", "external-agent.run", "external_agent.run"],
+    label: "Remote or external agent execution",
+    defaultBoundary: "provider",
+    availableByDefault: true,
+    redactionPolicy: SECRET_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "requiresApproval",
+      plan: "requiresApproval",
+      full: "allowed",
+    },
+    reasons: {
+      allowed: "Remote execution is allowed by the current permission mode or grant.",
+      requiresApproval: "Remote execution requires approval before the provider can run.",
+      blockedByPolicy: "This permission mode does not allow remote execution.",
+    },
+  },
+  {
+    canonicalToolId: "browser-preview",
+    aliases: ["browser-preview", "browser-preview.start", "browser.preview.start", "preview.start"],
+    label: "Browser preview start",
+    defaultBoundary: "workspace",
+    availableByDefault: true,
+    redactionPolicy: STANDARD_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "requiresApproval",
+      plan: "blockedByPolicy",
+      full: "allowed",
+    },
+    reasons: {
+      allowed: "Browser preview start is allowed by the current permission mode or grant.",
+      requiresApproval: "Browser preview start requires a verified Studio permission grant.",
+      blockedByPolicy: "Plan mode does not allow browser preview starts.",
+    },
+  },
+  {
+    canonicalToolId: "screenshot",
+    aliases: ["screenshot", "browser.screenshot"],
+    label: "Local screenshot capture",
+    defaultBoundary: "run",
+    availableByDefault: true,
+    redactionPolicy: SENSITIVE_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "allowed",
+      plan: "blockedByPolicy",
+      full: "allowed",
+    },
+    reasons: {
+      allowed: "Local screenshot capture is allowed for a trusted Studio or preview target.",
+      requiresApproval: "Local screenshot capture requires approval for this target.",
+      blockedByPolicy: "Plan mode does not allow local screenshot capture.",
+    },
+  },
+  {
+    canonicalToolId: "external-diff",
+    aliases: ["external-diff", "external-diff.apply", "external_diff.apply"],
+    label: "External diff apply",
+    defaultBoundary: "run",
+    availableByDefault: true,
+    redactionPolicy: SENSITIVE_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "requiresApproval",
+      plan: "blockedByPolicy",
+      full: "requiresApproval",
+    },
+    reasons: {
+      allowed: "External diff apply is allowed by a diff-specific approval grant.",
+      requiresApproval: "External diff apply requires explicit human approval for this diff.",
+      blockedByPolicy: "Plan mode does not allow external diff apply.",
+    },
+  },
+  {
+    canonicalToolId: "local-model.invoke",
+    aliases: ["local-model.invoke", "model.invoke"],
+    label: "Local model invocation",
+    defaultBoundary: "provider",
+    availableByDefault: true,
+    redactionPolicy: SENSITIVE_REDACTION,
+    modePolicy: {
+      ask: "allowed",
+      edit: "allowed",
+      plan: "allowed",
+      full: "allowed",
+    },
+    reasons: {
+      allowed: "Local model invocation is allowed by the current permission mode.",
+      requiresApproval: "Local model invocation requires approval.",
+      blockedByPolicy: "Local model invocation is blocked by policy.",
+    },
+  },
+  {
+    canonicalToolId: "local-ai.manage",
+    aliases: ["local-ai.manage", "local_ai.manage"],
+    label: "Local AI management",
+    defaultBoundary: "provider",
+    availableByDefault: true,
+    redactionPolicy: SECRET_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "requiresApproval",
+      plan: "blockedByPolicy",
+      full: "requiresApproval",
+    },
+    reasons: {
+      allowed: "Local AI management is allowed by an explicit verified grant.",
+      requiresApproval: "Local AI management requires explicit approval.",
+      blockedByPolicy: "Plan mode does not allow local AI management.",
+    },
+  },
+  {
+    canonicalToolId: "mcp.search",
+    aliases: ["mcp.search", "mcp.discover"],
+    label: "MCP tool discovery",
+    defaultBoundary: "run",
+    availableByDefault: false,
+    unavailableReason: CODEVALANCHE_AGENT_MCP_NO_SERVER_REASON,
+    redactionPolicy: SECRET_REDACTION,
+    modePolicy: {
+      ask: "allowed",
+      edit: "allowed",
+      plan: "allowed",
+      full: "allowed",
+    },
+    reasons: {
+      allowed: "MCP discovery is allowed for explicitly configured servers.",
+      requiresApproval: "MCP discovery requires the configured plugin boundary.",
+      blockedByPolicy: "MCP discovery is blocked by policy.",
+    },
+  },
+  {
+    canonicalToolId: "mcp.call",
+    aliases: ["mcp.call", "mcp.execute"],
+    label: "MCP tool call",
+    defaultBoundary: "run",
+    availableByDefault: false,
+    unavailableReason: CODEVALANCHE_AGENT_MCP_NO_SERVER_REASON,
+    redactionPolicy: SECRET_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "requiresApproval",
+      plan: "blockedByPolicy",
+      full: "requiresApproval",
+    },
+    reasons: {
+      allowed: "This exact MCP tool invocation has a matching one-time approval.",
+      requiresApproval: "MCP tool execution requires exact one-time approval.",
+      blockedByPolicy: "Plan mode does not allow MCP tool execution.",
+    },
+  },
+  {
+    canonicalToolId: "ssh.exec",
+    aliases: ["ssh.exec", "ssh"],
+    label: "SSH execution",
+    defaultBoundary: "provider",
+    availableByDefault: false,
+    unavailableReason: "SSH execution is not implemented in this build.",
+    redactionPolicy: SECRET_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "requiresApproval",
+      plan: "blockedByPolicy",
+      full: "requiresApproval",
+    },
+    reasons: {
+      allowed: "SSH execution is allowed by the current permission mode or grant.",
+      requiresApproval: "SSH execution requires approval.",
+      blockedByPolicy: "Plan mode does not allow SSH execution.",
+    },
+  },
+  {
+    canonicalToolId: "computer-use",
+    aliases: ["computer-use", "computer-use.action", "computer.use"],
+    label: "Computer use",
+    defaultBoundary: "global",
+    availableByDefault: false,
+    unavailableReason: "Computer-use control is not implemented in this build.",
+    redactionPolicy: SECRET_REDACTION,
+    modePolicy: {
+      ask: "requiresApproval",
+      edit: "requiresApproval",
+      plan: "blockedByPolicy",
+      full: "requiresApproval",
+    },
+    reasons: {
+      allowed: "Computer use is allowed by the current permission mode or grant.",
+      requiresApproval: "Computer use requires approval.",
+      blockedByPolicy: "Plan mode does not allow computer use.",
+    },
+  },
+]

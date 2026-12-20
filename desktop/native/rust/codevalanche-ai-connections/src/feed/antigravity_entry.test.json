@@ -1,0 +1,172 @@
+{
+  "kind": "external_agent",
+  "connectionId": "cvconn_a9e1a9e1-0000-4000-8000-00000000a9e1",
+  "driverId": "acp",
+  "harnessId": "acp",
+  "label": "Antigravity",
+  "method": "official_login",
+  "configurationRevision": 4,
+  "profileId": null,
+  "legacyConnectionId": null,
+  "externalAgent": {
+    "agentId": "dedicated:antigravity",
+    "protocolVersion": 1,
+    "canInitialize": true,
+    "version": "1.5.13",
+    "authenticationMethods": [
+      "oauth-personal"
+    ],
+    "modeOptions": [
+      {
+        "id": "default",
+        "label": "Default"
+      },
+      {
+        "id": "accept-edits",
+        "label": "Accept edits"
+      },
+      {
+        "id": "auto",
+        "label": "Auto"
+      },
+      {
+        "id": "plan",
+        "label": "Plan"
+      }
+    ]
+  },
+  "stateVector": {
+    "connectionId": "cvconn_a9e1a9e1-0000-4000-8000-00000000a9e1",
+    "providerId": "acp",
+    "configRevision": 4,
+    "activationId": null,
+    "credentialRef": null,
+    "runtimeRevision": null,
+    "mutationState": "idle",
+    "revision": 4,
+    "observedAt": "2026-11-21T07:08:29.021Z",
+    "freshness": "current",
+    "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+    },
+    "install": {
+      "state": "installed",
+      "freshness": "unknown",
+      "reason": "owner_observation"
+    },
+    "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+    },
+    "catalog": {
+      "state": "discovered",
+      "freshness": "current",
+      "reason": "owner_observation"
+    },
+    "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+    },
+    "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+    },
+    "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+    },
+    "credential": {
+      "saved": {
+        "state": "unknown",
+        "freshness": "unknown",
+        "reason": "owner_observation"
+      },
+      "loaded": {
+        "state": "unknown",
+        "freshness": "unknown",
+        "reason": "owner_observation"
+      }
+    }
+  },
+  "modelReferences": [
+    {
+      "modelId": "acp:gemini-4-neon",
+      "source": "live-discovery",
+      "scope": "connection",
+      "label": "Gemini 4 Neon"
+    },
+    {
+      "modelId": "acp:gemini-4-argon",
+      "source": "live-discovery",
+      "scope": "connection",
+      "label": "Gemini 4 Argon"
+    },
+    {
+      "modelId": "acp:gemini-4-hydrogen",
+      "source": "live-discovery",
+      "scope": "connection",
+      "label": "Gemini 4 Hydrogen"
+    },
+    {
+      "modelId": "acp:gemini-pro-orchestrator-neon",
+      "source": "live-discovery",
+      "scope": "connection",
+      "label": "Orchestrator (Neon)"
+    },
+    {
+      "modelId": "acp:gemini-pro-orchestrator-g1-pro",
+      "source": "live-discovery",
+      "scope": "connection",
+      "label": "Orchestrator (Argon)"
+    },
+    {
+      "modelId": "acp:gemini-3.8-flash",
+      "source": "live-discovery",
+      "scope": "connection",
+      "label": "Gemini 3.8 Flash"
+    },
+    {
+      "modelId": "acp:claude-opus-5-5",
+      "source": "live-discovery",
+      "scope": "connection",
+      "label": "Claude Opus 5.5"
+    },
+    {
+      "modelId": "acp:claude-sonnet-5-5",
+      "source": "live-discovery",
+      "scope": "connection",
+      "label": "Claude Sonnet 5.5"
+    },
+    {
+      "modelId": "acp:gpt-oss-120b-medium",
+      "source": "live-discovery",
+      "scope": "connection",
+      "label": "GPT-OSS 120B (Medium)"
+    }
+  ],
+  "modelSelection": {
+    "kind": "agent_default",
+    "availability": "available",
+    "effectiveModelId": "gemini-4-neon",
+    "choice": {
+      "kind": "agent_default",
+      "connectionId": "cvconn_a9e1a9e1-0000-4000-8000-00000000a9e1",
+      "driverId": "acp",
+      "harnessId": "acp"
+    }
+  },
+  "routeReferences": [
+    {
+      "surface": "external_agent",
+      "harnessId": "acp",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+    }
+  ]
+}

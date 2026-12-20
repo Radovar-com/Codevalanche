@@ -1,0 +1,460 @@
+[
+  {
+    "name": "same-second-keeps-both",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": {
+      "wakeAtMs": 15000,
+      "dueIds": [
+        "a",
+        "b"
+      ]
+    }
+  },
+  {
+    "name": "lead-does-not-deliver",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 15000,
+    "expected": {
+      "wakeAtMs": 15000,
+      "dueIds": []
+    }
+  },
+  {
+    "name": "overdue-after-suspend",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 50000,
+    "expected": {
+      "wakeAtMs": 15000,
+      "dueIds": [
+        "a",
+        "b"
+      ]
+    }
+  },
+  {
+    "name": "backward-clock",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 5000,
+    "expected": {
+      "wakeAtMs": 15000,
+      "dueIds": []
+    }
+  },
+  {
+    "name": "deleted-or-empty",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 0,
+      "pendingWakes": 0,
+      "deadlines": []
+    },
+    "nowMs": 20000,
+    "expected": {
+      "wakeAtMs": null,
+      "dueIds": []
+    }
+  },
+  {
+    "name": "edited-term",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 1,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "c",
+          "kind": "schedule",
+          "dueAtMs": 40000
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": {
+      "wakeAtMs": 35000,
+      "dueIds": []
+    }
+  },
+  {
+    "name": "wake-timer",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 0,
+      "pendingWakes": 1,
+      "deadlines": [
+        {
+          "id": "w",
+          "kind": "wake",
+          "dueAtMs": 21000
+        }
+      ]
+    },
+    "nowMs": 21000,
+    "expected": {
+      "wakeAtMs": 16000,
+      "dueIds": [
+        "w"
+      ]
+    }
+  },
+  {
+    "name": "null",
+    "document": null,
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "unknown-field",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ],
+      "extra": 1
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "wrong-schema",
+    "document": {
+      "schema": "other",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "duplicate-id",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "unsafe-time",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 9007199254740992,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "fractional-time",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 1.5,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "negative-count",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": -1,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "invalid-kind",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "x",
+          "kind": "execute",
+          "dueAtMs": 0
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "invalid-zone",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "invalid-time",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "x",
+          "kind": "wake",
+          "dueAtMs": null
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "empty-id",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "",
+          "kind": "wake",
+          "dueAtMs": 10
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "unknown-entry-field",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "x",
+          "kind": "wake",
+          "dueAtMs": 10,
+          "instructions": "x"
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": null
+  },
+  {
+    "name": "integral-json-number-spelling",
+    "document": {
+      "schema": "codevalanche.automation-clock@1",
+      "capturedAtMs": 10000.0,
+      "timeZone": "UTC",
+      "scheduledAutomations": 2.0,
+      "pendingWakes": 0,
+      "deadlines": [
+        {
+          "id": "b",
+          "kind": "retry",
+          "dueAtMs": 20000.0
+        },
+        {
+          "id": "a",
+          "kind": "schedule",
+          "dueAtMs": 20000
+        }
+      ]
+    },
+    "nowMs": 20000,
+    "expected": {
+      "wakeAtMs": 15000,
+      "dueIds": [
+        "a",
+        "b"
+      ]
+    }
+  }
+]

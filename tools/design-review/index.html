@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Codevalanche · Design review</title>
+    <link rel="stylesheet" href="/review.css" />
+    <script src="/review.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#review-controls">Mergi la controalele de evaluare</a>
+    <header class="review-header">
+      <div class="identity">
+        <span class="product-name">Codevalanche</span>
+        <h1>Design review</h1>
+        <span class="prototype-label">Prototip · neintegrat</span>
+      </div>
+      <div class="header-actions">
+        <dl class="revision-summary">
+          <div><dt>Baseline</dt><dd><code id="baseline-sha">a3f0b082c</code></dd></div>
+          <div><dt>Candidat</dt><dd><code id="candidate-id">Se identifică…</code></dd></div>
+        </dl>
+        <button id="toggle-inspector" class="button button-small" type="button" aria-controls="review-inspector" aria-expanded="true">Ascunde inspectorul</button>
+      </div>
+    </header>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+      <p id="notice-text"></p>
+      <button id="retry-review" type="button" class="button button-small" hidden>Reîncearcă</button>
+    </div>
+
+    <main id="review-workspace" class="workspace">
+      <section class="comparison" aria-label="Comparația interfeței">
+        <div id="review-controls" class="review-controls" tabindex="-1">
+          <div class="lot-row">
+            <label class="control-group lot-control">
+              <span>Lot de evaluare</span>
+              <select id="lot">
+                <option value="composer">Composer (aprobat)</option>
+                <option value="panels">Sidebar și panouri (de revizuit)</option>
+              </select>
+            </label>
+            <h2 id="lot-context">Composer</h2>
+          </div>
+          <div class="control-row">
+            <fieldset class="control-group">
+              <legend>Comparație</legend>
+              <div class="segmented" role="group" aria-label="Modul de comparație">
+                <button type="button" data-mode="side-by-side" aria-pressed="true">Alăturat</button>
+                <button type="button" data-mode="ab" aria-pressed="false">A / B</button>
+              </div>
+            </fieldset>
+            <label class="control-group scenario-control">
+              <span>Scenariu</span>
+              <select id="scenario">
+                <option value="empty">Composer gol</option>
+                <option value="draft">Mesaj în lucru</option>
+                <option value="multiline">Mesaj pe mai multe rânduri</option>
+                <option value="attachments">Atașamente</option>
+                <option value="running">Agent în lucru</option>
+                <option value="error">Eroare</option>
+                <option value="disabled">Control dezactivat</option>
+              </select>
+            </label>
+            <label class="control-group">
+              <span>Lățime / vedere</span>
+              <select id="viewport">
+                <option value="360">360 px</option>
+                <option value="640" selected>640 px</option>
+                <option value="900">900 px</option>
+                <option value="1200">1200 px</option>
+              </select>
+            </label>
+            <label class="control-group">
+              <span>Temă</span>
+              <select id="theme">
+                <option value="light">Luminoasă</option>
+                <option value="dark">Întunecată</option>
+              </select>
+            </label>
+            <label class="control-group motion-control">
+              <span>Mișcare</span>
+              <select id="motion">
+                <option value="system">Preferința sistemului</option>
+                <option value="reduced">Redusă</option>
+              </select>
+            </label>
+          </div>
+          <div class="control-row control-row-secondary">
+            <div class="annotation-actions">
+              <button id="annotate" class="button" type="button" aria-pressed="false">Selectează un element</button>
+              <p id="annotation-hint">Activează selecția, apoi apasă pe un element din Before sau After.</p>
+            </div>
+            <button id="reload-frames" class="button button-quiet button-small" type="button">Reîncarcă vederile</button>
+          </div>
+          <div id="ab-controls" class="ab-controls" hidden>
+            <span>Versiunea vizibilă</span>
+            <div class="segmented" role="group" aria-label="Versiunea vizibilă în modul A / B">
+              <button type="button" data-version="before" aria-pressed="false">A · Before</button>
+              <button type="button" data-version="after" aria-pressed="true">B · After</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-caption">
+          <p id="stage-description">Două vederi de 640 px, fără redimensionare vizuală.</p>
+          <p id="readiness" role="status" aria-live="polite">Se încarcă vederile…</p>
+        </div>
+        <div id="stage" class="stage" tabindex="0" aria-label="Vederi Before și After. Derulează orizontal pentru întreaga comparație.">
+          <div id="frame-grid" class="frame-grid" data-mode="side-by-side" data-visible="after">
+            <section id="before-panel" class="frame-panel" aria-labelledby="before-title">
+              <header class="frame-header">
+                <div><h2 id="before-title">Before</h2><p id="before-label">Baseline fix · a3f0b082c</p></div>
+                <span id="before-ready" class="frame-status" data-state="loading">Se încarcă</span>
+              </header>
+              <iframe id="before-frame" src="about:blank" title="Before — interfața Codevalanche de referință"></iframe>
+            </section>
+            <section id="after-panel" class="frame-panel" aria-labelledby="after-title">
+              <header class="frame-header">
+                <div><h2 id="after-title">After</h2><p id="after-label">Candidatul propus</p></div>
+                <span id="after-ready" class="frame-status" data-state="loading">Se încarcă</span>
+              </header>
+              <iframe id="after-frame" src="about:blank" title="After — candidatul Codevalanche pentru evaluare"></iframe>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <aside id="review-inspector" class="review-panel" aria-label="Observații și decizie">
+        <section class="decision-section" aria-labelledby="decision-title">
+          <div class="section-heading"><h2 id="decision-title">Decizia ta</h2><span id="decision-badge" class="decision-badge" data-decision="pending">În așteptare</span></div>
+          <p id="decision-description" class="secondary-text">Identificăm candidatul înainte de evaluare.</p>
+          <div class="decision-actions">
+            <button id="approve" class="button button-primary" type="button" disabled>Aprobă acest candidat</button>
+            <button id="request-changes" class="button" type="button" disabled>Cere modificări</button>
+          </div>
+          <p id="approval-hint" class="helper-text">Aprobarea devine disponibilă după încărcarea ambelor vederi.</p>
+          <button id="reopen-review" class="button button-quiet button-small" type="button" hidden>Redeschide evaluarea</button>
+        </section>
+
+        <section class="notes-section" aria-labelledby="notes-title">
+          <div class="section-heading"><h2 id="notes-title">Observații</h2><span id="note-count" class="count">0</span></div>
+          <form id="note-form">
+            <label class="note-version-label" for="note-version">Observație pentru</label>
+            <select id="note-version"><option value="after">After · candidat</option><option value="before">Before · baseline</option></select>
+            <div id="selection" class="selection" hidden>
+              <div><span class="selection-caption">Element selectat</span><strong id="selection-label"></strong><code id="selection-selector"></code></div>
+              <button id="clear-selection" class="button button-quiet button-small" type="button" aria-label="Elimină elementul selectat">Elimină</button>
+            </div>
+            <label class="note-label" for="note-text">Ce trebuie păstrat sau schimbat?</label>
+            <textarea id="note-text" rows="4" maxlength="2000" placeholder="Descrie schimbarea și motivul ei…" aria-describedby="note-context note-length"></textarea>
+            <div class="note-meta"><span id="note-context">Composer gol · After</span><span id="note-length">0 / 2000</span></div>
+            <button id="save-note" class="button" type="submit" disabled>Salvează observația</button>
+          </form>
+          <p id="notes-empty" class="empty-notes">Nu sunt observații pentru acest candidat. Poți adăuga feedback general sau selecta un element din comparație.</p>
+          <ol id="notes-list" class="notes-list" aria-label="Observații salvate"></ol>
+          <button id="export-notes" class="button button-quiet button-small" type="button" disabled>Exportă observațiile JSON</button>
+        </section>
+
+        <details class="review-details" open>
+          <summary>Schimbările propuse</summary>
+          <div id="scope" class="scope"><p class="secondary-text">Se încarcă aria evaluării…</p></div>
+        </details>
+        <details class="review-details capture-details">
+          <summary id="capture-label">Suprapunere de capturi</summary>
+          <p id="capture-description" class="capture-description">Se încarcă capturile statice ale lotului. Acestea nu urmăresc scenariul sau setările vederilor live.</p>
+          <div class="capture-control">
+            <label for="capture-opacity">Opacitate After</label>
+            <output id="capture-opacity-value" for="capture-opacity">50%</output>
+            <input id="capture-opacity" type="range" min="0" max="100" value="50" step="1" aria-describedby="capture-opacity-hint" />
+          </div>
+          <p id="capture-opacity-hint" class="helper-text">0% arată Before; 100% arată After.</p>
+          <div class="capture-viewport" tabindex="0" aria-label="Capturi Before și After suprapuse; derulează pentru întreaga captură.">
+            <div id="capture-canvas" class="capture-canvas">
+              <img id="before-capture" alt="Before — captură statică a lotului" loading="lazy" />
+              <img id="after-capture" class="capture-after" alt="After — captură statică a lotului" loading="lazy" />
+            </div>
+          </div>
+        </details>
+        <details class="review-details">
+          <summary>Identitate și limite</summary>
+          <dl class="review-identity">
+            <div><dt>Baseline</dt><dd id="baseline-label">Baseline fix</dd></div>
+            <div><dt>Commit</dt><dd><code id="baseline-full-sha">a3f0b082c</code></dd></div>
+            <div><dt>Candidat</dt><dd id="candidate-label">Se identifică…</dd></div>
+            <div><dt>Sursă candidat</dt><dd><code id="candidate-source">Se identifică…</code></dd></div>
+          </dl>
+          <ul id="capabilities" class="capabilities"></ul>
+        </details>
+        <p class="prototype-note">Evaluarea se salvează local. Aprobarea consemnează decizia asupra acestui candidat; integrarea în produs este un pas separat.</p>
+      </aside>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,18 @@
+[package]
+name = "codevalanche-claude-adapter"
+edition.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+chrono = { workspace = true, features = ["std"] }
+sha2.workspace = true
+regex.workspace = true
+fancy-regex.workspace = true
+codevalanche-agent-process = { path = "../codevalanche-agent-process" }
+codevalanche-agent-durable-writer = { path = "../codevalanche-agent-durable-writer" }
+
+[dev-dependencies]
+tempfile.workspace = true

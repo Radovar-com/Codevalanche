@@ -1,0 +1,302 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "output": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelLoaded": false,
+        "modelReady": false,
+        "activeRequests": 0,
+        "generation": 0,
+        "startedAt": null,
+        "readyAt": null,
+        "error": null,
+        "recoveryReason": null,
+        "diagnostics": null,
+        "contextWindowTokens": null,
+        "kvCacheType": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      }
+    },
+    {
+      "input": {
+        "status": "installed_stopped",
+        "modelReady": false,
+        "activeRounds": 2,
+        "modelGeneration": 0,
+        "planVersion": null
+      },
+      "output": {
+        "executionReceipt": null,
+        "status": "installed_stopped",
+        "tag": null,
+        "modelLoaded": false,
+        "modelReady": false,
+        "contextWindowTokens": null,
+        "kvCacheType": null,
+        "activeRequests": 0,
+        "generation": 0,
+        "startedAt": null,
+        "readyAt": null,
+        "error": null,
+        "recoveryReason": null,
+        "diagnostics": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      }
+    },
+    {
+      "input": {
+        "status": "starting",
+        "tag": "fixture",
+        "modelLoaded": true,
+        "modelReady": false,
+        "contextWindowTokens": 32768,
+        "kvCacheType": "q8_0",
+        "activeRequests": 1,
+        "generation": 2,
+        "error": {
+          "code": "x",
+          "message": "detail",
+          "extra": "drop"
+        }
+      },
+      "output": {
+        "executionReceipt": null,
+        "status": "starting",
+        "tag": "fixture",
+        "modelLoaded": true,
+        "modelReady": false,
+        "contextWindowTokens": null,
+        "kvCacheType": null,
+        "activeRequests": 1,
+        "generation": 2,
+        "startedAt": null,
+        "readyAt": null,
+        "error": {
+          "code": "x",
+          "message": "detail"
+        },
+        "recoveryReason": null,
+        "diagnostics": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      }
+    },
+    {
+      "input": {
+        "status": "ready",
+        "tag": "fixture",
+        "modelReady": true,
+        "modelLoaded": true,
+        "contextWindowTokens": 32768,
+        "kvCacheType": "q8_0",
+        "modelGeneration": 3,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true
+      },
+      "output": {
+        "executionReceipt": null,
+        "status": "ready",
+        "tag": "fixture",
+        "modelLoaded": true,
+        "modelReady": true,
+        "contextWindowTokens": 32768,
+        "kvCacheType": "q8_0",
+        "activeRequests": 0,
+        "generation": 0,
+        "modelGeneration": 3,
+        "planInputsCurrent": true,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "startedAt": null,
+        "readyAt": null,
+        "error": null,
+        "recoveryReason": null,
+        "diagnostics": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      }
+    },
+    {
+      "input": {
+        "status": "busy",
+        "tag": "fixture",
+        "modelReady": true,
+        "modelLoaded": true,
+        "contextWindowTokens": 99,
+        "kvCacheType": "q8_0",
+        "executionReceipt": {
+          "version": 1,
+          "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtimeDescriptorSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "runtimeVersion": "1",
+          "templateSha256": null,
+          "planned": {
+            "contextPerSlot": 32768,
+            "gpuLayers": 40,
+            "kvCacheType": "q8_0",
+            "batchSize": 512
+          },
+          "accepted": {
+            "contextPerSlot": 32768,
+            "gpuLayers": 40,
+            "kvCacheType": "q8_0",
+            "batchSize": 512,
+            "extra": "kept"
+          },
+          "observed": {
+            "contextPerSlot": 32768,
+            "gpuLayers": 40,
+            "kvCacheType": "q8_0",
+            "batchSize": 512,
+            "source": "llama_startup_stderr",
+            "thinkingSwitch": {
+              "source": "native_template_renderer_v1",
+              "settingHandler": "model_setting_v1",
+              "supported": true
+            }
+          },
+          "contextProvenance": {
+            "source": "native"
+          },
+          "spans": [
+            {
+              "name": "load"
+            },
+            false
+          ],
+          "private": "drop"
+        }
+      },
+      "output": {
+        "executionReceipt": {
+          "version": 1,
+          "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtimeDescriptorSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "runtimeVersion": "1",
+          "templateSha256": null,
+          "planned": {
+            "contextPerSlot": 32768,
+            "gpuLayers": 40,
+            "kvCacheType": "q8_0",
+            "batchSize": 512
+          },
+          "accepted": {
+            "contextPerSlot": 32768,
+            "gpuLayers": 40,
+            "kvCacheType": "q8_0",
+            "batchSize": 512,
+            "extra": "kept"
+          },
+          "observed": {
+            "contextPerSlot": 32768,
+            "gpuLayers": 40,
+            "kvCacheType": "q8_0",
+            "batchSize": 512,
+            "source": "llama_startup_stderr",
+            "thinkingSwitch": {
+              "source": "native_template_renderer_v1",
+              "settingHandler": "model_setting_v1",
+              "supported": true
+            }
+          },
+          "contextProvenance": {
+            "source": "native"
+          },
+          "spans": [
+            {
+              "name": "load"
+            }
+          ]
+        },
+        "status": "busy",
+        "tag": "fixture",
+        "modelLoaded": true,
+        "modelReady": true,
+        "contextWindowTokens": 32768,
+        "kvCacheType": "q8_0",
+        "activeRequests": 0,
+        "generation": 0,
+        "startedAt": null,
+        "readyAt": null,
+        "error": null,
+        "recoveryReason": null,
+        "diagnostics": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      }
+    },
+    {
+      "input": {
+        "status": "ready",
+        "modelReady": true,
+        "contextWindowTokens": 32768,
+        "executionReceipt": {
+          "version": 1,
+          "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtimeDescriptorSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "runtimeVersion": "1",
+          "templateSha256": null,
+          "planned": {
+            "contextPerSlot": 32768,
+            "gpuLayers": 40,
+            "kvCacheType": "q8_0",
+            "batchSize": 512
+          },
+          "accepted": {
+            "contextPerSlot": 32768,
+            "gpuLayers": 40,
+            "kvCacheType": "q8_0",
+            "batchSize": 512,
+            "extra": "kept"
+          },
+          "observed": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 40,
+            "kvCacheType": "q8_0",
+            "batchSize": 512,
+            "source": "llama_startup_stderr",
+            "thinkingSwitch": {
+              "source": "native_template_renderer_v1",
+              "settingHandler": "model_setting_v1",
+              "supported": true
+            }
+          },
+          "contextProvenance": {
+            "source": "native"
+          },
+          "spans": [
+            {
+              "name": "load"
+            },
+            false
+          ],
+          "private": "drop"
+        }
+      },
+      "output": {
+        "executionReceipt": null,
+        "status": "ready",
+        "tag": null,
+        "modelLoaded": false,
+        "modelReady": true,
+        "contextWindowTokens": null,
+        "kvCacheType": null,
+        "activeRequests": 0,
+        "generation": 0,
+        "startedAt": null,
+        "readyAt": null,
+        "error": null,
+        "recoveryReason": null,
+        "diagnostics": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[package]
+name = "astra121-pty-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-fs-journal = { path = "../../../desktop/native/rust/kernel/codevalanche-fs-journal" }
+codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
+base64 = "0.23.1"
+dunce = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = { version = "0.3", features = ["formatting", "parsing"] }
+platform = { package = "codevalanche-platform-tests", path = "../codevalanche-platform" }
+# workspace_roots.rs asks the projects crate whether an external-root pointer is genuine.
+codevalanche-projects = { path = "../../../desktop/native/rust/codevalanche-projects" }
+
+[dev-dependencies]
+tempfile = "3"

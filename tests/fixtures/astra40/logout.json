@@ -1,0 +1,23 @@
+{
+  "text": "Log out of Codevalanche?You will need to sign in again to keep using Codevalanche.CancelLog out",
+  "rect": {
+    "width": 512,
+    "height": 154
+  },
+  "controls": [
+    {
+      "text": "Cancel",
+      "label": null
+    },
+    {
+      "text": "Log out",
+      "label": "Log out"
+    }
+  ],
+  "style": [
+    "24px",
+    "14px",
+    "rgb(255, 255, 255)",
+    "rgb(12, 21, 24)"
+  ]
+}

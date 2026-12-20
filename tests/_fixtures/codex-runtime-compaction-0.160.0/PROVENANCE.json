@@ -1,0 +1,19 @@
+{
+  "schema": "codevalanche.codex-compaction-protocol-capture@1",
+  "version": "0.160.0",
+  "binarySha256": "fdda5fa3cf3fb3d000b876720742857676293e4315e4b045fae6f8bd7e866d1d",
+  "descriptorSha256": "3b395799fa80902a88b695ba1d65b0bddb7ff3db939d0567f57780804bd6afd1",
+  "archiveSha256": "1f4c46470317bf5fabb308ed3e39a80ff544069cedc2cb477005545e694058b9",
+  "payloadMembersVerified": 45,
+  "npmSignatureVerified": true,
+  "authenticodeVerified": true,
+  "schemaArgs": ["app-server", "generate-json-schema", "--out", "<scratch>/schema"],
+  "noAccount": true,
+  "accountEntitlementObserved": false,
+  "realSessionCompactionObserved": false,
+  "compactRpc": { "protocolErrorCode": -32600, "category": "thread_precondition_refused", "methodUnknown": false },
+  "files": {
+    "ClientRequest.json": "1c7fec8758deb95ffe967060130e8d1ddb7a0a5a437ee9b64086dddbed8f5831",
+    "ThreadCompactStartParams.json": "684b20adf20213a9fcbca31b59108feadcd5a8b693c16431c20d701049df3737"
+  }
+}

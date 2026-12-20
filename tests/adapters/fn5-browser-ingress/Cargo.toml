@@ -1,0 +1,55 @@
+[package]
+name = "fn5-browser-ingress-contracts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[workspace]
+
+[features]
+browser-ingress-queue-fixture = []
+# The shell's `native-route-test-hooks`, for the proxy sources compiled here.
+native-route-test-hooks = []
+
+[dependencies]
+fn5-browser-handoff-control-contracts = { path = "../fn5-browser-handoff-control" }
+codevalanche-browser-runtime = { path = "../../../desktop/native/rust/browser-runtime" }
+codevalanche-browser-consent = { path = "../../../desktop/native/rust/browser-consent" }
+dunce = "1"
+codevalanche-fs-journal = { path = "../../../desktop/native/rust/kernel/codevalanche-fs-journal" }
+codevalanche-desktop-route-domains = { path = "../../../desktop/native/rust/codevalanche-desktop-route-domains" }
+codevalanche-static-pages = { path = "../../../desktop/native/rust/codevalanche-static-pages" }
+codevalanche-workspace-web = { path = "../../../desktop/native/rust/codevalanche-workspace-web" }
+codevalanche-workspace-web-core = { path = "../../../desktop/native/rust/codevalanche-workspace-web-core" }
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+percent-encoding = "2"
+base64 = "0.23.1"
+bytes = "1"
+hmac = "0.12"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server", "client"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+rand = "0.8"
+sha2 = "0.10"
+time = { version = "0.3", features = ["formatting", "parsing"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros"] }
+url = "2"
+astra121-pty-tests = { path = "../../rust/astra121-pty" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Pipes", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Registry", "Win32_System_Diagnostics_ToolHelp"] }
+
+[dev-dependencies]
+tempfile = "3"
+png = "0.17"

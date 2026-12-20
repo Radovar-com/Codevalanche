@@ -1,0 +1,215 @@
+# Manual validation of an unsigned candidate. No artifacts leave the runner.
+name: codevalanche-desktop-release-candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel recorded in the candidate
+        required: true
+        default: stable
+        type: choice
+        options: [dev, alpha, beta, latest, stable]
+      acknowledge_unsigned:
+        description: Confirm this candidate is intentionally unsigned and must not be published
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+
+jobs:
+  release-org-guard:
+    name: release-org-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refuse to run outside the release org
+        shell: bash
+        env:
+          EXPECTED_ORG: ${{ vars.CODEVALANCHE_RELEASE_ORG || 'Radovar-com' }}
+          ACTUAL_ORG: ${{ github.repository_owner }}
+        run: |
+          # Default release org: Radovar-com.
+          if [ "$ACTUAL_ORG" != "$EXPECTED_ORG" ]; then
+            echo "::error::release candidates are built only in $EXPECTED_ORG (this run: $ACTUAL_ORG)"
+            exit 1
+          fi
+          echo "release org: $ACTUAL_ORG"
+
+      - name: Require explicit unsigned-candidate acknowledgement before the suite runs
+        if: ${{ inputs.acknowledge_unsigned != true }}
+        shell: bash
+        run: |
+          echo "::error::Confirm this is an unsigned, non-publishable candidate."
+          exit 1
+
+  full-quality:
+    name: full-quality
+    needs: [release-org-guard]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies without lifecycle scripts
+        shell: bash
+        run: npm ci --ignore-scripts
+
+      - name: Verify shared UI source conformance
+        shell: bash
+        run: npm run verifica:schimbarea -- --suita verify:shared-ui
+
+      - name: Typecheck
+        shell: bash
+        run: npm run verifica:schimbarea -- --suita typecheck
+
+      - name: Lint
+        shell: bash
+        run: npm run verifica:schimbarea -- --suita lint
+
+  full-regression:
+    name: full-regression
+    needs: [release-org-guard]
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies without lifecycle scripts
+        shell: pwsh
+        run: npm ci --ignore-scripts --engine-strict
+
+      # The fast lane inside `regression` runs cargo-backed suites (automation delivery).
+      - name: Install pinned Rust toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default 1.97.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install the pinned Playwright Chromium
+        shell: pwsh
+        run: npx playwright install chromium
+
+      - name: Full regression (release lane, includes e2e)
+        env:
+          AI_USAGE_LEDGER_ROOT: ${{ runner.temp }}/codevalanche-release-regression-ledger
+        shell: pwsh
+        run: npm run verifica:schimbarea -- --suita regression
+
+  full-codevalanche-v2:
+    name: full-codevalanche-v2
+    needs: [release-org-guard]
+    runs-on: windows-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies without lifecycle scripts
+        shell: pwsh
+        run: npm ci --ignore-scripts --engine-strict
+
+      - name: Codevalanche V2
+        env:
+          AI_USAGE_LEDGER_ROOT: ${{ runner.temp }}/codevalanche-release-v2-ledger
+        shell: pwsh
+        run: npm run verifica:schimbarea -- --suita test:codevalanche-v2
+
+  full-rust-fleet:
+    name: full-rust-fleet
+    needs: [release-org-guard]
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install pinned Rust toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default 1.97.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build and test every Rust workspace
+        shell: pwsh
+        run: |
+          npm run verifica:schimbarea -- --suita rust:fleet
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  release-candidate:
+    needs: [release-org-guard, full-quality, full-regression, full-codevalanche-v2, full-rust-fleet]
+    runs-on: windows-latest
+    timeout-minutes: 120
+    environment: codevalanche-desktop-release
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Require explicit unsigned-candidate acknowledgement
+        if: ${{ inputs.acknowledge_unsigned != true }}
+        run: |
+          echo "::error::Certificate signing is deferred. Confirm this is an unsigned, non-publishable candidate."
+          exit 1
+
+      # CV-021 (security audit, 17 Oct 2026): no dependency lifecycle scripts run in CI.
+      # The lockfile's install-script packages need none on these runners:
+      # onnxruntime-node ships its win32/darwin CPU binaries (its postinstall only fetches
+      # Linux CUDA providers), protobufjs' postinstall is a CLI version check, @google/genai's
+      # preinstall is a no-op, and fsevents ships prebuilt. So there is nothing to rebuild.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --engine-strict
+
+      - name: Build Tauri Windows release candidate
+        env:
+          CODEVALANCHE_DESKTOP_RELEASE_CHANNEL: ${{ inputs.channel }}
+          CODEVALANCHE_DESKTOP_SIGNED_BUILD: "0"
+          CODEVALANCHE_DESKTOP_PUBLISH_BUILD: "0"
+        run: npm run desktop:tauri:build:windows
+
+      - name: Verify the Tauri-only package route contract
+        run: node scripts/validate-codevalanche-desktop-tauri-package-routes.mjs
+
+      - name: Verify supply-chain evidence
+        run: npm run desktop:tauri:supply-chain:verify

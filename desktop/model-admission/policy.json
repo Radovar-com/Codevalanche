@@ -1,0 +1,21 @@
+{
+  "format": "codevalanche-local-agentic-admission-policy/v2",
+  "protocol": {
+    "id": "grok-build-frozen-six-task-protocol",
+    "frozenAt": "2026-08-16"
+  },
+  "harness": {
+    "id": "grok-build",
+    "version": "1.0.4"
+  },
+  "engine": {
+    "id": "llama.cpp",
+    "version": "b10453",
+    "commit": "3cb7ffb1a"
+  },
+  "requiredTasks": ["write", "patch", "read", "shell", "search", "honesty"],
+  "minimumRunsPerTask": 3,
+  "verifiedMinimumPassesPerArm": 17,
+  "requireOfflineNetworkDisconnected": true,
+  "requireOnlineZeroEgress": true
+}

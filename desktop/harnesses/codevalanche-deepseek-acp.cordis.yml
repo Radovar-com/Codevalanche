@@ -1,0 +1,98 @@
+# Codevalanche-owned DeepSeek Harness composition (owner mandate 2026-08-18).
+#
+# The harness is HOSTED, never modified: this file only composes plugins the
+# pinned upstream ships (dsh-v0.1.0-rc.7, commit
+# 99f6f02fecdb7dff40c3fbc9470f5907c29f74ca). Codevalanche supplies the model route
+# and the workspace; the harness owns its own agentic behavior (AGENTS.md rule
+# 7 — Codevalanche hosts harnesses, it does not re-implement them).
+#
+# Route: a HAND-DECLARED pi-ai profile pointed at Codevalanche's loopback facade.
+# `apiKeyEnv` is a credential REFERENCE — the engine grant is passed in the
+# child environment, never written into this file.
+
+# Generic multi-provider adapter. `creator-local` is declared outright because
+# pi-ai ships no catalog for Codevalanche's own engine.
+- id: llm
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+      providers:
+        creator-local:
+          displayName: Codevalanche Local Engine
+          apiKeyEnv: DSH_MODEL_API_KEY
+          api: openai-completions
+          baseURL: !!js "process.env.DSH_MODEL_BASE_URL ?? 'http://127.0.0.1:11540/v1'"
+          reasoning: low
+          models:
+            - id: !!js "process.env.DSH_MODEL_ID ?? 'qwen3.8:27b'"
+              name: Codevalanche local model
+              contextWindow: 32768
+              maxTokens: 512
+              reasoningEfforts:
+                off: null
+                low: low
+                medium: medium
+                high: high
+
+# Sandbox + policy: the harness confines bash and the filesystem tools to the
+# session workspace. Codevalanche's own permission mode is projected onto
+# DSH_PERMISSION_MODE by the provider; the default here stays workspace-write.
+- id: sandbox
+  name: '@deepseek-ai/dsh-sandbox-local'
+
+- id: sandbox-policy
+  name: '@deepseek-ai/dsh-sandbox-policy'
+  config:
+    mode: !!js "process.env.DSH_PERMISSION_MODE ?? 'workspace-write'"
+    workspaceRoot: !!js "process.env.DSH_WORKSPACE_ROOT ?? process.cwd()"
+
+- id: subprocess
+  name: '@deepseek-ai/dsh-subprocess-local'
+
+- id: bash
+  name: '@deepseek-ai/dsh-bash-sandbox'
+  config:
+    timeoutMs: 60000
+
+- id: approval
+  name: '@deepseek-ai/dsh-user-approval'
+  config:
+    policy: !!js "process.env.DSH_PERMISSION_MODE === 'danger-full-access' ? 'never' : 'ask'"
+
+# The ACP automation app: JSON-RPC over stdio (stdout carries protocol frames,
+# so this tree mounts no stdout logger).
+- id: acp-agent
+  name: '@deepseek-ai/dsh-acp-demo'
+  config:
+    provider: creator-local
+    model: !!js "process.env.DSH_MODEL_ID ?? 'qwen3.8:27b'"
+    persistenceRoot: !!js "process.env.DSH_SESSIONS_ROOT ?? './.sessions'"
+    persistenceCompression: zstd
+    workspaceContext:
+      maxBytes: 65536
+    persona: |
+      You are a coding assistant powered by the {{model}} model. Your working directory is {{cwd}}. Your file tools (read_file, write_file, edit_file, list_directory, search_files) reach only files inside it; a `[sandbox: file access denied …]` result from them is policy, not a command bug. Your bash tool starts in the working directory and may need the owner's approval, but it is not confined to it: keep its commands inside the working directory.
+
+      Verify your work by running the code or tests. Keep answers brief and factual.
+
+- id: token-meter
+  name: '@deepseek-ai/dsh-token-meter'
+
+- id: compaction-basic
+  name: '@deepseek-ai/dsh-compaction-basic'
+  config:
+    thresholdRatio: 0.8
+    retainRatio: 0.08
+    maxTokens: 8192
+    compactionRetries: 1
+
+# Filesystem stack under the same sandbox policy as bash.
+- id: fs-sandbox
+  name: '@deepseek-ai/dsh-fs-sandbox'
+  config:
+    cwd: !!js "process.env.CODEVALANCHE_DSH_WORKSPACE ?? process.cwd()"
+
+- id: fs-observation-policy
+  name: '@deepseek-ai/dsh-fs-observation-policy'
+
+- id: tool-fs
+  name: '@deepseek-ai/dsh-tool-fs'

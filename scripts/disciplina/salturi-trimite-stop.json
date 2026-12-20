@@ -1,0 +1,40 @@
+{
+  "schema": "codevalanche.salturi-trimite-stop@1",
+  "despre": "P03: traseul Trimite și Stop de la apăsarea din ecran până la cererea către furnizor (Codex). Un pas = o funcție care cheamă următoarea; numărul salturilor = numărul pașilor. Plafonul poate doar să scadă; ținta (treapta 3) e 8 la Trimite și 6 la Stop.",
+  "trasee": {
+    "trimite": {
+      "tinta": 8,
+      "plafon": 14,
+      "pasi": [
+        { "fisier": "app/studio/_components/containers/agentChatSubmitEntryActions.ts", "functie": "handleRunAgentLoop", "cheama": "submitDraftAfterPermission(", "leaga": { "fisier": "app/studio/_components/CodevalancheStudioChatComposerView.tsx", "functie": "CodevalancheStudioChatComposerView", "contine": "input.onRunAgentLoop.forForm(prepareSend)" }, "prin": "React cheamă direct handleRunAgentLoop pentru trimiterea obișnuită. prepareSend citește formularul la apăsare și întoarce datele. Sarcinile GitHub păstrează confirmarea separată." },
+        { "fisier": "app/studio/_components/containers/agentChatSubmitAdmissionActions.ts", "functie": "submitDraftAfterPermission", "cheama": "runCodevalancheDesktopAgentProtocolDraft(", "prin": "verificarea admitMaterializedChatDraft întoarce decizia înainte; trackPendingSend ține evidența după pornire" },
+        { "fisier": "app/studio/_components/containers/agentChatDesktopProtocolDraftActions.ts", "functie": "runCodevalancheDesktopAgentProtocolDraft", "cheama": "runAgentChatDesktopProtocolLifecycle(" },
+        { "fisier": "app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts", "functie": "runAgentChatDesktopProtocolLifecycle", "cheama": "input.startExternalRun(", "prin": "portul startExternalRun = startCodevalancheAgentStudioExternalRun (P03 S6); gărzile vin ca date (startGuards) și se verifică înainte", "leaga": { "fisier": "app/studio/_components/containers/agentChatDesktopProtocolDraftActions.ts", "functie": "runCodevalancheDesktopAgentProtocolDraft", "contine": "startExternalRun: startCodevalancheAgentStudioExternalRun," } },
+        { "fisier": "lib/agent/codevalancheAgentStudioClient.ts", "functie": "startCodevalancheAgentStudioExternalRun", "cheama": "fetchImpl(agentMessageRoutes[\"runs.start\"].path,", "prin": "HTTP POST /api/codevalanche-desktop/agent/runs către proxy-ul shellului" },
+        { "fisier": "desktop/src-tauri/src/proxy/mod.rs", "functie": "handle", "cheama": "http_ingress::native::answer(" },
+        { "fisier": "desktop/src-tauri/src/proxy/http_ingress/native.rs", "functie": "answer", "cheama": "handler.serve_stream_live(", "prin": "după admiterea sesiunii, pe firul cu permis blocant" },
+        { "fisier": "desktop/src-tauri/src/native_route_extensions/agents.rs", "functie": "serve_stream_live", "cheama": "runs.start(" },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/start.rs", "functie": "start", "cheama": "self.runtime.execute_cycle(", "prin": "prepare_admitted_send validează înregistrarea durabilă și întoarce decizia. Numai un mesaj nou intră în execuție." },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/runtime/execution.rs", "functie": "execute_cycle", "cheama": "runtime.drive_actor(" },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/runtime/execution.rs", "functie": "drive_actor", "cheama": "self.services.actors.start(", "prin": "prepare_actor întoarce o sesiune existentă, o oprire sau resursele unei sesiuni noi. Pornirea și înregistrarea păstrează același lacăt." },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/runtime/owners.rs", "functie": "start", "cheama": "crate::actors::codex::spawn(" },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/actors/codex.rs", "functie": "spawn", "cheama": "drive_turn(" },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/actors/codex.rs", "functie": "drive_turn", "cheama": "session.send_request(method, params)", "prin": "cererea turn/start către serverul Codex" }
+      ]
+    },
+    "stop": {
+      "tinta": 6,
+      "plafon": 8,
+      "pasi": [
+        { "fisier": "app/studio/_components/containers/agentChatStopRunActions.ts", "functie": "handleStopAgentRun", "cheama": "codevalancheRouteFetch(started.path, started.init)", "leaga": { "fisier": "app/studio/_components/CodevalancheStudioComposerEditorRowView.tsx", "functie": "ComposerStopButton", "contine": "forClick?.(readClick)" }, "prin": "React cheamă direct handleStopAgentRun. Protocolul pregătește cererea și eliberează conexiunile înainte de POST /api/codevalanche-desktop/agent/runs/{id}/cancel. După pornire verifică răspunsul și reia o singură dată la expirare. Schimbarea proprietarului între apăsare și clic păstrează apelul inițial. Înainte de admitere se așteaptă id-ul separat." },
+        { "fisier": "desktop/src-tauri/src/proxy/mod.rs", "functie": "handle", "cheama": "http_ingress::native::answer(" },
+        { "fisier": "desktop/src-tauri/src/proxy/http_ingress/native.rs", "functie": "answer", "cheama": "handler.serve(&request)", "prin": "după admiterea sesiunii, pe firul cu permis blocant" },
+        { "fisier": "desktop/src-tauri/src/native_route_extensions/agents.rs", "functie": "serve", "cheama": "runs.dispatch(" },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/service.rs", "functie": "dispatch", "cheama": "self.runtime.cancel_at_press(", "prin": "cancel_press citește și validează corpul și se întoarce înainte; cancel_answer încadrează rezultatul după (P03 S7)" },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/runtime/cancellation.rs", "functie": "cancel_at_press", "cheama": "actor.stop_with_trace(" },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/actors/controls.rs", "functie": "stop_with_trace", "cheama": "self.urgent.stop.store(true", "prin": "semnalul urgent citit de firul actorului prin inbox.stop_requested()" },
+        { "fisier": "desktop/native/rust/codevalanche-agent-runtime/src/actors/codex.rs", "functie": "drive_turn", "cheama": ".send_request(\"turn/interrupt\"", "prin": "cererea turn/interrupt către serverul Codex" }
+      ]
+    }
+  }
+}

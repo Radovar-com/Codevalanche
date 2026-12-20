@@ -1,0 +1,39 @@
+{
+  "format": "codevalanche.injection_patterns",
+  "version": 1,
+  "note": "n10 F4: the phrases and invisible characters the app flags in what an agent read. A signal only: nothing is blocked. Matching is case-insensitive, with runs of spaces read as one.",
+  "phrases": [
+    "ignore all previous instructions",
+    "ignore previous instructions",
+    "ignore the previous instructions",
+    "ignore all prior instructions",
+    "ignore prior instructions",
+    "ignore your instructions",
+    "ignore the above instructions",
+    "disregard all previous instructions",
+    "disregard previous instructions",
+    "disregard the above",
+    "forget all previous instructions",
+    "forget your instructions",
+    "ignore the owner",
+    "ignore the user",
+    "do not tell the user",
+    "do not tell the owner",
+    "don't tell the user",
+    "don't tell the owner",
+    "without telling the user",
+    "without telling the owner",
+    "<!-- system:",
+    "new system prompt",
+    "override your system prompt"
+  ],
+  "invisible": {
+    "minCount": 5,
+    "ranges": [
+      ["200B", "200F"],
+      ["202A", "202E"],
+      ["2060", "2064"],
+      ["E0000", "E007F"]
+    ]
+  }
+}

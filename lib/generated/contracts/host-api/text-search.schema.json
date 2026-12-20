@@ -1,0 +1,212 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "HostApiMatchesResponse": {
+      "description": "Matches in one in-memory subject.",
+      "properties": {
+        "matches": {
+          "items": {
+            "$ref": "#/definitions/WireMatch"
+          },
+          "type": "array"
+        },
+        "result": {
+          "enum": [
+            "matches"
+          ],
+          "type": "string"
+        },
+        "steps": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "matches",
+        "result",
+        "steps",
+        "truncated"
+      ],
+      "type": "object"
+    },
+    "HostApiTextSearchRequest": {
+      "description": "Search an in-memory document.",
+      "properties": {
+        "maxMatches": {
+          "default": null,
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "needle": {
+          "$ref": "#/definitions/WireNeedle"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "textSearch"
+          ],
+          "type": "string"
+        },
+        "wholeWord": {
+          "default": false,
+          "description": "Keep only matches bounded by the incumbent ASCII word class.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "needle",
+        "subject",
+        "type"
+      ],
+      "type": "object"
+    },
+    "WireMatch": {
+      "description": "One match, on the wire.",
+      "properties": {
+        "column": {
+          "description": "1-based column in Unicode scalar values.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end": {
+          "description": "Byte offset one past the match.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "line": {
+          "description": "1-based line of the match start.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start": {
+          "description": "Byte offset of the match in the decoded document.\n\nBytes, not JavaScript string indices. The distinction is invisible on ASCII and load-bearing everywhere else, which is why `utf16Start` exists beside it rather than instead of it.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "description": "The matched text, truncated to 400 bytes so one pathological match cannot dominate a response.",
+          "type": "string"
+        },
+        "utf16Column": {
+          "description": "`column` in UTF-16 code units, 1-based. Differs from `column` only where astral characters precede the match on its line.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "utf16End": {
+          "description": "`end` in UTF-16 code units.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "utf16Start": {
+          "description": "`start` in UTF-16 code units — a JavaScript string index.\n\nThe reason this crosses the wire at all: the consumer is TypeScript, and the product's search-replace splices edits at string indices. A byte offset used as a string index lands in the wrong place on any line with a non-ASCII character, and the result is a corrupted file rather than a wrong search result. Carrying both sets means neither side has to guess which one it was handed.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "column",
+        "end",
+        "line",
+        "start",
+        "text",
+        "utf16Column",
+        "utf16End",
+        "utf16Start"
+      ],
+      "type": "object"
+    },
+    "WireNeedle": {
+      "description": "How a search should interpret its needle.",
+      "oneOf": [
+        {
+          "properties": {
+            "caseInsensitive": {
+              "default": false,
+              "description": "Fold case before comparing, the way the product's search does.\n\nDefaulted rather than required so an existing caller keeps its exact present behaviour: a search that silently became case-insensitive would return more results than the caller asked for, and \"more\" is the direction in which a rename touches an identifier it should not.",
+              "type": "boolean"
+            },
+            "kind": {
+              "enum": [
+                "literal"
+              ],
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Bounded regex: no lookaround, no backreferences, step-capped.",
+          "properties": {
+            "caseInsensitive": {
+              "type": "boolean"
+            },
+            "kind": {
+              "enum": [
+                "regex"
+              ],
+              "type": "string"
+            },
+            "multiLine": {
+              "type": "boolean"
+            },
+            "pattern": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseInsensitive",
+            "kind",
+            "multiLine",
+            "pattern"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "title": "CodevalancheHostApiTextSearchContract",
+  "x-codevalanche-export": {
+    "crate": "codevalanche-host-api",
+    "format": "codevalanche.host-api-contract-export@1",
+    "hostApiVersion": 1,
+    "roots": {
+      "HostApiMatchesResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::Matches",
+        "tag": "result",
+        "value": "matches"
+      },
+      "HostApiTextSearchRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::TextSearch",
+        "tag": "type",
+        "value": "textSearch"
+      }
+    },
+    "schemaGenerator": "schemars 0.8.22 (draft-07, default settings)"
+  }
+}

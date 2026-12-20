@@ -1,0 +1,23 @@
+[package]
+name = "codevalanche-windows-power"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[lib]
+name = "codevalanche_windows_power"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codevalanche-windows-power-host"
+path = "src/main.rs"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+cast_possible_truncation = "warn"

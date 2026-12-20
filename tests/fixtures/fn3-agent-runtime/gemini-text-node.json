@@ -1,0 +1,7371 @@
+{
+ "epoch": "gemini-owned",
+ "ids": {
+  "live": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+  "disabled": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4002",
+  "unknown": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c00ff",
+  "fenced": [
+   "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4011",
+   "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4012",
+   "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4013"
+  ]
+ },
+ "key": "synthetic-gemini-key",
+ "ambientKey": "synthetic-gemini-ambient-key",
+ "frames": [
+  {
+   "operation": "snapshot",
+   "storeEpoch": "gemini-owned",
+   "storeRevision": 1,
+   "legacyDefaults": {},
+   "connections": [],
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "fence",
+   "storeEpoch": "gemini-owned",
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+   "mutationId": "mut-4001",
+   "expectedActivationId": null,
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "publish",
+   "storeEpoch": "gemini-owned",
+   "storeRevision": 2,
+   "mutationId": "mut-4001",
+   "legacyDefault": false,
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+   "providerId": "gemini",
+   "activation": {
+    "activationId": "gemini-activation-4001",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "configRevision": 1,
+    "credentialRef": {
+     "credentialId": "gemini-key-4001",
+     "version": "v1"
+    },
+    "storeEpoch": "gemini-owned",
+    "policyId": "codevalanche-api-key",
+    "policyRevision": 1,
+    "enabledForNewRuns": true
+   },
+   "credentialValue": "synthetic-gemini-key",
+   "runConfig": {},
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "fence",
+   "storeEpoch": "gemini-owned",
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4011",
+   "mutationId": "mut-4011",
+   "expectedActivationId": null,
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "publish",
+   "storeEpoch": "gemini-owned",
+   "storeRevision": 3,
+   "mutationId": "mut-4011",
+   "legacyDefault": false,
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4011",
+   "providerId": "gemini",
+   "activation": {
+    "activationId": "gemini-activation-4011",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4011",
+    "configRevision": 1,
+    "credentialRef": {
+     "credentialId": "gemini-key-4011",
+     "version": "v1"
+    },
+    "storeEpoch": "gemini-owned",
+    "policyId": "codevalanche-api-key",
+    "policyRevision": 1,
+    "enabledForNewRuns": true
+   },
+   "credentialValue": "synthetic-gemini-key",
+   "runConfig": {},
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "fence",
+   "storeEpoch": "gemini-owned",
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4012",
+   "mutationId": "mut-4012",
+   "expectedActivationId": null,
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "publish",
+   "storeEpoch": "gemini-owned",
+   "storeRevision": 4,
+   "mutationId": "mut-4012",
+   "legacyDefault": false,
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4012",
+   "providerId": "gemini",
+   "activation": {
+    "activationId": "gemini-activation-4012",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4012",
+    "configRevision": 1,
+    "credentialRef": {
+     "credentialId": "gemini-key-4012",
+     "version": "v1"
+    },
+    "storeEpoch": "gemini-owned",
+    "policyId": "codevalanche-api-key",
+    "policyRevision": 1,
+    "enabledForNewRuns": true
+   },
+   "credentialValue": "synthetic-gemini-key",
+   "runConfig": {},
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "fence",
+   "storeEpoch": "gemini-owned",
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4013",
+   "mutationId": "mut-4013",
+   "expectedActivationId": null,
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "publish",
+   "storeEpoch": "gemini-owned",
+   "storeRevision": 5,
+   "mutationId": "mut-4013",
+   "legacyDefault": false,
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4013",
+   "providerId": "gemini",
+   "activation": {
+    "activationId": "gemini-activation-4013",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4013",
+    "configRevision": 1,
+    "credentialRef": {
+     "credentialId": "gemini-key-4013",
+     "version": "v1"
+    },
+    "storeEpoch": "gemini-owned",
+    "policyId": "codevalanche-api-key",
+    "policyRevision": 1,
+    "enabledForNewRuns": true
+   },
+   "credentialValue": "synthetic-gemini-key",
+   "runConfig": {},
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "fence",
+   "storeEpoch": "gemini-owned",
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4002",
+   "mutationId": "mut-4002",
+   "expectedActivationId": null,
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "publish",
+   "storeEpoch": "gemini-owned",
+   "storeRevision": 6,
+   "mutationId": "mut-4002",
+   "legacyDefault": false,
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4002",
+   "providerId": "gemini",
+   "activation": {
+    "activationId": "gemini-activation-4002",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4002",
+    "configRevision": 1,
+    "credentialRef": {
+     "credentialId": "gemini-key-4002",
+     "version": "v1"
+    },
+    "storeEpoch": "gemini-owned",
+    "policyId": "codevalanche-api-key",
+    "policyRevision": 1,
+    "enabledForNewRuns": false
+   },
+   "credentialValue": "synthetic-gemini-key",
+   "runConfig": {},
+   "incarnationId": "$inc"
+  }
+ ],
+ "exchanges": [
+  {
+   "name": "default",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "request shape",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 321,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "systemInstruction": "be brief",
+    "temperature": 0.7,
+    "reasoningEffort": "high"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "systemInstruction": {
+       "parts": [
+        {
+         "text": "be brief"
+        }
+       ],
+       "role": "user"
+      },
+      "generationConfig": {
+       "temperature": 0.7,
+       "maxOutputTokens": 321,
+       "responseMimeType": "text/plain",
+       "thinkingConfig": {
+        "thinkingLevel": "HIGH"
+       }
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "request shape with extra high effort",
+   "options": {
+    "modelId": "gemini:gemini-2.5-flash",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "reasoningEffort": "extra_high"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain",
+       "thinkingConfig": {
+        "thinkingBudget": 24576
+       }
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-2.5-flash",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "request shape for the pro model",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "reasoningEffort": "low"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain",
+       "thinkingConfig": {
+        "thinkingLevel": "LOW"
+       }
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "a transcript",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": [
+     {
+      "role": "system",
+      "content": "rules"
+     },
+     {
+      "role": "user",
+      "content": "question"
+     },
+     {
+      "role": "tool",
+      "toolName": "a\"<b>&",
+      "content": "result"
+     }
+    ],
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "question"
+         }
+        ],
+        "role": "user"
+       },
+       {
+        "parts": [
+         {
+          "text": "<tool_result name=\"a&quot;&lt;b&gt;&amp;\">\nresult\n</tool_result>"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "systemInstruction": {
+       "parts": [
+        {
+         "text": "rules"
+        }
+       ],
+       "role": "user"
+      },
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "a bare model id",
+   "options": {
+    "modelId": "gemini-2.5-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini-2.5-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "json format",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "responseFormat": "json",
+    "jsonSchema": {
+     "name": "s",
+     "schema": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"{\\\"a\\\":\\\"b\\\"}\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "application/json",
+       "responseJsonSchema": {
+        "type": "object",
+        "properties": {
+         "a": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "{\"a\":\"b\"}",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "effort refused by the route",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "reasoningEffort": "max"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "gemini_reasoning_effort_unsupported:max",
+     "code": "text_model_invocation_invalid",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "other connection kind",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "codevalanche-secret://gemini"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "legacy",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "GEMINI_API_KEY is missing.",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "ambient key",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "none",
+   "env": "ambient",
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$ambient",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "ambient key by alias",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "secret://gemini"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "alias",
+   "env": "ambient",
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$ambient",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "no key anywhere",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "none",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "GEMINI_API_KEY is missing.",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "unknown connection",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c00ff"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "unknown",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_instance_missing",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "disabled connection",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4002"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "disabled",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_disabled",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "usage with every count",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":30,\"cachedContentTokenCount\":3,\"thoughtsTokenCount\":8}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": 3,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": 8,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "usage with a cache over its input",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":2,\"candidatesTokenCount\":5,\"cachedContentTokenCount\":9}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelCacheAccountingError",
+     "message": "text_model_cache_accounting_invariant_violated: cache-read (9) + cache-creation (unknown) exceeds total input (2).",
+     "code": "text_model_cache_accounting_invariant_violated",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "usage absent",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\"}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "usage alternate spellings",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"inputTokenCount\":8.4,\"outputTokenCount\":2.6,\"totalTokenCount\":30}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 8,
+      "outputTokens": 3,
+      "totalTokens": 11,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "no response id",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "thought parts are not the answer",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"hidden\",\"thought\":true},{\"text\":\"a\"},{\"text\":\"b\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "ab",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "thought parts only",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"hidden\",\"thought\":true}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"hidden\",\"thought\":true}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "empty text then an answer",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"second\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "second",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "blank text twice",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"  \\n\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"  \"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "no candidates",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[]}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[]}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "empty object",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "an empty body",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "a malformed body",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{not json",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{not json",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned malformed JSON.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "malformed_json"
+    }
+   }
+  },
+  {
+   "name": "a truncated body",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "a malformed body then an answer",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{not json",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "a json null body",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "null",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "null",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TypeError",
+     "message": "Cannot set properties of null (setting 'sdkHttpResponse')",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 400",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"bad request\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"bad request\"}}",
+     "code": null,
+     "status": 400,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 401",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":401,\"status\":\"UNAUTHENTICATED\",\"message\":\"bad credentials\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":401,\"status\":\"UNAUTHENTICATED\",\"message\":\"bad credentials\"}}",
+     "code": null,
+     "status": 401,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 403",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":403,\"status\":\"PERMISSION_DENIED\",\"message\":\"no\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":403,\"status\":\"PERMISSION_DENIED\",\"message\":\"no\"}}",
+     "code": null,
+     "status": 403,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 404",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":404,\"status\":\"NOT_FOUND\",\"message\":\"no such model\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":404,\"status\":\"NOT_FOUND\",\"message\":\"no such model\"}}",
+     "code": null,
+     "status": 404,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 429 every time",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"slow down\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"slow down\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"slow down\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"slow down\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"slow down\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"slow down\"}}",
+     "code": null,
+     "status": 429,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 429 then an answer",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"slow down\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "http 500 then an answer",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 500,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":500,\"status\":\"INTERNAL\",\"message\":\"boom\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "http 500 twice",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 500,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":500,\"status\":\"INTERNAL\",\"message\":\"boom\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 500,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":500,\"status\":\"INTERNAL\",\"message\":\"boom again\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":500,\"status\":\"INTERNAL\",\"message\":\"boom again\"}}",
+     "code": null,
+     "status": 500,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 503 twice",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":503,\"status\":\"UNAVAILABLE\",\"message\":\"overloaded\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":503,\"status\":\"UNAVAILABLE\",\"message\":\"overloaded\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":503,\"status\":\"UNAVAILABLE\",\"message\":\"overloaded\"}}",
+     "code": null,
+     "status": 503,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 502 with text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 502,
+     "headers": {
+      "content-type": "text/plain"
+     },
+     "body": "bad gateway",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 502,
+     "headers": {
+      "content-type": "text/plain"
+     },
+     "body": "bad gateway",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"message\":\"bad gateway\",\"code\":502,\"status\":\"Bad Gateway\"}}",
+     "code": null,
+     "status": 502,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 400 with text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "text/plain"
+     },
+     "body": "plain words",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"message\":\"plain words\",\"code\":400,\"status\":\"Bad Request\"}}",
+     "code": null,
+     "status": 400,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 418",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 418,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":418,\"status\":\"TEAPOT\",\"message\":\"short\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":418,\"status\":\"TEAPOT\",\"message\":\"short\"}}",
+     "code": null,
+     "status": 418,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 400 with a malformed json body",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{nope",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned malformed JSON.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "malformed_json"
+    }
+   }
+  },
+  {
+   "name": "http 400 naming the key",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"echo synthetic-gemini-key bad\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"echo [redacted] bad\"}}",
+     "code": null,
+     "status": 400,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 400 with an auth word",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"API key not valid. Please pass a valid API key.\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"API key not valid. Please pass a valid API key.\"}}",
+     "code": null,
+     "status": 400,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 400 with a quota word",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":400,\"status\":\"FAILED_PRECONDITION\",\"message\":\"quota exceeded for the day\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":400,\"status\":\"FAILED_PRECONDITION\",\"message\":\"quota exceeded for the day\"}}",
+     "code": null,
+     "status": 400,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "http 400 with a timeout word",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":400,\"status\":\"DEADLINE\",\"message\":\"the request timed out\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "http 400 with a 500 in it",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":400,\"status\":\"X\",\"message\":\"failed with 500 upstream\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "http 200 with an error body",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":500,\"status\":\"INTERNAL\",\"message\":\"inside a 200\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "fetch threw a type error",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": null,
+     "chunks": null,
+     "throws": "plain",
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": null,
+     "chunks": null,
+     "throws": "plain",
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TypeError",
+     "message": "fetch failed",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "fetch threw then an answer",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": null,
+     "chunks": null,
+     "throws": "plain",
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TypeError",
+     "message": "fetch failed",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "fetch aborted",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "signal": "aborted"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": null,
+     "chunks": null,
+     "throws": "abort",
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "Operation aborted.",
+     "code": "ABORT_ERR",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "aborted before the call",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "signal": "aborted"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "Operation aborted.",
+     "code": "ABORT_ERR",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "aborted during the call",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "signal": "aborted"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": null,
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": true
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "Operation aborted.",
+     "code": "ABORT_ERR",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "fenced before dispatch",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4011"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "fence0",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": null,
+     "chunks": null,
+     "throws": null,
+     "fence": true,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_run_lease_stale",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "stream",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"Hel\"}]}}]}\n\ndata: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"lo\"}]}}],\"usageMetadata\":{\"promptTokenCount\":10,\"candidatesTokenCount\":4,\"totalTokenCount\":14},\"responseId\":\"stream-1\"}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "Hel",
+    "lo"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "Hello",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "stream-1",
+      "inputTokens": 10,
+      "outputTokens": 4,
+      "totalTokens": 14,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream in chunks",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": null,
+     "chunks": [
+      "data: {\"candidates\":",
+      "[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"Hel\"}]}}]}\n\ndata: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"lo\"}]}}]}\n\n"
+     ],
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "Hel",
+    "lo"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "Hello",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream with a multibyte split",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": null,
+     "chunks": [
+      "data: {\"candidates\":[{\"index\":0,\"content",
+      "\":{\"role\":\"model\",\"parts\":[{\"text\":\"héllo €\"}]}}]}\n\n"
+     ],
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "héllo €"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "héllo €",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream with thoughts",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"hidden\",\"thought\":true},{\"text\":\"shown\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "shown"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "shown",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream usage with a cache and thoughts",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"x\"}]}}],\"usageMetadata\":{\"promptTokenCount\":20,\"candidatesTokenCount\":5,\"cachedContentTokenCount\":6,\"thoughtsTokenCount\":4,\"totalTokenCount\":29}}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "x"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "x",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": 20,
+      "outputTokens": 5,
+      "totalTokens": 25,
+      "cacheReadInputTokens": 6,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": 4,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream usage updated by a later chunk",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"a\"}]}}],\"usageMetadata\":{\"promptTokenCount\":1,\"candidatesTokenCount\":1},\"responseId\":\"first\"}\n\ndata: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"b\"}]}}],\"usageMetadata\":{\"promptTokenCount\":2,\"candidatesTokenCount\":3}}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "a",
+    "b"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "ab",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "first",
+      "inputTokens": 2,
+      "outputTokens": 3,
+      "totalTokens": 5,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream usage never reported",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"a\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "a"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "a",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream usage over its input",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"a\"}]}}],\"usageMetadata\":{\"promptTokenCount\":1,\"cachedContentTokenCount\":9}}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "a"
+   ],
+   "outcome": {
+    "error": {
+     "name": "TextModelCacheAccountingError",
+     "message": "text_model_cache_accounting_invariant_violated: cache-read (9) + cache-creation (unknown) exceeds total input (1).",
+     "code": "text_model_cache_accounting_invariant_violated",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "stream with comments and crlf",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": ": hello\r\ndata: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"x\"}]}}]}\r\n\r\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "stream is empty",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "stream without any text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"content\":{\"parts\":[]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"content\":{\"parts\":[]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "stream of blank text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"  \"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"  \"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "  "
+   ],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "stream empty then an answer",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"second\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "second"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "second",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream has bad json",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {nope\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {nope\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned malformed JSON.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "malformed_json"
+    }
+   }
+  },
+  {
+   "name": "stream has bad json after text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"par\"}]}}]}\n\ndata: {nope\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"again\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "par"
+   ],
+   "outcome": {
+    "error": {
+     "name": "TextModelPartialOutputError",
+     "message": "Text model stream ended after partial output.",
+     "code": "TEXT_MODEL_PARTIAL_OUTPUT",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null,
+     "partialText": "par",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     },
+     "aborted": false
+    }
+   }
+  },
+  {
+   "name": "stream error chunk",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"error\":{\"code\":503,\"status\":\"UNAVAILABLE\",\"message\":\"overloaded\"}}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"second\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "second"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "second",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream error chunk after text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": null,
+     "chunks": [
+      "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"par\"}]}}]}\n\n",
+      "data: {\"error\":{\"code\":503,\"status\":\"UNAVAILABLE\",\"message\":\"overloaded\"}}\n\n"
+     ],
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"again\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "par"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "par",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream error chunk naming the key after text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": null,
+     "chunks": [
+      "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"before after\"}]}}]}\n\n",
+      "data: {\"error\":{\"code\":500,\"status\":\"INTERNAL\",\"message\":\"bad synthetic-gemini-key\"}}\n\n"
+     ],
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "before after"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "before after",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream error chunk with a 429",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"slow\"}}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"second\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "second"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "second",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream answered with a failing status",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 500,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":500,\"status\":\"INTERNAL\",\"message\":\"boom\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"second\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "second"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "second",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream answered with a refusing status",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"error\":{\"code\":401,\"status\":\"UNAUTHENTICATED\",\"message\":\"no\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "ApiError",
+     "message": "{\"error\":{\"code\":401,\"status\":\"UNAUTHENTICATED\",\"message\":\"no\"}}",
+     "code": null,
+     "status": 401,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "stream refused",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": null,
+     "chunks": null,
+     "throws": "plain",
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"second\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TypeError",
+     "message": "fetch failed",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "stream aborted by the caller after its first text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "signal": "aborted"
+   },
+   "observe": true,
+   "abortOnDelta": true,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": null,
+     "chunks": [
+      "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"par\"}]}}]}\n\n",
+      "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"tial\"}]}}]}\n\n"
+     ],
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "par"
+   ],
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "Operation aborted.",
+     "code": "ABORT_ERR",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "stream aborted by the caller on its last text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "signal": "aborted"
+   },
+   "observe": true,
+   "abortOnDelta": true,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"only\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "only"
+   ],
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "Operation aborted.",
+     "code": "ABORT_ERR",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "stream answered with a bare json error",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "{\"error\":{\"code\":503,\"status\":\"UNAVAILABLE\",\"message\":\"bare\"}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"second\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "second"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "second",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream with a done marker",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"a\"}]}}]}\n\ndata: [DONE]\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"again\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "a"
+   ],
+   "outcome": {
+    "error": {
+     "name": "TextModelPartialOutputError",
+     "message": "Text model stream ended after partial output.",
+     "code": "TEXT_MODEL_PARTIAL_OUTPUT",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null,
+     "partialText": "a",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     },
+     "aborted": false
+    }
+   }
+  },
+  {
+   "name": "stream with a comment before its data",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": ": hi\ndata: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"x\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "gemini provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "gemini",
+     "causeCode": "empty_response"
+    }
+   }
+  },
+  {
+   "name": "stream with a blank data event",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data:\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"second\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    },
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "second"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "second",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream with an unterminated event",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"a\"}]}}]}\n\ndata: {",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"again\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "a"
+   ],
+   "outcome": {
+    "error": {
+     "name": "TextModelPartialOutputError",
+     "message": "Text model stream ended after partial output.",
+     "code": "TEXT_MODEL_PARTIAL_OUTPUT",
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null,
+     "partialText": "a",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     },
+     "aborted": false
+    }
+   }
+  },
+  {
+   "name": "stream with cr delimiters",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"a\"}]}}]}\r\r",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "a"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "a",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream json format with a text observer",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "responseFormat": "json"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"{\\\"a\\\":\"}]}}]}\n\ndata: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"1}\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "application/json"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "{\"a\":1}",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream json format that breaks after text",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001",
+    "responseFormat": "json"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": null,
+     "chunks": [
+      "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"{\"}]}}]}\n\n",
+      "data: {\"error\":{\"code\":503,\"status\":\"UNAVAILABLE\",\"message\":\"x\"}}\n\n"
+     ],
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"{}\"}]}}]}\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "application/json"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "{",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream with no observer is buffered",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": null,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "answer",
+     "usage": {
+      "provider": "gemini",
+      "modelId": "gemini:gemini-3.1-pro",
+      "providerRequestId": "response-1",
+      "inputTokens": 17,
+      "outputTokens": 5,
+      "totalTokens": 22,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   }
+  },
+  {
+   "name": "stream fenced as the second chunk arrives",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4012"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "fence1",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/event-stream"
+     },
+     "body": null,
+     "chunks": [
+      "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"par\"}]}}]}\n\n",
+      "data: {\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"tial\"}]}}]}\n\n"
+     ],
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": 1,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:streamGenerateContent?alt=sse",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_run_lease_stale",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  },
+  {
+   "name": "fenced during the call",
+   "options": {
+    "modelId": "gemini:gemini-3.1-pro",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c4013"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "fence2",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"candidates\":[{\"index\":0,\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"answer\"}]},\"finishReason\":\"STOP\"}],\"responseId\":\"response-1\",\"usageMetadata\":{\"promptTokenCount\":17,\"candidatesTokenCount\":5,\"totalTokenCount\":22}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "fenceAtChunk": 0,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro:generateContent",
+     "method": "POST",
+     "key": "$key",
+     "body": {
+      "contents": [
+       {
+        "parts": [
+         {
+          "text": "literal prompt"
+         }
+        ],
+        "role": "user"
+       }
+      ],
+      "generationConfig": {
+       "temperature": 0.1,
+       "maxOutputTokens": 4096,
+       "responseMimeType": "text/plain"
+      }
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_run_lease_stale",
+     "code": null,
+     "status": null,
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
+    }
+   }
+  }
+ ]
+}

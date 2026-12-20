@@ -1,0 +1,170 @@
+{
+  "schema": "fn3.dependency-deltas@1",
+  "dependencies": [
+    {
+      "name": "FN2",
+      "repository": "example-org/sample",
+      "pullRequest": 155,
+      "commit": "8130ad80a4ea98c3d594e63600ec8b792179cdd3",
+      "sourceBase": "acdf20dd55925aa98251b102ef72e281be5ff982",
+      "fn3BeforeImport": "00b4634bbfd8376518d8f25878a02422bbb67b12",
+      "reason": "Link published native AI owner after its PR appeared, as explicitly requested. Original preservation hashes remain immutable; only these exact imported bytes are accepted.",
+      "files": [
+        {
+          "file": "desktop/native/rust/codevalanche-account-credential-authority/src/profile_acl/profile_files/tests.rs",
+          "originalFrozenSha256": "64d2e40115822a7ae8bd0bcf67bc3dc3cb2e5b6db489d5782ccfa33f3576e995",
+          "currentBeforeImportSha256": "64d2e40115822a7ae8bd0bcf67bc3dc3cb2e5b6db489d5782ccfa33f3576e995",
+          "publishedFn2Sha256": "bb5d4683985b859465d45a842e2ac81e471252b15b14a7b9faf0ecb2596d52c0",
+          "expectedMergedSha256": "bb5d4683985b859465d45a842e2ac81e471252b15b14a7b9faf0ecb2596d52c0"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-account-credential-authority/src/profile_acl/workspaces/tests.rs",
+          "originalFrozenSha256": "0c8e8b15d4487c548c577d410d97d009b41ccad01f2191de73e7045e0744f8f2",
+          "currentBeforeImportSha256": "0c8e8b15d4487c548c577d410d97d009b41ccad01f2191de73e7045e0744f8f2",
+          "publishedFn2Sha256": "21b4ca9455a114046ead141bad72f72070dfe78de9565577d03e0036893b4699",
+          "expectedMergedSha256": "21b4ca9455a114046ead141bad72f72070dfe78de9565577d03e0036893b4699"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-cli-update/src/cli_validation.rs",
+          "originalFrozenSha256": "0aa1f82824b25c2bdf6279e27041035756f8cd7c555e3be76a873714f6c6725d",
+          "currentBeforeImportSha256": "0aa1f82824b25c2bdf6279e27041035756f8cd7c555e3be76a873714f6c6725d",
+          "publishedFn2Sha256": "b98e1ddeeb1f23babc7213388c9147db212d2fa8a15b320793f6c70757230a14",
+          "expectedMergedSha256": "b98e1ddeeb1f23babc7213388c9147db212d2fa8a15b320793f6c70757230a14"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-cli-update/src/harness_manifest.rs",
+          "originalFrozenSha256": "716799e79128edf59a49dc4be4deb187886fee10427867c7cea06c1b58bdb0e2",
+          "currentBeforeImportSha256": "716799e79128edf59a49dc4be4deb187886fee10427867c7cea06c1b58bdb0e2",
+          "publishedFn2Sha256": "665e2cf72cb8bbe608b1045f53bda16dd2e139bb1b2f2e7f7a9726189027ca59",
+          "expectedMergedSha256": "665e2cf72cb8bbe608b1045f53bda16dd2e139bb1b2f2e7f7a9726189027ca59"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-cli-update/src/harness_signed_json.rs",
+          "originalFrozenSha256": "f167a8c8f2219a92c98dd76c66bd9c25f9c8c7d35494833eadd0afea45e04eda",
+          "currentBeforeImportSha256": "f167a8c8f2219a92c98dd76c66bd9c25f9c8c7d35494833eadd0afea45e04eda",
+          "publishedFn2Sha256": "d63fd86efe4f15a38bc45e7cca434333059a30328722a5498de33a1dce751003",
+          "expectedMergedSha256": "d63fd86efe4f15a38bc45e7cca434333059a30328722a5498de33a1dce751003"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-cli-update/src/host_options.rs",
+          "originalFrozenSha256": "94ced0c0510e31d0cc920b0890508ecc8c4e91482355523ccf163aee6c59e159",
+          "currentBeforeImportSha256": "94ced0c0510e31d0cc920b0890508ecc8c4e91482355523ccf163aee6c59e159",
+          "publishedFn2Sha256": "091850d3c3b918b53a4c9ca34489e74373844f8efc57ea265f9dc9f10c9b39dd",
+          "expectedMergedSha256": "091850d3c3b918b53a4c9ca34489e74373844f8efc57ea265f9dc9f10c9b39dd"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-cli-update/src/main.rs",
+          "originalFrozenSha256": "956b39d7f3dbf8b9b4e2322d2730e7d146638d237df6391e77b3b0be6ae5caa5",
+          "currentBeforeImportSha256": "956b39d7f3dbf8b9b4e2322d2730e7d146638d237df6391e77b3b0be6ae5caa5",
+          "publishedFn2Sha256": "22ac69e6de4dae9a9000a4b47288bbadb7e884505467cf0c7c46a40eaf6ed71b",
+          "expectedMergedSha256": "22ac69e6de4dae9a9000a4b47288bbadb7e884505467cf0c7c46a40eaf6ed71b"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-cli-update/src/npm_install.rs",
+          "originalFrozenSha256": "6b302a71ab5a53b7e0e278186e87c27bbd555926fb6262fd21cfb221b8f07730",
+          "currentBeforeImportSha256": "6b302a71ab5a53b7e0e278186e87c27bbd555926fb6262fd21cfb221b8f07730",
+          "publishedFn2Sha256": "3b78ecbcf309e2959c29d4285f8bf286be9f26936d5659074ca204572a4a2694",
+          "expectedMergedSha256": "3b78ecbcf309e2959c29d4285f8bf286be9f26936d5659074ca204572a4a2694"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-cli-update/src/redaction.rs",
+          "originalFrozenSha256": "6510d15227ea759f137fb529beedeba5af47b20d2a6660901cb5fe76afd11d8d",
+          "currentBeforeImportSha256": "6510d15227ea759f137fb529beedeba5af47b20d2a6660901cb5fe76afd11d8d",
+          "publishedFn2Sha256": "37b50f0cc3391fa75076edcf8441f55c4518161340017894b2602c57a9f4eb55",
+          "expectedMergedSha256": "37b50f0cc3391fa75076edcf8441f55c4518161340017894b2602c57a9f4eb55"
+        },
+        {
+          "file": "desktop/native/rust/downloader/codevalanche-downloader/src/lib.rs",
+          "originalFrozenSha256": "3aaea177da23253d9967873dcbf8c35e381a23d253c19ee8db708dfa86183ac5",
+          "currentBeforeImportSha256": "3aaea177da23253d9967873dcbf8c35e381a23d253c19ee8db708dfa86183ac5",
+          "publishedFn2Sha256": "e264c5080117e54d0dd7fd6d315a6f393707c2a2d822f254acd496d001ac92cb",
+          "expectedMergedSha256": "e264c5080117e54d0dd7fd6d315a6f393707c2a2d822f254acd496d001ac92cb"
+        },
+        {
+          "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/catalog.rs",
+          "originalFrozenSha256": "a14b3c9a472f78a162952dc01d0ed051c4748bea3ee4d8aca6cd9649afbd11c7",
+          "currentBeforeImportSha256": "a14b3c9a472f78a162952dc01d0ed051c4748bea3ee4d8aca6cd9649afbd11c7",
+          "publishedFn2Sha256": "6df214319c6664d5a1ea0ed53517f2de6bba2af64a8b43447466614c623547e4",
+          "expectedMergedSha256": "6df214319c6664d5a1ea0ed53517f2de6bba2af64a8b43447466614c623547e4"
+        },
+        {
+          "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/chat_template_launch.rs",
+          "originalFrozenSha256": "5f1d0f1d53646ec5e00cb01b6b6415a576c84d53bf936721bca2d0c852fe3a0a",
+          "currentBeforeImportSha256": "5f1d0f1d53646ec5e00cb01b6b6415a576c84d53bf936721bca2d0c852fe3a0a",
+          "publishedFn2Sha256": "f100a152a892a31f4782e599c0326f55d109209dec1050c8f8448378300bdcc1",
+          "expectedMergedSha256": "f100a152a892a31f4782e599c0326f55d109209dec1050c8f8448378300bdcc1"
+        },
+        {
+          "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/lib.rs",
+          "originalFrozenSha256": "bced15276c60905a65b9121f7d548722f7e6f93216b4500751c7937401784d7d",
+          "currentBeforeImportSha256": "bced15276c60905a65b9121f7d548722f7e6f93216b4500751c7937401784d7d",
+          "publishedFn2Sha256": "774b43bba6092ec1f6f6b286c31f89f633c8a70d5fded213a4c44dac78ec7706",
+          "expectedMergedSha256": "774b43bba6092ec1f6f6b286c31f89f633c8a70d5fded213a4c44dac78ec7706"
+        },
+        {
+          "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/main.rs",
+          "originalFrozenSha256": "a94d3913c6d62d07d037ab5786f897c2bacea8c30aa513f01cf614950a26b4dd",
+          "currentBeforeImportSha256": "a94d3913c6d62d07d037ab5786f897c2bacea8c30aa513f01cf614950a26b4dd",
+          "publishedFn2Sha256": "e20a0303b0225a84f6ce9eb83de4fff5bb077723abd6d1bae3242e2104210b29",
+          "expectedMergedSha256": "482f71009426ffbdbcdcd206180a818d3ec9785be5d734e9506fdf3f53739112"
+        },
+        {
+          "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime.rs",
+          "originalFrozenSha256": "7ce65b4be6feceecf18d0f5e61ad253f95c28b07a8060ad8148d83f54fafb68a",
+          "currentBeforeImportSha256": "7ce65b4be6feceecf18d0f5e61ad253f95c28b07a8060ad8148d83f54fafb68a",
+          "publishedFn2Sha256": "fd79692b92846e1c8ae6015521b35503b733403ba44b376fb5755bfce99245df",
+          "expectedMergedSha256": "fd79692b92846e1c8ae6015521b35503b733403ba44b376fb5755bfce99245df"
+        },
+        {
+          "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime/launch.rs",
+          "originalFrozenSha256": "335f59d615bd1cd711a4ca404da2ad5b76584ac391d528293e64aef1315072b5",
+          "currentBeforeImportSha256": "335f59d615bd1cd711a4ca404da2ad5b76584ac391d528293e64aef1315072b5",
+          "publishedFn2Sha256": "021d9088f0cfe190efa5c1621ffb342317a81fb324cf928ddf6fce43a426396c",
+          "expectedMergedSha256": "ba4dab3f864044f6bfdeea341977681f04d416970fbe4b85adfbc1773845cdd9"
+        },
+        {
+          "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime/planning.rs",
+          "originalFrozenSha256": "88078e1852c3fe1c5ac322f1fd2b4a77e420dbb712e567ea79308d851735cb6c",
+          "currentBeforeImportSha256": "88078e1852c3fe1c5ac322f1fd2b4a77e420dbb712e567ea79308d851735cb6c",
+          "publishedFn2Sha256": "bc4ff8911a8930097599ffff4b28e8ef35d468a1afc4ea9ce70a50f2eca81e0c",
+          "expectedMergedSha256": "bc4ff8911a8930097599ffff4b28e8ef35d468a1afc4ea9ce70a50f2eca81e0c"
+        },
+        {
+          "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime_settings.rs",
+          "originalFrozenSha256": "202492f3ce69381727160c260da4ac4879de2a98f4fc46a62b4b1a7378a87166",
+          "currentBeforeImportSha256": "202492f3ce69381727160c260da4ac4879de2a98f4fc46a62b4b1a7378a87166",
+          "publishedFn2Sha256": "f37a9aa65c8460b877bd64f28083d300480c917ab5fcccd5ae3a21267a5ef126",
+          "expectedMergedSha256": "f37a9aa65c8460b877bd64f28083d300480c917ab5fcccd5ae3a21267a5ef126"
+        },
+        {
+          "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/transfer.rs",
+          "originalFrozenSha256": "5a46c7fe13f0662064341bec317c439943aeb69b03e855717c8d93274d7a1d81",
+          "currentBeforeImportSha256": "5a46c7fe13f0662064341bec317c439943aeb69b03e855717c8d93274d7a1d81",
+          "publishedFn2Sha256": "383063431bb5892c70693bedd964a57e355a9e9a07f0fc31b552775efe8b4690",
+          "expectedMergedSha256": "383063431bb5892c70693bedd964a57e355a9e9a07f0fc31b552775efe8b4690"
+        },
+        {
+          "file": "desktop/native/rust/hardware-admission/codevalanche-hardware-contract/src/qualification.rs",
+          "originalFrozenSha256": "cc02997e45e59d9f9259179e4d102e66758c50467f70e2d81413fa9af50fa9b4",
+          "currentBeforeImportSha256": "cc02997e45e59d9f9259179e4d102e66758c50467f70e2d81413fa9af50fa9b4",
+          "publishedFn2Sha256": "93154e69326db810e40be5d95a77f829bb9d664d6685750c98e4fa5f77d13aa4",
+          "expectedMergedSha256": "93154e69326db810e40be5d95a77f829bb9d664d6685750c98e4fa5f77d13aa4"
+        },
+        {
+          "file": "desktop/native/rust/process-supervisor/src/bounded_probe.rs",
+          "originalFrozenSha256": "d2e5b76c5303a911ddd2a7cbdb8fc5666b7f13e2969513038b1be91b901e17e1",
+          "currentBeforeImportSha256": "d2e5b76c5303a911ddd2a7cbdb8fc5666b7f13e2969513038b1be91b901e17e1",
+          "publishedFn2Sha256": "36106cdfa537cf7c256928b7ebafd8e7cdfa048fb3b0049b4ccd26e0da9b476e",
+          "expectedMergedSha256": "36106cdfa537cf7c256928b7ebafd8e7cdfa048fb3b0049b4ccd26e0da9b476e"
+        },
+        {
+          "file": "desktop/native/rust/process-supervisor/src/lib.rs",
+          "originalFrozenSha256": "68138a6338476948d4cc792a08f062647788edcb28c7e8d6bb0b2bd078902995",
+          "currentBeforeImportSha256": "68138a6338476948d4cc792a08f062647788edcb28c7e8d6bb0b2bd078902995",
+          "publishedFn2Sha256": "23b8c7f6536422964f5634bd23ab23bdbee51ead80416251465540e5a65c9c0e",
+          "expectedMergedSha256": "23b8c7f6536422964f5634bd23ab23bdbee51ead80416251465540e5a65c9c0e"
+        }
+      ]
+    }
+  ]
+}

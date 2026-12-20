@@ -1,0 +1,17 @@
+{
+  "id": "H02",
+  "label": "NVIDIA 6 GiB / RAM 64",
+  "totalRamBytes": 68719476736,
+  "availableRamBytes": 55834574848,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "NVIDIA RTX synthetic 6",
+      "vramBytes": 6442450944,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 5798205849,
+  "shared": false,
+  "backend": "vulkan"
+}

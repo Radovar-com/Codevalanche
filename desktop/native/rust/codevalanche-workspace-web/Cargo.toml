@@ -1,0 +1,28 @@
+[package]
+name = "codevalanche-workspace-web"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+codevalanche-workspace-web-core = { path = "../codevalanche-workspace-web-core" }
+codevalanche-projects = { path = "../codevalanche-projects" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+codevalanche-workspace-github = { path = "../codevalanche-workspace-github" }
+codevalanche-workspace-preview = { path = "../codevalanche-workspace-preview" }
+codevalanche-workspace-publishing = { path = "../codevalanche-workspace-publishing" }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[[example]]
+name = "fn6-web-probe"
+path = "../../../../tests/git/fn6-web-probe.rs"
+
+[[test]]
+name = "fn6-web-http"
+path = "../../../../tests/git/fn6-web-http.rs"
+
+[[test]]
+name = "fn6-ingress-bridge"
+path = "../../../../tests/git/fn6-ingress-bridge.rs"

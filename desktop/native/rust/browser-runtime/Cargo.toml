@@ -1,0 +1,23 @@
+[package]
+name = "codevalanche-browser-runtime"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+serde = { version = "1", features = ["derive"] }
+codevalanche-workspace-preview = { path = "../codevalanche-workspace-preview" }
+codevalanche-browser-cdp = { path = "../browser-cdp" }
+codevalanche-browser-data = { path = "../browser-data" }
+codevalanche-browser-consent = { path = "../browser-consent" }
+codevalanche-browser-bootstrap = { package = "browser-bootstrap", path = "../browser-bootstrap" }
+codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
+codevalanche-settings-domain = { path = "../../../domains/settings" }
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.23.1"
+chrono = { version = "=0.4.45", features = ["clock"] }
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+url = "2"
+[dev-dependencies]
+tempfile = "3"

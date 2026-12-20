@@ -1,0 +1,30 @@
+[package]
+name = "codevalanche-missions"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Missions v2 (Projects): a coordinator chat with five tools, helper agents in SQLite with eight states, results posted by the app, and a watchdog without AI."
+
+[dependencies]
+codevalanche-platform = { path = "../codevalanche-platform" }
+codevalanche-projects = { path = "../codevalanche-projects" }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-store = { path = "../codevalanche-store" }
+rusqlite = "=0.41.1"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# 1.1.73.6: the owner's UTC offset for the coordinator (chrono is already in the lock).
+chrono = { workspace = true, features = ["clock"] }
+sha2 = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+codevalanche-process-supervisor = { path = "../process-supervisor" }
+
+[dev-dependencies]
+# The app builds serde_json with preserve_order (feature unification); the
+# tests see JSON objects the way the app does (n10 S3: canonical actions).
+serde_json = { workspace = true, features = ["preserve_order"] }
+proptest = { version = "1.9.0", default-features = false, features = ["std"] }
+tempfile = { workspace = true }
+# n10-G2b: the engine's zone tests run over the real turn journal.
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }

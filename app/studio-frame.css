@@ -1,0 +1,208 @@
+/*
+ * K4 (Maintainer, 13 Nov 2026; SPEC-VARIANTA-K, mockup MACHETA-K4). Everything under
+ * the selected tab is ONE rounded frame: the sidebar, the Coordinator and the
+ * open task glued together and parted by 1 px hairlines. The titlebar tone stays
+ * around the frame (4 px above it, 8 px at its start, end and bottom). The zones paint themselves
+ * (`data-cv-frame-zone`); the layout only paints the margin.
+ */
+:root { --cv-pane-bar-width: 3.25rem; }
+
+.cv-studio-shell-layout[data-cv-frame] {
+  --cv-frame-radius: var(--cv-radius-surface);
+  background: var(--codevalanche-studio-frame-chrome);
+  padding: 4px 8px 8px;
+}
+.cv-studio-shell-layout[data-cv-frame] > [data-cv-frame-zone="side"] {
+  /* What reads the sidebar fill inside the sidebar (cards, sticky heads) follows the zone. */
+  --codevalanche-studio-sidebar-bg: var(--codevalanche-studio-frame-side);
+  background: var(--codevalanche-studio-frame-side);
+  border-start-start-radius: var(--cv-frame-radius);
+  border-end-start-radius: var(--cv-frame-radius);
+}
+/* A hidden sidebar takes no corner: the frame then starts at the conversation. */
+.cv-studio-shell-layout[data-cv-frame][data-sidebar-state="collapsed"] > [data-cv-frame-zone="side"] { background: none; }
+
+.cv-studio-shell-layout[data-cv-frame][data-navigation-rail] {
+  --cv-rail-control: 36px;
+  --cv-rail-glyph: 18px;
+  --cv-rail-gap: 4px;
+  --cv-rail-inset: 8px;
+  padding: 0 8px 8px 0;
+}
+.cv-studio-shell-layout[data-cv-frame][data-navigation-rail] > [data-cv-frame-zone="side"] {
+  background: var(--codevalanche-studio-frame-chrome);
+  border-radius: 0;
+}
+.cv-studio-shell-layout[data-cv-frame][data-navigation-rail] .cv-studio-navigation-layout:not([data-context-hidden="true"]) > .cv-studio-sidebar {
+  background: var(--codevalanche-studio-frame-side);
+  border-start-start-radius: var(--cv-frame-radius);
+  border-end-start-radius: var(--cv-frame-radius);
+  border-block: 1px solid var(--codevalanche-studio-frame-hairline);
+  border-inline-start: 1px solid var(--codevalanche-studio-frame-hairline);
+  overflow: hidden;
+}
+.cv-studio-shell-layout[data-cv-frame][data-navigation-rail] [data-cv-frame-workspace] > div > section[data-cv-frame-zone] {
+  border-block: 1px solid var(--codevalanche-studio-frame-hairline);
+  border-inline-end: 1px solid var(--codevalanche-studio-frame-hairline);
+}
+.cv-studio-shell-layout[data-cv-frame][data-navigation-rail]:has(.cv-studio-navigation-layout[data-context-hidden="true"]) [data-cv-frame-workspace] > div > section[data-cv-frame-zone] {
+  border-inline-start: 1px solid var(--codevalanche-studio-frame-hairline);
+}
+.cv-studio-shell-layout[data-cv-frame][data-navigation-rail] [data-cv-frame-workspace] > div:has(> [data-cv-frame-region][data-mode="docked"]) > section[data-cv-frame-zone] {
+  border-inline-end: 0;
+}
+.cv-studio-shell-layout[data-cv-frame][data-navigation-rail] [data-cv-frame-region][data-mode="docked"] {
+  border-block: 1px solid var(--codevalanche-studio-frame-hairline);
+  border-inline-end: 1px solid var(--codevalanche-studio-frame-hairline);
+}
+.cv-studio-navigation-layout {
+  display: grid;
+  grid-template-columns: var(--cv-studio-navigation-width) minmax(0, 1fr);
+  height: 100%;
+}
+.cv-studio-navigation-layout[data-context-hidden="true"] > .cv-studio-sidebar {
+  visibility: hidden;
+  overflow: hidden;
+}
+.cv-studio-navigation-rail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--cv-space-2);
+  min-height: 0;
+  padding-block: var(--cv-rail-inset);
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: var(--codevalanche-studio-frame-chrome);
+  border-inline-end: 0;
+}
+.cv-studio-navigation-links, .cv-studio-navigation-favorites {
+  display: grid;
+  justify-items: center;
+  gap: var(--cv-rail-gap);
+}
+.cv-studio-navigation-favorites {
+  inline-size: var(--cv-rail-control);
+  margin-block-start: var(--cv-rail-gap);
+  padding-block-start: var(--cv-rail-inset);
+  border-block-start: 1px solid var(--codevalanche-studio-frame-hairline);
+}
+.cv-studio-shell-layout[data-navigation-rail] .cv-studio-rail-button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--cv-rail-control);
+  block-size: var(--cv-rail-control);
+  padding: 0;
+  border-radius: var(--cv-radius-control);
+  color: var(--ui-text-secondary);
+}
+.cv-studio-shell-layout[data-navigation-rail] .cv-studio-rail-button > svg {
+  inline-size: var(--cv-rail-glyph);
+  block-size: var(--cv-rail-glyph);
+}
+.cv-studio-shell-layout[data-navigation-rail] .cv-studio-rail-button:hover {
+  color: var(--ui-text-primary);
+  background: var(--ui-bg-surface-hover);
+}
+.cv-studio-shell-layout[data-navigation-rail] .cv-studio-rail-button:is([aria-current="page"], [aria-pressed="true"], [data-state="open"]) {
+  color: var(--ui-text-primary);
+  background: var(--ui-bg-selected);
+}
+.cv-studio-shell-layout[data-navigation-rail] .cv-studio-rail-button:focus-visible {
+  outline: 2px solid var(--cv-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.cv-studio-navigation-rail .cv-studio-navigation-account {
+  padding: 0;
+  gap: var(--cv-rail-gap);
+}
+.cv-studio-shell-layout[data-navigation-rail] .cv-pane-bar {
+  padding-block: var(--cv-rail-inset);
+  gap: var(--cv-rail-gap);
+}
+.cv-studio-navigation-attention {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--cv-radius-pill);
+  background: var(--ui-warning);
+}
+.cv-studio-navigation-updates {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cv-rail-gap);
+  padding-inline: var(--cv-space-1);
+  padding-block-end: var(--cv-rail-gap);
+}
+@media (max-width: 640px) {
+  .cv-studio-shell-layout[data-navigation-rail] {
+    grid-template-columns: var(--cv-studio-navigation-width) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .cv-studio-shell-layout[data-navigation-rail] > [data-cv-frame-zone="side"] { overflow: visible; z-index: 21; }
+  .cv-studio-navigation-layout:not([data-context-hidden="true"]) > .cv-studio-sidebar {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 100%;
+    width: min(280px, calc(100vw - var(--cv-studio-navigation-width) - var(--cv-pane-bar-width) - 16px));
+    box-shadow: var(--cv-elevation-floating);
+  }
+}
+
+.cv-studio-sidebar {
+  --cv-sidebar-inset: 0.5rem;
+  padding: var(--cv-sidebar-inset);
+}
+/* Align the project heading with the conversation header while keeping the card gutter. */
+[data-cv-frame-zone="side"] .cv-studio-sidebar > .cv-sb:has(> .cv-sb-project-sidebar) {
+  margin-block-start: calc(-1 * var(--cv-sidebar-inset));
+  margin-inline: calc(-1 * var(--cv-sidebar-inset));
+  padding-inline: var(--cv-sidebar-inset);
+}
+[data-cv-frame-zone="side"] .cv-studio-sidebar .cv-sb-project-sidebar > .cv-sb-focus-sticky {
+  margin-inline: calc(-1 * var(--cv-sidebar-inset));
+  border-radius: 0;
+  border-start-start-radius: var(--cv-frame-radius);
+}
+[data-cv-frame-zone="side"] .cv-studio-sidebar .cv-sb-project-sidebar > .cv-sb-focus-sticky > .cv-sb-focus-head {
+  margin-inline: var(--cv-sidebar-inset);
+}
+
+.cv-studio-shell-layout[data-cv-frame] .cv-frame-start-screen {
+  --codevalanche-studio-app-bg: var(--codevalanche-studio-frame-lead);
+  --codevalanche-studio-panel-bg: var(--codevalanche-studio-frame-lead);
+  background: var(--codevalanche-studio-frame-lead);
+  overflow: hidden;
+  border-start-end-radius: var(--cv-frame-radius);
+  border-end-end-radius: var(--cv-frame-radius);
+}
+.cv-studio-shell-layout[data-cv-frame][data-sidebar-state="collapsed"] .cv-frame-start-screen {
+  border-start-start-radius: var(--cv-frame-radius);
+  border-end-start-radius: var(--cv-frame-radius);
+}
+/*
+ * Maintainer, 14 Nov 2026: the right rail is the column from the frame's edge to the
+ * window's edge. Absorb the frame's end inset without adding it to the rail's
+ * width so the pane buttons and usage rings share the full column's centre.
+ */
+.cv-studio-shell-layout[data-cv-frame] .cv-pane-bar { margin-inline-end: -8px; }
+
+body:has(.cv-pane-bar) .cv-studio-ui-state-picker-default {
+  right: auto;
+  inset-inline-end: calc(var(--cv-pane-bar-width) + 1rem);
+}
+body:has(.cv-pane-bar) .cv-studio-ui-state-picker-default:not([data-picker-open]) {
+  z-index: calc(var(--z-tooltip) - 1);
+}
+
+/* Tools match the main frame's radius. A task joined to the Coordinator uses the frame edge. */
+[data-cv-frame-workspace] [data-codevalanche-pane] { border-radius: var(--cv-frame-radius); }
+[data-cv-frame-workspace] [data-cv-frame-region] [data-codevalanche-pane] { border-width: 0; border-radius: 0; }
+/* The Coordinator's state in its pane title: the frame's teal while it is on (working breathes), its real
+   state's colour otherwise, grey when it is stopped. */

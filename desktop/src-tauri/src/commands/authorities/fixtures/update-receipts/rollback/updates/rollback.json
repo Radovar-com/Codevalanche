@@ -1,0 +1,9 @@
+{
+  "schema": "codevalanche-desktop-update-rollback-v1",
+  "previousVersion": "0.1.38",
+  "toVersion": "0.1.39",
+  "fileName": "Codevalanche-Setup-0.1.38.exe",
+  "sha512": "FByjJDL4/9JDn3p9sRBOfQRcAQTkLLYUCiLmiLsOqbBDjVz6uIZ1RZeJsWlM5mNy319eUT/7vfFcSCA3CfNJ7w==",
+  "sizeBytes": 59,
+  "recordedAt": "2026-08-30T11:00:00.000Z"
+}

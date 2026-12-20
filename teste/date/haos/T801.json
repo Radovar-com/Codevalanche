@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "rules": [
+    { "contains": "QA_T801_RECOVER", "mode": "normal" },
+    { "contains": "QA_T801_SILENT", "mode": "silent" }
+  ]
+}

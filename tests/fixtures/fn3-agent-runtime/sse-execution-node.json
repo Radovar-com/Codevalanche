@@ -1,0 +1,119 @@
+{
+  "sourcePath": "app/api/codevalanche-desktop/agent/runs/[runId]/run/stream/route.ts",
+  "sourceSha256": "136a5e4ad61be9aa0836c15a518271ac5bdc113d8c1d1f38b89f705d9c69e60a",
+  "runId": "run_stream_fixture",
+  "cases": [
+    {
+      "mode": "success",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "content-type": "text/event-stream; charset=utf-8"
+      },
+      "text": "event: agent_event\ndata: {\"v\":1,\"runId\":\"run_stream_fixture\",\"seq\":2,\"kind\":\"tool.stdout\",\"ts\":\"2026-10-29T00:00:00.000Z\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool_fixture\",\"chunk\":\"fixture answer\"}}\n\nevent: agent_event\ndata: {\"v\":1,\"runId\":\"run_stream_fixture\",\"seq\":3,\"kind\":\"run.finished\",\"ts\":\"2026-10-29T00:00:00.000Z\",\"payloadV\":1,\"payload\":{\"reason\":\"completed\"}}\n\nevent: final_response\ndata: {\"requestId\":\"request_stream_fixture\",\"ok\":true,\"runId\":\"run_stream_fixture\",\"state\":{\"runId\":\"run_stream_fixture\",\"status\":\"finished\"}}\n\n",
+      "effects": [
+        "execution_started",
+        "execution_completed",
+        "transcript_attempted",
+        "identity_released",
+        "caller_released"
+      ],
+      "beforeExecutionCompleted": []
+    },
+    {
+      "mode": "transcript_false",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "content-type": "text/event-stream; charset=utf-8"
+      },
+      "text": "event: agent_event\ndata: {\"v\":1,\"runId\":\"run_stream_fixture\",\"seq\":2,\"kind\":\"tool.stdout\",\"ts\":\"2026-10-29T00:00:00.000Z\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool_fixture\",\"chunk\":\"fixture answer\"}}\n\nevent: agent_event\ndata: {\"v\":1,\"runId\":\"run_stream_fixture\",\"seq\":3,\"kind\":\"run.finished\",\"ts\":\"2026-10-29T00:00:00.000Z\",\"payloadV\":1,\"payload\":{\"reason\":\"completed\"}}\n\nevent: final_response\ndata: {\"requestId\":\"request_stream_fixture\",\"ok\":true,\"runId\":\"run_stream_fixture\",\"state\":{\"runId\":\"run_stream_fixture\",\"status\":\"finished\"}}\n\n",
+      "effects": [
+        "execution_started",
+        "execution_completed",
+        "transcript_attempted",
+        "transcript_warning",
+        "identity_released",
+        "caller_released"
+      ],
+      "beforeExecutionCompleted": []
+    },
+    {
+      "mode": "transcript_error",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "content-type": "text/event-stream; charset=utf-8"
+      },
+      "text": "event: agent_event\ndata: {\"v\":1,\"runId\":\"run_stream_fixture\",\"seq\":2,\"kind\":\"tool.stdout\",\"ts\":\"2026-10-29T00:00:00.000Z\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool_fixture\",\"chunk\":\"fixture answer\"}}\n\nevent: agent_event\ndata: {\"v\":1,\"runId\":\"run_stream_fixture\",\"seq\":3,\"kind\":\"run.finished\",\"ts\":\"2026-10-29T00:00:00.000Z\",\"payloadV\":1,\"payload\":{\"reason\":\"completed\"}}\n\nevent: final_response\ndata: {\"requestId\":\"request_stream_fixture\",\"ok\":true,\"runId\":\"run_stream_fixture\",\"state\":{\"runId\":\"run_stream_fixture\",\"status\":\"finished\"}}\n\n",
+      "effects": [
+        "execution_started",
+        "execution_completed",
+        "transcript_attempted",
+        "transcript_warning",
+        "identity_released",
+        "caller_released"
+      ],
+      "beforeExecutionCompleted": []
+    },
+    {
+      "mode": "provider_error",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "content-type": "text/event-stream; charset=utf-8"
+      },
+      "text": "event: error\ndata: {\"message\":\"provider_fixture_error\"}\n\n",
+      "effects": [
+        "execution_started",
+        "identity_released",
+        "caller_released"
+      ],
+      "beforeExecutionCompleted": []
+    },
+    {
+      "mode": "detached",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "content-type": "text/event-stream; charset=utf-8"
+      },
+      "text": "",
+      "effects": [
+        "execution_started",
+        "execution_completed",
+        "transcript_attempted",
+        "identity_released",
+        "caller_released"
+      ],
+      "beforeExecutionCompleted": [
+        "execution_started"
+      ]
+    },
+    {
+      "mode": "revoked",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-cache, no-transform",
+        "connection": "keep-alive",
+        "content-type": "text/event-stream; charset=utf-8"
+      },
+      "text": "event: error\ndata: {\"message\":\"codevalanche_agent_run_identity_revoked\"}\n\n",
+      "effects": [
+        "execution_started",
+        "execution_completed",
+        "transcript_attempted",
+        "identity_released",
+        "caller_released"
+      ],
+      "beforeExecutionCompleted": [
+        "execution_started"
+      ]
+    }
+  ]
+}

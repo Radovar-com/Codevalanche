@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T402 crashing worker",
+      "instructions": "QA_T402_CRASH. Use the declared fixture behavior."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "QA_DELEGATE_T402",
+      "mode": "delegate"
+    },
+    {
+      "contains": "You were restarted by the app after a long silence or an interruption.",
+      "mode": "crash"
+    },
+    {
+      "contains": "QA_T402_CRASH",
+      "mode": "crash"
+    }
+  ]
+}

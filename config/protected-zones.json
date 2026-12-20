@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "zone": [
+    {
+      "id": "selector-model",
+      "cai": [
+        "app/studio/_components/CodevalancheStudioModelPicker*.tsx",
+        "app/studio/_components/codevalancheStudioModelPicker*.ts",
+        "app/studio/_components/codevalancheModelPickerCloseTrace.ts",
+        "app/studio/_components/codevalancheStudioCoordinatorModelPickerFocus.ts",
+        "lib/desktop/codevalancheDesktopModelPicker*.ts"
+      ]
+    },
+    {
+      "id": "actualizare",
+      "cai": [
+        "desktop/domains/updates/**",
+        "desktop/native/rust/updater-verification/**",
+        "desktop/src-tauri/src/commands/authorities/update_*.rs",
+        "desktop/src-tauri/src/commands/authorities/update_*/**",
+        "desktop/src-tauri/src/commands/authorities/install_on_quit*.rs",
+        "desktop/src-tauri/src/commands/authorities/install_rollback*.rs",
+        "desktop/src-tauri/src/update_*.rs",
+        "lib/desktop/codevalancheDesktopUpdate*.ts"
+      ]
+    },
+    {
+      "id": "computer-use",
+      "cai": [
+        "desktop/domains/computer-use/**",
+        "desktop/native/rust/computer-use/**",
+        "desktop/src-tauri/src/commands/authorities/computer_use*.rs",
+        "app/studio/computer-use-pip/**",
+        "app/studio/_components/CodevalancheComputerUse*.tsx",
+        "app/studio/settings/_components/*ComputerUse*",
+        "lib/desktop/codevalancheDesktopComputerUse*.ts",
+        "lib/desktop/computerUse*.ts",
+        "lib/codevalanche/workspace/workspaceComputerUseSessionRegistry.ts"
+      ]
+    },
+    {
+      "id": "auth-sesiune-csp",
+      "cai": [
+        "app/api/auth/**",
+        "app/api/session/**",
+        "lib/auth/**",
+        "lib/session/**",
+        "lib/codevalanche/accounts/accountSessionAuthorization.ts",
+        "lib/desktop/codevalancheDesktopClaudeCliAuth*.ts",
+        "lib/desktop/codevalancheDesktopCodexCli*Auth*.ts",
+        "lib/desktop/codevalancheDesktopConfiguredAuthentication*.ts",
+        "lib/security/codevalancheContentSecurityPolicy.ts",
+        "lib/security/codevalancheCsp*.ts",
+        "desktop/bridge/session.mjs",
+        "desktop/bridge/upstreamSession.mjs",
+        "desktop/bridge/webRemoteAuthority.mjs",
+        "desktop/src-tauri/tauri.conf.json",
+        "desktop/src-tauri/src/commands/account_auth.rs",
+        "desktop/src-tauri/src/commands/authorities/account_auth*.rs",
+        "desktop/src-tauri/src/commands/authorities/account_session*.rs",
+        "desktop/src-tauri/src/proxy/mod.rs",
+        "desktop/src-tauri/src/native_route_extensions/artifacts.rs"
+      ],
+      "campuriLibere": { "desktop/src-tauri/tauri.conf.json": ["version"] }
+    },
+    {
+      "id": "design-tokens",
+      "cai": ["app/design-tokens.css", "scripts/design-tokens/**", "lib/design-tokens/**"]
+    },
+    {
+      "id": "rebazari-liste",
+      "cai": ["config/rebazari-liste.json"]
+    },
+    {
+      "id": "icoane",
+      "cai": [
+        "components/ui/icons/**",
+        "components/ui/icon-tile.tsx",
+        "desktop/src-tauri/icons/**",
+        "app/studio/vitrina/_components/CodevalancheIcon*.tsx",
+        "app/studio/vitrina/_components/icon-usage.generated.json"
+      ]
+    }
+  ]
+}

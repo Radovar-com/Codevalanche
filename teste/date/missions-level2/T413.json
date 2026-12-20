@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T413 worker A",
+      "instructions": "QA_T413_HOLD_A. Remain active until archive."
+    },
+    {
+      "title": "QA T413 worker B",
+      "instructions": "QA_T413_HOLD_B. Remain active until archive."
+    },
+    {
+      "title": "QA T413 worker C",
+      "instructions": "QA_T413_HOLD_C. Remain active until archive."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "Codevalanche: a message from the conversation",
+      "mode": "normal"
+    },
+    {
+      "contains": "QA_DELEGATE_T413",
+      "mode": "delegate"
+    },
+    {
+      "contains": "QA_T413_HOLD_",
+      "mode": "silent"
+    }
+  ]
+}

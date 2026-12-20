@@ -1,0 +1,17 @@
+{
+  "id": "H27",
+  "label": "NVIDIA 24 occupied: 1 GiB free",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 21474836480,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "NVIDIA RTX occupied",
+      "vramBytes": 25769803776,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 1073741824,
+  "shared": false,
+  "backend": "vulkan"
+}

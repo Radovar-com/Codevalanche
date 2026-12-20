@@ -1,0 +1,12 @@
+{
+ "despre": "Scrieri directe moștenite per fișier, operație și amprentă a argumentelor. Lista poate doar să scadă.",
+ "apeluri": {
+  "desktop/native/rust/engine-host/codevalanche-engine-control/src/artifact_lease.rs|OpenOptions::open|b553744642f99cae466a": 1,
+  "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime/planning.rs|write|e90abe84d3312b1d5c1e": 1,
+  "desktop/native/rust/engine-host/codevalanche-engine-host/src/main/diagnostics.rs|OpenOptions::open|a31d6a2dd170a653f223": 1,
+  "desktop/native/rust/engine-host/codevalanche-engine-host/src/main/diagnostics.rs|rename|84ea053e2b98c5ce8fb7": 1,
+  "desktop/native/rust/kernel/codevalanche-text-core/examples/patch-target-relay.rs|OpenOptions::open|74d3b1a62c9282e3cdd2": 1,
+  "desktop/native/rust/process-supervisor/src/main.rs|WriteFile|07af3dde6469ff61b637": 1,
+  "desktop/native/rust/pty-host/codevalanche-pty-host/src/conpty.rs|WriteFile|a94be9c5428388b8cd2c": 1
+ }
+}

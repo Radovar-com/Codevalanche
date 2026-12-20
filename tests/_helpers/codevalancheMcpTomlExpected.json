@@ -1,0 +1,1342 @@
+[
+  {
+    "id": "C01",
+    "ok": true,
+    "servers": [
+      {
+        "name": "alpha",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "@scope/pkg"
+          ],
+          "env": {
+            "API_KEY": "k1"
+          },
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C02",
+    "ok": true,
+    "servers": [
+      {
+        "name": "tc",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "pkg"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C03",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "ml",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "@scope/pkg",
+            "--read-only"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C04",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "ml",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "@scope/pkg",
+            "--read-only"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C05",
+    "ok": true,
+    "servers": [
+      {
+        "name": "mc",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "pkg"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C06",
+    "ok": true,
+    "servers": [
+      {
+        "name": "br",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "--label=[x]#v",
+            "a]b",
+            "c#d",
+            "e,f"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C07",
+    "ok": true,
+    "servers": [
+      {
+        "name": "brm",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "--label=[x]#v",
+            "lit]#[",
+            "q\"]#"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C08",
+    "ok": true,
+    "servers": [
+      {
+        "name": "lit",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "C:\\Users\\a b\\x\\npx.cmd",
+          "args": [
+            "C:\\Users\\a b\\proj",
+            "\\\\server\\share\\dir"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": "C:\\Users\\a b"
+        }
+      }
+    ]
+  },
+  {
+    "id": "C09",
+    "ok": true,
+    "servers": [
+      {
+        "name": "esc",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "C:\\Program Files\\nodejs\\node.exe",
+          "args": [
+            "say \"hi\"",
+            "tab\there",
+            "café",
+            "back\\slash",
+            "nl\nx"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C10",
+    "ok": true,
+    "servers": [
+      {
+        "name": "emoji",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "smile-😀",
+            "ok"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C11",
+    "ok": true,
+    "servers": [
+      {
+        "name": "bf",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "bs\bx",
+            "ff\fx"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C12",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "tq",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "pkg"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C13",
+    "ok": true,
+    "servers": [
+      {
+        "name": "tl",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "C:\\tools\\mcp.exe",
+          "args": [
+            "--root=C:\\data"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C14",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "tm",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "--allowed\nfolder",
+            "x"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C15",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "tlm",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "line1\nline2"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C16",
+    "ok": true,
+    "servers": [
+      {
+        "name": "ie",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [],
+          "env": {
+            "B.C": "2",
+            "A": "1"
+          },
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C17",
+    "ok": true,
+    "servers": [
+      {
+        "name": "a.b",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "dot"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C18",
+    "ok": true,
+    "servers": [
+      {
+        "name": "a b",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "space"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C19",
+    "ok": true,
+    "servers": [
+      {
+        "name": "first",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "first.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "second",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "second"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C20",
+    "ok": true,
+    "servers": [
+      {
+        "name": "bom",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "bom"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C21",
+    "ok": false,
+    "servers": [
+      {
+        "name": null,
+        "enabled": null,
+        "transport": null
+      }
+    ]
+  },
+  {
+    "id": "C22",
+    "ok": true,
+    "servers": [
+      {
+        "name": "off",
+        "enabled": false,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "off"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C23",
+    "ok": true,
+    "servers": [
+      {
+        "name": "t30",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "t30"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C24",
+    "ok": true,
+    "servers": [
+      {
+        "name": "t125",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "t125"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C25",
+    "ok": true,
+    "servers": [
+      {
+        "name": "tms",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "tms"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C26",
+    "ok": true,
+    "servers": [
+      {
+        "name": "texp",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "texp"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C27",
+    "ok": true,
+    "servers": [
+      {
+        "name": "dt",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "dt"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C28",
+    "ok": true,
+    "servers": [
+      {
+        "name": "et",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "et"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C29",
+    "ok": true,
+    "servers": [
+      {
+        "name": "de",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y"
+          ],
+          "env": {
+            "API_KEY": "k"
+          },
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C30",
+    "ok": false,
+    "servers": [
+      {
+        "name": null,
+        "enabled": null,
+        "transport": null
+      }
+    ]
+  },
+  {
+    "id": "C31",
+    "ok": true,
+    "servers": [
+      {
+        "name": "ev",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "ev"
+          ],
+          "env": null,
+          "env_vars": [
+            "A"
+          ],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C32",
+    "ok": true,
+    "servers": [
+      {
+        "name": "bt",
+        "enabled": true,
+        "transport": {
+          "type": "streamable_http",
+          "url": "http://127.0.0.1:9/mcp",
+          "bearer_token_env_var": "T",
+          "http_headers": null,
+          "env_http_headers": null,
+          "http_headers_helper": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C33",
+    "ok": true,
+    "servers": [
+      {
+        "name": "web",
+        "enabled": true,
+        "transport": {
+          "type": "streamable_http",
+          "url": "http://127.0.0.1:9/mcp",
+          "bearer_token_env_var": null,
+          "http_headers": {
+            "X-Api": "v"
+          },
+          "env_http_headers": null,
+          "http_headers_helper": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C34",
+    "ok": true,
+    "servers": [
+      {
+        "name": "dot",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "pkg"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C35",
+    "ok": true,
+    "servers": [
+      {
+        "name": "x",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "a"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C36",
+    "ok": true,
+    "servers": [
+      {
+        "name": "x",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "a"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C37",
+    "ok": false,
+    "servers": [
+      {
+        "name": null,
+        "enabled": null,
+        "transport": null
+      }
+    ]
+  },
+  {
+    "id": "C38",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "mit",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y"
+          ],
+          "env": {
+            "B": "2",
+            "A": "1"
+          },
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C39",
+    "ok": false,
+    "servers": [
+      {
+        "name": null,
+        "enabled": null,
+        "transport": null
+      }
+    ]
+  },
+  {
+    "id": "C40",
+    "ok": true,
+    "servers": [
+      {
+        "name": "x",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "a"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C41",
+    "ok": true,
+    "servers": [
+      {
+        "name": "x",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "a"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C42",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "apos",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "it's"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C43",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "oddq",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "a\"b"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C44",
+    "ok": true,
+    "servers": [
+      {
+        "name": "real",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "real.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C45",
+    "ok": true,
+    "servers": [
+      {
+        "name": "pem",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "pem"
+          ],
+          "env": {
+            "CERT": "-----BEGIN CERTIFICATE-----\nMIIBszCCAVmgAwIBAgIUJ==\n-----END CERTIFICATE-----\n"
+          },
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C46",
+    "ok": true,
+    "servers": [
+      {
+        "name": "ws",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "ws"
+          ],
+          "env": {
+            "API_KEY": "k"
+          },
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C47",
+    "ok": true,
+    "servers": [
+      {
+        "name": "filesystem",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "@modelcontextprotocol/server-filesystem",
+            "C:\\Users\\me\\proj"
+          ],
+          "env": {
+            "NODE_OPTIONS": "--max-old-space-size=4096"
+          },
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C48",
+    "ok": true,
+    "servers": [
+      {
+        "name": "sp",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "sp"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C49",
+    "ok": true,
+    "servers": [
+      {
+        "name": "np",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "np"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C50",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "cl",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "a",
+            "b"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C51",
+    "ok": true,
+    "servers": [
+      {
+        "name": "hq",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "hq"
+          ],
+          "env": {
+            "Q": "it's",
+            "TOKEN": "abc#123"
+          },
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C52",
+    "ok": true,
+    "servers": [
+      {
+        "name": "plus",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "plus"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C53",
+    "ok": true,
+    "servers": [
+      {
+        "name": "evm",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "evm"
+          ],
+          "env": null,
+          "env_vars": [
+            "A",
+            "B"
+          ],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C54",
+    "ok": true,
+    "servers": [
+      {
+        "name": "docs",
+        "enabled": false,
+        "transport": {
+          "type": "streamable_http",
+          "url": "http://127.0.0.1:9/mcp",
+          "bearer_token_env_var": null,
+          "http_headers": null,
+          "env_http_headers": null,
+          "http_headers_helper": null
+        }
+      },
+      {
+        "name": "fs",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "@modelcontextprotocol/server-filesystem",
+            "C:\\work"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "github",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "@modelcontextprotocol/server-github"
+          ],
+          "env": {
+            "GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_example"
+          },
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C55",
+    "ok": true,
+    "servers": [
+      {
+        "name": "empty",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "C56",
+    "ok": true,
+    "servers": [
+      {
+        "name": "cw",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "uvx",
+          "args": [
+            "mcp-server-git"
+          ],
+          "env": {
+            "LOG": "1"
+          },
+          "env_vars": [
+            "GIT_TOKEN"
+          ],
+          "cwd": "C:\\repo"
+        }
+      }
+    ]
+  },
+  {
+    "id": "C57",
+    "ok": true,
+    "servers": [
+      {
+        "name": "after",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "node",
+          "args": [
+            "after.js"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      },
+      {
+        "name": "unders",
+        "enabled": true,
+        "transport": {
+          "type": "stdio",
+          "command": "npx",
+          "args": [
+            "-y",
+            "unders"
+          ],
+          "env": null,
+          "env_vars": [],
+          "cwd": null
+        }
+      }
+    ]
+  }
+]

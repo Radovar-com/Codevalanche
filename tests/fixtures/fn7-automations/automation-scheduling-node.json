@@ -1,0 +1,372 @@
+{
+  "t0Ms": 1800000000000,
+  "timeZone": "Europe/Helsinki",
+  "cases": [
+    {
+      "name": "a fresh slot fires on time",
+      "note": "tick shortly after the slot: a scheduled run, not a catch-up",
+      "automations": [
+        {
+          "key": "a",
+          "misfirePolicy": "run_once",
+          "trigger": {
+            "type": "schedule",
+            "preset": "hourly",
+            "time": "0:01"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "atMs": 1800000070000,
+          "finish": [],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "a",
+              "scheduledForMs": 1800000060000,
+              "catchUp": false
+            }
+          ]
+        },
+        {
+          "atMs": 1800000120000,
+          "finish": [],
+          "globalRunningCount": 1,
+          "decisions": []
+        }
+      ]
+    },
+    {
+      "name": "a missed run happens once when the app is back",
+      "note": "three hourly slots passed while the app was closed: one run for the newest, never a backlog",
+      "automations": [
+        {
+          "key": "a",
+          "misfirePolicy": "run_once",
+          "trigger": {
+            "type": "schedule",
+            "preset": "hourly",
+            "time": "0:01"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "atMs": 1800012600000,
+          "finish": [],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "a",
+              "scheduledForMs": 1800010860000,
+              "catchUp": true
+            }
+          ]
+        },
+        {
+          "atMs": 1800012660000,
+          "finish": [],
+          "globalRunningCount": 1,
+          "decisions": []
+        },
+        {
+          "atMs": 1800014520000,
+          "finish": [
+            "a"
+          ],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "a",
+              "scheduledForMs": 1800014460000,
+              "catchUp": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "no 150 second misfire skip under run_once",
+      "note": "a slot twenty minutes old is still run (default policy), labelled a catch-up",
+      "automations": [
+        {
+          "key": "a",
+          "misfirePolicy": "run_once",
+          "trigger": {
+            "type": "schedule",
+            "preset": "hourly",
+            "time": "0:01"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "atMs": 1800001260000,
+          "finish": [],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "a",
+              "scheduledForMs": 1800000060000,
+              "catchUp": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a daily run missed over several days happens once",
+      "note": "three days away: one run for the newest slot",
+      "automations": [
+        {
+          "key": "a",
+          "misfirePolicy": "run_once",
+          "trigger": {
+            "type": "schedule",
+            "preset": "daily",
+            "time": "09:00"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "atMs": 1800261000000,
+          "finish": [],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "a",
+              "scheduledForMs": 1800255600000,
+              "catchUp": true
+            }
+          ]
+        },
+        {
+          "atMs": 1800261060000,
+          "finish": [],
+          "globalRunningCount": 1,
+          "decisions": []
+        }
+      ]
+    },
+    {
+      "name": "the skip policy still declines a stale slot",
+      "note": "the opt-in policy keeps its honest skip, once, and replays nothing",
+      "automations": [
+        {
+          "key": "a",
+          "misfirePolicy": "skip",
+          "trigger": {
+            "type": "schedule",
+            "preset": "hourly",
+            "time": "0:01"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "atMs": 1800001260000,
+          "finish": [],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "skip",
+              "automationId": "a",
+              "scheduledForMs": 1800000060000,
+              "skipReason": "computer_asleep"
+            }
+          ]
+        },
+        {
+          "atMs": 1800001320000,
+          "finish": [],
+          "globalRunningCount": 0,
+          "decisions": []
+        }
+      ]
+    },
+    {
+      "name": "a second automation due while one runs waits its turn",
+      "note": "b is queued, not skipped: it runs for the same slot as soon as a finishes",
+      "automations": [
+        {
+          "key": "a",
+          "misfirePolicy": "run_once",
+          "trigger": {
+            "type": "schedule",
+            "preset": "hourly",
+            "time": "0:01"
+          }
+        },
+        {
+          "key": "b",
+          "misfirePolicy": "run_once",
+          "trigger": {
+            "type": "schedule",
+            "preset": "hourly",
+            "time": "0:01"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "atMs": 1800000065000,
+          "finish": [],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "a",
+              "scheduledForMs": 1800000060000,
+              "catchUp": false
+            }
+          ]
+        },
+        {
+          "atMs": 1800000120000,
+          "finish": [],
+          "globalRunningCount": 1,
+          "decisions": []
+        },
+        {
+          "atMs": 1800000300000,
+          "finish": [
+            "a"
+          ],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "b",
+              "scheduledForMs": 1800000060000,
+              "catchUp": true
+            }
+          ]
+        },
+        {
+          "atMs": 1800000360000,
+          "finish": [],
+          "globalRunningCount": 1,
+          "decisions": []
+        }
+      ]
+    },
+    {
+      "name": "a queued automation takes the newest slot when it finally runs",
+      "note": "b waited across the next slot: one run, stamped with the newest",
+      "automations": [
+        {
+          "key": "a",
+          "misfirePolicy": "run_once",
+          "trigger": {
+            "type": "schedule",
+            "preset": "daily",
+            "time": "10:01"
+          }
+        },
+        {
+          "key": "b",
+          "misfirePolicy": "run_once",
+          "trigger": {
+            "type": "schedule",
+            "preset": "hourly",
+            "time": "0:01"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "atMs": 1800000065000,
+          "finish": [],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "a",
+              "scheduledForMs": 1800000060000,
+              "catchUp": false
+            }
+          ]
+        },
+        {
+          "atMs": 1800003720000,
+          "finish": [
+            "a"
+          ],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "b",
+              "scheduledForMs": 1800003660000,
+              "catchUp": false
+            }
+          ]
+        },
+        {
+          "atMs": 1800003780000,
+          "finish": [],
+          "globalRunningCount": 1,
+          "decisions": []
+        }
+      ]
+    },
+    {
+      "name": "an automation due again while its own run is still going",
+      "note": "Node's planner skips this slot (previous_run_running); the Rust authority defers it and runs it after the run ends (owner text: overlaps queue)",
+      "automations": [
+        {
+          "key": "a",
+          "misfirePolicy": "run_once",
+          "trigger": {
+            "type": "schedule",
+            "preset": "hourly",
+            "time": "0:01"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "atMs": 1800000065000,
+          "finish": [],
+          "globalRunningCount": 0,
+          "decisions": [
+            {
+              "action": "fire",
+              "automationId": "a",
+              "scheduledForMs": 1800000060000,
+              "catchUp": false
+            }
+          ]
+        },
+        {
+          "atMs": 1800003665000,
+          "finish": [],
+          "globalRunningCount": 1,
+          "decisions": [
+            {
+              "action": "skip",
+              "automationId": "a",
+              "scheduledForMs": 1800003660000,
+              "skipReason": "previous_run_running"
+            }
+          ]
+        },
+        {
+          "atMs": 1800004200000,
+          "finish": [
+            "a"
+          ],
+          "globalRunningCount": 0,
+          "decisions": []
+        }
+      ]
+    }
+  ]
+}

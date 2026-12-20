@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "catalogIds": [
+    "codevalanche-sample-workspace",
+    "ops-command-center",
+    "onboarding-platform",
+    "cards-management",
+    "wealth-management"
+  ],
+  "studioUrlIdByCatalogId": {
+    "codevalanche-sample-workspace": "codevalanche-sample",
+    "ops-command-center": "ops-command-center",
+    "onboarding-platform": "onboarding",
+    "cards-management": "cards",
+    "wealth-management": "wealth-management"
+  },
+  "catalogIdByStudioUrlId": {
+    "codevalanche-sample": "codevalanche-sample-workspace",
+    "ops-command-center": "ops-command-center",
+    "onboarding": "onboarding-platform",
+    "cards": "cards-management",
+    "wealth-management": "wealth-management"
+  },
+  "sourceSha256": {
+    "data/projects.ts": "5e37b132447b9ced1d123a0c14c2b422dec2ec5c05b6ef29e337c662204a09cc",
+    "lib/projects/workspaceProjectBinding.ts": "2bce5dcb03e5dd1de388c2b24112ef5733dfaa03fd24395959bc9bffee545396",
+    "lib/projects/projectContextIdAliases.ts": "7ff3d9a8e23876071f490bba1129e46b2d2ea75d070d3b7878ee60a161c78b4b"
+  }
+}

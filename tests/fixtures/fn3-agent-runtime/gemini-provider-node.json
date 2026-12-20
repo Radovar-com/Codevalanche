@@ -1,0 +1,444 @@
+{
+  "source": "actual Gemini Node provider execution",
+  "cases": [
+    {
+      "mode": "success",
+      "resume": false,
+      "args": [
+        "--output-format",
+        "stream-json",
+        "--model",
+        "future-model"
+      ],
+      "inputs": [
+        "Work"
+      ],
+      "events": [
+        {
+          "kind": "started"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"init\",\"session_id\":\"11111111-1111-4111-8111-111111111111\",\"model\":\"future-model\"}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"format\":\"codevalanche.assistant_delta.v1\",\"source\":\"gemini_cli\",\"itemId\":\"run-fixture\",\"text\":\"oracle answer\",\"done\":false}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"oracle answer\",\"delta\":true}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"result\",\"status\":\"success\",\"stats\":{\"total_tokens\":3,\"input_tokens\":2,\"output_tokens\":1}}\n"
+        },
+        {
+          "kind": "evidence",
+          "entry": {
+            "kind": "summary",
+            "content": "{\"harnessId\":\"gemini-cli\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"executedModel\":\"future-model\",\"events\":3,\"unparsedLines\":0,\"toolActivity\":[],\"toolActivityTruncated\":false,\"assistantMessageTruncated\":false,\"warnings\":[],\"errors\":[],\"resultStatus\":\"success\",\"usage\":{\"totalTokens\":3,\"inputTokens\":2,\"outputTokens\":1,\"cachedTokens\":0,\"durationMs\":null,\"toolCalls\":null,\"perModel\":[]}}"
+          }
+        },
+        {
+          "kind": "exited",
+          "code": 0
+        }
+      ],
+      "writes": [
+        {
+          "binding": {
+            "workspaceId": "workspace-fixture",
+            "conversationId": "conversation-fixture",
+            "workspaceRoot": "$OWNED_ROOT",
+            "connectionId": "fixture-account",
+            "credentialScope": "fixture-scope"
+          },
+          "id": "11111111-1111-4111-8111-111111111111",
+          "model": "future-model"
+        }
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "worktreePath": "$OWNED_ROOT",
+          "exitCode": 0,
+          "diffArtifact": {
+            "artifactId": "fixture-diff",
+            "format": "unified_diff",
+            "content": ""
+          },
+          "evidenceCount": 3,
+          "assistantMessage": "oracle answer",
+          "providerSession": {
+            "harnessId": "gemini-cli",
+            "sessionId": "11111111-1111-4111-8111-111111111111",
+            "correlationId": "run-fixture"
+          },
+          "gemini": {
+            "executedModel": "future-model",
+            "selectedModel": "future-model",
+            "toolCalls": 0,
+            "usage": {
+              "totalTokens": 3,
+              "inputTokens": 2,
+              "outputTokens": 1,
+              "cachedTokens": 0,
+              "durationMs": null,
+              "toolCalls": null,
+              "perModel": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "empty",
+      "resume": false,
+      "args": [
+        "--output-format",
+        "stream-json",
+        "--model",
+        "future-model"
+      ],
+      "inputs": [
+        "Work"
+      ],
+      "events": [
+        {
+          "kind": "started"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"init\",\"session_id\":\"11111111-1111-4111-8111-111111111111\",\"model\":\"future-model\"}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"result\",\"status\":\"success\",\"stats\":{\"total_tokens\":3,\"input_tokens\":2,\"output_tokens\":1}}\n"
+        },
+        {
+          "kind": "evidence",
+          "entry": {
+            "kind": "summary",
+            "content": "{\"harnessId\":\"gemini-cli\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"executedModel\":\"future-model\",\"events\":2,\"unparsedLines\":0,\"toolActivity\":[],\"toolActivityTruncated\":false,\"assistantMessageTruncated\":false,\"warnings\":[],\"errors\":[],\"resultStatus\":\"success\",\"usage\":{\"totalTokens\":3,\"inputTokens\":2,\"outputTokens\":1,\"cachedTokens\":0,\"durationMs\":null,\"toolCalls\":null,\"perModel\":[]}}"
+          }
+        },
+        {
+          "kind": "exited",
+          "code": 0
+        }
+      ],
+      "writes": [
+        {
+          "binding": {
+            "workspaceId": "workspace-fixture",
+            "conversationId": "conversation-fixture",
+            "workspaceRoot": "$OWNED_ROOT",
+            "connectionId": "fixture-account",
+            "credentialScope": "fixture-scope"
+          },
+          "id": "11111111-1111-4111-8111-111111111111",
+          "model": "future-model"
+        }
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "worktreePath": "$OWNED_ROOT",
+          "exitCode": 0,
+          "diffArtifact": {
+            "artifactId": "fixture-diff",
+            "format": "unified_diff",
+            "content": ""
+          },
+          "evidenceCount": 2,
+          "providerSession": {
+            "harnessId": "gemini-cli",
+            "sessionId": "11111111-1111-4111-8111-111111111111",
+            "correlationId": "run-fixture"
+          },
+          "gemini": {
+            "executedModel": "future-model",
+            "selectedModel": "future-model",
+            "toolCalls": 0,
+            "usage": {
+              "totalTokens": 3,
+              "inputTokens": 2,
+              "outputTokens": 1,
+              "cachedTokens": 0,
+              "durationMs": null,
+              "toolCalls": null,
+              "perModel": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "mode": "error",
+      "resume": false,
+      "args": [
+        "--output-format",
+        "stream-json",
+        "--model",
+        "future-model"
+      ],
+      "inputs": [
+        "Work"
+      ],
+      "events": [
+        {
+          "kind": "started"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"init\",\"session_id\":\"11111111-1111-4111-8111-111111111111\",\"model\":\"future-model\"}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"format\":\"codevalanche.assistant_delta.v1\",\"source\":\"gemini_cli\",\"itemId\":\"run-fixture\",\"text\":\"oracle answer\",\"done\":false}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"oracle answer\",\"delta\":true}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"result\",\"status\":\"error\",\"error\":{\"type\":\"native\",\"message\":\"native failure\"},\"stats\":{\"total_tokens\":3,\"input_tokens\":2,\"output_tokens\":1}}\n"
+        },
+        {
+          "kind": "evidence",
+          "entry": {
+            "kind": "summary",
+            "content": "{\"harnessId\":\"gemini-cli\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"executedModel\":\"future-model\",\"events\":3,\"unparsedLines\":0,\"toolActivity\":[],\"toolActivityTruncated\":false,\"assistantMessageTruncated\":false,\"warnings\":[],\"errors\":[],\"resultStatus\":\"error\",\"usage\":{\"totalTokens\":3,\"inputTokens\":2,\"outputTokens\":1,\"cachedTokens\":0,\"durationMs\":null,\"toolCalls\":null,\"perModel\":[]}}"
+          }
+        },
+        {
+          "kind": "exited",
+          "code": 0
+        }
+      ],
+      "writes": [
+        {
+          "binding": {
+            "workspaceId": "workspace-fixture",
+            "conversationId": "conversation-fixture",
+            "workspaceRoot": "$OWNED_ROOT",
+            "connectionId": "fixture-account",
+            "credentialScope": "fixture-scope"
+          },
+          "id": "11111111-1111-4111-8111-111111111111",
+          "model": "future-model"
+        }
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "gemini_cli_turn_failed",
+          "message": "Gemini CLI reported a failed turn: native failure"
+        }
+      }
+    },
+    {
+      "mode": "missing",
+      "resume": false,
+      "args": [
+        "--output-format",
+        "stream-json",
+        "--model",
+        "future-model"
+      ],
+      "inputs": [
+        "Work"
+      ],
+      "events": [
+        {
+          "kind": "started"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"init\",\"session_id\":\"11111111-1111-4111-8111-111111111111\",\"model\":\"future-model\"}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"format\":\"codevalanche.assistant_delta.v1\",\"source\":\"gemini_cli\",\"itemId\":\"run-fixture\",\"text\":\"oracle answer\",\"done\":false}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"oracle answer\",\"delta\":true}\n"
+        },
+        {
+          "kind": "evidence",
+          "entry": {
+            "kind": "summary",
+            "content": "{\"harnessId\":\"gemini-cli\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"executedModel\":\"future-model\",\"events\":2,\"unparsedLines\":0,\"toolActivity\":[],\"toolActivityTruncated\":false,\"assistantMessageTruncated\":false,\"warnings\":[],\"errors\":[],\"resultStatus\":null,\"usage\":null}"
+          }
+        },
+        {
+          "kind": "exited",
+          "code": 0
+        }
+      ],
+      "writes": [
+        {
+          "binding": {
+            "workspaceId": "workspace-fixture",
+            "conversationId": "conversation-fixture",
+            "workspaceRoot": "$OWNED_ROOT",
+            "connectionId": "fixture-account",
+            "credentialScope": "fixture-scope"
+          },
+          "id": "11111111-1111-4111-8111-111111111111",
+          "model": "future-model"
+        }
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "gemini_cli_terminal_result_missing",
+          "message": "Gemini CLI exited without reporting a completed native turn."
+        }
+      }
+    },
+    {
+      "mode": "nonzero",
+      "resume": false,
+      "args": [
+        "--output-format",
+        "stream-json",
+        "--model",
+        "future-model"
+      ],
+      "inputs": [
+        "Work"
+      ],
+      "events": [
+        {
+          "kind": "started"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"init\",\"session_id\":\"11111111-1111-4111-8111-111111111111\",\"model\":\"future-model\"}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"format\":\"codevalanche.assistant_delta.v1\",\"source\":\"gemini_cli\",\"itemId\":\"run-fixture\",\"text\":\"oracle answer\",\"done\":false}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"oracle answer\",\"delta\":true}\n"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"result\",\"status\":\"success\",\"stats\":{\"total_tokens\":3,\"input_tokens\":2,\"output_tokens\":1}}\n"
+        },
+        {
+          "kind": "evidence",
+          "entry": {
+            "kind": "summary",
+            "content": "{\"harnessId\":\"gemini-cli\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\",\"executedModel\":\"future-model\",\"events\":3,\"unparsedLines\":0,\"toolActivity\":[],\"toolActivityTruncated\":false,\"assistantMessageTruncated\":false,\"warnings\":[],\"errors\":[],\"resultStatus\":\"success\",\"usage\":{\"totalTokens\":3,\"inputTokens\":2,\"outputTokens\":1,\"cachedTokens\":0,\"durationMs\":null,\"toolCalls\":null,\"perModel\":[]}}"
+          }
+        },
+        {
+          "kind": "exited",
+          "code": 53
+        }
+      ],
+      "writes": [
+        {
+          "binding": {
+            "workspaceId": "workspace-fixture",
+            "conversationId": "conversation-fixture",
+            "workspaceRoot": "$OWNED_ROOT",
+            "connectionId": "fixture-account",
+            "credentialScope": "fixture-scope"
+          },
+          "id": "11111111-1111-4111-8111-111111111111",
+          "model": "future-model"
+        }
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "gemini_cli_nonzero_exit",
+          "message": "Gemini CLI exited 53 — turn limit exceeded."
+        }
+      }
+    },
+    {
+      "mode": "session-gone",
+      "resume": true,
+      "args": [
+        "--output-format",
+        "stream-json",
+        "--model",
+        "future-model",
+        "--resume",
+        "11111111-1111-4111-8111-111111111111"
+      ],
+      "inputs": [
+        "Work"
+      ],
+      "events": [
+        {
+          "kind": "started"
+        },
+        {
+          "kind": "stderr",
+          "text": "Error resuming session: No previous sessions found\n"
+        },
+        {
+          "kind": "exited",
+          "code": 42
+        }
+      ],
+      "writes": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "gemini_cli_session_not_found",
+          "message": "Error resuming session: No previous sessions found"
+        }
+      }
+    },
+    {
+      "mode": "mismatch",
+      "resume": true,
+      "args": [
+        "--output-format",
+        "stream-json",
+        "--model",
+        "future-model",
+        "--resume",
+        "11111111-1111-4111-8111-111111111111"
+      ],
+      "inputs": [
+        "Work"
+      ],
+      "events": [
+        {
+          "kind": "started"
+        },
+        {
+          "kind": "stdout",
+          "text": "{\"type\":\"init\",\"session_id\":\"22222222-2222-4222-8222-222222222222\",\"model\":\"future-model\"}\n"
+        },
+        {
+          "kind": "evidence",
+          "entry": {
+            "kind": "summary",
+            "content": "{\"harnessId\":\"gemini-cli\",\"sessionId\":\"22222222-2222-4222-8222-222222222222\",\"executedModel\":\"future-model\",\"events\":1,\"unparsedLines\":0,\"toolActivity\":[],\"toolActivityTruncated\":false,\"assistantMessageTruncated\":false,\"warnings\":[],\"errors\":[],\"resultStatus\":null,\"usage\":null}"
+          }
+        }
+      ],
+      "writes": [],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "gemini_cli_session_resume_identity_mismatch",
+          "message": "Gemini CLI could not preserve this task's verified native session."
+        }
+      }
+    }
+  ]
+}

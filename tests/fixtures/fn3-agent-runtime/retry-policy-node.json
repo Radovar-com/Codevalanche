@@ -1,0 +1,2774 @@
+{
+ "classes": [
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "failureClass": "aborted",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "failureClass": "subscription_quota",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "syntax"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "rate_limit",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "rate_limit",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "rate_limit",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "rate_limit",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "subscription_quota",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "subscription_quota",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "subscription_quota",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "subscription_quota",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "schema_validation",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "schema_validation",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "network_timeout",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "network_timeout",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "provider_5xx",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "provider_5xx",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "auth",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "auth",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "cost_cap",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "cost_cap",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "cost_cap",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "cost_cap",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "aborted",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "aborted",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "aborted",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "aborted",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "unknown",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "unknown",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "other",
+    "message": "HTTP 429 rate limit"
+   },
+   "failureClass": "rate_limit",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "structured",
+    "failureClass": "other",
+    "message": "x",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": ""
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "status 4010"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "status 4010",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "x401y"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "x401y",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "401"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "401",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Authentication failed"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Authentication failed",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "OAuth2 token expired"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "OAuth2 token expired",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "oauth expired"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "oauth expired",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "unauthenticated"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "unauthenticated",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Unauthorized request"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Unauthorized request",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "invalid api key"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "invalid api key",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "api-key missing"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "api-key missing",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "author"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "author",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "authority"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "authority",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "reauth"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "reauth",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "re-auth needed"
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "re-auth needed",
+    "retryable": false
+   },
+   "failureClass": "auth",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "cost cap reached"
+   },
+   "failureClass": "cost_cap",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "cost cap reached",
+    "retryable": false
+   },
+   "failureClass": "cost_cap",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Budget exceeded"
+   },
+   "failureClass": "cost_cap",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Budget exceeded",
+    "retryable": false
+   },
+   "failureClass": "cost_cap",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "quota exceeded"
+   },
+   "failureClass": "cost_cap",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "quota exceeded",
+    "retryable": false
+   },
+   "failureClass": "cost_cap",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "quota"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "quota",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "failureClass": "rate_limit",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "failureClass": "rate_limit",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "rate limit hit"
+   },
+   "failureClass": "rate_limit",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "rate limit hit",
+    "retryable": false
+   },
+   "failureClass": "rate_limit",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "ratelimit"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "ratelimit",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "4290"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "4290",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Invalid value at body"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Invalid value at body",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "did not match"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "did not match",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Unexpected token <"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Unexpected token <",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "not valid JSON"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "not valid JSON",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "JSON parse error"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "JSON parse error",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "JSON.parse failed"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "JSON.parse failed",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "failed to parse json"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "failed to parse json",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "parse json"
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "parse json",
+    "retryable": false
+   },
+   "failureClass": "schema_validation",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "request timeout"
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "request timeout",
+    "retryable": false
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "timed out"
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "timed out",
+    "retryable": false
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down",
+    "retryable": false
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503",
+    "retryable": false
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "server error"
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "server error",
+    "retryable": false
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "5xx"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "5xx",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "50"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "50",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "5000"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "5000",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "a 500 b"
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "a 500 b",
+    "retryable": false
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "x500"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "x500",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Internal Server Error 502"
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "Internal Server Error 502",
+    "retryable": false
+   },
+   "failureClass": "provider_5xx",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "zcode_protocol_request_failed"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "zcode_protocol_request_failed",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "zcode_protocol_request_timeout"
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "zcode_protocol_request_timeout",
+    "retryable": false
+   },
+   "failureClass": "network_timeout",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "zai_api_key_missing: ZAI_API_KEY is missing."
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "zai_api_key_missing: ZAI_API_KEY is missing.",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "ÀUTH"
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "ÀUTH",
+    "retryable": false
+   },
+   "failureClass": "unknown",
+   "explicitlyDisabled": true
+  }
+ ],
+ "decisions": [
+  {
+   "failureClass": "aborted",
+   "decision": {
+    "retry": false,
+    "maxRetries": 0,
+    "delayMs": 0
+   }
+  },
+  {
+   "failureClass": "rate_limit",
+   "decision": {
+    "retry": true,
+    "maxRetries": 3,
+    "delayMs": 250
+   }
+  },
+  {
+   "failureClass": "subscription_quota",
+   "decision": {
+    "retry": false,
+    "maxRetries": 0,
+    "delayMs": 0
+   }
+  },
+  {
+   "failureClass": "schema_validation",
+   "decision": {
+    "retry": true,
+    "maxRetries": 1,
+    "delayMs": 100
+   }
+  },
+  {
+   "failureClass": "network_timeout",
+   "decision": {
+    "retry": true,
+    "maxRetries": 1,
+    "delayMs": 100
+   }
+  },
+  {
+   "failureClass": "provider_5xx",
+   "decision": {
+    "retry": true,
+    "maxRetries": 1,
+    "delayMs": 100
+   }
+  },
+  {
+   "failureClass": "auth",
+   "decision": {
+    "retry": false,
+    "maxRetries": 0,
+    "delayMs": 0
+   }
+  },
+  {
+   "failureClass": "cost_cap",
+   "decision": {
+    "retry": false,
+    "maxRetries": 0,
+    "delayMs": 0
+   }
+  },
+  {
+   "failureClass": "unknown",
+   "decision": {
+    "retry": false,
+    "maxRetries": 0,
+    "delayMs": 0
+   }
+  }
+ ],
+ "runs": [
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 0,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 0,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 1,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 1,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 2,
+   "committed": false,
+   "attempts": 3,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 2,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 3,
+   "committed": false,
+   "attempts": 4,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 3,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 4,
+   "committed": false,
+   "attempts": 4,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 4,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 99,
+   "committed": false,
+   "attempts": 4,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429"
+   },
+   "fails": 99,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 0,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 0,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 1,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 1,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "network down"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 2,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "network down"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 2,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "network down"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 3,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "network down"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 3,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "network down"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 4,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "network down"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 4,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "network down"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 99,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "network down"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "network down"
+   },
+   "fails": 99,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "network down"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 0,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 0,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 1,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 1,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 503"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 2,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 503"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 2,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 503"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 3,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 503"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 3,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 503"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 4,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 503"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 4,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 503"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 99,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 503"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 503"
+   },
+   "fails": 99,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 503"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 0,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 0,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 1,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 1,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "schema mismatch"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 2,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "schema mismatch"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 2,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "schema mismatch"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 3,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "schema mismatch"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 3,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "schema mismatch"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 4,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "schema mismatch"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 4,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "schema mismatch"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 99,
+   "committed": false,
+   "attempts": 2,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "schema mismatch"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "schema mismatch"
+   },
+   "fails": 99,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "schema mismatch"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 0,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 0,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 1,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 1,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 2,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 2,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 3,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 3,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 4,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 4,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 99,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "boom"
+   },
+   "fails": 99,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 0,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 0,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 1,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 1,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 2,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 2,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 3,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 3,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 4,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 4,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 99,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 429",
+    "retryable": false
+   },
+   "fails": 99,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 429"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 0,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 0,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 1,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 1,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 2,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 2,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 3,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 3,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 4,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 4,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 99,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "message",
+    "message": "HTTP 401"
+   },
+   "fails": 99,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "HTTP 401"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 0,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 0,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 1,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 1,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 2,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 2,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 3,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 3,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 4,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 4,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 99,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": true
+  },
+  {
+   "shape": {
+    "kind": "quota"
+   },
+   "fails": 99,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "CodevalancheSubscriptionQuotaExhaustedError",
+     "message": "subscription_quota_exhausted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 0,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 0,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "ok": "answer"
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 1,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 1,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 2,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 2,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 3,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 3,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 4,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 4,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 99,
+   "committed": false,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  },
+  {
+   "shape": {
+    "kind": "abort"
+   },
+   "fails": 99,
+   "committed": true,
+   "attempts": 1,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "slow": false
+  }
+ ],
+ "preAborted": {
+  "error": {
+   "name": "AbortError"
+  },
+  "ran": 0
+ }
+}

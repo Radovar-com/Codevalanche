@@ -1,0 +1,935 @@
+{
+ "cases": [
+  {
+   "name": "answer",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "ok": {
+     "text": "answer"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 3,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "success",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 3,
+     "usageSource": "provider",
+     "totalTokens": "[redacted]",
+     "msg": "Text model invocation completed."
+    }
+   ]
+  },
+  {
+   "name": "answer, json, effort",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096,
+    "responseFormat": "json",
+    "reasoningEffort": "high"
+   },
+   "identity": null,
+   "outcome": {
+    "ok": {
+     "text": "answer"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "json",
+     "reasoningEffort": "high",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 2,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "success",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 2,
+     "usageSource": "provider",
+     "totalTokens": "[redacted]",
+     "msg": "Text model invocation completed."
+    }
+   ]
+  },
+  {
+   "name": "answer without a token limit field",
+   "options": {
+    "modelId": "zai:glm-5-turbo",
+    "prompt": "p"
+   },
+   "identity": null,
+   "outcome": {
+    "ok": {
+     "text": "answer"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5-turbo",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5-turbo",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 2,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "success",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5-turbo",
+     "latencyMs": 2,
+     "usageSource": "provider",
+     "totalTokens": "[redacted]",
+     "msg": "Text model invocation completed."
+    }
+   ]
+  },
+  {
+   "name": "answer without counts",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "ok": {
+     "text": "answer"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 1,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "success",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 1,
+     "usageSource": "unavailable",
+     "totalTokens": null,
+     "msg": "Text model invocation completed."
+    }
+   ]
+  },
+  {
+   "name": "answer with large counts",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "ok": {
+     "text": "answer"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 2,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "success",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 2,
+     "usageSource": "provider",
+     "totalTokens": "[redacted]",
+     "msg": "Text model invocation completed."
+    }
+   ]
+  },
+  {
+   "name": "plain error",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 1,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "err": {
+      "type": "Error",
+      "message": "boom",
+      "name": "Error"
+     },
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 1,
+     "code": "CV_LOG_ai_textModels_Error",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "coded error",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "ZaiTextModelRuntimeError",
+     "message": "zai_quota_unavailable: Z.ai quota is currently unavailable."
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 1,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "err": {
+      "type": "ZaiTextModelRuntimeError",
+      "message": "zai_quota_unavailable: Z.ai quota is currently unavailable.",
+      "code": "zai_quota_unavailable",
+      "status": 429,
+      "failureClass": "rate_limit",
+      "retryable": false,
+      "name": "ZaiTextModelRuntimeError"
+     },
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 1,
+     "code": "zai_quota_unavailable",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "provider response error",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "zai provider returned an empty response."
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 1,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "err": {
+      "type": "TextModelProviderError",
+      "message": "zai provider returned an empty response.",
+      "code": "text_model_provider_response_invalid",
+      "providerId": "zai",
+      "failureClass": "schema_validation",
+      "causeCode": "empty_response",
+      "retryable": false,
+      "name": "TextModelProviderError"
+     },
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 1,
+     "code": "text_model_provider_response_invalid",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "a chat family error with a status",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "MoonshotChatCompletionsError",
+     "message": "moonshot_rate_limited: Moonshot rate-limited the selected request. Retry it explicitly later."
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 1,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "err": {
+      "type": "MoonshotChatCompletionsError",
+      "message": "moonshot_rate_limited: Moonshot rate-limited the selected request. Retry it explicitly later.",
+      "code": "moonshot_rate_limited",
+      "status": 429,
+      "name": "MoonshotChatCompletionsError"
+     },
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 1,
+     "code": "moonshot_rate_limited",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "a chat family error without a status",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "MoonshotChatCompletionsError",
+     "message": "moonshot_network_error: Moonshot request failed before a response was received."
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 1,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "err": {
+      "type": "MoonshotChatCompletionsError",
+      "message": "moonshot_network_error: Moonshot request failed before a response was received.",
+      "code": "moonshot_network_error",
+      "status": null,
+      "name": "MoonshotChatCompletionsError"
+     },
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 1,
+     "code": "moonshot_network_error",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "abort",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "aborted"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 3,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "err": {
+      "type": "AbortError",
+      "message": "aborted",
+      "name": "AbortError",
+      "code": 20,
+      "INDEX_SIZE_ERR": 1,
+      "DOMSTRING_SIZE_ERR": 2,
+      "HIERARCHY_REQUEST_ERR": 3,
+      "WRONG_DOCUMENT_ERR": 4,
+      "INVALID_CHARACTER_ERR": 5,
+      "NO_DATA_ALLOWED_ERR": 6,
+      "NO_MODIFICATION_ALLOWED_ERR": 7,
+      "NOT_FOUND_ERR": 8,
+      "NOT_SUPPORTED_ERR": 9,
+      "INUSE_ATTRIBUTE_ERR": 10,
+      "INVALID_STATE_ERR": 11,
+      "SYNTAX_ERR": 12,
+      "INVALID_MODIFICATION_ERR": 13,
+      "NAMESPACE_ERR": 14,
+      "INVALID_ACCESS_ERR": 15,
+      "VALIDATION_ERR": 16,
+      "TYPE_MISMATCH_ERR": 17,
+      "SECURITY_ERR": 18,
+      "NETWORK_ERR": 19,
+      "ABORT_ERR": 20,
+      "URL_MISMATCH_ERR": 21,
+      "QUOTA_EXCEEDED_ERR": 22,
+      "TIMEOUT_ERR": 23,
+      "INVALID_NODE_TYPE_ERR": 24,
+      "DATA_CLONE_ERR": 25
+     },
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 3,
+     "code": "CV_LOG_ai_textModels_AbortError",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "an error whose name is not a word",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "Odd Name! with spaces and a very long tail beyond forty characters",
+     "message": "odd"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 1,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "err": {
+      "type": "Odd Name! with spaces and a very long tail beyond forty characters",
+      "message": "odd",
+      "name": "Odd Name! with spaces and a very long tail beyond forty characters"
+     },
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 1,
+     "code": "CV_LOG_ai_textModels_Odd_Name__with_spaces_and_a_very_long_ta",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "an error with a code that is not a code",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "odd"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 1,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "err": {
+      "type": "Error",
+      "message": "odd",
+      "code": "has spaces",
+      "name": "Error"
+     },
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 1,
+     "code": "CV_LOG_ai_textModels_Error",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "with an identity",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": {
+    "tenantId": "tenant-1",
+    "userId": "user-1",
+    "requestId": "req-1"
+   },
+   "outcome": {
+    "ok": {
+     "text": "answer"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "requestId": "req-1",
+     "tenantId": "tenant-1",
+     "userId": "user-1",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "requestId": "req-1",
+     "tenantId": "tenant-1",
+     "userId": "user-1",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 3,
+     "actorTenantId": "tenant-1",
+     "actorUserId": "user-1",
+     "outcome": "success",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "requestId": "req-1",
+     "tenantId": "tenant-1",
+     "userId": "user-1",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 3,
+     "usageSource": "provider",
+     "totalTokens": "[redacted]",
+     "msg": "Text model invocation completed."
+    }
+   ]
+  },
+  {
+   "name": "failure with an identity",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096
+   },
+   "identity": {
+    "tenantId": "tenant-1",
+    "userId": "user-1",
+    "requestId": "req-1"
+   },
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "boom"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "requestId": "req-1",
+     "tenantId": "tenant-1",
+     "userId": "user-1",
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "requestId": "req-1",
+     "tenantId": "tenant-1",
+     "userId": "user-1",
+     "aiUsageModel": "zai:glm-5.2",
+     "aiUsageProvider": "zai",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 1,
+     "actorTenantId": "tenant-1",
+     "actorUserId": "user-1",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "requestId": "req-1",
+     "tenantId": "tenant-1",
+     "userId": "user-1",
+     "err": {
+      "type": "Error",
+      "message": "boom",
+      "name": "Error"
+     },
+     "provider": "zai",
+     "modelId": "zai:glm-5.2",
+     "latencyMs": 1,
+     "code": "CV_LOG_ai_textModels_Error",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "the Claude CLI refuses loudly",
+   "options": {
+    "modelId": "claude:claude-opus-5",
+    "prompt": "p"
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "anthropic-cli runs only through its native agent runtime; Codevalanche's model loop has no text backend for it"
+    }
+   },
+   "events": [
+    {
+     "level": "info",
+     "scope": "ai.textModels",
+     "provider": "anthropic-cli",
+     "modelId": "claude:claude-opus-5",
+     "responseFormat": "text",
+     "maxOutputTokensPresent": "[redacted]",
+     "msg": "Text model invocation started."
+    },
+    {
+     "level": "info",
+     "scope": "ai.usage",
+     "aiUsageModel": "claude:claude-opus-5",
+     "aiUsageProvider": "anthropic-cli",
+     "aiUsageTokensIn": "[redacted]",
+     "aiUsageTokensOut": "[redacted]",
+     "aiUsageLatencyMs": 3,
+     "actorTenantId": "unknown",
+     "actorUserId": "unknown",
+     "requestId": "unknown",
+     "outcome": "failure",
+     "msg": "AI usage attested."
+    },
+    {
+     "level": "error",
+     "scope": "ai.textModels",
+     "err": {
+      "type": "Error",
+      "message": "anthropic-cli runs only through its native agent runtime; Codevalanche's model loop has no text backend for it",
+      "name": "Error"
+     },
+     "provider": "anthropic-cli",
+     "modelId": "claude:claude-opus-5",
+     "latencyMs": 3,
+     "code": "CV_LOG_ai_textModels_Error",
+     "msg": "Text model invocation failed."
+    }
+   ]
+  },
+  {
+   "name": "validation refuses before any event",
+   "options": {
+    "modelId": "zai:glm-4",
+    "prompt": "p"
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "zai_model_unsupported:zai:glm-4"
+    }
+   },
+   "events": []
+  },
+  {
+   "name": "a lease refusal before any event",
+   "options": {
+    "modelId": "zai:glm-5.2",
+    "prompt": "p",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_00000000-0000-4000-8000-000000000001"
+   },
+   "identity": null,
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_runtime_cold"
+    }
+   },
+   "events": []
+  }
+ ]
+}

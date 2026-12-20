@@ -1,0 +1,159 @@
+[package]
+name = "codevalanche-conversations"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+codevalanche-platform = { path = "../codevalanche-platform" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip", "raw_value", "arbitrary_precision"] }
+chrono = { workspace = true, features = ["std", "clock"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+sha2.workspace = true
+rand.workspace = true
+base64 = "0.23.1"
+regex = "1"
+url = "2"
+unicode-normalization = "0.1"
+indexmap = { version = "2", features = ["serde"] }
+tempfile.workspace = true
+rusqlite = { version = "=0.41.1", features = ["bundled"] }
+notify = "8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util", "macros", "sync"] }
+futures-util = "0.3"
+percent-encoding = "2"
+codevalanche-projects = { path = "../codevalanche-projects" }
+codevalanche-harness-registry = { path = "../codevalanche-harness-registry" }
+codevalanche-conversation-import = { path = "../codevalanche-conversation-import" }
+codevalanche-voice = { path = "../codevalanche-voice" }
+codevalanche-loopback-http = { path = "../engine-host/codevalanche-loopback-http" }
+codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
+codevalanche-index-core = { path = "../kernel/codevalanche-index-core" }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-downloader = { path = "../downloader/codevalanche-downloader" }
+codevalanche-download-protocol = { path = "../downloader/codevalanche-download-protocol" }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Foundation", "Media_Control", "Win32_Media_Audio", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Threading", "Win32_System_WinRT"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_Security_Credentials", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Memory", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_System_JobObjects"] }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[[test]]
+name = "fn4-context"
+path = "../../../../tests/chat/fn4-context.rs"
+
+[[test]]
+name = "fn4-attachments"
+path = "../../../../tests/chat/fn4-attachments.rs"
+
+[[test]]
+name = "fn4-messages"
+path = "../../../../tests/chat/fn4-messages.rs"
+
+[[test]]
+name = "fn4-context-activity"
+path = "../../../../tests/chat/fn4-context-activity.rs"
+
+[[test]]
+name = "fn4-goals"
+path = "../../../../tests/chat/fn4-goals.rs"
+
+[[test]]
+name = "fn4-import"
+path = "../../../../tests/chat/fn4-import.rs"
+
+[[test]]
+name = "fn4-conversations"
+path = "../../../../tests/chat/fn4-conversations.rs"
+
+[[test]]
+name = "fn4-search"
+path = "../../../../tests/chat/fn4-search.rs"
+
+[[test]]
+name = "fn4-fn1-boundaries"
+path = "../../../../tests/chat/fn4-fn1-boundaries.rs"
+
+[[test]]
+name = "fn4-projection"
+path = "../../../../tests/chat/fn4-projection.rs"
+
+[[test]]
+name = "fn4-archive"
+path = "../../../../tests/chat/fn4-archive.rs"
+
+[[test]]
+name = "fn4-import-http"
+path = "../../../../tests/chat/fn4-import-http.rs"
+
+[[test]]
+name = "fn4-archive-http"
+path = "../../../../tests/chat/fn4-archive-http.rs"
+
+[[test]]
+name = "fn4-voice-host"
+path = "../../../../tests/voice/fn4-voice-host.rs"
+
+[[test]]
+name = "fn4-voice-engine"
+path = "../../../../tests/voice/fn4-voice-engine.rs"
+
+[[test]]
+name = "fn4-route-table"
+path = "../../../../tests/chat/fn4-route-table.rs"
+
+[[test]]
+name = "fn4-canonical-turns"
+path = "../../../../tests/chat/fn4-canonical-turns.rs"
+
+[[test]]
+name = "fn4-projection-sources"
+path = "../../../../tests/chat/fn4-projection-sources.rs"
+
+[[test]]
+name = "fn4-import-lifecycle"
+path = "../../../../tests/chat/fn4-import-lifecycle.rs"
+
+[[test]]
+name = "fn4-import-repeat"
+path = "../../../../tests/chat/fn4-import-repeat.rs"
+
+[[test]]
+name = "fn4-voice-real-transcription"
+path = "../../../../tests/voice/fn4-voice-real-transcription.rs"
+
+[[test]]
+name = "fn4-summary-raw-metadata"
+path = "../../../../tests/chat/fn4-summary-raw-metadata.rs"
+
+[[test]]
+name = "fn4-import-source-config"
+path = "../../../../tests/chat/fn4-import-source-config.rs"
+
+[[test]]
+name = "fn4-native-host"
+path = "../../../../tests/chat/fn4-native-host.rs"
+
+[[test]]
+name = "fn4-windows-credentials"
+path = "../../../../tests/voice/fn4-windows-credentials.rs"
+
+[[test]]
+name = "fn4-conversation-http"
+path = "../../../../tests/chat/fn4-conversation-http.rs"
+
+[[bin]]
+name = "fn4-voice-engine-probe"
+path = "../../../../tests/voice/fn4-voice-engine-probe.rs"
+
+
+[[bin]]
+name = "fn4-import-probe"
+path = "../../../../tests/chat/fn4-import-probe.rs"

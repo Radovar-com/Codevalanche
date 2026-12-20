@@ -1,0 +1,171 @@
+{
+  "schema": "codevalanche.super-regression.classification@1",
+  "note": [
+    "Ordered rules; FIRST MATCH WINS. Every test file in the repository must match",
+    "exactly one rule or scripts/super-regression/lib/manifest.mjs refuses to build",
+    "the manifest. That refusal is the point: it is what makes it impossible for a",
+    "new test file to go dark the way 504 of them already had.",
+    "",
+    "`level` answers 'what does this test need to be honest', not 'what does it",
+    "cover'. `status` is whether this system RUNS it. A status other than 'wired'",
+    "is a deliberate decision not to run, and every one carries its reason.",
+    "",
+    "Whether a wired test is currently RED is a different axis entirely and is not",
+    "recorded here \u2014 see tests/super-regression/manifest/baseline.known-red.json.",
+    "Mixing 'we do not run this' with 'this is failing' is how a quarantine list",
+    "becomes a place where defects go to be forgotten."
+  ],
+  "rules": [
+    {
+      "id": "superreg-own-parity",
+      "match": "tests/super-regression/parity/**",
+      "level": "live-provider",
+      "status": "wired",
+      "securityCritical": false,
+      "reason": "Codevalanche-versus-CLI parity probes; they spend real model budget and are opt-in."
+    },
+    {
+      "id": "legacy-playwright-dev-server",
+      "match": "tests/e2e/**",
+      "level": "playwright",
+      "status": "wired",
+      "securityCritical": false,
+      "reason": "The Playwright specs run through run-playwright.mjs against the dev server the config boots. A run that executes zero of them reports BLOCKED, never green."
+    },
+    {
+      "id": "desktop-bridge-unit",
+      "match": "desktop/bridge/__tests__/**",
+      "level": "regression",
+      "status": "wired",
+      "securityCritical": true,
+      "reason": "The mobile companion bridge is a network-reachable authorization surface; its policy tests are security-critical."
+    },
+    {
+      "id": "security-authorization",
+      "match": [
+        "tests/codevalanche-accounts-*",
+        "tests/adapters/codevalanche-accounts-*",
+        "tests/contracts/codevalanche-accounts-*",
+        "tests/limits/codevalanche-accounts-*",
+        "tests/localization/codevalanche-accounts-*",
+        "tests/settings/codevalanche-accounts-*",
+        "tests/shared/codevalanche-accounts-*",
+        "tests/codevalanche-auth-*",
+        "tests/codevalanche-authorization-*",
+        "tests/codevalanche-desktop-account-*",
+        "tests/adapters/codevalanche-desktop-account-*",
+        "tests/agents/codevalanche-desktop-account-*",
+        "tests/contracts/codevalanche-desktop-account-*",
+        "tests/settings/codevalanche-desktop-account-*",
+        "tests/shared/codevalanche-desktop-account-*",
+        "tests/codevalanche-outbound-egress-*",
+        "tests/shared/codevalanche-outbound-egress-*",
+        "tests/adapters/codevalanche-desktop-mobile-*",
+        "tests/codevalanche-desktop-expo-*",
+        "tests/limits/codevalanche-desktop-bridge-*",
+        "tests/shared/codevalanche-desktop-bridge-*",
+        "tests/p4906-authorization-*"
+      ],
+      "level": "regression",
+      "status": "wired",
+      "securityCritical": true,
+      "reason": "Accounts, egress, authorization and the phone-facing bridge: a regression here is a security regression, so these must be in the release gate by construction."
+    },
+    {
+      "id": "security-supply-chain",
+      "match": [
+        "tests/codevalanche-desktop-updater-*",
+        "tests/codevalanche-updater-*",
+        "tests/codevalanche-desktop-software-update-*",
+        "tests/codevalanche-setup-token-*",
+        "tests/codevalanche-desktop-sidecar-*",
+        "tests/codevalanche-desktop-test-isolation-*",
+        "tests/shared/codevalanche-desktop-test-isolation-*",
+        "tests/shared/codevalanche-desktop-packaged-*"
+      ],
+      "level": "regression",
+      "status": "wired",
+      "securityCritical": true,
+      "reason": "Update delivery, installer tokens and sidecar containment: the paths by which a bad artifact could reach a user's machine."
+    },
+    {
+      "id": "durability-authority",
+      "match": [
+        "tests/codevalanche-durability-*",
+        "tests/codevalanche-durable-*",
+        "tests/agents/codevalanche-durable-*",
+        "tests/*authority*",
+        "tests/adapters/*authority*",
+        "tests/agents/*authority*",
+        "tests/automations/*authority*",
+        "tests/chat/*authority*",
+        "tests/git/*authority*",
+        "tests/limits/*authority*",
+        "tests/local-models/*authority*",
+        "tests/localization/*authority*",
+        "tests/plugins/*authority*",
+        "tests/shared/*authority*",
+        "tests/voice/*authority*",
+        "tests/codevalanche-agent-replay-*",
+        "tests/agents/codevalanche-agent-replay-*",
+        "tests/codevalanche-desktop-agent-durable-*",
+        "tests/agents/codevalanche-desktop-agent-durable-*",
+        "tests/codevalanche-desktop-agent-sqlite-*"
+      ],
+      "level": "regression",
+      "status": "wired",
+      "securityCritical": false,
+      "reason": "Durable run state and single-authority invariants; a break here silently loses or duplicates a user's work, which no cheaper level can detect."
+    },
+    {
+      "id": "contract-census-and-api",
+      "match": [
+        "tests/p4906-*",
+        "tests/adapters/p4906-*",
+        "tests/agents/p4906-*",
+        "tests/limits/p4906-*",
+        "tests/shared/codevalanche-desktop-route-census*",
+        "tests/codevalanche-desktop-*-contract*",
+        "tests/adapters/codevalanche-desktop-*-contract*",
+        "tests/automations/codevalanche-desktop-*-contract*",
+        "tests/contracts/codevalanche-desktop-*-contract*",
+        "tests/updates/codevalanche-desktop-*-contract*",
+        "tests/codevalanche-*-contract*",
+        "tests/adapters/codevalanche-*-contract*",
+        "tests/agents/codevalanche-*-contract*",
+        "tests/automations/codevalanche-*-contract*",
+        "tests/contracts/codevalanche-*-contract*",
+        "tests/diagnostics/codevalanche-*-contract*",
+        "tests/plugins/codevalanche-*-contract*",
+        "tests/updates/codevalanche-*-contract*",
+        "tests/voice/codevalanche-*-contract*",
+        "tests/codevalanche-external-harness-dependency-census*",
+        "tests/codevalanche-dark-test-ratchet*",
+        "tests/agents/codevalanche-harness-registry*",
+        "tests/codevalanche-rust-cross-platform-bins*",
+        "tests/codevalanche-v1-api-retirement*",
+        "tests/codevalanche-v1-import-budget*"
+      ],
+      "level": "contract",
+      "status": "wired",
+      "securityCritical": false,
+      "reason": "Cross-surface agreement: route censuses, API retirement budgets and harness registries. A break means two surfaces disagree, not that one is wrong."
+    },
+    {
+      "id": "component-render",
+      "match": "tests/components/**",
+      "level": "fast",
+      "status": "wired",
+      "securityCritical": false,
+      "reason": "React component behaviour under a test renderer; no build artifact and no network."
+    },
+    {
+      "id": "everything-else-under-tests",
+      "match": "tests/**",
+      "level": "fast",
+      "status": "wired",
+      "securityCritical": false,
+      "reason": "Default for the flat tests/ directory: node:test files that run against source with no packaged artifact, no device and no provider. Deliberately last so a more specific rule always wins."
+    }
+  ]
+}

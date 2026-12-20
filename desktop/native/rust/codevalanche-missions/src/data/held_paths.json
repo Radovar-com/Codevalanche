@@ -1,0 +1,39 @@
+{
+  "_comment": "n10-S1 (K0.3, K5.3): the files the merge never takes without the owner. The 1.1.69.2 hotfix rules first, unchanged; then the ones marked new in K5.3. Names are matched without regard to case; '*' matches any run of characters. Read by merge.rs the same way for every project.",
+  "hooks": {
+    "_comment": "Reason 'hooks': added, modified or deleted (deleted: new).",
+    "dirPrefixes": [".husky/", ".githooks/", ".git-hooks/"],
+    "names": ["lefthook*", ".lefthook*", ".pre-commit-config.yaml", ".lintstagedrc", ".lintstagedrc.*", "lint-staged.config.*", ".huskyrc", ".huskyrc.*", ".simple-git-hooks.json", "simple-git-hooks.*"],
+    "packageJson": {"name": "package.json", "keys": ["husky", "lint-staged", "simple-git-hooks", "pre-commit", "\"prepare\""]},
+    "attributes": {"_comment": "new (integrator, R13, 14 Nov 2026): a .gitattributes line that names a filter, diff or merge driver starts a program", "name": ".gitattributes", "keys": ["filter=", "diff=", "merge="]},
+    "execConfigKeys": {"_comment": "new (integrator, R13, 14 Nov 2026): git settings that start a program; a value different from the project's reference is held as 'hooks' (RV2 round 3: gpg.ssh.defaultKeyCommand runs at a signed commit)", "exact": ["core.hookspath", "core.fsmonitor", "diff.external", "gpg.program", "core.sshcommand", "core.askpass", "sequence.editor", "gpg.ssh.defaultkeycommand"], "prefixSuffix": [["filter.", ".clean"], ["filter.", ".smudge"], ["filter.", ".process"], ["diff.", ".textconv"], ["diff.", ".command"], ["merge.", ".driver"], ["gpg.", ".program"]]}
+  },
+  "secretNames": {
+    "_comment": "Reason 'name': added or modified.",
+    "envNames": [".env", ".env.*", "*.env", ".envrc", "secrets.*"],
+    "envExampleSuffixes": [".example", ".sample", ".template", ".dist"],
+    "names": ["*.pem", "*.key", "*.pfx", "*.p12", "*.p8", "*.keystore", "*.jks", "*.ppk", "*.tfvars", "credentials", "kubeconfig", "appsettings.*.json", "id_rsa*", "id_ed25519*", "id_ecdsa*", "id_dsa*", "credentials*.json", "service-account*.json", ".npmrc", ".pypirc", ".netrc", ".git-credentials"],
+    "exceptNames": ["appsettings.json"],
+    "pathSuffixes": [".docker/config.json", ".kube/config"]
+  },
+  "secretContent": {
+    "_comment": "Reason 'content': added or modified, whatever the file is called.",
+    "privateKeyBlock": ["-----BEGIN", "PRIVATE KEY-----"],
+    "tokens": [
+      {"prefix": "ghp_", "min": 30, "chars": "word"},
+      {"prefix": "gho_", "min": 30, "chars": "word"},
+      {"prefix": "ghs_", "min": 30, "chars": "word"},
+      {"prefix": "github_pat_", "min": 30, "chars": "word"},
+      {"prefix": "AKIA", "min": 16, "chars": "upperDigit"},
+      {"prefix": "xoxb-", "min": 20, "chars": "word"},
+      {"prefix": "xoxp-", "min": 20, "chars": "word"},
+      {"prefix": "sk_live_", "min": 20, "chars": "word"},
+      {"prefix": "rk_live_", "min": 20, "chars": "word"},
+      {"prefix": "sk-ant-", "min": 30, "chars": "word"},
+      {"prefix": "sk-proj-", "min": 30, "chars": "word"}
+    ],
+    "scanBytes": 5242880
+  },
+  "sizeBytes": 5242880,
+  "buildOutput": {"_comment": "Reason 'build': only when added. '_build' is new.", "dirs": ["dist", "build", "target", "node_modules", ".next", "out", "_build"]}
+}

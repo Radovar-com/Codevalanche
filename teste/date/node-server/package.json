@@ -1,0 +1,9 @@
+{
+  "name": "playlist-server-fixture",
+  "private": true,
+  "version": "1.0.0",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node server.js __PORT__ __MARKER__"
+  }
+}

@@ -1,0 +1,16 @@
+export const CODEVALANCHE_SUPABASE_LOCALE_KEY_DEFINITIONS = [
+  { key: "settings.supabase.title", description: "Connected Supabase service UI: title" },
+  { key: "settings.supabase.benefit", description: "Connected Supabase service UI: benefit" },
+  { key: "settings.supabase.project", description: "Connected Supabase service UI: project" },
+  { key: "settings.supabase.choose", description: "Connected Supabase service UI: choose" },
+  { key: "settings.supabase.changes", description: "Connected Supabase service UI: changes" },
+  { key: "settings.supabase.changeHint", description: "Connected Supabase service UI: changeHint" },
+  { key: "settings.supabase.readOnly", description: "Connected Supabase service UI: readOnly" },
+  { key: "settings.supabase.unavailable", description: "Connected Supabase service UI: unavailable" },
+  { key: "settings.supabase.noFolder", description: "Connected Supabase service UI: noFolder" },
+  { key: "settings.supabase.noProjects", description: "Connected Supabase service UI: noProjects" },
+  { key: "settings.supabase.viewAll", description: "Connected Supabase service UI: viewAll" },
+  { key: "settings.supabase.results", description: "Connected Supabase service UI: results" },
+  { key: "settings.supabase.confirm", description: "Confirm an exact SQL change in the named Supabase project.", placeholders: ["project"] },
+  { key: "settings.supabase.error", description: "Connected Supabase service UI: error" },
+] as const

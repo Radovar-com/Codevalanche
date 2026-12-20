@@ -1,0 +1,210 @@
+{
+  "schemaVersion": "1.0.0",
+  "providerOrder": [],
+  "defaultProviderId": null,
+  "defaultModelId": null,
+  "localAiRoleDefaults": {},
+  "localAiCodingModelIds": [],
+  "modelFavorites": {
+    "version": 1,
+    "items": []
+  },
+  "notifications": {
+    "enabled": true,
+    "approvalRequests": "always",
+    "agentFinished": "unfocused",
+    "failures": "always",
+    "systemNotifications": true,
+    "phoneNotifications": true,
+    "phoneNotificationsDefaultMigration": "20261011-on",
+    "sound": false,
+    "hideSensitiveDetails": true
+  },
+  "profile": {
+    "fullName": "",
+    "handle": "",
+    "avatarInitials": "",
+    "avatarImageDataUrl": "",
+    "avatarColorToken": "",
+    "avatarUsesInitials": false,
+    "accountProfiles": {},
+    "guestAdoptionPolicy": "ask"
+  },
+  "composer": {
+    "nextMessageSuggestion": null,
+    "conversationTitleInstructions": "",
+    "followUpBehavior": "steer",
+    "autoContinueNonCriticalQuestions": false,
+    "autoContinueWaitMinutes": 5,
+    "runMaxSteps": null,
+    "runMaxTokens": null
+  },
+  "terminal": {
+    "integratedShell": "auto",
+    "cursorStyle": "block",
+    "cursorBlink": true,
+    "copyOnSelect": false,
+    "scrollbackLines": 10000
+  },
+  "diff": {
+    "ignoreWhitespaceByDefault": false
+  },
+  "git": {
+    "branchPrefix": "",
+    "pullRequestMergeMethod": "merge",
+    "forcePushWithLease": false,
+    "createDraftPullRequests": false,
+    "watchAndFixPullRequests": false,
+    "autoMergeWhenReady": false,
+    "watchInstructions": "",
+    "commitInstructions": "",
+    "pullRequestInstructions": ""
+  },
+  "projects": {
+    "lastAddProjectDirectory": ""
+  },
+  "localization": {
+    "uiLocale": "system",
+    "timeFormat": "system"
+  },
+  "power": {
+    "keepAwakeDuringActiveTasks": false
+  },
+  "quickAsk": {
+    "enabled": true,
+    "shortcut": "Ctrl+Alt+Space"
+  },
+  "computerUse": {
+    "enabled": false
+  },
+  "browser": {
+    "webLinkDestination": "in_app",
+    "localLinkDestination": "in_app",
+    "showFullUrl": false,
+    "annotationScreenshots": "always",
+    "downloadDirectory": "",
+    "askWhereToSaveDownloads": false,
+    "openWebsites": "allow",
+    "downloads": "block",
+    "siteOverrides": []
+  },
+  "companion": {
+    "enabled": true,
+    "petId": "crownling",
+    "sounds": false,
+    "customSprite": null,
+    "scores": [],
+    "position": {
+      "mode": "composer-edge"
+    }
+  },
+  "archive": {
+    "autoArchiveInactiveConversations": false,
+    "archiveAfterDays": 7
+  },
+  "automations": {
+    "showAutomationRunsInTasks": true
+  },
+  "updates": {
+    "automaticDownload": true,
+    "automaticDownloadMigration": "default-on-2026-10-10"
+  },
+  "onboarding": {
+    "progress": {
+      "version": 3,
+      "status": "not_started",
+      "currentStepId": "welcome",
+      "visitedStepIds": [],
+      "completedStepIds": [],
+      "skippedStepIds": [],
+      "startedAt": null,
+      "updatedAt": null,
+      "completedAt": null,
+      "migratedFromVersion": null
+    },
+    "privacyAcknowledgedAt": null,
+    "modelPathId": null,
+    "apiKeyProviderId": null
+  },
+  "providers": [
+    {
+      "providerId": "acp",
+      "enabled": false
+    },
+    {
+      "providerId": "pi",
+      "enabled": false
+    },
+    {
+      "providerId": "opencode",
+      "enabled": false
+    },
+    {
+      "providerId": "muse",
+      "enabled": false
+    },
+    {
+      "providerId": "creator-local",
+      "enabled": true
+    },
+    {
+      "providerId": "lmstudio",
+      "enabled": true
+    },
+    {
+      "providerId": "openai-compatible-local",
+      "enabled": true
+    },
+    {
+      "providerId": "openai-compatible-cloud",
+      "enabled": false
+    },
+    {
+      "providerId": "openai",
+      "enabled": false
+    },
+    {
+      "providerId": "codex",
+      "activation": "auto",
+      "enabled": false
+    },
+    {
+      "providerId": "anthropic",
+      "enabled": false
+    },
+    {
+      "providerId": "anthropic-cli",
+      "activation": "auto",
+      "enabled": false
+    },
+    {
+      "providerId": "gemini",
+      "enabled": false
+    },
+    {
+      "providerId": "deepseek",
+      "enabled": false
+    },
+    {
+      "providerId": "grok",
+      "enabled": false
+    },
+    {
+      "providerId": "zai",
+      "enabled": false
+    },
+    {
+      "providerId": "moonshot",
+      "enabled": false
+    },
+    {
+      "providerId": "meta",
+      "enabled": false
+    },
+    {
+      "providerId": "zai-plan",
+      "activation": "auto",
+      "enabled": true
+    }
+  ]
+}

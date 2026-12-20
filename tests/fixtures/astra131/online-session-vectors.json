@@ -1,0 +1,458 @@
+{
+  "generatedBy": "scripts/astra131/generate-online-session-vectors.mts",
+  "nowMs": 1800000000000,
+  "vectors": [
+    {
+      "name": "confirmed-5s-ago",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000010000,
+          "expires": 1800003595000
+        }
+      },
+      "node": "admit",
+      "claims": {
+        "tenantId": "acct-1363a51739dc55a9",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "confirmed-window-ends-1ms-after-now",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000000001,
+          "expires": 1800003585001
+        }
+      },
+      "node": "admit",
+      "claims": {
+        "tenantId": "acct-1363a51739dc55a9",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "confirmed-window-ends-at-now",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": "admit",
+      "claims": {
+        "tenantId": "acct-1363a51739dc55a9",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "confirmed-1min-ago",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": "admit",
+      "claims": {
+        "tenantId": "acct-1363a51739dc55a9",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "token-expires-1ms-after-now",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000014001,
+          "expires": 1800000000001
+        }
+      },
+      "node": "admit",
+      "claims": {
+        "tenantId": "acct-1363a51739dc55a9",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "token-expired-inside-window",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "token-expires-at-now",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "cookie-other-subject",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LWJkYmFlOThhNzgyNGFiMzYiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMiIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.UZmHnb3PZXILkdd25k6uKA9w5SwmvwXrPc26IErz24Q",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000010000,
+          "expires": 1800003595000
+        }
+      },
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "cookie-unknown-reference",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6InJlZmVyZW5jZS11bmtub3duIn0sImp0aSI6IjZmMWMyYTdlLTBiNWQtNGMzZS05YThmLTFkMmUzZjRhNWI2YyIsImlzc3VlZEF0TXMiOjE3OTk5OTk5NDAwMDB9.Ht7TdiMWkmZehXewBUA8_U_dowEEpZmgHZ-4j-MqRLg",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000010000,
+          "expires": 1800003595000
+        }
+      },
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "cookie-null-reference",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6bnVsbH0sImp0aSI6IjZmMWMyYTdlLTBiNWQtNGMzZS05YThmLTFkMmUzZjRhNWI2YyIsImlzc3VlZEF0TXMiOjE3OTk5OTk5NDAwMDB9.xvlnEzAO0j6sWLFTKYuw22s6D2ZbuLwHCthmkNfuyIw",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000010000,
+          "expires": 1800003595000
+        }
+      },
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "cookie-empty-reference",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IiJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.wPVHkEhbZYUzMw_2L8yEwgR6sSki3eqgpfeafInHtxE",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000010000,
+          "expires": 1800003595000
+        }
+      },
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "cookie-local-tenant",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJsb2NhbC1kZXYiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.8zU3sHaigOXyE0hUiR7xcMc4tWzqNvAH3_KPqrXZAu8",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000010000,
+          "expires": 1800003595000
+        }
+      },
+      "node": "admit",
+      "claims": {
+        "tenantId": "local-dev",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "cookie-foreign-account-tenant",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LWJkYmFlOThhNzgyNGFiMzYiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.p_RZlXLQwxKK-5ZLDN_DbsFpPBD0UFsjFoJaRVf8qnk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000010000,
+          "expires": 1800003595000
+        }
+      },
+      "node": {
+        "status": 401,
+        "reasons": [
+          "LocalDevEntitlementsProvider does not serve tenantId=acct-bdbae98a7824ab36; allowed: local-dev, or the account tenant derived from the signed-in subject."
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "cookie-expired",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDA4OjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.Lkse5kLwARNsXgoSu6di6-pIgMtv_1S5cQUlIu4AwFQ",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000010000,
+          "expires": 1800003595000
+        }
+      },
+      "node": {
+        "status": 401,
+        "reasons": [
+          "identity-session-invalid"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "no-credential",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "rechecked-1s-ago",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000014000,
+          "expires": 1800003580000
+        }
+      },
+      "node": "admit",
+      "claims": {
+        "tenantId": "acct-1363a51739dc55a9",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "one-token-strike-1s-ago",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000014000,
+          "expires": 1800003580000
+        }
+      },
+      "node": "admit",
+      "claims": {
+        "tenantId": "acct-1363a51739dc55a9",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "two-token-strikes",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "identity-failure",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "service-unreachable-after-confirmation",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000014000,
+          "expires": 1800003580000
+        }
+      },
+      "node": "admit",
+      "claims": {
+        "tenantId": "acct-1363a51739dc55a9",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "service-unreachable-window-over",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": "admit",
+      "claims": {
+        "tenantId": "acct-1363a51739dc55a9",
+        "userId": "account-subject-0001"
+      }
+    },
+    {
+      "name": "signed-out",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "this-device-revoked",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {}
+      },
+      "published": {},
+      "node": {
+        "status": 401,
+        "reasons": [
+          "central-account-session-expired"
+        ]
+      },
+      "claims": null
+    },
+    {
+      "name": "jti-revoked",
+      "secret": "astra131-session-vector-secret-0123456789",
+      "token": "eyJjbGFpbXMiOnsidGVuYW50SWQiOiJhY2N0LTEzNjNhNTE3MzlkYzU1YTkiLCJ1c2VySWQiOiJhY2NvdW50LXN1YmplY3QtMDAwMSIsImRpc3BsYXlOYW1lIjoiQWNjb3VudCIsImVtYWlsIjoiYWNjb3VudEBleGFtcGxlLmludmFsaWQiLCJhdmF0YXJVcmwiOm51bGwsImdyb3VwcyI6W10sInByb3ZpZGVyIjoic3VwYWJhc2UiLCJleHBpcmVzQXQiOiIyMDI3LTAxLTE1VDIwOjAwOjAwLjAwMFoiLCJzb3VyY2UiOiJzdXBhYmFzZS1hY2NvdW50Iiwic291cmNlVmVyc2lvbiI6IjNmMGMyYjZlLThkMWEtNGU3Yi05YzVkLTJhNmYxZThiN2M0MCJ9LCJqdGkiOiI2ZjFjMmE3ZS0wYjVkLTRjM2UtOWE4Zi0xZDJlM2Y0YTViNmMiLCJpc3N1ZWRBdE1zIjoxNzk5OTk5OTQwMDAwfQ.v-ACUJczLzXi0PDcLJdm0T0V5ceG_3IkSJSryppzaSk",
+      "userDataDir": {
+        "files": {
+          "auth/codevalanche-session-revocations.json": {
+            "utf8": "{\"version\":2,\"revocations\":{\"account-subject-0001:6f1c2a7e-0b5d-4c3e-9a8f-1d2e3f4a5b6c\":1800000060000},\"integrityResetAtMs\":null}"
+          }
+        }
+      },
+      "published": {
+        "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": {
+          "subject": "account-subject-0001",
+          "verifiedUntil": 1800000010000,
+          "expires": 1800003595000
+        }
+      },
+      "node": {
+        "status": 401,
+        "reasons": [
+          "identity-session-invalid"
+        ]
+      },
+      "claims": null
+    }
+  ]
+}

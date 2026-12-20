@@ -1,0 +1,414 @@
+{
+  "policies": [
+    {
+      "input": {
+        "url": "",
+        "appPort": 3000
+      },
+      "result": {
+        "allowed": false,
+        "normalizedUrl": null,
+        "targetKind": "blocked",
+        "descriptorToolId": "browser.screenshot",
+        "decision": {
+          "status": "blockedByPolicy",
+          "toolGrantKey": {
+            "toolId": "screenshot",
+            "riskKey": "blocked:non-local-or-invalid",
+            "workspaceHash": "w_e3d1a626",
+            "actorId": "local-user",
+            "boundary": "run"
+          },
+          "boundary": "run",
+          "reason": "Only Codevalanche Studio or the active workspace preview can be captured.",
+          "reasonCode": "environment_policy_blocked",
+          "redactionPolicy": {
+            "level": "sensitive",
+            "redactInputs": true,
+            "redactOutputs": true,
+            "evidence": "metadata_only"
+          },
+          "evidence": {
+            "event": "tool.policy.decision",
+            "decision": "blockedByPolicy",
+            "reasonCode": "environment_policy_blocked",
+            "toolId": "screenshot",
+            "riskKey": "blocked:non-local-or-invalid",
+            "boundary": "run",
+            "actorId": "local-user",
+            "actorKind": "local_user",
+            "workspaceHash": "w_e3d1a626",
+            "permissionMode": "edit",
+            "environment": {
+              "available": true,
+              "requiresSecret": false,
+              "policyBlocked": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "url": "https://example.test",
+        "appPort": 3000
+      },
+      "result": {
+        "allowed": false,
+        "normalizedUrl": null,
+        "targetKind": "blocked",
+        "descriptorToolId": "browser.screenshot",
+        "decision": {
+          "status": "blockedByPolicy",
+          "toolGrantKey": {
+            "toolId": "screenshot",
+            "riskKey": "blocked:non-local-or-invalid",
+            "workspaceHash": "w_e3d1a626",
+            "actorId": "local-user",
+            "boundary": "run"
+          },
+          "boundary": "run",
+          "reason": "Only Codevalanche Studio or the active workspace preview can be captured.",
+          "reasonCode": "environment_policy_blocked",
+          "redactionPolicy": {
+            "level": "sensitive",
+            "redactInputs": true,
+            "redactOutputs": true,
+            "evidence": "metadata_only"
+          },
+          "evidence": {
+            "event": "tool.policy.decision",
+            "decision": "blockedByPolicy",
+            "reasonCode": "environment_policy_blocked",
+            "toolId": "screenshot",
+            "riskKey": "blocked:non-local-or-invalid",
+            "boundary": "run",
+            "actorId": "local-user",
+            "actorKind": "local_user",
+            "workspaceHash": "w_e3d1a626",
+            "permissionMode": "edit",
+            "environment": {
+              "available": true,
+              "requiresSecret": false,
+              "policyBlocked": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "url": "http://127.0.0.1:3000/studio",
+        "appPort": 3000
+      },
+      "result": {
+        "allowed": true,
+        "normalizedUrl": "http://127.0.0.1:3000/studio",
+        "targetKind": "studio",
+        "descriptorToolId": "browser.screenshot",
+        "decision": {
+          "status": "allowed",
+          "toolGrantKey": {
+            "toolId": "screenshot",
+            "riskKey": "studio:http://127.0.0.1:3000",
+            "workspaceHash": "w_e3d1a626",
+            "actorId": "local-user",
+            "boundary": "run"
+          },
+          "boundary": "run",
+          "reason": "Local screenshot capture is allowed for a trusted Studio or preview target.",
+          "reasonCode": "permission_mode_allowed",
+          "redactionPolicy": {
+            "level": "sensitive",
+            "redactInputs": true,
+            "redactOutputs": true,
+            "evidence": "metadata_only"
+          },
+          "evidence": {
+            "event": "tool.policy.decision",
+            "decision": "allowed",
+            "reasonCode": "permission_mode_allowed",
+            "toolId": "screenshot",
+            "riskKey": "studio:http://127.0.0.1:3000",
+            "boundary": "run",
+            "actorId": "local-user",
+            "actorKind": "local_user",
+            "workspaceHash": "w_e3d1a626",
+            "permissionMode": "edit",
+            "environment": {
+              "available": true,
+              "requiresSecret": false,
+              "policyBlocked": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "url": "http://localhost:3000/studio?tab=preview",
+        "appPort": 3000
+      },
+      "result": {
+        "allowed": true,
+        "normalizedUrl": "http://127.0.0.1:3000/studio?tab=preview",
+        "targetKind": "studio",
+        "descriptorToolId": "browser.screenshot",
+        "decision": {
+          "status": "allowed",
+          "toolGrantKey": {
+            "toolId": "screenshot",
+            "riskKey": "studio:http://127.0.0.1:3000",
+            "workspaceHash": "w_e3d1a626",
+            "actorId": "local-user",
+            "boundary": "run"
+          },
+          "boundary": "run",
+          "reason": "Local screenshot capture is allowed for a trusted Studio or preview target.",
+          "reasonCode": "permission_mode_allowed",
+          "redactionPolicy": {
+            "level": "sensitive",
+            "redactInputs": true,
+            "redactOutputs": true,
+            "evidence": "metadata_only"
+          },
+          "evidence": {
+            "event": "tool.policy.decision",
+            "decision": "allowed",
+            "reasonCode": "permission_mode_allowed",
+            "toolId": "screenshot",
+            "riskKey": "studio:http://127.0.0.1:3000",
+            "boundary": "run",
+            "actorId": "local-user",
+            "actorKind": "local_user",
+            "workspaceHash": "w_e3d1a626",
+            "permissionMode": "edit",
+            "environment": {
+              "available": true,
+              "requiresSecret": false,
+              "policyBlocked": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "url": "http://127.0.0.1:3000/api/private",
+        "appPort": 3000
+      },
+      "result": {
+        "allowed": false,
+        "normalizedUrl": "http://127.0.0.1:3000/api/private",
+        "targetKind": "blocked",
+        "descriptorToolId": "browser.screenshot",
+        "decision": {
+          "status": "blockedByPolicy",
+          "toolGrantKey": {
+            "toolId": "screenshot",
+            "riskKey": "blocked:http://127.0.0.1:3000",
+            "workspaceHash": "w_e3d1a626",
+            "actorId": "local-user",
+            "boundary": "run"
+          },
+          "boundary": "run",
+          "reason": "Only Codevalanche Studio or the active workspace preview can be captured.",
+          "reasonCode": "environment_policy_blocked",
+          "redactionPolicy": {
+            "level": "sensitive",
+            "redactInputs": true,
+            "redactOutputs": true,
+            "evidence": "metadata_only"
+          },
+          "evidence": {
+            "event": "tool.policy.decision",
+            "decision": "blockedByPolicy",
+            "reasonCode": "environment_policy_blocked",
+            "toolId": "screenshot",
+            "riskKey": "blocked:http://127.0.0.1:3000",
+            "boundary": "run",
+            "actorId": "local-user",
+            "actorKind": "local_user",
+            "workspaceHash": "w_e3d1a626",
+            "permissionMode": "edit",
+            "environment": {
+              "available": true,
+              "requiresSecret": false,
+              "policyBlocked": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "url": "http://127.0.0.1:5173/deep?q=1",
+        "appPort": 3000
+      },
+      "result": {
+        "allowed": false,
+        "normalizedUrl": "http://127.0.0.1:5173/deep?q=1",
+        "targetKind": "blocked",
+        "descriptorToolId": "browser.screenshot",
+        "decision": {
+          "status": "blockedByPolicy",
+          "toolGrantKey": {
+            "toolId": "screenshot",
+            "riskKey": "blocked:http://127.0.0.1:5173",
+            "workspaceHash": "w_e3d1a626",
+            "actorId": "local-user",
+            "boundary": "run"
+          },
+          "boundary": "run",
+          "reason": "Only Codevalanche Studio or the active workspace preview can be captured.",
+          "reasonCode": "environment_policy_blocked",
+          "redactionPolicy": {
+            "level": "sensitive",
+            "redactInputs": true,
+            "redactOutputs": true,
+            "evidence": "metadata_only"
+          },
+          "evidence": {
+            "event": "tool.policy.decision",
+            "decision": "blockedByPolicy",
+            "reasonCode": "environment_policy_blocked",
+            "toolId": "screenshot",
+            "riskKey": "blocked:http://127.0.0.1:5173",
+            "boundary": "run",
+            "actorId": "local-user",
+            "actorKind": "local_user",
+            "workspaceHash": "w_e3d1a626",
+            "permissionMode": "edit",
+            "environment": {
+              "available": true,
+              "requiresSecret": false,
+              "policyBlocked": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "url": "http://127.0.0.1:5173/deep?q=1",
+        "appPort": 3000,
+        "previewUrl": "http://127.0.0.1:5173/"
+      },
+      "result": {
+        "allowed": true,
+        "normalizedUrl": "http://127.0.0.1:5173/deep?q=1",
+        "targetKind": "preview",
+        "descriptorToolId": "browser.screenshot",
+        "decision": {
+          "status": "allowed",
+          "toolGrantKey": {
+            "toolId": "screenshot",
+            "riskKey": "preview:http://127.0.0.1:5173",
+            "workspaceHash": "w_e3d1a626",
+            "actorId": "local-user",
+            "boundary": "run"
+          },
+          "boundary": "run",
+          "reason": "Local screenshot capture is allowed for a trusted Studio or preview target.",
+          "reasonCode": "permission_mode_allowed",
+          "redactionPolicy": {
+            "level": "sensitive",
+            "redactInputs": true,
+            "redactOutputs": true,
+            "evidence": "metadata_only"
+          },
+          "evidence": {
+            "event": "tool.policy.decision",
+            "decision": "allowed",
+            "reasonCode": "permission_mode_allowed",
+            "toolId": "screenshot",
+            "riskKey": "preview:http://127.0.0.1:5173",
+            "boundary": "run",
+            "actorId": "local-user",
+            "actorKind": "local_user",
+            "workspaceHash": "w_e3d1a626",
+            "permissionMode": "edit",
+            "environment": {
+              "available": true,
+              "requiresSecret": false,
+              "policyBlocked": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "url": "http://user:pass@localhost:3000/studio",
+        "appPort": 3000
+      },
+      "result": {
+        "allowed": true,
+        "normalizedUrl": "http://user:pass@127.0.0.1:3000/studio",
+        "targetKind": "studio",
+        "descriptorToolId": "browser.screenshot",
+        "decision": {
+          "status": "allowed",
+          "toolGrantKey": {
+            "toolId": "screenshot",
+            "riskKey": "studio:http://127.0.0.1:3000",
+            "workspaceHash": "w_e3d1a626",
+            "actorId": "local-user",
+            "boundary": "run"
+          },
+          "boundary": "run",
+          "reason": "Local screenshot capture is allowed for a trusted Studio or preview target.",
+          "reasonCode": "permission_mode_allowed",
+          "redactionPolicy": {
+            "level": "sensitive",
+            "redactInputs": true,
+            "redactOutputs": true,
+            "evidence": "metadata_only"
+          },
+          "evidence": {
+            "event": "tool.policy.decision",
+            "decision": "allowed",
+            "reasonCode": "permission_mode_allowed",
+            "toolId": "screenshot",
+            "riskKey": "studio:http://127.0.0.1:3000",
+            "boundary": "run",
+            "actorId": "local-user",
+            "actorKind": "local_user",
+            "workspaceHash": "w_e3d1a626",
+            "permissionMode": "edit",
+            "environment": {
+              "available": true,
+              "requiresSecret": false,
+              "policyBlocked": false
+            }
+          }
+        }
+      }
+    }
+  ],
+  "receipt": {
+    "ok": true,
+    "receipt": {
+      "version": 2,
+      "receiptSha256": "7f0ef72eae764b86b054f31fac899c3f6d01ff094a5654231301c2444602a91c",
+      "previousReceiptSha256": null,
+      "tenantId": "local-dev",
+      "workspaceId": "workspace-fixture",
+      "runKey": null,
+      "launchId": "launch-fixture",
+      "sessionGeneration": 1,
+      "navigationGeneration": 1,
+      "evidenceSequence": 1,
+      "kind": "screenshot",
+      "url": "http://127.0.0.1:5173/deep",
+      "allowedOrigin": "http://127.0.0.1:5173",
+      "viewport": {
+        "width": 480,
+        "height": 360
+      },
+      "capturedAt": "2026-10-28T12:00:00.000Z",
+      "contentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "headerValue": "eyJ2ZXJzaW9uIjoyLCJyZWNlaXB0U2hhMjU2IjoiN2YwZWY3MmVhZTc2NGI4NmIwNTRmMzFmYWM4OTljM2Y2ZDAxZmYwOTRhNTY1NDIzMTMwMWMyNDQ0NjAyYTkxYyIsInByZXZpb3VzUmVjZWlwdFNoYTI1NiI6bnVsbCwidGVuYW50SWQiOiJsb2NhbC1kZXYiLCJ3b3Jrc3BhY2VJZCI6IndvcmtzcGFjZS1maXh0dXJlIiwicnVuS2V5IjpudWxsLCJsYXVuY2hJZCI6ImxhdW5jaC1maXh0dXJlIiwic2Vzc2lvbkdlbmVyYXRpb24iOjEsIm5hdmlnYXRpb25HZW5lcmF0aW9uIjoxLCJldmlkZW5jZVNlcXVlbmNlIjoxLCJraW5kIjoic2NyZWVuc2hvdCIsInVybCI6Imh0dHA6Ly8xMjcuMC4wLjE6NTE3My9kZWVwIiwiYWxsb3dlZE9yaWdpbiI6Imh0dHA6Ly8xMjcuMC4wLjE6NTE3MyIsInZpZXdwb3J0Ijp7IndpZHRoIjo0ODAsImhlaWdodCI6MzYwfSwiY2FwdHVyZWRBdCI6IjIwMjYtMTAtMjhUMTI6MDA6MDAuMDAwWiIsImNvbnRlbnRTaGEyNTYiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIn0="
+  }
+}

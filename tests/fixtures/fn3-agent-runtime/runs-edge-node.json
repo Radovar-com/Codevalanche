@@ -1,0 +1,4288 @@
+{
+  "bodies": [
+    {
+      "raw": "",
+      "allowEmpty": false,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body",
+          "issues": [
+            {
+              "code": "invalid_json",
+              "path": [],
+              "message": "Request body is not valid JSON."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "raw": "",
+      "allowEmpty": true,
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "raw": "  ",
+      "allowEmpty": false,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body",
+          "issues": [
+            {
+              "code": "invalid_json",
+              "path": [],
+              "message": "Request body is not valid JSON."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "raw": "  ",
+      "allowEmpty": true,
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "raw": "{",
+      "allowEmpty": false,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body",
+          "issues": [
+            {
+              "code": "invalid_json",
+              "path": [],
+              "message": "Request body is not valid JSON."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "raw": "{",
+      "allowEmpty": true,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body",
+          "issues": [
+            {
+              "code": "invalid_json",
+              "path": [],
+              "message": "Request body is not valid JSON."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "raw": "null",
+      "allowEmpty": false,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body"
+        }
+      }
+    },
+    {
+      "raw": "null",
+      "allowEmpty": true,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body"
+        }
+      }
+    },
+    {
+      "raw": "[]",
+      "allowEmpty": false,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body"
+        }
+      }
+    },
+    {
+      "raw": "[]",
+      "allowEmpty": true,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body"
+        }
+      }
+    },
+    {
+      "raw": "0",
+      "allowEmpty": false,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body"
+        }
+      }
+    },
+    {
+      "raw": "0",
+      "allowEmpty": true,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body"
+        }
+      }
+    },
+    {
+      "raw": "\"text\"",
+      "allowEmpty": false,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body"
+        }
+      }
+    },
+    {
+      "raw": "\"text\"",
+      "allowEmpty": true,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "Invalid request body"
+        }
+      }
+    },
+    {
+      "raw": "{}",
+      "allowEmpty": false,
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "raw": "{}",
+      "allowEmpty": true,
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "raw": "{\"reason\":null}",
+      "allowEmpty": false,
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": null
+        }
+      }
+    },
+    {
+      "raw": "{\"reason\":null}",
+      "allowEmpty": true,
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": null
+        }
+      }
+    },
+    {
+      "raw": "{\"capabilityId\":\"external_agent.run\",\"providerId\":\"external-agent\"}",
+      "allowEmpty": false,
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent"
+        }
+      }
+    },
+    {
+      "raw": "{\"capabilityId\":\"external_agent.run\",\"providerId\":\"external-agent\"}",
+      "allowEmpty": true,
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent"
+        }
+      }
+    }
+  ],
+  "validation": [
+    {
+      "schemaName": "CancelBodySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "CancelBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "CancelBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "CancelBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [
+                "reason"
+              ],
+              "message": "Invalid input: expected string, received number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "CancelBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "too_big",
+              "path": [
+                "reason"
+              ],
+              "message": "Too big: expected string to have <=4096 characters"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "CancelBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "CancelBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "materials": [
+            "file"
+          ],
+          "action": "unknown",
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "CancelBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "CancelBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "CancelBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": 17
+        }
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "materials": [
+            "file"
+          ],
+          "action": "unknown",
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "EffortBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": 17
+        }
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "materials": [
+            "file"
+          ],
+          "action": "unknown",
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "PermissionModeBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": 17
+        }
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "materials": [
+            "file"
+          ],
+          "action": "unknown",
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "RecoverBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [
+                "reason"
+              ],
+              "message": "Invalid input: expected string, received number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "too_big",
+              "path": [
+                "reason"
+              ],
+              "message": "Too big: expected string to have <=4096 characters"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "action": "unknown",
+          "materials": [
+            "file"
+          ],
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "RunBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": 17
+        }
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "materials": [
+            "file"
+          ],
+          "action": "unknown",
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "RunHistoryQuerySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": 17
+        }
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "materials": [
+            "file"
+          ],
+          "action": "unknown",
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "RunRequestBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": 17
+        }
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "materials": [
+            "file"
+          ],
+          "action": "unknown",
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "RunStreamBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": 17
+        }
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "materials": [
+            "file"
+          ],
+          "action": "unknown",
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "StartRunBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": 17
+        }
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "identity_required",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [
+                "messageId"
+              ],
+              "message": "Invalid input: expected string, received number"
+            },
+            {
+              "code": "invalid_type",
+              "path": [
+                "materials",
+                0
+              ],
+              "message": "Invalid input: expected never, received string"
+            },
+            {
+              "code": "invalid_enum_value",
+              "path": [
+                "action"
+              ],
+              "message": "Invalid enum value. Expected 'deliver' | 'reconcile'."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "SteerBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "subagents": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": {},
+      "expected": {
+        "ok": true,
+        "body": {}
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": 17
+        }
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "capabilityId": "wrong",
+          "providerId": "wrong"
+        }
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "materials": [
+            "file"
+          ],
+          "action": "unknown",
+          "messageId": 17
+        }
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "id": null,
+          "timestamp": null
+        }
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": true,
+        "body": {
+          "effort": "opaque",
+          "modelChoice": {}
+        }
+      }
+    },
+    {
+      "schemaName": "StepsQuerySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_literal",
+              "path": [
+                "subagents"
+              ],
+              "message": "Invalid literal value."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": {},
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_literal",
+              "path": [
+                "capabilityId"
+              ],
+              "message": "Invalid literal value."
+            },
+            {
+              "code": "invalid_literal",
+              "path": [
+                "providerId"
+              ],
+              "message": "Invalid literal value."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": null,
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": [],
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected object, received array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": {
+        "reason": 17
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_literal",
+              "path": [
+                "capabilityId"
+              ],
+              "message": "Invalid literal value."
+            },
+            {
+              "code": "invalid_literal",
+              "path": [
+                "providerId"
+              ],
+              "message": "Invalid literal value."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": {
+        "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_literal",
+              "path": [
+                "capabilityId"
+              ],
+              "message": "Invalid literal value."
+            },
+            {
+              "code": "invalid_literal",
+              "path": [
+                "providerId"
+              ],
+              "message": "Invalid literal value."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": {
+        "capabilityId": "wrong",
+        "providerId": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_literal",
+              "path": [
+                "capabilityId"
+              ],
+              "message": "Invalid literal value."
+            },
+            {
+              "code": "invalid_literal",
+              "path": [
+                "providerId"
+              ],
+              "message": "Invalid literal value."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": {
+        "materials": [
+          "file"
+        ],
+        "action": "unknown",
+        "messageId": 17
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_literal",
+              "path": [
+                "capabilityId"
+              ],
+              "message": "Invalid literal value."
+            },
+            {
+              "code": "invalid_literal",
+              "path": [
+                "providerId"
+              ],
+              "message": "Invalid literal value."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": {
+        "id": null,
+        "timestamp": null
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_literal",
+              "path": [
+                "capabilityId"
+              ],
+              "message": "Invalid literal value."
+            },
+            {
+              "code": "invalid_literal",
+              "path": [
+                "providerId"
+              ],
+              "message": "Invalid literal value."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": {
+        "effort": "opaque",
+        "modelChoice": {}
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_literal",
+              "path": [
+                "capabilityId"
+              ],
+              "message": "Invalid literal value."
+            },
+            {
+              "code": "invalid_literal",
+              "path": [
+                "providerId"
+              ],
+              "message": "Invalid literal value."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaName": "ToolInputBodySchema",
+      "value": {
+        "subagents": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": "fixture_invalid",
+          "runId": "run_fixture",
+          "issues": [
+            {
+              "code": "invalid_literal",
+              "path": [
+                "capabilityId"
+              ],
+              "message": "Invalid literal value."
+            },
+            {
+              "code": "invalid_literal",
+              "path": [
+                "providerId"
+              ],
+              "message": "Invalid literal value."
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "approval": [
+    {
+      "input": null,
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": [],
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "fs.write",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "fs.write",
+        "grant": "auto",
+        "decision": "allow_once"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "fs.write",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "remote.execute",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "remote.execute",
+        "grant": "auto",
+        "decision": "allow_once"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "remote.execute",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "network",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "network",
+        "grant": "auto",
+        "decision": "allow_once"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "network",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "plugin.execute",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "plugin.execute",
+        "grant": "auto",
+        "decision": "allow_once"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "plugin.execute",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "terminal.exec",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "terminal.exec",
+        "grant": "auto",
+        "decision": "allow_once"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "terminal.exec",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "wrong",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "wrong",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "fs.write",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "fs.write",
+        "grant": "batch",
+        "decision": "allow_session"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "fs.write",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "remote.execute",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "remote.execute",
+        "grant": "batch",
+        "decision": "allow_session"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "remote.execute",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "network",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "network",
+        "grant": "batch",
+        "decision": "allow_session"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "network",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "plugin.execute",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "plugin.execute",
+        "grant": "batch",
+        "decision": "allow_session"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "plugin.execute",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "terminal.exec",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "terminal.exec",
+        "grant": "batch",
+        "decision": "allow_session"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "terminal.exec",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "wrong",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "wrong",
+        "grant": "batch"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "fs.write",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "fs.write",
+        "grant": "deny",
+        "decision": "deny"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "fs.write",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "remote.execute",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "remote.execute",
+        "grant": "deny",
+        "decision": "deny"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "remote.execute",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "network",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "network",
+        "grant": "deny",
+        "decision": "deny"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "network",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "plugin.execute",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "plugin.execute",
+        "grant": "deny",
+        "decision": "deny"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "plugin.execute",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "terminal.exec",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": true,
+        "approvalId": "approval_fixture",
+        "scope": "terminal.exec",
+        "grant": "deny",
+        "decision": "deny"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "terminal.exec",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "wrong",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "wrong",
+        "grant": "deny"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "fs.write",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "fs.write",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "remote.execute",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "remote.execute",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "network",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "network",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "plugin.execute",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "plugin.execute",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "terminal.exec",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "terminal.exec",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "approval_fixture",
+        "scope": "wrong",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": " approval_fixture ",
+        "scope": "wrong",
+        "grant": "wrong"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "a\u0000b",
+        "scope": "fs.write",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "input": {
+        "approvalId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "scope": "fs.write",
+        "grant": "auto"
+      },
+      "expected": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    }
+  ],
+  "efforts": [
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "effort": null
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "codex"
+        },
+        "effort": null
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "effort": ""
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "codex"
+        },
+        "effort": ""
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "effort": "low"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "codex"
+        },
+        "effort": "low"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "effort": "person-defined-effort"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "codex"
+        },
+        "effort": "person-defined-effort"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "effort": "two words"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "codex"
+        },
+        "effort": "two words"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "effort": "bad/effort"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "codex"
+        },
+        "effort": "bad/effort"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "effort": 17
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "codex"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "codex"
+        },
+        "effort": 17
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "effort": null
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "run_not_live"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "claude-code"
+        },
+        "effort": null
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "effort": ""
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "run_not_live"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "claude-code"
+        },
+        "effort": ""
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "effort": "low"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "run_not_live"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "claude-code"
+        },
+        "effort": "low"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "effort": "person-defined-effort"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "run_not_live"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "claude-code"
+        },
+        "effort": "person-defined-effort"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "effort": "two words"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "claude-code"
+        },
+        "effort": "two words"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "effort": "bad/effort"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "claude-code"
+        },
+        "effort": "bad/effort"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "effort": 17
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "claude-code"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "claude-code"
+        },
+        "effort": 17
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": null
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": null
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": ""
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": ""
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": "low"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": "low"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": "person-defined-effort"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": "person-defined-effort"
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": "two words"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": "two words"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": "bad/effort"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": "bad/effort"
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": 17
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "runModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "opaque-model",
+          "harnessId": "opaque-harness"
+        },
+        "pickedModelChoice": {
+          "connectionId": "fixture",
+          "modelId": "different-model",
+          "harnessId": "opaque-harness"
+        },
+        "effort": 17
+      },
+      "expected": {
+        "ok": false,
+        "error": "effort_invalid"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "codex",
+        "permission": null
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "codex",
+        "permission": "ask"
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "codex",
+        "permission": {
+          "contractId": "codex",
+          "value": "codevalanche:harness-default",
+          "native": {
+            "permissions": "codevalanche:harness-default",
+            "permissionMode": "codevalanche:harness-default",
+            "mode": "codevalanche:harness-default",
+            "approvalMode": "codevalanche:harness-default"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "codex",
+        "permission": {
+          "contractId": "codex",
+          "value": ":workspace",
+          "native": {
+            "permissions": ":workspace"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "codex",
+        "permission": {
+          "contractId": "codex",
+          "value": "person-mode",
+          "native": {
+            "permissionMode": "person-mode",
+            "mode": "person-mode",
+            "approvalMode": "person-mode"
+          }
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "claude-code",
+        "permission": null
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "claude-code",
+        "permission": "ask"
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "claude-code",
+        "permission": {
+          "contractId": "claude-code",
+          "value": "codevalanche:harness-default",
+          "native": {
+            "permissions": "codevalanche:harness-default",
+            "permissionMode": "codevalanche:harness-default",
+            "mode": "codevalanche:harness-default",
+            "approvalMode": "codevalanche:harness-default"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_default"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "claude-code",
+        "permission": {
+          "contractId": "claude-code",
+          "value": ":workspace",
+          "native": {
+            "permissions": ":workspace"
+          }
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "claude-code",
+        "permission": {
+          "contractId": "claude-code",
+          "value": "person-mode",
+          "native": {
+            "permissionMode": "person-mode",
+            "mode": "person-mode",
+            "approvalMode": "person-mode"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "run_not_live"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "zcode",
+        "permission": null
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "zcode",
+        "permission": "ask"
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "zcode",
+        "permission": {
+          "contractId": "zcode",
+          "value": "codevalanche:harness-default",
+          "native": {
+            "permissions": "codevalanche:harness-default",
+            "permissionMode": "codevalanche:harness-default",
+            "mode": "codevalanche:harness-default",
+            "approvalMode": "codevalanche:harness-default"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "zcode",
+        "permission": {
+          "contractId": "zcode",
+          "value": ":workspace",
+          "native": {
+            "permissions": ":workspace"
+          }
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "zcode",
+        "permission": {
+          "contractId": "zcode",
+          "value": "person-mode",
+          "native": {
+            "permissionMode": "person-mode",
+            "mode": "person-mode",
+            "approvalMode": "person-mode"
+          }
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "gemini-cli",
+        "permission": null
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "gemini-cli",
+        "permission": "ask"
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "gemini-cli",
+        "permission": {
+          "contractId": "gemini-cli",
+          "value": "codevalanche:harness-default",
+          "native": {
+            "permissions": "codevalanche:harness-default",
+            "permissionMode": "codevalanche:harness-default",
+            "mode": "codevalanche:harness-default",
+            "approvalMode": "codevalanche:harness-default"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "gemini-cli",
+        "permission": {
+          "contractId": "gemini-cli",
+          "value": ":workspace",
+          "native": {
+            "permissions": ":workspace"
+          }
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "gemini-cli",
+        "permission": {
+          "contractId": "gemini-cli",
+          "value": "person-mode",
+          "native": {
+            "permissionMode": "person-mode",
+            "mode": "person-mode",
+            "approvalMode": "person-mode"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "harness_applies_next_turn"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "opaque-harness",
+        "permission": null
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "opaque-harness",
+        "permission": "ask"
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "opaque-harness",
+        "permission": {
+          "contractId": "opaque-harness",
+          "value": "codevalanche:harness-default",
+          "native": {
+            "permissions": "codevalanche:harness-default",
+            "permissionMode": "codevalanche:harness-default",
+            "mode": "codevalanche:harness-default",
+            "approvalMode": "codevalanche:harness-default"
+          }
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "opaque-harness",
+        "permission": {
+          "contractId": "opaque-harness",
+          "value": ":workspace",
+          "native": {
+            "permissions": ":workspace"
+          }
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "input": {
+        "runId": "run_fixture",
+        "harnessId": "opaque-harness",
+        "permission": {
+          "contractId": "opaque-harness",
+          "value": "person-mode",
+          "native": {
+            "permissionMode": "person-mode",
+            "mode": "person-mode",
+            "approvalMode": "person-mode"
+          }
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": "permission_invalid"
+      }
+    }
+  ],
+  "restartIntent": {
+    "recorded": 2,
+    "capturedLater": null,
+    "cases": [
+      {
+        "age": -1,
+        "expected": null
+      },
+      {
+        "age": 0,
+        "expected": {
+          "reason": "update",
+          "recordedAtMs": 1000
+        }
+      },
+      {
+        "age": 120000,
+        "expected": {
+          "reason": "update",
+          "recordedAtMs": 1000
+        }
+      },
+      {
+        "age": 120001,
+        "expected": null
+      }
+    ],
+    "withdrawn": null
+  },
+  "cancellations": [
+    {
+      "pause": "absent",
+      "order": [
+        "abort"
+      ],
+      "expected": {
+        "attempted": false,
+        "paused": false,
+        "error": null
+      }
+    },
+    {
+      "pause": "accepted",
+      "order": [
+        "abort",
+        "pause"
+      ],
+      "expected": {
+        "attempted": true,
+        "paused": true,
+        "error": null
+      }
+    },
+    {
+      "pause": "refused",
+      "order": [
+        "abort",
+        "pause"
+      ],
+      "expected": {
+        "attempted": true,
+        "paused": false,
+        "error": "fixture_pause_failed"
+      }
+    }
+  ],
+  "terminalStop": [
+    {
+      "abortedLiveRun": false,
+      "answerKept": false,
+      "status": "finished",
+      "expected": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "run_terminal:run_fixture:run.finished"
+      }
+    },
+    {
+      "abortedLiveRun": false,
+      "answerKept": false,
+      "status": "cancelled",
+      "expected": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "run_terminal:run_fixture:run.cancelled"
+      }
+    },
+    {
+      "abortedLiveRun": false,
+      "answerKept": true,
+      "status": "finished",
+      "expected": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "status": "finished"
+        },
+        "answerKept": true
+      }
+    },
+    {
+      "abortedLiveRun": false,
+      "answerKept": true,
+      "status": "cancelled",
+      "expected": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "run_terminal:run_fixture:run.cancelled"
+      }
+    },
+    {
+      "abortedLiveRun": true,
+      "answerKept": false,
+      "status": "finished",
+      "expected": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "run_terminal:run_fixture:run.finished"
+      }
+    },
+    {
+      "abortedLiveRun": true,
+      "answerKept": false,
+      "status": "cancelled",
+      "expected": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "status": "cancelled"
+        }
+      }
+    },
+    {
+      "abortedLiveRun": true,
+      "answerKept": true,
+      "status": "finished",
+      "expected": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "status": "finished"
+        },
+        "answerKept": true
+      }
+    },
+    {
+      "abortedLiveRun": true,
+      "answerKept": true,
+      "status": "cancelled",
+      "expected": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "status": "cancelled"
+        },
+        "answerKept": true
+      }
+    }
+  ]
+}

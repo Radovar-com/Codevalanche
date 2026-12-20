@@ -1,0 +1,17 @@
+{
+  "id": "H09",
+  "label": "NVIDIA 24 GiB / RAM 32",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 25769803776,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "NVIDIA RTX synthetic 24",
+      "vramBytes": 25769803776,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 23192823398,
+  "shared": false,
+  "backend": "vulkan"
+}

@@ -1,0 +1,161 @@
+{
+  "now": "2026-10-29T12:34:56.789Z",
+  "platform": "linux",
+  "vectors": [
+    {
+      "name": "terminal-shells",
+      "route": "terminalShells",
+      "method": "GET",
+      "files": [],
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":true,\"platform\":\"linux\",\"shells\":[]}"
+      }
+    },
+    {
+      "name": "boot-timeline-absent",
+      "route": "bootTimeline",
+      "method": "GET",
+      "files": [],
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":true,\"status\":\"unavailable\",\"summary\":{\"criticalPath\":[],\"criticalPathMs\":0,\"degraded\":false,\"parallelMs\":0,\"phases\":[],\"slowestCriticalPhase\":null,\"slowestPhase\":null,\"startedAt\":null,\"totalMs\":0}}"
+      }
+    },
+    {
+      "name": "boot-timeline-dedicated",
+      "route": "bootTimeline",
+      "method": "GET",
+      "files": [
+        {
+          "path": "user-data/logs/boot-timeline.jsonl",
+          "text": "{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"main.start\",\"utc\":\"2026-10-29T08:00:00.000Z\",\"elapsedMs\":0,\"outcome\":\"ok\"}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"node.version-gate\",\"utc\":\"2026-10-29T08:00:01.111Z\",\"elapsedMs\":12.5,\"outcome\":\"ok\",\"durationMs\":40}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"sidecar.spawn\",\"utc\":\"2026-10-29T08:00:02.222Z\",\"elapsedMs\":50.25,\"outcome\":\"ok\"}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"sidecar.health\",\"utc\":\"2026-10-29T08:00:03.333Z\",\"elapsedMs\":900,\"outcome\":\"ok\",\"attempts\":3}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"proxy.ready\",\"utc\":\"2026-10-29T08:00:04.444Z\",\"elapsedMs\":950,\"outcome\":\"ok\"}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"window.created\",\"utc\":\"2026-10-29T08:00:05.555Z\",\"elapsedMs\":1200.125,\"outcome\":\"ok\",\"mode\":\"accelerated\"}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"studio.did-finish-load\",\"utc\":\"2026-10-29T08:00:06.666Z\",\"elapsedMs\":2500,\"outcome\":\"ok\"}\n"
+        }
+      ],
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":true,\"status\":\"available\",\"summary\":{\"criticalPath\":[\"sidecar.health\",\"proxy.ready\",\"studio.did-finish-load\"],\"criticalPathMs\":2500,\"degraded\":false,\"parallelMs\":1250.375,\"phases\":[{\"concurrentWith\":[],\"dependsOn\":[],\"durationMs\":0,\"elapsedMs\":0,\"event\":\"main.start\",\"label\":\"Shell started\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":0,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:00.000Z\",\"waitedMs\":null},{\"concurrentWith\":[\"sidecar.health\",\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":0,\"event\":\"main.start\",\"label\":\"Shell started\"}],\"durationMs\":12.5,\"elapsedMs\":12.5,\"event\":\"node.version-gate\",\"label\":\"Node version check\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":12.5,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:01.111Z\",\"waitedMs\":null},{\"concurrentWith\":[\"sidecar.health\",\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":12.5,\"event\":\"node.version-gate\",\"label\":\"Node version check\"}],\"durationMs\":37.75,\"elapsedMs\":50.25,\"event\":\"sidecar.spawn\",\"label\":\"Sidecar spawn\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":37.75,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:02.222Z\",\"waitedMs\":null},{\"concurrentWith\":[\"node.version-gate\",\"sidecar.spawn\",\"window.created\"],\"dependsOn\":[],\"durationMs\":849.75,\"elapsedMs\":900,\"event\":\"sidecar.health\",\"label\":\"Sidecar health\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":900,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:03.333Z\",\"waitedMs\":null},{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":900,\"event\":\"sidecar.health\",\"label\":\"Sidecar health\"}],\"durationMs\":50,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":50,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:04.444Z\",\"waitedMs\":null},{\"concurrentWith\":[\"node.version-gate\",\"sidecar.spawn\",\"sidecar.health\",\"proxy.ready\",\"studio.did-finish-load\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":0,\"event\":\"main.start\",\"label\":\"Shell started\"}],\"durationMs\":250.125,\"elapsedMs\":1200.125,\"event\":\"window.created\",\"label\":\"Window created\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":1200.125,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:05.555Z\",\"waitedMs\":null},{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\"}],\"durationMs\":1299.875,\"elapsedMs\":2500,\"event\":\"studio.did-finish-load\",\"label\":\"Studio loaded\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":1550,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:06.666Z\",\"waitedMs\":null}],\"slowestCriticalPhase\":{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\"}],\"durationMs\":1299.875,\"elapsedMs\":2500,\"event\":\"studio.did-finish-load\",\"label\":\"Studio loaded\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":1550,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:06.666Z\",\"waitedMs\":null},\"slowestPhase\":{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\"}],\"durationMs\":1299.875,\"elapsedMs\":2500,\"event\":\"studio.did-finish-load\",\"label\":\"Studio loaded\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":1550,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:06.666Z\",\"waitedMs\":null},\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"totalMs\":2500}}"
+      }
+    },
+    {
+      "name": "boot-timeline-recovered",
+      "route": "bootTimeline",
+      "method": "GET",
+      "files": [
+        {
+          "path": "user-data/logs/main.log",
+          "text": "2026-10-29T08:00:00.000Z +0.000ms [info] [codevalanche-desktop] boot.main.start {\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"main.start\",\"utc\":\"2026-10-29T08:00:00.000Z\",\"elapsedMs\":0,\"outcome\":\"ok\"}\n2026-10-29T08:00:01.111Z +1.000ms [info] [codevalanche-desktop] boot.node.version-gate {\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"node.version-gate\",\"utc\":\"2026-10-29T08:00:01.111Z\",\"elapsedMs\":12.5,\"outcome\":\"ok\",\"durationMs\":40}\n2026-10-29T08:00:02.222Z +2.000ms [info] [codevalanche-desktop] boot.sidecar.spawn {\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"sidecar.spawn\",\"utc\":\"2026-10-29T08:00:02.222Z\",\"elapsedMs\":50.25,\"outcome\":\"ok\"}\n2026-10-29T08:00:03.333Z +3.000ms [info] [codevalanche-desktop] boot.sidecar.health {\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"sidecar.health\",\"utc\":\"2026-10-29T08:00:03.333Z\",\"elapsedMs\":900,\"outcome\":\"ok\",\"attempts\":3}\n2026-10-29T08:00:04.444Z +4.000ms [info] [codevalanche-desktop] boot.proxy.ready {\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"proxy.ready\",\"utc\":\"2026-10-29T08:00:04.444Z\",\"elapsedMs\":950,\"outcome\":\"ok\"}\n2026-10-29T08:00:05.555Z +5.000ms [info] [codevalanche-desktop] boot.window.created {\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"window.created\",\"utc\":\"2026-10-29T08:00:05.555Z\",\"elapsedMs\":1200.125,\"outcome\":\"ok\",\"mode\":\"accelerated\"}\n2026-10-29T08:00:06.666Z +6.000ms [info] [codevalanche-desktop] boot.studio.did-finish-load {\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"studio.did-finish-load\",\"utc\":\"2026-10-29T08:00:06.666Z\",\"elapsedMs\":2500,\"outcome\":\"ok\"}\n"
+        }
+      ],
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":true,\"status\":\"available\",\"summary\":{\"criticalPath\":[\"sidecar.health\",\"proxy.ready\",\"studio.did-finish-load\"],\"criticalPathMs\":2500,\"degraded\":false,\"parallelMs\":1250.375,\"phases\":[{\"concurrentWith\":[],\"dependsOn\":[],\"durationMs\":0,\"elapsedMs\":0,\"event\":\"main.start\",\"label\":\"Shell started\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":0,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:00.000Z\",\"waitedMs\":null},{\"concurrentWith\":[\"sidecar.health\",\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":0,\"event\":\"main.start\",\"label\":\"Shell started\"}],\"durationMs\":12.5,\"elapsedMs\":12.5,\"event\":\"node.version-gate\",\"label\":\"Node version check\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":12.5,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:01.111Z\",\"waitedMs\":null},{\"concurrentWith\":[\"sidecar.health\",\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":12.5,\"event\":\"node.version-gate\",\"label\":\"Node version check\"}],\"durationMs\":37.75,\"elapsedMs\":50.25,\"event\":\"sidecar.spawn\",\"label\":\"Sidecar spawn\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":37.75,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:02.222Z\",\"waitedMs\":null},{\"concurrentWith\":[\"node.version-gate\",\"sidecar.spawn\",\"window.created\"],\"dependsOn\":[],\"durationMs\":849.75,\"elapsedMs\":900,\"event\":\"sidecar.health\",\"label\":\"Sidecar health\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":900,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:03.333Z\",\"waitedMs\":null},{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":900,\"event\":\"sidecar.health\",\"label\":\"Sidecar health\"}],\"durationMs\":50,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":50,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:04.444Z\",\"waitedMs\":null},{\"concurrentWith\":[\"node.version-gate\",\"sidecar.spawn\",\"sidecar.health\",\"proxy.ready\",\"studio.did-finish-load\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":0,\"event\":\"main.start\",\"label\":\"Shell started\"}],\"durationMs\":250.125,\"elapsedMs\":1200.125,\"event\":\"window.created\",\"label\":\"Window created\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":1200.125,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:05.555Z\",\"waitedMs\":null},{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\"}],\"durationMs\":1299.875,\"elapsedMs\":2500,\"event\":\"studio.did-finish-load\",\"label\":\"Studio loaded\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":1550,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:06.666Z\",\"waitedMs\":null}],\"slowestCriticalPhase\":{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\"}],\"durationMs\":1299.875,\"elapsedMs\":2500,\"event\":\"studio.did-finish-load\",\"label\":\"Studio loaded\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":1550,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:06.666Z\",\"waitedMs\":null},\"slowestPhase\":{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\"}],\"durationMs\":1299.875,\"elapsedMs\":2500,\"event\":\"studio.did-finish-load\",\"label\":\"Studio loaded\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":1550,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:06.666Z\",\"waitedMs\":null},\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"totalMs\":2500}}"
+      }
+    },
+    {
+      "name": "boot-timeline-legacy-date",
+      "route": "bootTimeline",
+      "method": "GET",
+      "files": [
+        {
+          "path": "user-data/logs/boot-timeline.jsonl",
+          "text": "{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"main.start\",\"utc\":\"Thu, 29 Oct 2026 08:00:00 GMT\",\"elapsedMs\":0,\"outcome\":\"ok\"}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"node.version-gate\",\"utc\":\"Thu, 29 Oct 2026 08:00:01 GMT\",\"elapsedMs\":12.5,\"outcome\":\"ok\",\"durationMs\":40}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"sidecar.spawn\",\"utc\":\"Thu, 29 Oct 2026 08:00:02 GMT\",\"elapsedMs\":50.25,\"outcome\":\"ok\"}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"sidecar.health\",\"utc\":\"Thu, 29 Oct 2026 08:00:03 GMT\",\"elapsedMs\":900,\"outcome\":\"ok\",\"attempts\":3}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"proxy.ready\",\"utc\":\"Thu, 29 Oct 2026 08:00:04 GMT\",\"elapsedMs\":950,\"outcome\":\"ok\"}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"window.created\",\"utc\":\"Thu, 29 Oct 2026 08:00:05 GMT\",\"elapsedMs\":1200.125,\"outcome\":\"ok\",\"mode\":\"accelerated\"}\n{\"schema\":\"codevalanche.desktop.boot-timeline@1\",\"event\":\"studio.did-finish-load\",\"utc\":\"Thu, 29 Oct 2026 08:00:06 GMT\",\"elapsedMs\":2500,\"outcome\":\"ok\"}\n"
+        }
+      ],
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":true,\"status\":\"available\",\"summary\":{\"criticalPath\":[\"sidecar.health\",\"proxy.ready\",\"studio.did-finish-load\"],\"criticalPathMs\":2500,\"degraded\":false,\"parallelMs\":1250.375,\"phases\":[{\"concurrentWith\":[],\"dependsOn\":[],\"durationMs\":0,\"elapsedMs\":0,\"event\":\"main.start\",\"label\":\"Shell started\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":0,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:00.000Z\",\"waitedMs\":null},{\"concurrentWith\":[\"sidecar.health\",\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":0,\"event\":\"main.start\",\"label\":\"Shell started\"}],\"durationMs\":12.5,\"elapsedMs\":12.5,\"event\":\"node.version-gate\",\"label\":\"Node version check\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":12.5,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:01.000Z\",\"waitedMs\":null},{\"concurrentWith\":[\"sidecar.health\",\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":12.5,\"event\":\"node.version-gate\",\"label\":\"Node version check\"}],\"durationMs\":37.75,\"elapsedMs\":50.25,\"event\":\"sidecar.spawn\",\"label\":\"Sidecar spawn\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":37.75,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:02.000Z\",\"waitedMs\":null},{\"concurrentWith\":[\"node.version-gate\",\"sidecar.spawn\",\"window.created\"],\"dependsOn\":[],\"durationMs\":849.75,\"elapsedMs\":900,\"event\":\"sidecar.health\",\"label\":\"Sidecar health\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":900,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:03.000Z\",\"waitedMs\":null},{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":900,\"event\":\"sidecar.health\",\"label\":\"Sidecar health\"}],\"durationMs\":50,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":50,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:04.000Z\",\"waitedMs\":null},{\"concurrentWith\":[\"node.version-gate\",\"sidecar.spawn\",\"sidecar.health\",\"proxy.ready\",\"studio.did-finish-load\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":0,\"event\":\"main.start\",\"label\":\"Shell started\"}],\"durationMs\":250.125,\"elapsedMs\":1200.125,\"event\":\"window.created\",\"label\":\"Window created\",\"onCriticalPath\":false,\"outcome\":\"ok\",\"ownCostMs\":1200.125,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:05.000Z\",\"waitedMs\":null},{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\"}],\"durationMs\":1299.875,\"elapsedMs\":2500,\"event\":\"studio.did-finish-load\",\"label\":\"Studio loaded\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":1550,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:06.000Z\",\"waitedMs\":null}],\"slowestCriticalPhase\":{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\"}],\"durationMs\":1299.875,\"elapsedMs\":2500,\"event\":\"studio.did-finish-load\",\"label\":\"Studio loaded\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":1550,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:06.000Z\",\"waitedMs\":null},\"slowestPhase\":{\"concurrentWith\":[\"window.created\"],\"dependsOn\":[{\"critical\":true,\"elapsedMs\":950,\"event\":\"proxy.ready\",\"label\":\"Local proxy ready\"}],\"durationMs\":1299.875,\"elapsedMs\":2500,\"event\":\"studio.did-finish-load\",\"label\":\"Studio loaded\",\"onCriticalPath\":true,\"outcome\":\"ok\",\"ownCostMs\":1550,\"probes\":null,\"reportedBeforePrerequisite\":false,\"utc\":\"2026-10-29T08:00:06.000Z\",\"waitedMs\":null},\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"totalMs\":2500}}"
+      }
+    },
+    {
+      "name": "studio-ui-state-patch",
+      "route": "studioUiState",
+      "method": "PATCH",
+      "body": "{\"sidebarCollapsed\":true,\"collapsedProjectIds\":[\"p1\",\"p2\"]}",
+      "files": [],
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":true,\"studioUiState\":{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"lastModelChoicePreference\":null,\"collapsedProjectIds\":[\"p1\",\"p2\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":null,\"rendererPreferences\":{},\"updatedAt\":\"2026-10-29T12:34:56.789Z\"}}"
+      }
+    },
+    {
+      "name": "studio-ui-state-patch-bom",
+      "route": "studioUiState",
+      "method": "PATCH",
+      "body": "﻿{\"lastModelPreference\":null}",
+      "files": [],
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":true,\"studioUiState\":{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"lastModelChoicePreference\":null,\"collapsedProjectIds\":[],\"sidebarCollapsed\":null,\"sidebarOrganizerState\":null,\"rendererPreferences\":{},\"updatedAt\":\"2026-10-29T12:34:56.789Z\"}}"
+      }
+    },
+    {
+      "name": "studio-ui-state-patch-invalid-json",
+      "route": "studioUiState",
+      "method": "PATCH",
+      "body": "{",
+      "files": [],
+      "node": {
+        "status": 400,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":false,\"error\":\"Invalid Studio UI state update.\",\"issues\":[{\"code\":\"invalid_json\",\"path\":[],\"message\":\"Request body is not valid JSON.\"}]}"
+      }
+    },
+    {
+      "name": "studio-ui-state-patch-empty",
+      "route": "studioUiState",
+      "method": "PATCH",
+      "body": "{}",
+      "files": [],
+      "node": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":false,\"error\":\"Invalid Studio UI state update.\",\"issues\":[{\"code\":\"custom\",\"path\":[],\"message\":\"Studio UI state update must include at least one field.\"}]}"
+      }
+    },
+    {
+      "name": "studio-ui-state-patch-unknown-field",
+      "route": "studioUiState",
+      "method": "PATCH",
+      "body": "{\"sidebarCollapsed\":\"yes\",\"extra\":1}",
+      "files": [],
+      "node": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "body": "{\"ok\":false,\"error\":\"Invalid Studio UI state update.\",\"issues\":[{\"code\":\"invalid_type\",\"path\":[\"sidebarCollapsed\"],\"message\":\"Invalid input: expected boolean, received string\"}]}"
+      }
+    }
+  ]
+}

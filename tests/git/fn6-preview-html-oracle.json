@@ -1,0 +1,102 @@
+[
+  {
+    "input": "<script src=\"/app.js\"></script>",
+    "expected": "<script crossorigin=\"anonymous\" src=\"/app.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"anonymous\" src=\"/app.js\"></script>"
+  },
+  {
+    "input": "<script src=/app.js/>",
+    "expected": "<script crossorigin=\"anonymous\" src=/app.js/>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"anonymous\" src=/app.js/>"
+  },
+  {
+    "input": "<SCRIPT SRC=\"./a.js\" type=\"text/javascript\"></SCRIPT>",
+    "expected": "<SCRIPT crossorigin=\"anonymous\" SRC=\"./a.js\" type=\"text/javascript\"></SCRIPT>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><SCRIPT crossorigin=\"anonymous\" SRC=\"./a.js\" type=\"text/javascript\"></SCRIPT>"
+  },
+  {
+    "input": "<script type=\"module\" src=\"/module.js\"></script>",
+    "expected": "<script type=\"module\" src=\"/module.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script type=\"module\" src=\"/module.js\"></script>"
+  },
+  {
+    "input": "<script language=\"javascript\" src=\"relative.js\"></script>",
+    "expected": "<script crossorigin=\"anonymous\" language=\"javascript\" src=\"relative.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"anonymous\" language=\"javascript\" src=\"relative.js\"></script>"
+  },
+  {
+    "input": "<script src=\"//foreign/app.js\"></script>",
+    "expected": "<script src=\"//foreign/app.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script src=\"//foreign/app.js\"></script>"
+  },
+  {
+    "input": "<script src=\"https://foreign/app.js\"></script>",
+    "expected": "<script src=\"https://foreign/app.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script src=\"https://foreign/app.js\"></script>"
+  },
+  {
+    "input": "<script src=\"/a&amp;b.js\"></script>",
+    "expected": "<script src=\"/a&amp;b.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script src=\"/a&amp;b.js\"></script>"
+  },
+  {
+    "input": "<!-- <script src=\"/inactive.js\"></script> --><script src=\"/active.js\"></script>",
+    "expected": "<!-- <script src=\"/inactive.js\"></script> --><script crossorigin=\"anonymous\" src=\"/active.js\"></script>",
+    "inspected": "<!-- <script src=\"/inactive.js\"></script> --><script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"anonymous\" src=\"/active.js\"></script>"
+  },
+  {
+    "input": "<template><script src=\"/inactive.js\"></script></template><script src=\"/active.js\"></script>",
+    "expected": "<template><script src=\"/inactive.js\"></script></template><script crossorigin=\"anonymous\" src=\"/active.js\"></script>",
+    "inspected": "<template><script src=\"/inactive.js\"></script></template><script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"anonymous\" src=\"/active.js\"></script>"
+  },
+  {
+    "input": "<textarea><script src=\"/inactive.js\"></script></textarea><script src=\"/active.js\"></script>",
+    "expected": "<textarea><script src=\"/inactive.js\"></script></textarea><script crossorigin=\"anonymous\" src=\"/active.js\"></script>",
+    "inspected": "<textarea><script src=\"/inactive.js\"></script></textarea><script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"anonymous\" src=\"/active.js\"></script>"
+  },
+  {
+    "input": "<script><!-- <script> </script> --></script><script src=\"/active.js\"></script>",
+    "expected": "<script><!-- <script> </script> --></script><script crossorigin=\"anonymous\" src=\"/active.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script><!-- <script> </script> --></script><script crossorigin=\"anonymous\" src=\"/active.js\"></script>"
+  },
+  {
+    "input": "<![CDATA[<script src=\"/inactive.js\"></script>]]><script src=\"/active.js\"></script>",
+    "expected": "<![CDATA[<script src=\"/inactive.js\"></script>]]><script crossorigin=\"anonymous\" src=\"/active.js\"></script>",
+    "inspected": "<![CDATA[<script src=\"/inactive.js\"></script>]]><script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"anonymous\" src=\"/active.js\"></script>"
+  },
+  {
+    "input": "<script crossorigin=\"\" src=\"/already.js\"></script><script src=\"first.js\" src=\"second.js\"></script>",
+    "expected": "<script crossorigin=\"\" src=\"/already.js\"></script><script crossorigin=\"anonymous\" src=\"first.js\" src=\"second.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"\" src=\"/already.js\"></script><script crossorigin=\"anonymous\" src=\"first.js\" src=\"second.js\"></script>"
+  },
+  {
+    "input": "<div title=\"<script src=inactive.js>\">Unicode ✓</div><script src=\"/active.js\"></script>",
+    "expected": "<div title=\"<script src=inactive.js>\">Unicode ✓</div><script crossorigin=\"anonymous\" src=\"/active.js\"></script>",
+    "inspected": "<div title=\"<script src=inactive.js>\">Unicode ✓</div><script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"anonymous\" src=\"/active.js\"></script>"
+  },
+  {
+    "input": "<plaintext><script src=\"/inactive.js\"></script>",
+    "expected": "<plaintext><script src=\"/inactive.js\"></script>",
+    "inspected": "<plaintext><script src=\"/inactive.js\"></script><script data-codevalanchev2-preview-inspector>__FN6__</script>"
+  },
+  {
+    "input": "<script src=\"/unterminated.js\"",
+    "expected": "<script src=\"/unterminated.js\"",
+    "inspected": "<script src=\"/unterminated.js\"<script data-codevalanchev2-preview-inspector>__FN6__</script>"
+  },
+  {
+    "input": "<html><head><meta charset=\"utf-8\"><title>Hi</title></head><body>Body</body></html>",
+    "expected": "<html><head><meta charset=\"utf-8\"><title>Hi</title></head><body>Body</body></html>",
+    "inspected": "<html><head><meta charset=\"utf-8\"><title>Hi</title><script data-codevalanchev2-preview-inspector>__FN6__</script></head><body>Body</body></html>"
+  },
+  {
+    "input": "<script data-codevalanchev2-preview-inspector>installed</script><script src=\"/a.js\"></script>",
+    "expected": "<script data-codevalanchev2-preview-inspector>installed</script><script crossorigin=\"anonymous\" src=\"/a.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>installed</script><script crossorigin=\"anonymous\" src=\"/a.js\"></script>"
+  },
+  {
+    "input": "<script data-label=\"data-codevalanchev2-preview-inspector\" src=\"/a.js\"></script>",
+    "expected": "<script crossorigin=\"anonymous\" data-label=\"data-codevalanchev2-preview-inspector\" src=\"/a.js\"></script>",
+    "inspected": "<script data-codevalanchev2-preview-inspector>__FN6__</script><script crossorigin=\"anonymous\" data-label=\"data-codevalanchev2-preview-inspector\" src=\"/a.js\"></script>"
+  }
+]

@@ -1,0 +1,590 @@
+{
+  "now": "2026-10-29T00:00:00.000Z",
+  "cases": [
+    {
+      "name": "finish_default",
+      "payload": {
+        "action": "finish_run"
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "finished",
+          "startedAt": "2026-10-29T00:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": null,
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": "2026-10-29T00:00:00.000Z",
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.finished",
+          "payload": {
+            "reason": "completed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "finish_reason",
+      "payload": {
+        "action": "finish_run",
+        "reason": "Human supplied completion"
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "finished",
+          "startedAt": "2026-10-29T00:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": null,
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": "2026-10-29T00:00:00.000Z",
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.finished",
+          "payload": {
+            "reason": "Human supplied completion"
+          }
+        }
+      ]
+    },
+    {
+      "name": "finish_empty_reason",
+      "payload": {
+        "action": "finish_run",
+        "reason": ""
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "finished",
+          "startedAt": "2026-10-29T00:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": null,
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": "2026-10-29T00:00:00.000Z",
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.finished",
+          "payload": {
+            "reason": "completed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "finish_pending_tool",
+      "setup": "tool",
+      "payload": {
+        "action": "finish_run"
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "run_has_pending_actions:run_fixture"
+      },
+      "tail": []
+    },
+    {
+      "name": "finish_cancel_requested",
+      "setup": "cancel",
+      "payload": {
+        "action": "finish_run"
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "run_terminal:run_fixture:run.cancelled"
+      },
+      "tail": []
+    },
+    {
+      "name": "budget",
+      "payload": {
+        "action": "record_budget_updated",
+        "budget": {
+          "budgetId": "budget_fixture",
+          "metric": "tokens",
+          "current": 9,
+          "limit": 20,
+          "severity": "info"
+        }
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "running",
+          "startedAt": "2026-10-29T00:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": null,
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [
+              {
+                "budgetId": "budget_fixture",
+                "metric": "tokens",
+                "current": 9,
+                "limit": 20,
+                "severity": "info",
+                "exhausted": false
+              }
+            ],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": null,
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "budget.updated",
+          "payload": {
+            "budgetId": "budget_fixture",
+            "metric": "tokens",
+            "current": 9,
+            "limit": 20,
+            "severity": "info"
+          }
+        }
+      ]
+    },
+    {
+      "name": "evidence",
+      "setup": "tool",
+      "payload": {
+        "action": "record_evidence",
+        "evidence": {
+          "toolCallId": "tool_fixture",
+          "capabilityId": "fs.read_file",
+          "providerId": "fixture",
+          "kind": "summary",
+          "content": "Observed exact evidence"
+        }
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "running",
+          "startedAt": "2026-10-29T00:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": null,
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [
+            {
+              "toolCallId": "tool_fixture",
+              "capabilityId": "fs.read_file",
+              "providerId": "fixture",
+              "status": "requested",
+              "cancelPolicy": "boundary_only",
+              "input": {
+                "relativePath": "file.txt"
+              },
+              "stdout": [],
+              "stderr": []
+            }
+          ],
+          "planProposals": [],
+          "evidence": [
+            {
+              "toolCallId": "tool_fixture",
+              "capabilityId": "fs.read_file",
+              "providerId": "fixture",
+              "kind": "summary",
+              "content": "Observed exact evidence"
+            }
+          ],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": null,
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "evidence.added",
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "fs.read_file",
+            "providerId": "fixture",
+            "kind": "summary",
+            "content": "Observed exact evidence"
+          }
+        }
+      ]
+    },
+    {
+      "name": "external_diff",
+      "payload": {
+        "action": "record_external_diff_decided",
+        "decision": {
+          "approvalId": "approval_fixture",
+          "toolCallId": "tool_fixture",
+          "artifactId": "diff_fixture",
+          "decision": "approve",
+          "worktreePath": null,
+          "changedPaths": [
+            "file.txt"
+          ],
+          "diffSha256": null,
+          "result": "applied",
+          "applied": true,
+          "disposedSandbox": false
+        }
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "running",
+          "startedAt": "2026-10-29T00:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": null,
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [
+            {
+              "approvalId": "approval_fixture",
+              "toolCallId": "tool_fixture",
+              "artifactId": "diff_fixture",
+              "decision": "approve",
+              "worktreePath": null,
+              "changedPaths": [
+                "file.txt"
+              ],
+              "diffSha256": null,
+              "result": "applied",
+              "applied": true,
+              "disposedSandbox": false,
+              "status": "decided",
+              "requestedAt": null,
+              "decidedAt": "2026-10-29T00:00:00.000Z"
+            }
+          ],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": null,
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "external_diff.decided",
+          "payload": {
+            "approvalId": "approval_fixture",
+            "toolCallId": "tool_fixture",
+            "artifactId": "diff_fixture",
+            "decision": "approve",
+            "worktreePath": null,
+            "changedPaths": [
+              "file.txt"
+            ],
+            "diffSha256": null,
+            "result": "applied",
+            "applied": true,
+            "disposedSandbox": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "invalid_budget",
+      "payload": {
+        "action": "record_budget_updated",
+        "budget": {}
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "missing_budget_id,missing_budget_metric,missing_budget_current"
+      },
+      "tail": []
+    },
+    {
+      "name": "invalid_evidence",
+      "payload": {
+        "action": "record_evidence",
+        "evidence": {}
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "missing_evidence_kind,missing_evidence_content"
+      },
+      "tail": []
+    },
+    {
+      "name": "invalid_diff",
+      "payload": {
+        "action": "record_external_diff_decided",
+        "decision": {}
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "missing_external_diff_approval_id,missing_external_diff_tool_call_id,missing_external_diff_artifact_id,missing_external_diff_result"
+      },
+      "tail": []
+    },
+    {
+      "name": "unknown_action",
+      "payload": {
+        "action": "future_opaque_action"
+      },
+      "response": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "running",
+          "startedAt": "2026-10-29T00:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": null,
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": null,
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        }
+      },
+      "tail": []
+    },
+    {
+      "name": "missing_action",
+      "payload": {},
+      "response": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "missing_action"
+      },
+      "tail": []
+    }
+  ]
+}

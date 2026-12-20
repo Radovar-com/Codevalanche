@@ -1,0 +1,9 @@
+[package]
+name = "codevalanche-download-protocol"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+codevalanche-sha256 = { path = "../codevalanche-sha256" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }

@@ -1,0 +1,31 @@
+[package]
+name = "codevalanche-host-api"
+version = "0.1.0"
+edition = "2021"
+description = "The Codevalanche native host request/response vocabulary: the versioned wire types the TypeScript cockpit speaks to the Rust kernels, independent of any kernel internal type."
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# Build-time only. `contract-schema` derives JSON Schema from THESE Serde types
+# so the generated TypeScript contracts (lib/generated/contracts/host-api/) are
+# exported from the owner instead of being copied by hand. No product build
+# enables it. Pinned exactly: the export is byte-compared, and a floating
+# generator version would be drift nobody wrote. 0.8.22 is the version already
+# vetted in desktop/src-tauri/Cargo.lock and present offline; the planned 1.2.2
+# needs schemars_derive 1.2.2, which is not available without a download.
+schemars = { version = "=0.8.22", default-features = false, features = ["derive"], optional = true }
+
+[features]
+contract-schema = ["dep:schemars"]
+
+[lib]
+path = "src/lib.rs"
+
+# The canonical exporter. Required-features keeps it out of a plain `cargo test`,
+# which cannot derive the schema; scripts/contracts/generate-host-api-contracts.mjs
+# runs it explicitly, and its `--check` is what the Node lane executes.
+[[test]]
+name = "contract_schema_export"
+path = "tests/contract_schema_export.rs"
+required-features = ["contract-schema"]

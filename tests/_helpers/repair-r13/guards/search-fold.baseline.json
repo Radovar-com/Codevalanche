@@ -1,0 +1,9 @@
+[
+  "app/studio/_components/CodevalancheStudioAutomationsDialog.tsx#AutomationsDialogBody#`${item.automation.name} ${item.automation.description ?? \"\"}`.toLocaleLowerCase().include",
+  "app/studio/_components/codevalancheStudioHomeBoardsModel.ts#matchesSearch#text.toLocaleLowerCase().includes(needle)",
+  "app/studio/_components/codevalancheStudioUserBrowserSuggestions.ts#queryMatches#candidate.toLowerCase().includes(query)",
+  "app/studio/vitrina/_components/CodevalancheCoverageGallery.tsx#CodevalancheCoverageGallery#value.toLocaleLowerCase(locale).includes(term)",
+  "app/studio/vitrina/_components/CodevalancheVitrinaColorSources.tsx#CodevalancheVitrinaColorSources#value.toLowerCase().includes(term)",
+  "lib/codevalanche/workspace/codeIntelligence/workspaceIndexService.ts#search#file.path.toLowerCase().includes(lowerQuery)",
+  "lib/codevalanche/workspace/codeIntelligence/workspaceIndexService.ts#search#line.toLowerCase().includes(lowerQuery)"
+]

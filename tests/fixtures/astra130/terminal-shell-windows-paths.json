@@ -1,0 +1,808 @@
+[
+  {
+    "pieces": [
+      "",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      ".",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      ".",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      ".",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "..",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "..\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "..",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "..\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "..",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "..\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "C:",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "C:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "C:",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "C:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "C:",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "C:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "C:\\",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "C:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "C:\\",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "C:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "C:\\",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "C:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "C:relative",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "C:relative\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "C:relative",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "C:relative\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "C:relative",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "C:relative\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "C:/a/..",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "C:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "C:/a/..",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "C:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "C:/a/..",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "C:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\\",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\\",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\\",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "/",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "/",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "/",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "//",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "//",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "//",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\\\\",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\\\\",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\\\\",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "//server/share",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\\\server\\share\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "//server/share",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\\\server\\share\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "//server/share",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\\\server\\share\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\\\\server\\share",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\\\server\\share\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\\\\server\\share",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\\\server\\share\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\\\\server\\share",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\\\server\\share\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\\\\\\server\\share",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\server\\share\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\\\\\\server\\share",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\server\\share\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\\\\\\server\\share",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\server\\share\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\\\\?\\C:\\",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\\\?\\C:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\\\\?\\C:\\",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\\\?\\C:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\\\\?\\C:\\",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\\\?\\C:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\\\\.\\pipe\\",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\\\.\\pipe\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\\\\.\\pipe\\",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\\\.\\pipe\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\\\\.\\pipe\\",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\\\.\\pipe\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "C:\\a\\\\b",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "C:\\a\\b\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "C:\\a\\\\b",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "C:\\a\\b\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "C:\\a\\\\b",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "C:\\a\\b\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      ".\\bin",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "bin\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      ".\\bin",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "bin\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      ".\\bin",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "bin\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "a/../b",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "b\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "a/../b",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "b\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "a/../b",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "b\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "/a/../../b",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\b\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "/a/../../b",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\b\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "/a/../../b",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\b\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "//a//b",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\\\a\\b\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "//a//b",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\\\a\\b\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "//a//b",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\\\a\\b\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\"C:\\base\"",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": ".\\\"C:\\base\"\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\"C:\\base\"",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": ".\\\"C:\\base\"\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\"C:\\base\"",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": ".\\\"C:\\base\"\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "C:/",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "C:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "C:/",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "C:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "C:/",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "C:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "CON:",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "CON:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "CON:",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "CON:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "CON:",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "CON:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "COM1:",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "COM1:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "COM1:",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "COM1:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "COM1:",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "COM1:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "com¹:",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "com¹:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "com¹:",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "com¹:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "com¹:",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "com¹:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "LPT9:",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "LPT9:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "LPT9:",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "LPT9:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "LPT9:",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "LPT9:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\\\\?\\C:\\a\\..\\..",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\\\?\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\\\\?\\C:\\a\\..\\..",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\\\?\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\\\\?\\C:\\a\\..\\..",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\\\?\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\\\\.\\pipe\\a\\..\\..",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\\\.\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\\\\.\\pipe\\a\\..\\..",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\\\.\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\\\\.\\pipe\\a\\..\\..",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\\\.\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "\\\\?\\COM1:",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": "\\\\?\\COM1:\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "\\\\?\\COM1:",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": "\\\\?\\COM1:\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "\\\\?\\COM1:",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": "\\\\?\\COM1:\\Git\\bin\\bash.exe"
+  },
+  {
+    "pieces": [
+      "invalid:C:\\base",
+      "System32",
+      "cmd.exe"
+    ],
+    "expected": ".\\invalid:C:\\base\\System32\\cmd.exe"
+  },
+  {
+    "pieces": [
+      "invalid:C:\\base",
+      "PowerShell",
+      "7",
+      "pwsh.exe"
+    ],
+    "expected": ".\\invalid:C:\\base\\PowerShell\\7\\pwsh.exe"
+  },
+  {
+    "pieces": [
+      "invalid:C:\\base",
+      "Git",
+      "bin",
+      "bash.exe"
+    ],
+    "expected": ".\\invalid:C:\\base\\Git\\bin\\bash.exe"
+  }
+]

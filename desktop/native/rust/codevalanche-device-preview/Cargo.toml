@@ -1,0 +1,34 @@
+[package]
+name = "codevalanche-device-preview"
+version.workspace = true
+edition.workspace = true
+
+# The device panes of the workspace preview: the iPhone preview (a phone-shaped
+# browser page; the controller, identities, validation and route answers) and
+# the Android emulator (SDK discovery, the install plan, the emulator process
+# and its gRPC control). Everything that touches a machine (a browser, a
+# process, a socket, the network) is behind a trait here so Node's own answers
+# can be replayed against fakes; the shell supplies the real ports.
+[dependencies]
+codevalanche-platform = { path = "../codevalanche-platform" }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+serde_json = { workspace = true, features = ["preserve_order"] }
+sha2 = { workspace = true }
+url = { workspace = true }
+base64 = "0.23.1"
+regex = { workspace = true }
+libc = { workspace = true }
+codevalanche-process-supervisor = { path = "../process-supervisor" }
+sha1 = { workspace = true }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+h2 = "0.4"
+http = "1"
+bytes = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "macros"] }
+zip = { version = "9.4.1", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tempfile.workspace = true

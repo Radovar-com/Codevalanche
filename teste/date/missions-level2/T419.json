@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T419 device-only worker",
+      "instructions": "QA_T419_QUESTION. Wait for the declared fixture answer."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "Codevalanche: a message from the conversation",
+      "mode": "normal"
+    },
+    {
+      "contains": "QA_DELEGATE_T419",
+      "mode": "delegate"
+    },
+    {
+      "contains": "QA_T419_QUESTION",
+      "mode": "question"
+    }
+  ]
+}

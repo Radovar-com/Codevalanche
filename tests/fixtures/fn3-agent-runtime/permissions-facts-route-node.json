@@ -1,0 +1,667 @@
+{
+ "fakeGemini": "#!/bin/sh\ncase \"$1\" in\n  --version) echo 0.63.0 ;;\n  --help) printf '%s\\n' 'Options:' '      --approval-mode  Set the approval mode  [string] [choices: \"default\", \"auto_edit\", \"yolo\", \"plan\"]' '  -y, --yolo  Automatically accept all actions  [boolean]' ;;\nesac\n",
+ "zcodeConfig": "{\"provider\":{\"builtin:zai-coding-plan\":{\"enabled\":true,\"kind\":\"anthropic\",\"source\":\"custom\",\"options\":{\"baseURL\":\"https://api.z.ai/api/anthropic\",\"apiKeyRequired\":true,\"apiKey\":\"synthetic-not-a-key\"}}}}",
+ "cases": [
+  {
+   "name": "zcode-missing",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "zcode"
+   },
+   "env": {
+    "CODEVALANCHE_ZCODE_CLI_PATH": "<case>/zcode/zcode.cjs",
+    "CODEVALANCHE_ZCODE_PROVIDER_CONFIG_PATH": "<case>/zcode/config.json"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "zcode",
+     "providerSupported": false,
+     "profiles": [],
+     "reason": "bundle_missing"
+    }
+   }
+  },
+  {
+   "name": "zcode-ready",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "zcode"
+   },
+   "env": {
+    "CODEVALANCHE_ZCODE_CLI_PATH": "<case>/zcode/zcode.cjs",
+    "CODEVALANCHE_ZCODE_PROVIDER_CONFIG_PATH": "<case>/zcode/config.json"
+   },
+   "files": {
+    "zcode/zcode.cjs": "// synthetic",
+    "zcode/config.json": "{\"provider\":{\"builtin:zai-coding-plan\":{\"enabled\":true,\"kind\":\"anthropic\",\"source\":\"custom\",\"options\":{\"baseURL\":\"https://api.z.ai/api/anthropic\",\"apiKeyRequired\":true,\"apiKey\":\"synthetic-not-a-key\"}}}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "zcode",
+     "providerSupported": true,
+     "profiles": [
+      {
+       "id": "plan",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "build",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "edit",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "yolo",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "auto",
+       "description": null,
+       "allowed": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "zcode-ready-by-model",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "zcode",
+    "modelId": "zai-plan:glm-5"
+   },
+   "env": {
+    "CODEVALANCHE_ZCODE_CLI_PATH": "<case>/zcode/zcode.cjs",
+    "CODEVALANCHE_ZCODE_PROVIDER_CONFIG_PATH": "<case>/zcode/config.json"
+   },
+   "files": {
+    "zcode/zcode.cjs": "// synthetic",
+    "zcode/config.json": "{\"provider\":{\"builtin:zai-coding-plan\":{\"enabled\":true,\"kind\":\"anthropic\",\"source\":\"custom\",\"options\":{\"baseURL\":\"https://api.z.ai/api/anthropic\",\"apiKeyRequired\":true,\"apiKey\":\"synthetic-not-a-key\"}}}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "zcode",
+     "providerSupported": true,
+     "profiles": [
+      {
+       "id": "plan",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "build",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "edit",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "yolo",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "auto",
+       "description": null,
+       "allowed": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "zcode-config-missing",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "zcode"
+   },
+   "env": {
+    "CODEVALANCHE_ZCODE_CLI_PATH": "<case>/zcode/zcode.cjs",
+    "CODEVALANCHE_ZCODE_PROVIDER_CONFIG_PATH": "<case>/zcode/config.json"
+   },
+   "files": {
+    "zcode/zcode.cjs": "// synthetic"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "zcode",
+     "providerSupported": false,
+     "profiles": [],
+     "reason": "provider_config_missing"
+    }
+   }
+  },
+  {
+   "name": "zcode-config-invalid",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "zcode"
+   },
+   "env": {
+    "CODEVALANCHE_ZCODE_CLI_PATH": "<case>/zcode/zcode.cjs",
+    "CODEVALANCHE_ZCODE_PROVIDER_CONFIG_PATH": "<case>/zcode/config.json"
+   },
+   "files": {
+    "zcode/zcode.cjs": "// synthetic",
+    "zcode/config.json": "{\"provider\":{}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "zcode",
+     "providerSupported": false,
+     "profiles": [],
+     "reason": "provider_config_invalid"
+    }
+   }
+  },
+  {
+   "name": "zcode-config-unparsable",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "zcode"
+   },
+   "env": {
+    "CODEVALANCHE_ZCODE_CLI_PATH": "<case>/zcode/zcode.cjs",
+    "CODEVALANCHE_ZCODE_PROVIDER_CONFIG_PATH": "<case>/zcode/config.json"
+   },
+   "files": {
+    "zcode/zcode.cjs": "// synthetic",
+    "zcode/config.json": "{"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "zcode",
+     "providerSupported": false,
+     "profiles": [],
+     "reason": "provider_config_unreadable"
+    }
+   }
+  },
+  {
+   "name": "model-harness-mismatch",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "claude-code",
+    "modelId": "openai:gpt-5"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "claude-code",
+     "providerSupported": false,
+     "profiles": []
+    }
+   }
+  },
+  {
+   "name": "zcode-with-codex-model",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "zcode",
+    "modelId": "codex:gpt-5"
+   },
+   "env": {
+    "CODEVALANCHE_ZCODE_CLI_PATH": "<case>/zcode/zcode.cjs",
+    "CODEVALANCHE_ZCODE_PROVIDER_CONFIG_PATH": "<case>/zcode/config.json"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "zcode",
+     "providerSupported": false,
+     "profiles": []
+    }
+   }
+  },
+  {
+   "name": "unqualified-model",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "codex",
+    "modelId": "gpt-5"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "codex",
+     "providerSupported": false,
+     "profiles": []
+    }
+   }
+  },
+  {
+   "name": "gemini-no-cli",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "providerSupported": false,
+     "profiles": []
+    }
+   }
+  },
+  {
+   "name": "gemini-no-cli-by-model",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli",
+    "modelId": "gemini:gemini-2.5-pro"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "providerSupported": false,
+     "profiles": []
+    }
+   }
+  },
+  {
+   "name": "mode-gemini-auto-edit",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli",
+    "part": "harness-mode"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json",
+    "GEMINI_CLI_TRUST_WORKSPACE": "true"
+   },
+   "files": {
+    "gh/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "mode": {
+      "harnessId": "gemini-cli",
+      "modeId": "auto_edit"
+     },
+     "profileId": null
+    }
+   }
+  },
+  {
+   "name": "mode-gemini-untrusted",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli",
+    "modelId": "gemini:flash",
+    "part": "harness-mode"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json"
+   },
+   "files": {
+    "gh/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "mode": {
+      "harnessId": "gemini-cli",
+      "modeId": "default"
+     },
+     "profileId": null
+    }
+   }
+  },
+  {
+   "name": "mode-gemini-plan",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli",
+    "part": "harness-mode"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json",
+    "GEMINI_CLI_TRUST_WORKSPACE": "true"
+   },
+   "files": {
+    "gh/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"plan\"}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "mode": {
+      "harnessId": "gemini-cli",
+      "modeId": "plan"
+     },
+     "profileId": null
+    }
+   }
+  },
+  {
+   "name": "mode-gemini-unreadable",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli",
+    "part": "harness-mode"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json"
+   },
+   "files": {
+    "gh/.gemini/settings.json": "{"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "mode": null,
+     "profileId": null
+    }
+   }
+  },
+  {
+   "name": "mode-zcode",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "zcode",
+    "part": "harness-mode"
+   },
+   "env": {
+    "CODEVALANCHE_ZCODE_CLI_PATH": "<case>/zcode/zcode.cjs",
+    "CODEVALANCHE_ZCODE_PROVIDER_CONFIG_PATH": "<case>/zcode/config.json"
+   },
+   "files": {
+    "zcode/zcode.cjs": "// synthetic",
+    "zcode/config.json": "{\"provider\":{\"builtin:zai-coding-plan\":{\"enabled\":true,\"kind\":\"anthropic\",\"source\":\"custom\",\"options\":{\"baseURL\":\"https://api.z.ai/api/anthropic\",\"apiKeyRequired\":true,\"apiKey\":\"synthetic-not-a-key\"}}}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "zcode",
+     "mode": null,
+     "profileId": null
+    }
+   }
+  },
+  {
+   "name": "mode-opencode",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "opencode",
+    "part": "harness-mode"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "opencode",
+     "mode": null,
+     "profileId": null
+    }
+   }
+  },
+  {
+   "name": "mode-claude-no-connection",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "claude-code",
+    "part": "harness-mode"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "claude-code",
+     "mode": null,
+     "profileId": null
+    }
+   }
+  },
+  {
+   "name": "mode-mismatch",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "claude-code",
+    "modelId": "openai:gpt-5",
+    "part": "harness-mode"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "claude-code",
+     "mode": null,
+     "profileId": null
+    }
+   }
+  },
+  {
+   "name": "gemini-fake-cli",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json",
+    "CODEVALANCHE_GEMINI_CLI_PATH": "<shared>/fakebin/gemini"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "providerSupported": true,
+     "profiles": [
+      {
+       "id": "default",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "auto_edit",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "yolo",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "plan",
+       "description": null,
+       "allowed": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "gemini-fake-cli-plan-disabled",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli",
+    "modelId": "gemini:flash"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json",
+    "CODEVALANCHE_GEMINI_CLI_PATH": "<shared>/fakebin/gemini"
+   },
+   "files": {
+    "gh/.gemini/settings.json": "{\"general\":{\"plan\":{\"enabled\":false}}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "providerSupported": true,
+     "profiles": [
+      {
+       "id": "default",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "auto_edit",
+       "description": null,
+       "allowed": true
+      },
+      {
+       "id": "yolo",
+       "description": null,
+       "allowed": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "mode-gemini-fake-cli-row",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli",
+    "part": "harness-mode"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json",
+    "CODEVALANCHE_GEMINI_CLI_PATH": "<shared>/fakebin/gemini",
+    "GEMINI_CLI_TRUST_WORKSPACE": "true"
+   },
+   "files": {
+    "gh/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "mode": {
+      "harnessId": "gemini-cli",
+      "modeId": "auto_edit"
+     },
+     "profileId": "auto_edit"
+    }
+   }
+  },
+  {
+   "name": "mode-gemini-fake-cli-plan-hidden",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "gemini-cli",
+    "part": "harness-mode"
+   },
+   "env": {
+    "GEMINI_CLI_HOME": "<case>/gh",
+    "GEMINI_CLI_SYSTEM_SETTINGS_PATH": "<case>/sys/settings.json",
+    "CODEVALANCHE_GEMINI_CLI_PATH": "<shared>/fakebin/gemini",
+    "GEMINI_CLI_TRUST_WORKSPACE": "true"
+   },
+   "files": {
+    "gh/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"plan\",\"plan\":{\"enabled\":false}}}"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "gemini-cli",
+     "mode": {
+      "harnessId": "gemini-cli",
+      "modeId": "default"
+     },
+     "profileId": "default"
+    }
+   }
+  },
+  {
+   "name": "mode-local-claude-no-connection",
+   "query": {
+    "workspaceRoot": "<root>",
+    "workspaceId": "<workspace>",
+    "harnessId": "claude-code",
+    "modelId": "creator-local:qwen",
+    "connectionId": "local-1",
+    "part": "harness-mode"
+   },
+   "result": {
+    "status": 200,
+    "body": {
+     "ok": true,
+     "harnessId": "claude-code",
+     "mode": null,
+     "profileId": null
+    }
+   }
+  }
+ ]
+}

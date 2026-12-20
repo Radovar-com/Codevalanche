@@ -1,0 +1,30 @@
+{
+  // Cod nefolosit, văzut de o unealtă care urmărește importurile adevărate, nu de o căutare de text.
+  // Intrările cu „!” sunt ale produsului: cu `--production`, un fișier folosit doar de teste sau de
+  // scripturi apare ca nefolosit. Fără `--production`, nefolosit înseamnă că nu îl cheamă nimeni, nici testele.
+  // Tot ce e sub tests/ și teste/ e intrare: ajutoarele de test sunt pornite și după cale, nu doar importate,
+  // iar ținta acestei liste e codul produsului, nu ordinea din dosarul de teste.
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "app/**/{page,layout,route,loading,error,global-error,not-found,template,default}.{ts,tsx}!",
+    "next.config.mjs!",
+    "app/browser-remote/browserEntry.tsx!",
+    "web-remote/**/*.{mjs,ts,tsx}!",
+    "scripts/**/*.{mjs,mts,ts,cjs,js}",
+    "tests/**/*.{ts,tsx,mts,mjs,cjs,js}",
+    "desktop/bridge/__tests__/**/*.test.mjs",
+    "supabase/*/tests/**/*.test.mjs",
+    "teste/**/*.{ts,mts,mjs,cjs,js}",
+    "tools/**/*.{ts,mts,mjs,js}",
+    "playwright*.config.ts"
+  ],
+  "project": [
+    "{app,components,lib,hooks}/**/*.{ts,tsx,mts}!",
+    "{scripts,tests,teste,tools}/**/*.{ts,tsx,mts,mjs,cjs,js}"
+  ],
+  "ignore": [
+    "**/*.d.ts",
+    "tests/fixtures/**",
+    "tests/_fixtures/**"
+  ]
+}

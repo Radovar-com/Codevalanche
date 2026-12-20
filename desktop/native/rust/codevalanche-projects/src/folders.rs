@@ -1,0 +1,172 @@
+//! Directory-only picker discovery, with lexical and resolved containment checks.
+use crate::{preferences, registry, ProjectsContext, ProjectsResult};
+use serde_json::{json, Value};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+};
+fn inside(path: &Path, roots: &[PathBuf]) -> bool {
+    roots.iter().any(|r| path == r || path.starts_with(r))
+}
+fn refuse(reason: &str, message: &str) -> Value {
+    json!({"ok":false,"reason":reason,"message":message})
+}
+fn compare_names(a: &str, b: &str) -> std::cmp::Ordering {
+    use icu_collator::options::{CollatorOptions, Strength};
+    static COLLATOR: std::sync::OnceLock<icu_collator::CollatorBorrowed<'static>> =
+        std::sync::OnceLock::new();
+    COLLATOR
+        .get_or_init(|| {
+            let mut options = CollatorOptions::default();
+            options.strength = Some(Strength::Primary);
+            icu_collator::Collator::try_new(Default::default(), options)
+                .expect("compiled ICU collation data")
+        })
+        .compare(a, b)
+}
+fn absolute(path: &Path) -> PathBuf {
+    let mut output = PathBuf::new();
+    for part in path.components() {
+        match part {
+            std::path::Component::CurDir => (),
+            std::path::Component::ParentDir => {
+                output.pop();
+            }
+            _ => output.push(part),
+        }
+    }
+    output
+}
+fn listing(ctx: &ProjectsContext, path: Option<&str>, roots: &[PathBuf], cwd: &Path) -> Value {
+    let requested = path
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or(ctx.home_dir.clone());
+    let requested = absolute(&if requested.is_absolute() {
+        requested
+    } else {
+        cwd.join(requested)
+    });
+    if !inside(&requested, roots) {
+        return refuse(
+            "outside_allowed_roots",
+            "That folder is outside the places Codevalanche may browse. Use Open folder to pick it.",
+        );
+    }
+    let resolved = match fs::canonicalize(&requested) {
+        Ok(p) => PathBuf::from(registry::path_text(&p)),
+        Err(_) => return refuse("unreadable", "That folder could not be opened."),
+    };
+    if !inside(&resolved, roots) {
+        return refuse(
+            "outside_allowed_roots",
+            "That folder resolves outside the places Codevalanche may browse.",
+        );
+    }
+    if !resolved.is_dir() {
+        return refuse("not_a_directory", "That path is not a folder.");
+    }
+    let entries = match fs::read_dir(&resolved) {
+        Ok(e) => e,
+        Err(_) => return refuse("unreadable", "That folder could not be read."),
+    };
+    let mut folders = vec![];
+    let mut candidates = entries.filter_map(Result::ok).collect::<Vec<_>>();
+    candidates.sort_by_key(|e| e.file_name());
+    for e in candidates {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.')
+            || [
+                "node_modules",
+                "$RECYCLE.BIN",
+                "System Volume Information",
+                "AppData",
+                "Library",
+            ]
+            .contains(&name.as_str())
+            || !e.file_type().is_ok_and(|t| t.is_dir())
+        {
+            continue;
+        }
+        let path = e.path();
+        let marker = path.join(".git");
+        let git = marker.is_dir() || marker.is_file();
+        folders.push(json!({"name":name,"path":registry::path_text(&path),"isGitRepository":git}));
+        if folders.len() >= 400 {
+            break;
+        }
+    }
+    folders.sort_by(|a, b| {
+        b["isGitRepository"]
+            .as_bool()
+            .cmp(&a["isGitRepository"].as_bool())
+            .then_with(|| compare_names(registry::text(a, "name"), registry::text(b, "name")))
+    });
+    let parent = resolved.parent().filter(|p| inside(p, roots));
+    let sample = registry::path_text(&resolved);
+    let label = if sample.as_bytes().get(1) == Some(&b':') || sample.starts_with(r"\\") {
+        "Folders on this PC"
+    } else if sample.starts_with("/Users/") || sample == "/Users" {
+        "Folders on this Mac"
+    } else {
+        "Folders on this System"
+    };
+    json!({"ok":true,"path":sample,"parentPath":parent.map(registry::path_text),"groupLabel":label,"entries":folders})
+}
+pub fn handle(ctx: &ProjectsContext, query: &BTreeMap<String, String>) -> ProjectsResult<Value> {
+    handle_with_cwd(ctx, query, &std::env::current_dir()?)
+}
+pub fn handle_with_cwd(
+    ctx: &ProjectsContext,
+    query: &BTreeMap<String, String>,
+    cwd: &Path,
+) -> ProjectsResult<Value> {
+    handle_with_cwd_and_settings(ctx, query, cwd, &preferences::ExistingProjectsSettings)
+}
+
+pub(crate) fn handle_with_cwd_and_settings(
+    ctx: &ProjectsContext,
+    query: &BTreeMap<String, String>,
+    cwd: &Path,
+    settings: &dyn preferences::ProjectsSettingsService,
+) -> ProjectsResult<Value> {
+    if query
+        .get("path")
+        .is_some_and(|s| s.chars().count() > 32768)
+    {
+        return Err(registry::error(
+            400,
+            "folders_query_invalid",
+            "folders_query_invalid",
+        ));
+    }
+    let mut roots = vec![absolute(&ctx.home_dir)];
+    for m in registry::list(ctx)? {
+        let root = absolute(Path::new(registry::text(&m, "rootDir")));
+        if let Some(parent) = root.parent() {
+            roots.push(parent.into());
+        }
+        roots.push(root);
+    }
+    roots.sort();
+    roots.dedup();
+    let explicit = query.get("path").filter(|s| !s.is_empty());
+    let remembered = if explicit.is_none() {
+        settings.remembered_add_project_directory(ctx)
+    } else {
+        None
+    };
+    let result = listing(
+        ctx,
+        explicit.map(String::as_str).or(remembered.as_deref()),
+        &roots,
+        cwd,
+    );
+    if result["ok"] == false && remembered.is_some() {
+        Ok(listing(ctx, None, &roots, cwd))
+    } else {
+        Ok(result)
+    }
+}

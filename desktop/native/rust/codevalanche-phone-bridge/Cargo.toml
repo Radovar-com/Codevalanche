@@ -1,0 +1,55 @@
+[package]
+name = "codevalanche-phone-bridge"
+version.workspace = true
+edition.workspace = true
+
+# The phone bridge in Rust (owner, 17 Dec 2026, option C): replaces the Node
+# host in desktop/bridge so the installed app needs no node.exe. The Node code
+# and its tests in desktop/bridge/__tests__ are the specification.
+# Each part owns its own module; add a dependency only on its own line below
+# the part's comment, so parallel branches merge cleanly.
+
+[dependencies]
+base64 = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+# preserve_order: JSON keys in insertion order, as JSON.stringify writes them
+# and as the app build already unifies (codevalanche-agent-runtime enables it).
+serde_json = { workspace = true, features = ["preserve_order"] }
+sha2 = { workspace = true }
+rand = { workspace = true }
+url = { workspace = true }
+hmac = "0.12"
+aes-gcm = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "io-util", "fs"] }
+hyper = { version = "1", features = ["http1", "server", "client"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+bytes = "1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+codevalanche-bridge-tls = { path = "../codevalanche-bridge-tls" }
+# part a (listener):
+# part b (pairing, registry):
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation"] }
+# part c (policy, events):
+regex = { workspace = true }
+# part d (relay, push, audit):
+rusqlite = { version = "=0.41.1", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+webpki-roots = "1"
+sha1 = { workspace = true }
+# part e (web remote): ring is already in the lock (rustls); ryu-js prints
+# numbers as JSON.stringify does, for the browser's signed request proofs.
+ring = { workspace = true }
+ryu-js = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+# part a (listener): the LAN addresses a phone is told to reach.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }

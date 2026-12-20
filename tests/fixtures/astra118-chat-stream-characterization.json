@@ -1,0 +1,847 @@
+{
+  "assistant item seams and completion": {
+    "actions": [
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:assistant item seams and completion",
+        "text": "Hello"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Receiving response..."
+      },
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:assistant item seams and completion",
+        "text": " world"
+      },
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:assistant item seams and completion",
+        "text": "\n\nNext"
+      }
+    ],
+    "returned": [
+      {
+        "text": "Hello",
+        "done": false,
+        "itemId": "answer-1"
+      },
+      {
+        "text": " world",
+        "done": false,
+        "itemId": "answer-1"
+      },
+      {
+        "text": "\n\nNext",
+        "done": false,
+        "itemId": "answer-2"
+      },
+      {
+        "text": "",
+        "done": true,
+        "itemId": "answer-2"
+      }
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": {
+        "entryId": "assistant:assistant item seams and completion",
+        "itemId": "answer-2",
+        "hasText": true,
+        "streamedLength": 17
+      },
+      "activityRunId": "run-1",
+      "activityLabel": "Receiving response...",
+      "command": null
+    }
+  },
+  "legacy and malformed delta fields": {
+    "actions": [
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:legacy and malformed delta fields",
+        "text": "legacy"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Receiving response..."
+      }
+    ],
+    "returned": [
+      {
+        "text": "legacy",
+        "done": false,
+        "itemId": null
+      },
+      {
+        "text": "",
+        "done": false,
+        "itemId": null
+      },
+      {
+        "text": "",
+        "done": false,
+        "itemId": null
+      }
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": {
+        "entryId": "assistant:legacy and malformed delta fields",
+        "itemId": null,
+        "hasText": true,
+        "streamedLength": 6
+      },
+      "activityRunId": "run-1",
+      "activityLabel": "Receiving response...",
+      "command": null
+    }
+  },
+  "retry recovery waiting and measured speed": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Anthropic is limiting requests — retry 2 of 5 in 20 s"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Reading the prompt · 123 tokens · 3s"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent... · 20 tok/s"
+      },
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:retry recovery waiting and measured speed",
+        "text": "Recovered"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Receiving response... · 20 tok/s"
+      }
+    ],
+    "returned": [
+      null,
+      null,
+      null,
+      {
+        "text": "Recovered",
+        "done": false,
+        "itemId": "answer-1"
+      }
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": {
+        "format": "codevalanche.harness_generation_speed.v1",
+        "source": "codex_cli",
+        "promptTokens": 10,
+        "promptMs": 100,
+        "predictedTokens": 20,
+        "predictedMs": 1000
+      },
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": {
+        "entryId": "assistant:retry recovery waiting and measured speed",
+        "itemId": "answer-1",
+        "hasText": true,
+        "streamedLength": 9
+      },
+      "activityRunId": "run-1",
+      "activityLabel": "Receiving response...",
+      "command": null
+    }
+  },
+  "legacy transport optional fields": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "The AI app (Claude/Codex) reported an error: Stopped"
+      }
+    ],
+    "returned": [
+      null
+    ],
+    "telemetry": {
+      "transportError": {
+        "format": "codevalanche.harness_transport_error.v1",
+        "source": "codex_cli",
+        "retryable": false,
+        "attempt": null,
+        "status": null,
+        "code": null,
+        "reason": "Stopped",
+        "maxAttempts": null,
+        "retryDelayMs": null,
+        "provider": null
+      },
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": null,
+      "activityRunId": "run-1",
+      "activityLabel": null,
+      "command": null
+    }
+  },
+  "loading and invalid telemetry": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Loading Local model into memory. This can take a minute or two."
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent..."
+      }
+    ],
+    "returned": [
+      null,
+      null,
+      null
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": null,
+      "activityRunId": "run-1",
+      "activityLabel": null,
+      "command": null
+    }
+  },
+  "background correlation and held work": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "A long-running command is holding the turn: npm test"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent..."
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Background work still running: 1"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent..."
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Turn finished · background work still running: 1"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent..."
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent... · 20 tok/s"
+      }
+    ],
+    "returned": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": {
+        "format": "codevalanche.harness_generation_speed.v1",
+        "source": "codex_cli",
+        "promptTokens": 10,
+        "promptMs": 100,
+        "predictedTokens": 20,
+        "predictedMs": 1000
+      },
+      "backgroundWork": {
+        "format": "codevalanche.harness_background_work.v1",
+        "source": "claude_cli",
+        "state": "stopped",
+        "taskCount": 1,
+        "tasks": [
+          {
+            "id": "task-1",
+            "description": "npm test"
+          }
+        ]
+      },
+      "steers": [
+        {
+          "runId": "run-1",
+          "messageId": "steer-1",
+          "state": "steering",
+          "deliveredTurnId": "turn-1",
+          "turnId": null,
+          "sameTurn": null,
+          "deliveredAt": "2026-10-26T12:00:00.000Z",
+          "pickedUpAt": null
+        }
+      ],
+      "assistantStream": {
+        "entryId": "assistant:background correlation and held work",
+        "itemId": null,
+        "hasText": false,
+        "markedSteerIds": [],
+        "pendingSteerIds": [],
+        "deliveredSteers": [
+          {
+            "id": "desktop-run-steer:run-1:steer-1",
+            "itemAtDelivery": null,
+            "candidateAt": null
+          }
+        ]
+      },
+      "activityRunId": "run-1",
+      "activityLabel": null,
+      "command": null
+    }
+  },
+  "Claude plan activity starts and clears": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running npm test"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent..."
+      }
+    ],
+    "returned": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": null,
+      "activityRunId": "run-1",
+      "activityLabel": null,
+      "command": null
+    }
+  },
+  "Codex command lifecycle and marked evidence": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running npm test"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Denied: npm test"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Failed: npm test"
+      }
+    ],
+    "returned": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": null,
+      "activityRunId": "run-1",
+      "activityLabel": "Failed: npm test",
+      "command": null
+    }
+  },
+  "legacy semantic command": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running npm test"
+      }
+    ],
+    "returned": [
+      null,
+      null
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": null,
+      "activityRunId": "run-1",
+      "activityLabel": "Running npm test",
+      "command": {
+        "itemId": "cmd-1",
+        "label": "npm test"
+      }
+    }
+  },
+  "Claude replay steer boundary": {
+    "actions": [
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:Claude replay steer boundary",
+        "text": "Before"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Receiving response..."
+      },
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:Claude replay steer boundary",
+        "text": "Same"
+      },
+      {
+        "type": "chat/markLocalEntrySteerSegments",
+        "entryId": "assistant:Claude replay steer boundary",
+        "steerMessageIds": [
+          "desktop-run-steer:run-1:steer-1"
+        ],
+        "skip": 2
+      },
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:Claude replay steer boundary",
+        "text": "\n\nAfter"
+      }
+    ],
+    "returned": [
+      {
+        "text": "Before",
+        "done": false,
+        "itemId": "answer-1"
+      },
+      null,
+      null,
+      {
+        "text": "Same",
+        "done": false,
+        "itemId": "answer-1"
+      },
+      {
+        "text": "\n\nAfter",
+        "done": false,
+        "itemId": "answer-2"
+      }
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [
+        {
+          "runId": "run-1",
+          "messageId": "steer-1",
+          "state": "picked_up",
+          "deliveredTurnId": "turn-1",
+          "turnId": "turn-2",
+          "sameTurn": false,
+          "deliveredAt": "2026-10-26T12:00:00.000Z",
+          "pickedUpAt": "2026-10-26T12:00:00.000Z"
+        }
+      ],
+      "assistantStream": {
+        "entryId": "assistant:Claude replay steer boundary",
+        "itemId": "answer-2",
+        "hasText": true,
+        "streamedLength": 17,
+        "markedSteerIds": [
+          "desktop-run-steer:run-1:steer-1"
+        ],
+        "pendingSteerIds": [],
+        "deliveredSteers": [],
+        "steerArmedItemId": "answer-1"
+      },
+      "activityRunId": "run-1",
+      "activityLabel": "Receiving response...",
+      "command": null
+    }
+  },
+  "Claude fallback steer boundary": {
+    "actions": [
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:Claude fallback steer boundary",
+        "text": "Before"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Receiving response..."
+      },
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:Claude fallback steer boundary",
+        "text": "\n\nAfter"
+      },
+      {
+        "type": "chat/markLocalEntrySteerSegments",
+        "entryId": "assistant:Claude fallback steer boundary",
+        "steerMessageIds": [
+          "desktop-run-steer:run-1:steer-1"
+        ],
+        "skip": -5
+      }
+    ],
+    "returned": [
+      {
+        "text": "Before",
+        "done": false,
+        "itemId": "answer-1"
+      },
+      null,
+      {
+        "text": "\n\nAfter",
+        "done": false,
+        "itemId": "answer-2"
+      },
+      null
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [
+        {
+          "runId": "run-1",
+          "messageId": "steer-1",
+          "state": "picked_up",
+          "deliveredTurnId": "turn-1",
+          "turnId": "turn-2",
+          "sameTurn": false,
+          "deliveredAt": "2026-10-26T12:00:00.000Z",
+          "pickedUpAt": "2026-10-26T12:00:00.000Z"
+        }
+      ],
+      "assistantStream": {
+        "entryId": "assistant:Claude fallback steer boundary",
+        "itemId": "answer-2",
+        "hasText": true,
+        "streamedLength": 13,
+        "markedSteerIds": [
+          "desktop-run-steer:run-1:steer-1"
+        ],
+        "pendingSteerIds": [],
+        "deliveredSteers": []
+      },
+      "activityRunId": "run-1",
+      "activityLabel": "Receiving response...",
+      "command": null
+    }
+  },
+  "Codex legacy echo and duplicate echo": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent..."
+      },
+      {
+        "type": "chat/markLocalEntrySteerSegments",
+        "entryId": "assistant:Codex legacy echo and duplicate echo",
+        "steerMessageIds": [
+          "desktop-run-steer:run-1:steer-1"
+        ],
+        "skip": 0
+      },
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:Codex legacy echo and duplicate echo",
+        "text": "After"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Receiving response..."
+      }
+    ],
+    "returned": [
+      null,
+      null,
+      null,
+      {
+        "text": "After",
+        "done": false,
+        "itemId": "answer-1"
+      }
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [
+        {
+          "runId": "run-1",
+          "messageId": "steer-1",
+          "state": "steering",
+          "deliveredTurnId": "turn-1",
+          "turnId": null,
+          "sameTurn": null,
+          "deliveredAt": "2026-10-26T12:00:00.000Z",
+          "pickedUpAt": null
+        }
+      ],
+      "assistantStream": {
+        "entryId": "assistant:Codex legacy echo and duplicate echo",
+        "itemId": "answer-1",
+        "hasText": true,
+        "markedSteerIds": [
+          "desktop-run-steer:run-1:steer-1"
+        ],
+        "pendingSteerIds": [],
+        "deliveredSteers": [],
+        "echoedItemIds": [
+          "echo-1"
+        ],
+        "steerArmedItemId": null,
+        "streamedLength": 5
+      },
+      "activityRunId": "run-1",
+      "activityLabel": "Receiving response...",
+      "command": null
+    }
+  },
+  "steer text guards preserve precedence": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent..."
+      }
+    ],
+    "returned": [
+      null,
+      null,
+      null
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [
+        {
+          "runId": "run-1",
+          "messageId": "steer-1",
+          "state": "picked_up",
+          "deliveredTurnId": "turn-1",
+          "turnId": "turn-2",
+          "sameTurn": false,
+          "deliveredAt": null,
+          "pickedUpAt": "2026-10-26T12:00:00.000Z"
+        }
+      ],
+      "assistantStream": null,
+      "activityRunId": "run-1",
+      "activityLabel": null,
+      "command": null
+    }
+  },
+  "whitespace unknown malformed primitive and empty lines": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Reading the prompt · 123 tokens · 3s"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent..."
+      }
+    ],
+    "returned": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": null,
+      "activityRunId": "run-1",
+      "activityLabel": null,
+      "command": null
+    }
+  },
+  "evidence deltas stderr and lifecycle stay distinct": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running desktop agent..."
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Reading the prompt · 123 tokens · 3s"
+      }
+    ],
+    "returned": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": {
+        "format": "codevalanche.harness_waiting.v1",
+        "source": "codex_cli",
+        "phase": "prefill",
+        "promptTokens": 123,
+        "elapsedMs": 2500
+      },
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": null,
+      "activityRunId": "run-1",
+      "activityLabel": null,
+      "command": null
+    }
+  },
+  "run changes clear activity": {
+    "actions": [
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Anthropic is limiting requests — retry 2 of 5 in 20 s"
+      },
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:run changes clear activity",
+        "text": "New"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Receiving response..."
+      }
+    ],
+    "returned": [
+      null,
+      {
+        "text": "New",
+        "done": false,
+        "itemId": "answer-new"
+      }
+    ],
+    "telemetry": {
+      "transportError": null,
+      "waiting": null,
+      "generationSpeed": null,
+      "backgroundWork": null,
+      "steers": [],
+      "assistantStream": {
+        "entryId": "assistant:run changes clear activity",
+        "itemId": "answer-new",
+        "hasText": true,
+        "streamedLength": 3
+      },
+      "activityRunId": "run-2",
+      "activityLabel": "Receiving response...",
+      "command": null
+    }
+  },
+  "secondary surface without telemetry": {
+    "actions": [
+      {
+        "type": "chat/appendLocalEntryBody",
+        "entryId": "assistant:secondary surface without telemetry",
+        "text": "Hello"
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Receiving response..."
+      },
+      {
+        "type": "chat/setRunningProgress",
+        "elapsedMs": 321,
+        "label": "Running npm test"
+      }
+    ],
+    "returned": [
+      {
+        "text": "Hello",
+        "done": false,
+        "itemId": "answer-1"
+      },
+      null
+    ],
+    "telemetry": null
+  }
+}

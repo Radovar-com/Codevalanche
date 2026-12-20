@@ -1,0 +1,1632 @@
+{
+  "format": "fn3-engine-lifecycle-node/v1",
+  "node": "v24.18.1",
+  "catalogModels": [
+    {
+      "reference": "creator-local:qwen3.8:27b",
+      "tag": "qwen3.8:27b",
+      "modelId": "creator-local:qwen3.8:27b",
+      "label": "Qwen3.8 27B",
+      "sizeBytes": 16464440224,
+      "blockedReason": null
+    },
+    {
+      "reference": "creator-local:deepseek-r1:14b",
+      "tag": "deepseek-r1:14b",
+      "modelId": "creator-local:deepseek-r1:14b",
+      "label": "DeepSeek R1 Distill Qwen 14B",
+      "sizeBytes": 8988110240,
+      "blockedReason": null
+    },
+    {
+      "reference": "creator-local:gemma4:26b-a4b",
+      "tag": "gemma4:26b-a4b",
+      "modelId": "creator-local:gemma4:26b-a4b",
+      "label": "Gemma 4 26B-A4B",
+      "sizeBytes": 14439363584,
+      "blockedReason": null
+    },
+    {
+      "reference": "creator-local:lfm2.5:24b-a2b",
+      "tag": "lfm2.5:24b-a2b",
+      "modelId": "creator-local:lfm2.5:24b-a2b",
+      "label": "LFM2.5 24B-A2B",
+      "sizeBytes": 14526258464,
+      "blockedReason": null
+    }
+  ],
+  "unknownReferences": [
+    {
+      "reference": "",
+      "resolved": false
+    },
+    {
+      "reference": "   ",
+      "resolved": false
+    },
+    {
+      "reference": "creator-local:not-a-model",
+      "resolved": false
+    },
+    {
+      "reference": "openai:gpt-5",
+      "resolved": false
+    }
+  ],
+  "lifecycleCases": [
+    {
+      "scenario": {
+        "name": "unknown model",
+        "modelId": "creator-local:not-a-model",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        "read"
+      ],
+      "result": {
+        "ok": false,
+        "status": 400,
+        "message": "Choose an installed local model first.",
+        "error": "unknown_local_model",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "blocked",
+        "modelId": "creator-local:qwen3.8:27b",
+        "blocked": "This build cannot run it (scripted).",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "read"
+      ],
+      "result": {
+        "ok": false,
+        "status": 409,
+        "message": "This build cannot run it (scripted).",
+        "error": "codevalanche_local_model_incompatible",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "runtime installable",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "missing",
+            "installable": true,
+            "reason": "no verified active runtime pack"
+          }
+        ],
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        "read"
+      ],
+      "result": {
+        "ok": false,
+        "status": 412,
+        "message": "Qwen3.8 27B needs the local inference runtime, which is not installed on this PC yet.",
+        "error": "codevalanche_llama_server_executable_missing",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "runtime unsupported",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "unsupported",
+            "installable": false,
+            "reason": "no pinned llama.cpp distribution for target linux-x64"
+          }
+        ],
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        "read"
+      ],
+      "result": {
+        "ok": false,
+        "status": 412,
+        "message": "Qwen3.8 27B cannot run on this PC: no pinned llama.cpp distribution for target linux-x64",
+        "error": "codevalanche_llama_server_executable_missing",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "runtime unsupported no reason",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "unsupported",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        "read"
+      ],
+      "result": {
+        "ok": false,
+        "status": 412,
+        "message": "Qwen3.8 27B cannot run on this PC: no local inference runtime is available.",
+        "error": "codevalanche_llama_server_executable_missing",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "started",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": true,
+            "status": 200,
+            "code": null,
+            "message": null,
+            "runtime": {
+              "value": {
+                "status": "starting",
+                "tag": "qwen3.8:27b",
+                "generation": 4
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "reads": []
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "status": 200,
+        "message": "Qwen3.8 27B is ready.",
+        "error": null,
+        "runtime": {
+          "status": "starting",
+          "tag": "qwen3.8:27b",
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "started replan",
+        "modelId": "creator-local:qwen3.8:27b",
+        "replan": true,
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": true,
+            "status": 202,
+            "code": null,
+            "message": null,
+            "runtime": {
+              "value": {
+                "status": "starting",
+                "tag": "qwen3.8:27b",
+                "generation": 4
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "reads": []
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b",
+            "replan": true
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "status": 200,
+        "message": "Qwen3.8 27B is ready.",
+        "error": null,
+        "runtime": {
+          "status": "starting",
+          "tag": "qwen3.8:27b",
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "refused with code",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 409,
+            "code": "codevalanche_managed_model_lifecycle_busy",
+            "message": "The current model is in use.",
+            "runtime": {
+              "value": {
+                "status": "ready",
+                "tag": "qwen3.8:27b",
+                "modelReady": true,
+                "modelLoaded": true,
+                "generation": 5
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "reads": []
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        }
+      ],
+      "result": {
+        "ok": false,
+        "status": 409,
+        "message": "The current model is in use.",
+        "error": "codevalanche_managed_model_lifecycle_busy",
+        "runtime": {
+          "status": "ready",
+          "tag": "qwen3.8:27b",
+          "modelReady": true,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 5
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "refused without code",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 500,
+            "code": null,
+            "message": "The engine said no.",
+            "runtime": {
+              "value": {
+                "status": "installed_stopped",
+                "tag": null,
+                "generation": 4
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "reads": []
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        }
+      ],
+      "result": {
+        "ok": false,
+        "status": 500,
+        "message": "The engine said no.",
+        "error": "The engine said no.",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "refused without words",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 500,
+            "code": null,
+            "message": null,
+            "runtime": {
+              "value": {
+                "status": "installed_stopped",
+                "tag": null,
+                "generation": 4
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "reads": []
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        }
+      ],
+      "result": {
+        "ok": false,
+        "status": 500,
+        "message": "Qwen3.8 27B could not be started.",
+        "error": "Qwen3.8 27B could not be started.",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "dead engine recovered",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 503,
+            "code": "codevalanche_local_engine_unreachable",
+            "message": "The Codevalanche local engine is not reachable.",
+            "runtime": {
+              "value": null,
+              "reachable": false
+            }
+          },
+          {
+            "ok": true,
+            "status": 200,
+            "code": null,
+            "message": null,
+            "runtime": {
+              "value": {
+                "status": "starting",
+                "tag": "qwen3.8:27b",
+                "generation": 4
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "recovery": {
+          "recovered": true,
+          "status": 200,
+          "error": null,
+          "message": "The local engine was restarted after its process exited."
+        },
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        },
+        "recover",
+        "read",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "status": 200,
+        "message": "Qwen3.8 27B is ready.",
+        "error": null,
+        "runtime": {
+          "status": "starting",
+          "tag": "qwen3.8:27b",
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "dead engine recovered holding the model",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 503,
+            "code": "codevalanche_local_engine_unreachable",
+            "message": "The Codevalanche local engine is not reachable.",
+            "runtime": {
+              "value": null,
+              "reachable": false
+            }
+          },
+          {
+            "ok": true,
+            "status": 200,
+            "code": null,
+            "message": null,
+            "runtime": {
+              "value": {
+                "status": "ready",
+                "tag": "qwen3.8:27b",
+                "modelReady": true,
+                "modelLoaded": true,
+                "generation": 5
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "recovery": {
+          "recovered": true,
+          "status": 200,
+          "error": null,
+          "message": "The local engine was restarted after its process exited."
+        },
+        "reads": [
+          {
+            "value": {
+              "status": "ready",
+              "tag": "qwen3.8:27b",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 5
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        },
+        "recover",
+        "read",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "status": 200,
+        "message": "Qwen3.8 27B is ready.",
+        "error": null,
+        "runtime": {
+          "status": "ready",
+          "tag": "qwen3.8:27b",
+          "modelReady": true,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 5
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "dead engine not recoverable",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 503,
+            "code": "codevalanche_local_engine_unreachable",
+            "message": "The Codevalanche local engine is not reachable.",
+            "runtime": {
+              "value": null,
+              "reachable": false
+            }
+          }
+        ],
+        "recovery": {
+          "recovered": false,
+          "status": 409,
+          "error": "codevalanche_local_engine_lock_owner_unresolved",
+          "message": "A live process still owns the lock (scripted)."
+        },
+        "reads": [
+          {
+            "value": null,
+            "reachable": false
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        },
+        "recover",
+        "read"
+      ],
+      "result": {
+        "ok": false,
+        "status": 409,
+        "message": "A live process still owns the lock (scripted).",
+        "error": "codevalanche_local_engine_lock_owner_unresolved",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": false,
+          "statusRead": "unavailable",
+          "generation": 0
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "dead engine replaced but silent",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 503,
+            "code": "codevalanche_local_engine_unreachable",
+            "message": "The Codevalanche local engine is not reachable.",
+            "runtime": {
+              "value": null,
+              "reachable": false
+            }
+          }
+        ],
+        "recovery": {
+          "recovered": true,
+          "status": 200,
+          "error": null,
+          "message": "Replaced (scripted)."
+        },
+        "reads": [
+          {
+            "value": null,
+            "reachable": false
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        },
+        "recover",
+        "read"
+      ],
+      "result": {
+        "ok": false,
+        "status": 503,
+        "message": "The Codevalanche local engine was replaced but is still not reachable.",
+        "error": "codevalanche_local_engine_unreachable",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": false,
+          "statusRead": "unavailable",
+          "generation": 0
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "runtime adopted then started",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          },
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 503,
+            "code": "codevalanche_llama_server_executable_missing",
+            "message": "llama-server is missing (scripted).",
+            "runtime": {
+              "value": {
+                "status": "installed_stopped",
+                "tag": null,
+                "generation": 4
+              },
+              "reachable": true
+            }
+          },
+          {
+            "ok": true,
+            "status": 200,
+            "code": null,
+            "message": null,
+            "runtime": {
+              "value": {
+                "status": "starting",
+                "tag": "qwen3.8:27b",
+                "generation": 4
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "restart": null,
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        },
+        "restart",
+        "inference",
+        "read",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "status": 200,
+        "message": "Qwen3.8 27B is ready.",
+        "error": null,
+        "runtime": {
+          "status": "starting",
+          "tag": "qwen3.8:27b",
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "runtime adopted then refused",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          },
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 503,
+            "code": "codevalanche_llama_server_executable_missing",
+            "message": "llama-server is missing (scripted).",
+            "runtime": {
+              "value": {
+                "status": "installed_stopped",
+                "tag": null,
+                "generation": 4
+              },
+              "reachable": true
+            }
+          },
+          {
+            "ok": false,
+            "status": 503,
+            "code": "codevalanche_llama_server_executable_missing",
+            "message": "Still missing (scripted).",
+            "runtime": {
+              "value": {
+                "status": "installed_stopped",
+                "tag": null,
+                "generation": 4
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "restart": null,
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        },
+        "restart",
+        "inference",
+        "read",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        }
+      ],
+      "result": {
+        "ok": false,
+        "status": 503,
+        "message": "Still missing (scripted).",
+        "error": "codevalanche_llama_server_executable_missing",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "runtime restart refused",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          },
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 503,
+            "code": "x_codevalanche_llama_server_executable_missing_y",
+            "message": null,
+            "runtime": {
+              "value": {
+                "status": "installed_stopped",
+                "tag": null,
+                "generation": 4
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "restart": "The native engine control plane refused shutdown, so it was not replaced.",
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        },
+        "restart",
+        "read",
+        "inference"
+      ],
+      "result": {
+        "ok": false,
+        "status": 503,
+        "message": "The native engine control plane refused shutdown, so it was not replaced.",
+        "error": "codevalanche_local_engine_unreachable",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    },
+    {
+      "scenario": {
+        "name": "runtime still missing after restart",
+        "modelId": "creator-local:qwen3.8:27b",
+        "inference": [
+          {
+            "status": "ready",
+            "installable": false,
+            "reason": null
+          },
+          {
+            "status": "missing",
+            "installable": true,
+            "reason": null
+          }
+        ],
+        "sends": [
+          {
+            "ok": false,
+            "status": 503,
+            "code": "codevalanche_llama_server_executable_missing",
+            "message": null,
+            "runtime": {
+              "value": {
+                "status": "installed_stopped",
+                "tag": null,
+                "generation": 4
+              },
+              "reachable": true
+            }
+          }
+        ],
+        "restart": null,
+        "reads": [
+          {
+            "value": {
+              "status": "installed_stopped",
+              "tag": null,
+              "generation": 4
+            },
+            "reachable": true
+          }
+        ]
+      },
+      "calls": [
+        {
+          "compatibility": "qwen3.8:27b"
+        },
+        "inference",
+        {
+          "send": {
+            "action": "start",
+            "modelTag": "qwen3.8:27b"
+          }
+        },
+        "restart",
+        "inference",
+        "read"
+      ],
+      "result": {
+        "ok": false,
+        "status": 412,
+        "message": "The local inference runtime is still not available on this PC.",
+        "error": "codevalanche_llama_server_executable_missing",
+        "runtime": {
+          "status": "installed_stopped",
+          "tag": null,
+          "modelReady": false,
+          "engineReachable": true,
+          "statusRead": "answered",
+          "generation": 4
+        }
+      }
+    }
+  ],
+  "inferenceCases": [
+    {
+      "platform": "linux",
+      "arch": "x64",
+      "env": {},
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target linux-x64"
+    },
+    {
+      "platform": "linux",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "  /opt/llama/llama-server  "
+      },
+      "resourcesPath": null,
+      "status": "ready",
+      "installable": false,
+      "reason": null
+    },
+    {
+      "platform": "linux",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "   "
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target linux-x64"
+    },
+    {
+      "platform": "linux",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/user-data"
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target linux-x64"
+    },
+    {
+      "platform": "linux",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "  "
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target linux-x64"
+    },
+    {
+      "platform": "linux",
+      "arch": "arm64",
+      "env": {},
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target linux-arm64"
+    },
+    {
+      "platform": "linux",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "  /opt/llama/llama-server  "
+      },
+      "resourcesPath": null,
+      "status": "ready",
+      "installable": false,
+      "reason": null
+    },
+    {
+      "platform": "linux",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "   "
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target linux-arm64"
+    },
+    {
+      "platform": "linux",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/user-data"
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target linux-arm64"
+    },
+    {
+      "platform": "linux",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "  "
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target linux-arm64"
+    },
+    {
+      "platform": "win32",
+      "arch": "x64",
+      "env": {},
+      "resourcesPath": null,
+      "status": "missing",
+      "installable": true,
+      "reason": "this process has no runtime-pack state root"
+    },
+    {
+      "platform": "win32",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "  /opt/llama/llama-server  "
+      },
+      "resourcesPath": null,
+      "status": "ready",
+      "installable": false,
+      "reason": null
+    },
+    {
+      "platform": "win32",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "   "
+      },
+      "resourcesPath": null,
+      "status": "missing",
+      "installable": true,
+      "reason": "this process has no runtime-pack state root"
+    },
+    {
+      "platform": "win32",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/user-data"
+      },
+      "resourcesPath": null,
+      "status": "missing",
+      "installable": true,
+      "reason": "no verified active runtime pack"
+    },
+    {
+      "platform": "win32",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "  "
+      },
+      "resourcesPath": null,
+      "status": "missing",
+      "installable": true,
+      "reason": "this process has no runtime-pack state root"
+    },
+    {
+      "platform": "win32",
+      "arch": "arm64",
+      "env": {},
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target win32-arm64"
+    },
+    {
+      "platform": "win32",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "  /opt/llama/llama-server  "
+      },
+      "resourcesPath": null,
+      "status": "ready",
+      "installable": false,
+      "reason": null
+    },
+    {
+      "platform": "win32",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "   "
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target win32-arm64"
+    },
+    {
+      "platform": "win32",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/user-data"
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target win32-arm64"
+    },
+    {
+      "platform": "win32",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "  "
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target win32-arm64"
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {},
+      "resourcesPath": null,
+      "status": "missing",
+      "installable": false,
+      "reason": "this process has no Electron resources path"
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {},
+      "resourcesPath": "<ROOT>/resources",
+      "status": "missing",
+      "installable": false,
+      "reason": "file_missing:codevalanche-llama-server-package.json"
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "  /opt/llama/llama-server  "
+      },
+      "resourcesPath": null,
+      "status": "ready",
+      "installable": false,
+      "reason": null
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "  /opt/llama/llama-server  "
+      },
+      "resourcesPath": "<ROOT>/resources",
+      "status": "ready",
+      "installable": false,
+      "reason": null
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "   "
+      },
+      "resourcesPath": null,
+      "status": "missing",
+      "installable": false,
+      "reason": "this process has no Electron resources path"
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "   "
+      },
+      "resourcesPath": "<ROOT>/resources",
+      "status": "missing",
+      "installable": false,
+      "reason": "file_missing:codevalanche-llama-server-package.json"
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/user-data"
+      },
+      "resourcesPath": null,
+      "status": "missing",
+      "installable": false,
+      "reason": "this process has no Electron resources path"
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/user-data"
+      },
+      "resourcesPath": "<ROOT>/resources",
+      "status": "missing",
+      "installable": false,
+      "reason": "file_missing:codevalanche-llama-server-package.json"
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "  "
+      },
+      "resourcesPath": null,
+      "status": "missing",
+      "installable": false,
+      "reason": "this process has no Electron resources path"
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "  "
+      },
+      "resourcesPath": "<ROOT>/resources",
+      "status": "missing",
+      "installable": false,
+      "reason": "file_missing:codevalanche-llama-server-package.json"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {},
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target darwin-x64"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {},
+      "resourcesPath": "<ROOT>/resources",
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target darwin-x64"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "  /opt/llama/llama-server  "
+      },
+      "resourcesPath": null,
+      "status": "ready",
+      "installable": false,
+      "reason": null
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "  /opt/llama/llama-server  "
+      },
+      "resourcesPath": "<ROOT>/resources",
+      "status": "ready",
+      "installable": false,
+      "reason": null
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "   "
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target darwin-x64"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_MANAGED_LLAMA_SERVER_EXECUTABLE": "   "
+      },
+      "resourcesPath": "<ROOT>/resources",
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target darwin-x64"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/user-data"
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target darwin-x64"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/user-data"
+      },
+      "resourcesPath": "<ROOT>/resources",
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target darwin-x64"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "  "
+      },
+      "resourcesPath": null,
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target darwin-x64"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "  "
+      },
+      "resourcesPath": "<ROOT>/resources",
+      "status": "unsupported",
+      "installable": false,
+      "reason": "no pinned llama.cpp distribution for target darwin-x64"
+    }
+  ]
+}

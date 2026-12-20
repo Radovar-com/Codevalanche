@@ -1,0 +1,6 @@
+# The kernel crates are documented heavily and their doc comments read as prose,
+# which default rustfmt breaks into ragged short lines. 100 columns with
+# small-heuristics at Max keeps a struct literal or a match arm on one line when
+# it fits, which is what the rest of this repository looks like.
+max_width = 100
+use_small_heuristics = "Max"

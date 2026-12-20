@@ -1,0 +1,49 @@
+/* The direction-aware spacing the rules below read, as sonner defines it. */
+:where([data-sonner-toaster][dir='ltr']) {
+  --toast-icon-margin-start: -3px;
+  --toast-icon-margin-end: 4px;
+  --toast-svg-margin-start: -1px;
+  --toast-svg-margin-end: 0px;
+  --toast-button-margin-start: auto;
+  --toast-button-margin-end: 0;
+}
+:where([data-sonner-toaster][dir='rtl']) {
+  --toast-icon-margin-start: 4px;
+  --toast-icon-margin-end: -3px;
+  --toast-svg-margin-start: 0px;
+  --toast-svg-margin-end: -1px;
+  --toast-button-margin-start: 0;
+  --toast-button-margin-end: auto;
+}
+:where(.cv-studio-toaster [data-sonner-toast]) :where([data-title]) {
+  font-weight: 500;
+  line-height: calc(var(--cv-u) * 22);
+  color: inherit;
+}
+:where(.cv-studio-toaster [data-sonner-toast]) :where([data-content]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-1);
+}
+:where(.cv-studio-toaster [data-sonner-toast]) :where([data-icon]) {
+  display: flex;
+  height: 16px;
+  width: 16px;
+  position: relative;
+  justify-content: flex-start;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: var(--toast-icon-margin-start);
+  margin-right: var(--toast-icon-margin-end);
+}
+:where(.cv-studio-toaster [data-sonner-toast]) :where([data-icon]) > * {
+  flex-shrink: 0;
+}
+:where(.cv-studio-toaster [data-sonner-toast]) :where([data-icon]) svg {
+  margin-left: var(--toast-svg-margin-start);
+  margin-right: var(--toast-svg-margin-end);
+}
+:where(.cv-studio-toaster [data-sonner-toast]) :where([data-button]):first-of-type {
+  margin-left: var(--toast-button-margin-start);
+  margin-right: var(--toast-button-margin-end);
+}

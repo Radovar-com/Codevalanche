@@ -1,0 +1,212 @@
+/* Codevalanche UI library: the shared vocabulary for color roles, shape,
+   elevation, layers and motion. Colors follow the appearance theme in
+   lib/ui/theme-tokens.ts. Geometry and interaction recipes are defined here.
+
+   Declared on .dark too, so a subtree that switches theme locally resolves
+   the aliases against its own values. */
+:root,
+.dark {
+  /* Color roles. Accent marks selection, progress and help only. Status
+     colors are always paired with a text label. */
+  --cv-bg: var(--ui-bg-page);
+  --cv-surface: var(--ui-bg-surface);
+  --cv-surface-raised: var(--ui-bg-surface-2);
+  --cv-surface-hover: var(--ui-bg-surface-hover);
+  --cv-surface-selected: var(--ui-bg-selected);
+  --cv-fg: var(--ui-text-primary);
+  --cv-fg-secondary: var(--ui-text-secondary);
+  --cv-fg-muted: var(--ui-text-muted);
+  --cv-border-subtle: var(--ui-border-subtle);
+  --cv-border: var(--ui-border-default);
+  --cv-border-strong: var(--ui-border-strong);
+  --cv-accent: var(--ui-brand-accent);
+  --cv-accent-hover: var(--ui-brand-accent-hover);
+  --cv-accent-contrast: var(--ui-brand-accent-contrast);
+  --cv-accent-subtle: color-mix(in srgb, var(--ui-brand-accent) 12%, transparent);
+  --cv-success: var(--ui-success);
+  --cv-success-subtle: color-mix(in srgb, var(--ui-success) 10%, transparent);
+  --cv-warning: var(--ui-warning);
+  --cv-warning-subtle: color-mix(in srgb, var(--ui-warning) 10%, transparent);
+  --cv-danger: var(--ui-danger);
+  --cv-danger-subtle: color-mix(in srgb, var(--ui-danger) 10%, transparent);
+  --cv-danger-contrast: var(--destructive-foreground);
+  --cv-danger-hover: color-mix(in srgb, var(--cv-danger) 90%, var(--cv-surface));
+  --cv-info: var(--ui-info);
+  --cv-info-subtle: color-mix(in srgb, var(--ui-info) 10%, transparent);
+  --cv-alert-caution: var(--cv-danger);
+  --cv-alert-warning: var(--cv-warning);
+  --cv-alert-tip: var(--cv-success);
+  --cv-alert-note: var(--cv-info);
+  --cv-focus-ring: var(--codevalanche-teal);
+}
+
+/* Dark surfaces use a balanced 14% glass tint derived from the same status color. */
+.dark,
+[data-theme="dark"] {
+  --cv-success-subtle: color-mix(in srgb, var(--cv-success) 14%, transparent);
+  --cv-warning-subtle: color-mix(in srgb, var(--cv-warning) 14%, transparent);
+  --cv-danger-subtle: color-mix(in srgb, var(--cv-danger) 14%, transparent);
+  --cv-info-subtle: color-mix(in srgb, var(--cv-info) 14%, transparent);
+}
+
+:root,
+.dark {
+
+  /* THE SCALE (owner, 16 Nov 2026). Every measure in the product comes from
+     one of these steps; a value that is not here is a defect, and
+     scripts under the showcase measure the rendered page against them.
+       space   4 8 12 16 24 32        (never 2, 6, 10, 20)
+       type    12/18  13/20  14/22  16/24  18/26   (size/line), weights 400 500 600;
+               one display size, 24/32, for the title of a first-run screen
+       radius  6 10 14, and full for pills
+       stroke  1px borders; icon contours use 1.6 units on a 24-unit grid
+       icons   16, 20 for a stand-alone mark or 14 in compact controls
+       controls 24, 32, 40 high
+     `--cv-u` is one scale pixel: 1px at the default chat text size, and it
+     grows with the "chat font size" setting (lib/ui/typography-scale.ts), so
+     words, gaps, insets and icons move together. */
+  --cv-u: calc(var(--type-body, 14px) / 14);
+  --cv-space-1: calc(var(--cv-u) * 4);
+  --cv-space-2: calc(var(--cv-u) * 8);
+  --cv-space-3: calc(var(--cv-u) * 12);
+  --cv-space-4: calc(var(--cv-u) * 16);
+  --cv-space-6: calc(var(--cv-u) * 24);
+  --cv-space-8: calc(var(--cv-u) * 32);
+  --cv-icon-sm: calc(var(--cv-u) * 14);
+  --cv-icon: calc(var(--cv-u) * 16);
+  --cv-icon-lg: calc(var(--cv-u) * 20);
+  --cv-control-sm: calc(var(--cv-u) * 24);   /* an action inside a line or a card's footer */
+  --cv-control-md: calc(var(--cv-u) * 32);   /* a decision */
+  --cv-control-lg: calc(var(--cv-u) * 40);   /* the one main action of a first-run or empty screen, and rows of a list you pick from */
+  --cv-stroke: 1px;
+
+  /* Shape, by role: controls (buttons, fields, chips of code, mentions) 6,
+     panels (cards, bubbles, code blocks, tables, menus, popovers) 10,
+     surfaces (dialogs, the composer) 14, pills (badges) full. A corner inside
+     a card is the card's corner minus the inset between them, and never
+     under the control step. */
+  --cv-radius-control: 6px;
+  --cv-radius-panel: 10px;
+  --cv-radius-surface: 14px;
+  --cv-radius-pill: 9999px;
+
+  /* The conversation: one rhythm, one card, one inset, all from the scale.
+     Text has two voices: what someone says is `body` (14/22), what the app
+     notes about it (a time, a duration, a count, an event) is `caption`
+     (12/18). See lib/ui/conversation-styles.ts. */
+  --cv-chat-gap-row: var(--cv-space-1);     /* between lines of one group (event lines, trace rows) */
+  --cv-chat-gap-block: var(--cv-space-3);   /* between blocks of one turn (words, a card, a trace) */
+  --cv-chat-gap-turn: var(--cv-space-6);    /* when the speaker changes */
+  --cv-chat-card-pad-x: var(--cv-space-4);
+  --cv-chat-card-pad-y: var(--cv-space-3);
+  --cv-chat-radius: var(--cv-radius-panel);
+  /* The one fill of a conversation: a card, the owner's bubble, a code block,
+     inline code, a table's header. A veil of the text's own ink, so it shows
+     on the chat panel in every theme; `--ui-bg-surface-2` equals the panel's
+     colour in dark, which left every card there an empty outline. */
+  --cv-chat-surface: color-mix(in srgb, var(--cv-fg) 5%, transparent);
+  --cv-chat-icon: var(--cv-icon);
+  --cv-chat-icon-sm: var(--cv-icon);        /* one icon size in a conversation (was 14 beside notes) */
+
+  /* Raised = lifted surfaces; floating = menus, popovers and toasts;
+     overlay = dialogs. */
+  --cv-elevation-raised: 0 1px 2px var(--shadow-color), 0 8px 24px -8px var(--shadow-color);
+  --cv-elevation-floating: 0 2px 4px var(--shadow-color), 0 12px 24px var(--shadow-color);
+  --cv-elevation-overlay: 0 24px 64px -12px var(--shadow-color), var(--shadow-lg);
+
+  /* Layers. */
+  --cv-layer-sticky: var(--z-sticky);
+  --cv-layer-dropdown: var(--z-dropdown);
+  --cv-layer-overlay: var(--z-overlay);
+  --cv-layer-modal: var(--z-modal);
+  --cv-layer-popover: var(--z-popover);
+  --cv-layer-toast: var(--z-toast);
+  --cv-layer-tooltip: var(--z-tooltip);
+
+  /* Motion durations, by role. */
+  --cv-dur-press: var(--motion-press);     /* 90ms: a press */
+  --cv-dur-fast: var(--motion-fast);       /* 120ms: hover, color, icon swap, exit */
+  --cv-dur-state: var(--motion-state);     /* 160ms: a control changing state */
+  --cv-dur-enter: var(--motion-enter);     /* 180ms: a surface appearing */
+  --cv-dur-exit: var(--motion-exit);       /* 120ms: a surface leaving */
+  --cv-dur-base: var(--motion-base);       /* 200ms: menus, popovers, tabs */
+  --cv-dur-panel: var(--motion-panel);     /* 220ms: panels */
+  --cv-dur-slow: var(--motion-slow);       /* 320ms: height, large travel */
+  --cv-dur-considered: 480ms;              /* rare: a screen's first reveal */
+  --cv-stagger: 24ms;                      /* between items entering together */
+
+  /* Motion curves. */
+  --cv-ease-standard: var(--ease-control);
+  --cv-ease-enter: var(--ease-out);
+  --cv-ease-exit: var(--ease-dismiss);
+  --cv-ease-panel: var(--ease-panel);
+  --cv-ease-overshoot: var(--ease-spring);
+
+  /* Springs. Real spring curves (damped oscillator, sampled) for WebView2's
+     CSS linear(). Each pairs with its own duration. Interruptible like any
+     transition: a reversal starts from the current value.
+     snappy: toggles, thumbs, small indicators (no visible overshoot)
+     morph:  shared highlights, widths that follow content (3% overshoot)
+     bounce: success marks only, rarely (20% overshoot)
+     smooth: panels and height (no overshoot) */
+  --cv-spring-snappy: linear(0, 0.034, 0.113, 0.216, 0.327, 0.435, 0.535, 0.624, 0.701, 0.766, 0.819, 0.863, 0.897, 0.924, 0.946, 0.962, 0.974, 0.983, 0.989, 0.993, 0.997, 0.999, 1, 1.001, 1);
+  --cv-spring-snappy-dur: 260ms;
+  --cv-spring-morph: linear(0, 0.061, 0.2, 0.369, 0.534, 0.68, 0.798, 0.887, 0.95, 0.992, 1.016, 1.028, 1.032, 1.03, 1.026, 1.021, 1.015, 1.011, 1.007, 1.004, 1.002, 1, 1, 0.999, 1);
+  --cv-spring-morph-dur: 420ms;
+  --cv-spring-bounce: linear(0, 0.076, 0.26, 0.492, 0.724, 0.923, 1.07, 1.162, 1.202, 1.2, 1.171, 1.126, 1.077, 1.033, 0.998, 0.974, 0.961, 0.958, 0.962, 0.97, 0.98, 0.989, 0.998, 1.004, 1);
+  --cv-spring-bounce-dur: 500ms;
+  --cv-spring-smooth: linear(0, 0.027, 0.091, 0.175, 0.267, 0.359, 0.447, 0.528, 0.601, 0.666, 0.721, 0.769, 0.81, 0.844, 0.873, 0.897, 0.916, 0.932, 0.946, 0.956, 0.965, 0.972, 0.978, 0.983, 1);
+  --cv-spring-smooth-dur: 400ms;
+}
+
+/* Hover recipes use the same theme roles anywhere a control is placed. Menu
+   items also receive their recipe when Radix highlights them by keyboard. */
+:is(.ui-hover-surface, .ui-hover-card, .ui-hover-primary, .ui-hover-destructive):where(:not(:active)) {
+  transition-property: color, background-color, border-color, opacity, scale;
+  transition-duration: var(--cv-dur-fast);
+  transition-timing-function: var(--cv-ease-standard);
+}
+
+.ui-hover-surface.cv-menu-item:where(:focus, [data-highlighted]):where(:not([data-disabled], [aria-disabled="true"], [data-variant="destructive"])) {
+  background-color: var(--cv-surface-hover);
+  color: var(--cv-fg);
+}
+
+.ui-hover-destructive.cv-menu-item:where(:focus, [data-highlighted]):where(:not([data-disabled], [aria-disabled="true"])) {
+  background-color: var(--cv-danger-subtle);
+  color: var(--cv-danger);
+}
+
+@media (hover: hover) {
+  .ui-hover-surface:where(:hover):where(:not(:disabled, [data-disabled], [aria-disabled="true"], [data-variant="destructive"])) {
+    background-color: var(--cv-surface-hover);
+    color: var(--cv-hover-surface-ink, var(--cv-fg));
+  }
+
+  .ui-hover-card:where(:hover):where(:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-invalid="true"], :focus-visible)) {
+    border-color: var(--cv-border-strong);
+  }
+
+  .ui-hover-primary:where(:hover):where(:not(:disabled, [data-disabled], [aria-disabled="true"])) {
+    background-color: var(--cv-accent-hover);
+    background-image: none;
+  }
+
+  .ui-hover-destructive:where(:hover):where(:not(:disabled, [data-disabled], [aria-disabled="true"])) {
+    background-color: var(--cv-hover-destructive-fill, var(--cv-danger-subtle));
+  }
+}
+
+/* Reduced motion keeps the end state, focus and feedback; travel, loops and
+   springs go. A short opacity change stays acceptable. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cv-spring-snappy-dur: 0ms;
+    --cv-spring-morph-dur: 0ms;
+    --cv-spring-bounce-dur: 0ms;
+    --cv-spring-smooth-dur: 0ms;
+    --cv-dur-slow: 0ms;
+    --cv-dur-considered: 0ms;
+    --cv-stagger: 0ms;
+  }
+}

@@ -1,0 +1,24 @@
+[package]
+name = "codevalanche-workspace-preview"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-redaction = { path = "../codevalanche-redaction" }
+codevalanche-workspace-web-core = { path = "../codevalanche-workspace-web-core" }
+codevalanche-projects = { path = "../codevalanche-projects" }
+codevalanche-static-preview = { path = "../codevalanche-static-preview" }
+regex = "1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+flate2 = "1"
+brotli = "8"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+tempfile.workspace = true
+
+[[test]]
+name = "fn6-preview-contract"
+path = "../../../../tests/git/fn6-preview-contract.rs"

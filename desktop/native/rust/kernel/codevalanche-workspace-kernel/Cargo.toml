@@ -1,0 +1,16 @@
+[package]
+name = "codevalanche-workspace-kernel"
+version = "0.1.0"
+edition = "2021"
+description = "Codevalanche workspace mutation kernel: data-driven path policy, patch planning and anchoring, bounded workspace search and replacement, and transactional application over the durable-write kernel."
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+codevalanche-text-core = { path = "../codevalanche-text-core" }
+codevalanche-fs-journal = { path = "../codevalanche-fs-journal" }
+codevalanche-index-core = { path = "../codevalanche-index-core" }
+codevalanche-sha256 = { path = "../../downloader/codevalanche-sha256" }
+
+[lib]
+path = "src/lib.rs"

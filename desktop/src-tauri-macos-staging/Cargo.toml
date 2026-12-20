@@ -1,0 +1,47 @@
+[package]
+name = "codevalanche-webview-security"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone workspace root. This crate lives OUTSIDE
+# desktop/native/rust/Cargo.toml on purpose: it is staging for
+# desktop/src-tauri/src/macos/**, and Agent A grafts it into the Tauri crate
+# (see README.md). An empty [workspace] table stops a future parent manifest
+# from silently adopting it as a member.
+[workspace]
+
+[lib]
+name = "codevalanche_webview_security"
+path = "src/lib.rs"
+
+[features]
+# OFF by default ON PURPOSE. The security decision core is platform-neutral and
+# has no Objective-C dependency, so it compiles and unit-tests on the Windows
+# development host. The `macos-delegate` feature adds the objc2 marshalling
+# layer; enabling it is only meaningful when building for macOS.
+default = []
+macos-delegate = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-web-kit", "dep:block2"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Workspace -> WKWebsiteDataStore identifier derivation and download identity.
+sha2 = "0.10"
+# WHATWG URL parsing, so origin canonicalization matches what the Electron
+# policy gets from `new URL(...)` in session-permission-policy.cjs.
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+# The canonical durable writers (atomic replace, append-only ledgers).
+codevalanche-fs-journal = { path = "../native/rust/kernel/codevalanche-fs-journal" }
+
+# The Objective-C marshalling layer. Target-gated AND optional: cargo must not
+# need these crates to resolve a Windows build of the decision core.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", optional = true }
+objc2-foundation = { version = "0.3", optional = true }
+objc2-web-kit = { version = "0.3", optional = true }
+block2 = { version = "0.6", optional = true }
+
+[dev-dependencies]
+tempfile = "3"

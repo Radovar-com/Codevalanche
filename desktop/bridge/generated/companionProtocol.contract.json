@@ -1,0 +1,10 @@
+{
+  "companionBridgeProtocolVersion": 1,
+  "agentRunEventsPageVersions": [
+    1
+  ],
+  "agentRunEventDetailEncoding": "base64",
+  "conversationControlVersions": [
+    1
+  ]
+}

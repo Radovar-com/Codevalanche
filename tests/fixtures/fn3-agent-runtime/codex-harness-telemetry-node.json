@@ -1,0 +1,2063 @@
+{
+ "opaqueRunId": "bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+ "waiting": [
+  {
+   "promptTokens": null,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": null,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":5000}"
+  },
+  {
+   "promptTokens": null,
+   "elapsedMs": 10000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":10000}"
+  },
+  {
+   "promptTokens": null,
+   "elapsedMs": -1,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": null,
+   "elapsedMs": 1.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": null,
+   "elapsedMs": 9007199254740991,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":9007199254740991}"
+  },
+  {
+   "promptTokens": null,
+   "elapsedMs": 9007199254740992,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": null,
+   "elapsedMs": 1e+300,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 0,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 0,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":5000}"
+  },
+  {
+   "promptTokens": 0,
+   "elapsedMs": 10000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":10000}"
+  },
+  {
+   "promptTokens": 0,
+   "elapsedMs": -1,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 0,
+   "elapsedMs": 1.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 0,
+   "elapsedMs": 9007199254740991,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":9007199254740991}"
+  },
+  {
+   "promptTokens": 0,
+   "elapsedMs": 9007199254740992,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 0,
+   "elapsedMs": 1e+300,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":1,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":1,\"elapsedMs\":5000}"
+  },
+  {
+   "promptTokens": 1,
+   "elapsedMs": 10000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":1,\"elapsedMs\":10000}"
+  },
+  {
+   "promptTokens": 1,
+   "elapsedMs": -1,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":1,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1,
+   "elapsedMs": 1.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":1,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1,
+   "elapsedMs": 9007199254740991,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":1,\"elapsedMs\":9007199254740991}"
+  },
+  {
+   "promptTokens": 1,
+   "elapsedMs": 9007199254740992,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":1,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1,
+   "elapsedMs": 1e+300,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":1,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 12345,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":12345,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 12345,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":12345,\"elapsedMs\":5000}"
+  },
+  {
+   "promptTokens": 12345,
+   "elapsedMs": 10000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":12345,\"elapsedMs\":10000}"
+  },
+  {
+   "promptTokens": 12345,
+   "elapsedMs": -1,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":12345,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 12345,
+   "elapsedMs": 1.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":12345,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 12345,
+   "elapsedMs": 9007199254740991,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":12345,\"elapsedMs\":9007199254740991}"
+  },
+  {
+   "promptTokens": 12345,
+   "elapsedMs": 9007199254740992,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":12345,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 12345,
+   "elapsedMs": 1e+300,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":12345,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": -3,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": -3,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":5000}"
+  },
+  {
+   "promptTokens": -3,
+   "elapsedMs": 10000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":10000}"
+  },
+  {
+   "promptTokens": -3,
+   "elapsedMs": -1,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": -3,
+   "elapsedMs": 1.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": -3,
+   "elapsedMs": 9007199254740991,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":9007199254740991}"
+  },
+  {
+   "promptTokens": -3,
+   "elapsedMs": 9007199254740992,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": -3,
+   "elapsedMs": 1e+300,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1.5,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1.5,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":5000}"
+  },
+  {
+   "promptTokens": 1.5,
+   "elapsedMs": 10000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":10000}"
+  },
+  {
+   "promptTokens": 1.5,
+   "elapsedMs": -1,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1.5,
+   "elapsedMs": 1.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1.5,
+   "elapsedMs": 9007199254740991,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":9007199254740991}"
+  },
+  {
+   "promptTokens": 1.5,
+   "elapsedMs": 9007199254740992,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1.5,
+   "elapsedMs": 1e+300,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740991,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":9007199254740991,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740991,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":9007199254740991,\"elapsedMs\":5000}"
+  },
+  {
+   "promptTokens": 9007199254740991,
+   "elapsedMs": 10000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":9007199254740991,\"elapsedMs\":10000}"
+  },
+  {
+   "promptTokens": 9007199254740991,
+   "elapsedMs": -1,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":9007199254740991,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740991,
+   "elapsedMs": 1.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":9007199254740991,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740991,
+   "elapsedMs": 9007199254740991,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":9007199254740991,\"elapsedMs\":9007199254740991}"
+  },
+  {
+   "promptTokens": 9007199254740991,
+   "elapsedMs": 9007199254740992,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":9007199254740991,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740991,
+   "elapsedMs": 1e+300,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":9007199254740991,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740992,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740992,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":5000}"
+  },
+  {
+   "promptTokens": 9007199254740992,
+   "elapsedMs": 10000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":10000}"
+  },
+  {
+   "promptTokens": 9007199254740992,
+   "elapsedMs": -1,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740992,
+   "elapsedMs": 1.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740992,
+   "elapsedMs": 9007199254740991,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":9007199254740991}"
+  },
+  {
+   "promptTokens": 9007199254740992,
+   "elapsedMs": 9007199254740992,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 9007199254740992,
+   "elapsedMs": 1e+300,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1e+300,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1e+300,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":5000}"
+  },
+  {
+   "promptTokens": 1e+300,
+   "elapsedMs": 10000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":10000}"
+  },
+  {
+   "promptTokens": 1e+300,
+   "elapsedMs": -1,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1e+300,
+   "elapsedMs": 1.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1e+300,
+   "elapsedMs": 9007199254740991,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":9007199254740991}"
+  },
+  {
+   "promptTokens": 1e+300,
+   "elapsedMs": 9007199254740992,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  },
+  {
+   "promptTokens": 1e+300,
+   "elapsedMs": 1e+300,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"prefill\",\"promptTokens\":null,\"elapsedMs\":0}"
+  }
+ ],
+ "loading": [
+  {
+   "modelLabel": "Qwen3 27B",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"Qwen3 27B\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "Qwen3 27B",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"Qwen3 27B\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "Qwen3 27B",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"Qwen3 27B\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "Qwen3 27B",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"Qwen3 27B\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "Qwen3 27B",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"Qwen3 27B\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "  A \n\t B  ",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"A B\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "  A \n\t B  ",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"A B\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "  A \n\t B  ",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"A B\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "  A \n\t B  ",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"A B\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "  A \n\t B  ",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"A B\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "  ",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "  ",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "  ",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "  ",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "  ",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": null,
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": null,
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": null,
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": null,
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": null,
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":null,\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "a b c﻿d",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"a b c d\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "a b c﻿d",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"a b c d\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "a b c﻿d",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"a b c d\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "a b c﻿d",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"a b c d\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "a b c﻿d",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"a b c d\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "tab\tsep",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"tab sep\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "tab\tsep",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"tab sep\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "tab\tsep",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"tab sep\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "tab\tsep",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"tab sep\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "tab\tsep",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"tab sep\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "​zero",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"​zero\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "​zero",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"​zero\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "​zero",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"​zero\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "​zero",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"​zero\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "​zero",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"​zero\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "ab",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"ab\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "ab",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"ab\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "ab",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"ab\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "ab",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"ab\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "ab",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"ab\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "lead",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"lead\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "lead",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"lead\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "lead",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"lead\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "lead",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"lead\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "lead",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"lead\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "x y z᠎w",
+   "elapsedMs": 0,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"x y z᠎w\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "x y z᠎w",
+   "elapsedMs": 5000,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"x y z᠎w\",\"elapsedMs\":5000}"
+  },
+  {
+   "modelLabel": "x y z᠎w",
+   "elapsedMs": 7,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"x y z᠎w\",\"elapsedMs\":7}"
+  },
+  {
+   "modelLabel": "x y z᠎w",
+   "elapsedMs": -2,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"x y z᠎w\",\"elapsedMs\":0}"
+  },
+  {
+   "modelLabel": "x y z᠎w",
+   "elapsedMs": 2.5,
+   "line": "{\"format\":\"codevalanche.harness_waiting.v1\",\"source\":\"codex_cli\",\"phase\":\"loading\",\"modelLabel\":\"x y z᠎w\",\"elapsedMs\":0}"
+  }
+ ],
+ "speeds": [
+  {
+   "usage": null,
+   "line": null
+  },
+  {
+   "usage": 7,
+   "line": null
+  },
+  {
+   "usage": "x",
+   "line": null
+  },
+  {
+   "usage": [],
+   "line": null
+  },
+  {
+   "usage": {},
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": null
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": []
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": "x"
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 34,
+     "predictedTokens": 56,
+     "predictedMs": 78
+    }
+   },
+   "line": "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":12,\"promptMs\":34,\"predictedTokens\":56,\"predictedMs\":78}"
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 0,
+     "promptMs": 34,
+     "predictedTokens": 56,
+     "predictedMs": 78
+    }
+   },
+   "line": "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":0,\"promptMs\":34,\"predictedTokens\":56,\"predictedMs\":78}"
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 0,
+     "predictedTokens": 56,
+     "predictedMs": 78
+    }
+   },
+   "line": "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":12,\"promptMs\":0,\"predictedTokens\":56,\"predictedMs\":78}"
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 34,
+     "predictedTokens": 0,
+     "predictedMs": 78
+    }
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 34,
+     "predictedTokens": 56,
+     "predictedMs": 0
+    }
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": -1,
+     "promptMs": 34,
+     "predictedTokens": 56,
+     "predictedMs": 78
+    }
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 1.5,
+     "predictedTokens": 56,
+     "predictedMs": 78
+    }
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 34,
+     "predictedTokens": "5",
+     "predictedMs": 78
+    }
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 34,
+     "predictedTokens": 56,
+     "predictedMs": null
+    }
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptMs": 34,
+     "predictedTokens": 56,
+     "predictedMs": 78
+    }
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 9007199254740991,
+     "promptMs": 34,
+     "predictedTokens": 56,
+     "predictedMs": 78
+    }
+   },
+   "line": "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":9007199254740991,\"promptMs\":34,\"predictedTokens\":56,\"predictedMs\":78}"
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 34,
+     "predictedTokens": 56,
+     "predictedMs": 9007199254740992
+    }
+   },
+   "line": null
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 0,
+     "predictedTokens": 56,
+     "predictedMs": 78
+    }
+   },
+   "line": "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":12,\"promptMs\":0,\"predictedTokens\":56,\"predictedMs\":78}"
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 12,
+     "promptMs": 34,
+     "predictedTokens": 56,
+     "predictedMs": 78
+    },
+    "total": 5
+   },
+   "line": "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":12,\"promptMs\":34,\"predictedTokens\":56,\"predictedMs\":78}"
+  },
+  {
+   "usage": {
+    "codevalanche": {
+     "promptTokens": 1,
+     "promptMs": 2,
+     "predictedTokens": 3
+    }
+   },
+   "line": null
+  }
+ ],
+ "poller": [
+  {
+   "name": "changing then repeating",
+   "intervalMs": 1000,
+   "steps": [
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 12,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 12,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n",
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":12,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n",
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    1000,
+    1000,
+    1000,
+    1000,
+    1000
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "bodies with no measurement are answered polls",
+   "intervalMs": 1000,
+   "steps": [
+    {
+     "kind": "json",
+     "body": {}
+    },
+    {
+     "kind": "json",
+     "body": null
+    },
+    {
+     "kind": "json",
+     "body": []
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 12,
+       "promptMs": 34,
+       "predictedTokens": 56,
+       "predictedMs": 0
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 13,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":13,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    1000,
+    1000,
+    1000,
+    1000,
+    1000
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "a failure backs off and an answer resets it",
+   "intervalMs": 1000,
+   "steps": [
+    {
+     "kind": "status",
+     "status": 503
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "badjson"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 12,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n",
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":12,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    2000,
+    4000,
+    1000,
+    2000,
+    1000
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "six failures in a row end the poller",
+   "intervalMs": 1000,
+   "steps": [
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    }
+   ],
+   "lines": [],
+   "delays": [
+    2000,
+    4000,
+    8000,
+    15000,
+    15000
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "five failures then an answer keep it alive",
+   "intervalMs": 1000,
+   "steps": [
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    2000,
+    4000,
+    8000,
+    15000,
+    15000,
+    1000,
+    2000,
+    1000
+   ],
+   "fetches": 9,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "mixed failure kinds count alike",
+   "intervalMs": 1000,
+   "steps": [
+    {
+     "kind": "status",
+     "status": 404
+    },
+    {
+     "kind": "badjson"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "status",
+     "status": 502
+    },
+    {
+     "kind": "badjson"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 19,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [],
+   "delays": [
+    2000,
+    4000,
+    8000,
+    15000,
+    15000
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "answer, then six failures",
+   "intervalMs": 1000,
+   "steps": [
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    1000,
+    2000,
+    4000,
+    8000,
+    15000,
+    15000
+   ],
+   "fetches": 7,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "changing then repeating",
+   "intervalMs": 250,
+   "steps": [
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 12,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 12,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n",
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":12,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n",
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    250,
+    250,
+    250,
+    250,
+    250
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "bodies with no measurement are answered polls",
+   "intervalMs": 250,
+   "steps": [
+    {
+     "kind": "json",
+     "body": {}
+    },
+    {
+     "kind": "json",
+     "body": null
+    },
+    {
+     "kind": "json",
+     "body": []
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 12,
+       "promptMs": 34,
+       "predictedTokens": 56,
+       "predictedMs": 0
+      }
+     }
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 13,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":13,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    250,
+    250,
+    250,
+    250,
+    250
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "a failure backs off and an answer resets it",
+   "intervalMs": 250,
+   "steps": [
+    {
+     "kind": "status",
+     "status": 503
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "badjson"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 12,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n",
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":12,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    500,
+    1000,
+    250,
+    500,
+    250
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "six failures in a row end the poller",
+   "intervalMs": 250,
+   "steps": [
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    },
+    {
+     "kind": "status",
+     "status": 500
+    }
+   ],
+   "lines": [],
+   "delays": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "five failures then an answer keep it alive",
+   "intervalMs": 250,
+   "steps": [
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000,
+    250,
+    500,
+    250
+   ],
+   "fetches": 9,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "mixed failure kinds count alike",
+   "intervalMs": 250,
+   "steps": [
+    {
+     "kind": "status",
+     "status": 404
+    },
+    {
+     "kind": "badjson"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "status",
+     "status": 502
+    },
+    {
+     "kind": "badjson"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 19,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    }
+   ],
+   "lines": [],
+   "delays": [
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+   ],
+   "fetches": 6,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  },
+  {
+   "name": "answer, then six failures",
+   "intervalMs": 250,
+   "steps": [
+    {
+     "kind": "json",
+     "body": {
+      "codevalanche": {
+       "promptTokens": 11,
+       "promptMs": 20,
+       "predictedTokens": 30,
+       "predictedMs": 40
+      }
+     }
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "throw"
+    }
+   ],
+   "lines": [
+    "{\"format\":\"codevalanche.harness_generation_speed.v1\",\"source\":\"codex_cli\",\"promptTokens\":11,\"promptMs\":20,\"predictedTokens\":30,\"predictedMs\":40}\n"
+   ],
+   "delays": [
+    250,
+    500,
+    1000,
+    2000,
+    4000,
+    8000
+   ],
+   "fetches": 7,
+   "firstCall": {
+    "url": "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8",
+    "auth": "Bearer synthetic-engine-token-0005"
+   }
+  }
+ ],
+ "origins": [
+  {
+   "baseUrl": "http://127.0.0.1:11540",
+   "threw": false,
+   "urls": [
+    "http://127.0.0.1:11540/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8"
+   ]
+  },
+  {
+   "baseUrl": "http://localhost:3",
+   "threw": false,
+   "urls": [
+    "http://localhost:3/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8"
+   ]
+  },
+  {
+   "baseUrl": "http://[::1]:9",
+   "threw": false,
+   "urls": [
+    "http://[::1]:9/generation-progress?runId=bf5bba7e43c09d6050ce1cc63603b164353737e61f8179590220dac3958889b8"
+   ]
+  },
+  {
+   "baseUrl": "https://127.0.0.1:1",
+   "threw": false,
+   "urls": []
+  },
+  {
+   "baseUrl": "http://192.168.0.2:1",
+   "threw": false,
+   "urls": []
+  },
+  {
+   "baseUrl": "http://example.invalid",
+   "threw": false,
+   "urls": []
+  },
+  {
+   "baseUrl": "nope",
+   "threw": true,
+   "urls": []
+  }
+ ],
+ "notices": [
+  {
+   "name": "starting speaks at once and then every beat",
+   "items": [
+    {
+     "now": 0,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 0
+    },
+    {
+     "now": 1000,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 1000
+    },
+    {
+     "now": 4999,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 4999
+    },
+    {
+     "now": 5000,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 5000
+    },
+    {
+     "now": 9000,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 9000
+    },
+    {
+     "now": 10000,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 10000
+    },
+    {
+     "now": 15001,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 15001
+    }
+   ],
+   "spoken": [
+    0,
+    5000,
+    10000,
+    15001
+   ]
+  },
+  {
+   "name": "other statuses are silent",
+   "items": [
+    {
+     "now": 0,
+     "statusRead": "answered",
+     "observedStatus": "installed_stopped",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 0
+    },
+    {
+     "now": 100,
+     "statusRead": "answered",
+     "observedStatus": "ready",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 100
+    },
+    {
+     "now": 200,
+     "statusRead": "answered",
+     "observedStatus": "busy",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 200
+    },
+    {
+     "now": 300,
+     "statusRead": "answered",
+     "observedStatus": "error",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 300
+    },
+    {
+     "now": 400,
+     "statusRead": "answered",
+     "observedStatus": "unknown",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 400
+    },
+    {
+     "now": 500,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 500
+    }
+   ],
+   "spoken": [
+    500
+   ]
+  },
+  {
+   "name": "another model is silent",
+   "items": [
+    {
+     "now": 0,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "other",
+     "elapsedMs": 0
+    },
+    {
+     "now": 10,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": null,
+     "elapsedMs": 10
+    },
+    {
+     "now": 20,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 20
+    }
+   ],
+   "spoken": [
+    20
+   ]
+  },
+  {
+   "name": "unanswered reads are silent",
+   "items": [
+    {
+     "now": 0,
+     "statusRead": "timed_out",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 0
+    },
+    {
+     "now": 10,
+     "statusRead": "unavailable",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 10
+    },
+    {
+     "now": 20,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 20
+    }
+   ],
+   "spoken": [
+    20
+   ]
+  },
+  {
+   "name": "a load request is not a notice",
+   "items": [
+    {
+     "now": 0,
+     "statusRead": "answered",
+     "observedStatus": "installed_stopped",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 0,
+     "loadRequested": true
+    },
+    {
+     "now": 50,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 50,
+     "loadRequested": true
+    },
+    {
+     "now": 60,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 60
+    }
+   ],
+   "spoken": [
+    50
+   ]
+  },
+  {
+   "name": "the beat is measured from the last notice",
+   "items": [
+    {
+     "now": 100,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 100
+    },
+    {
+     "now": 5099,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 5099
+    },
+    {
+     "now": 5100,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 5100
+    },
+    {
+     "now": 10099,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 10099
+    },
+    {
+     "now": 10100,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 10100
+    }
+   ],
+   "spoken": [
+    100,
+    5100,
+    10100
+   ]
+  },
+  {
+   "name": "elapsed differs from the clock",
+   "items": [
+    {
+     "now": 0,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 120
+    },
+    {
+     "now": 6000,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 4000
+    },
+    {
+     "now": 12000,
+     "statusRead": "answered",
+     "observedStatus": "starting",
+     "observedTag": "deepseek-r1:14b",
+     "elapsedMs": 123456
+    }
+   ],
+   "spoken": [
+    120,
+    4000,
+    123456
+   ]
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+{
+  "test:batch-1": "test",
+  "test:batch-2": "test",
+  "test:complement-fast-3:batch-1": "test:complement-fast-3",
+  "test:complement-fast-3:batch-2": "test:complement-fast-3"
+}

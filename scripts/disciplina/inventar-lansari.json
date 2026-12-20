@@ -1,0 +1,47 @@
+{
+ "schema": "codevalanche.inventar-lansari@1",
+ "lansatorComun": [
+  {
+   "intrare": "codevalanche_process_supervisor::spawn_background / windows_process::spawn_hidden / output_hidden / status_hidden",
+   "fisier": "desktop/native/rust/process-supervisor/src/windows_owner_job.rs",
+   "mecanism": "Copilul pornește suspendat, intră într-un Job propriu cu KILL_ON_JOB_CLOSE ținut de procesul care l-a lansat, apoi rulează. Stop termină Job-ul; ieșirea sau căderea proprietarului închide Job-ul și oprește tot arborele.",
+   "dovada": "desktop/native/rust/process-supervisor/tests/p13_owned_descendants.rs"
+  },
+  {
+   "intrare": "codevalanche_agent_process::AgentProcess (CLI-urile agenților)",
+   "fisier": "desktop/native/rust/codevalanche-agent-process/src/lib.rs",
+   "mecanism": "Ajutorul rulează în Job-ul kill-on-close al supraveghetorului (bounded_probe) sau al autorității de procese din aplicație; CLI-ul și descendenții lui moștenesc Job-ul.",
+   "dovada": "desktop/native/rust/codevalanche-agent-process/tests/p13_four_exits.rs"
+  },
+  {
+   "intrare": "contained_process (aplicația) · contained_spawn (motorul) · conpty (terminalul) · process-supervisor",
+   "fisier": "desktop/src-tauri/src/contained_process.rs",
+   "mecanism": "CreateProcessW cu Job-ul atribuit la creare (PROC_THREAD_ATTRIBUTE_JOB_LIST) sau suspendat și atribuit înainte de rulare.",
+   "dovada": "scripts/disciplina/porniri-shell.mjs"
+  }
+ ],
+ "categorii": {
+  "job-sidecar-node": "Rulează în serverul Node, pornit de aplicație în Job-ul kill-on-close al sidecar-ului: ieșirea sau căderea aplicației îl oprește cu tot ce a pornit.",
+  "job-propriu": "Codul își face singur un Job kill-on-close pentru copilul lui.",
+  "supravietuieste-intentionat": "Trebuie să trăiască după aplicație (instalatorul, repornirea aplicației, un program sau o adresă deschisă pentru utilizator).",
+  "interactiv-utilizator": "Un program pe care utilizatorul l-a cerut deschis, cu fereastra lui; nu e un proces al unui agent."
+ },
+ "ocoliri": [
+  { "fisier": "desktop/native/rust/codevalanche-conversations/src/voice/process.rs", "apel": "directa", "numar": 1, "categorie": "job-propriu", "dovada": "desktop/native/rust/codevalanche-conversations/src/voice/process.rs:642" },
+  { "fisier": "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows.rs", "apel": "directa", "numar": 2, "categorie": "supravietuieste-intentionat", "dovada": "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows.rs:885" },
+  { "fisier": "desktop/src-tauri/src/commands/authorities/update_handoff_installer_launch.rs", "apel": "spawn_outside_package", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/native/rust/process-supervisor/tests/p34_package_breakaway.rs" },
+  { "fisier": "desktop/src-tauri/src/commands/authorities/install_rollback_recovery.rs", "apel": "spawn_outside_package_held", "numar": 2, "categorie": "supravietuieste-intentionat", "dovada": "desktop/native/rust/process-supervisor/tests/p34_outliving_child_desktop.rs" },
+  { "fisier": "desktop/src-tauri/src/commands/mod.rs", "apel": "directa", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/src-tauri/src/commands/mod.rs" },
+  { "fisier": "desktop/native/rust/codevalanche-platform/src/external.rs", "apel": "spawn_interactive", "numar": 1, "categorie": "interactiv-utilizator", "dovada": "desktop/native/rust/codevalanche-platform/src/external.rs" },
+  { "fisier": "desktop/native/rust/codevalanche-ai-connections/src/qualification/discovery_routes.rs", "apel": "spawn_interactive", "numar": 1, "categorie": "interactiv-utilizator", "dovada": "desktop/native/rust/codevalanche-ai-connections/src/qualification/discovery_routes.rs:201" },
+  { "fisier": "desktop/src-tauri/src/commands/authorities/install_on_quit_liveness.rs", "apel": "spawn_outliving_owner", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/src-tauri/src/commands/authorities/install_on_quit_liveness.rs:217" },
+  { "fisier": "desktop/src-tauri/src/commands/authorities/install_on_quit_liveness.rs", "apel": "spawn_deferred_launch", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/src-tauri/src/commands/authorities/install_on_quit_liveness.rs:203" },
+  { "fisier": "desktop/src-tauri/src/window/reopen_after_close.rs", "apel": "spawn_deferred_launch", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/src-tauri/src/window/reopen_after_close.rs:36" },
+  { "fisier": "lib/codevalanche/workspace/git/codevalancheGithubBoundRemoteHelper.ts", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
+  { "fisier": "lib/codevalanche/workspace/git/codevalancheSterileGit.ts", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
+  { "fisier": "lib/desktop/codevalancheDesktopAuthenticodeIdentity.cjs", "apel": "directa", "numar": 2, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
+  { "fisier": "lib/desktop/codevalancheDesktopUpdaterVerificationGate.cjs", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
+  { "fisier": "lib/desktop/deepseekHarnessExternalAgentProvider.ts", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
+  { "fisier": "lib/runtime/processStartIdentity.ts", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" }
+ ]
+}

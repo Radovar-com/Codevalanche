@@ -1,0 +1,1105 @@
+{
+  "runs": [
+    {
+      "name": "success",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_crlf",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\r\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\r\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_bare_host_gets_a_path",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: WXYZ\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/",
+            "instructions": "If the browser did not open, paste the URL above and enter code: WXYZ",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_other_kimi_host",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.ai/device?c=1\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: Q\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [
+          {
+            "url": "https://auth.kimi.ai/device?c=1",
+            "instructions": "If the browser did not open, paste the URL above and enter code: Q",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_split_across_reads",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.ki"
+        },
+        {
+          "delay": 15
+        },
+        {
+          "stderr": "mi.com/device?user_code=AB12-CD34\nIf the browser did not open, paste the URL above and enter code: AB1"
+        },
+        {
+          "delay": 15
+        },
+        {
+          "stderr": "2-CD34\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_multibyte_split",
+      "steps": [
+        {
+          "stderr": "note: "
+        },
+        {
+          "stderrBytes": [
+            226,
+            130
+          ]
+        },
+        {
+          "delay": 15
+        },
+        {
+          "stderrBytes": [
+            172,
+            10
+          ]
+        },
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_same_url_twice_opens_once",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_unrelated_lines_ignored",
+      "steps": [
+        {
+          "stderr": "starting\n"
+        },
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "waiting for approval\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "stderr": "done\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_unterminated_last_line",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_no_challenge",
+      "steps": [
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "success_code_line_before_url_is_ignored",
+      "steps": [
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": null,
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "exit_nonzero",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "exit": 1
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "url_http",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: http://auth.kimi.com/device\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "url_other_host",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://evil.example/device\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "url_with_port",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com:8443/device\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "url_with_credentials",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://u:p@auth.kimi.com/device\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "url_with_trailing_space",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34 \n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "url_empty",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: \n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "url_changes",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=OTHER\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "code_non_ascii",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-é\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "code_control_character",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB\u0001CD\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "code_too_long",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "code_empty",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: \n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "instruction_changes",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: OTHER\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "stderr_over_64k",
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "repeat": {
+            "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+            "count": 700
+          }
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "line_over_4096_without_newline",
+      "steps": [
+        {
+          "repeat": {
+            "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+            "count": 42
+          }
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "open_callback_fails",
+      "openFails": true,
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_failed",
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "timeout",
+      "timeoutMs": 120,
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "hang": true
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_timeout",
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "cancelled_while_waiting",
+      "abortAfterMs": 120,
+      "steps": [
+        {
+          "stderr": "Opening browser for Kimi device login: https://auth.kimi.com/device?user_code=AB12-CD34\n"
+        },
+        {
+          "stderr": "If the browser did not open, paste the URL above and enter code: AB12-CD34\n"
+        },
+        {
+          "hang": true
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_cancelled",
+        "opened": [
+          {
+            "url": "https://auth.kimi.com/device?user_code=AB12-CD34",
+            "instructions": "If the browser did not open, paste the URL above and enter code: AB12-CD34",
+            "alreadyOpened": true
+          }
+        ],
+        "started": [
+          {
+            "command": "/opt/kimi/kimi",
+            "args": [
+              "acp",
+              "--login"
+            ],
+            "cwd": "/home/kimi-agent",
+            "hasKimiHome": true
+          }
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "cancelled_before_start",
+      "abortedBefore": true,
+      "steps": [
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_cancelled",
+        "opened": [],
+        "started": [],
+        "stopped": false
+      }
+    },
+    {
+      "name": "invalid_timeout_zero",
+      "timeoutMs": 0,
+      "steps": [
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_invalid",
+        "opened": [],
+        "started": [],
+        "stopped": false
+      }
+    },
+    {
+      "name": "invalid_timeout_too_long",
+      "timeoutMs": 180001,
+      "steps": [
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_invalid",
+        "opened": [],
+        "started": [],
+        "stopped": false
+      }
+    },
+    {
+      "name": "invalid_args",
+      "args": [
+        "acp",
+        "extra"
+      ],
+      "steps": [
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_invalid",
+        "opened": [],
+        "started": [],
+        "stopped": false
+      }
+    },
+    {
+      "name": "invalid_command_relative",
+      "command": "kimi",
+      "steps": [
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_invalid",
+        "opened": [],
+        "started": [],
+        "stopped": false
+      }
+    },
+    {
+      "name": "invalid_home_outside",
+      "kimiHome": "/elsewhere/.kimi",
+      "steps": [
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_invalid",
+        "opened": [],
+        "started": [],
+        "stopped": false
+      }
+    },
+    {
+      "name": "invalid_home_missing",
+      "kimiHome": null,
+      "steps": [
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_invalid",
+        "opened": [],
+        "started": [],
+        "stopped": false
+      }
+    },
+    {
+      "name": "invalid_agent",
+      "agent": "other",
+      "steps": [
+        {
+          "exit": 0
+        }
+      ],
+      "expected": {
+        "error": "acp_kimi_authentication_invalid",
+        "opened": [],
+        "started": [],
+        "stopped": false
+      }
+    }
+  ]
+}

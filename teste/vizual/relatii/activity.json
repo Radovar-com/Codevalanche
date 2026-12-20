@@ -1,0 +1,34 @@
+{
+  "id": "activity",
+  "source": "app/studio/_components/CodevalancheStudioActivityGitSection.tsx and CodevalancheStudioActivityRow.tsx",
+  "ui": [
+    "DropdownMenu",
+    "Button",
+    "Input",
+    "Textarea"
+  ],
+  "styles": "app/globals.css and ActivityRow shared px-2, gap-1.5 and h-7",
+  "focus": "Tab from branch to Commit. Enter opens editor. Escape restores Commit. Environment is static.",
+  "unconfirmed": "The current branch uses deliberate ellipsis. The existing branch selector excludes the current branch; a full-name reveal in the installed UI requires confirmation.",
+  "rules": [
+    {
+      "id": "labels",
+      "selector": "[data-slot=\"activity-label\"]",
+      "count": 4,
+      "kind": "edge",
+      "edge": "left"
+    },
+    {
+      "id": "row-gaps",
+      "selector": "[data-slot=\"activity-row\"]",
+      "count": 4,
+      "kind": "gap"
+    },
+    {
+      "id": "labels-readable",
+      "selector": "[data-slot=\"activity-label\"]",
+      "count": 4,
+      "kind": "full"
+    }
+  ]
+}

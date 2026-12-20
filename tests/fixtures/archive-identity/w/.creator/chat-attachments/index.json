@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "workspaceId": "w",
+  "attachments": [
+    {
+      "runId": "run-a",
+      "fileName": "cost.pdf"
+    },
+    {
+      "runId": null,
+      "acceptedSnapshotHold": {
+        "runId": "run-a"
+      },
+      "fileName": "plan.csv"
+    },
+    {
+      "runId": "run-a",
+      "fileName": "cost.pdf"
+    },
+    {
+      "runId": "run-a",
+      "fileName": "../hidden"
+    },
+    {
+      "runId": "run-deleted",
+      "fileName": "hidden.pdf"
+    },
+    {
+      "runId": null,
+      "fileName": "hidden.csv"
+    }
+  ]
+}

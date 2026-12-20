@@ -1,0 +1,21 @@
+## A crate that DOES NOT COMPILE, on purpose.
+##
+## The Rust satellite harness claims that a satellite which cannot be built is a
+## FAILURE and never a skip. Proving that claim needs a real cargo build that
+## really fails, so this fixture exists to be that build. It lives under
+## tests/fixtures/ rather than under desktop/native/rust/ so it is outside the
+## fleet discovery roots: it is not a satellite and must never be counted as one.
+##
+## The [workspace] table stops Cargo's upward workspace-root lookup. No
+## dependencies, so the failing build costs a moment.
+
+[workspace]
+
+[package]
+name = "codevalanche-unbuildable-fixture"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "codevalanche-unbuildable-fixture"
+path = "src/main.rs"

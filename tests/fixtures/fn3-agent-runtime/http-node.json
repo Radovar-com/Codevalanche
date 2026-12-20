@@ -1,0 +1,2575 @@
+{
+  "routes": [
+    {
+      "path": "/api/codevalanche-desktop/agent/admissions/receipt",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/chat-attachments",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        },
+        {
+          "method": "GET",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/companion",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/queued-steer",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/restart-intent",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        },
+        {
+          "method": "DELETE",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/running",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "agent.run"
+        },
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "agent.run"
+        },
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/approve",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/cancel",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/effort",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/events",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/events/detail",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/events/stream",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/input",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/permission-mode",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/question",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/recover",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        },
+        {
+          "method": "GET",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/run",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/run/stream",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/steer",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/[runId]/steps",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/composer-prediction",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "desktop.settings_read"
+        },
+        {
+          "method": "POST",
+          "action": "desktop.settings_write"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/harness-commands",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        },
+        {
+          "method": "POST",
+          "action": "workspace.read"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/permissions",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche-desktop/prompt-queue/tick",
+      "methods": [
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/activity/computer-use",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.preview"
+        },
+        {
+          "method": "POST",
+          "action": "workspace.edit"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/agent-coordination",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        },
+        {
+          "method": "POST",
+          "action": "agent.run"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/agent-tools",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        },
+        {
+          "method": "POST",
+          "action": "tool.invoke"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/agent-tools/history",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/agent-tools/manifest",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/agent-turns",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        },
+        {
+          "method": "POST",
+          "action": "workspace.edit"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/agent-undo",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        },
+        {
+          "method": "POST",
+          "action": "workspace.edit"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/ai-review-decisions",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        },
+        {
+          "method": "POST",
+          "action": "workspace.edit"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/browser-agent",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        },
+        {
+          "method": "POST",
+          "action": "workspace.edit"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/harness-turn",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        }
+      ]
+    },
+    {
+      "path": "/api/codevalanche/workspaces/[workspaceId]/prompt-queue",
+      "methods": [
+        {
+          "method": "GET",
+          "action": "workspace.read"
+        },
+        {
+          "method": "POST",
+          "action": "workspace.edit"
+        }
+      ]
+    }
+  ],
+  "schemas": {
+    "CancelBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4096
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "autoCancelIfSafe": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": {}
+    },
+    "EffortBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "effort": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modelChoice": {
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": {}
+    },
+    "PermissionModeBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "permission": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": {}
+    },
+    "RecoverBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {},
+        "displayPrompt": {}
+      },
+      "additionalProperties": {}
+    },
+    "RunBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4096
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": {}
+    },
+    "RunHistoryQuerySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "workspaceRoot": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "capabilityId": {
+          "type": "string",
+          "maxLength": 512
+        }
+      },
+      "additionalProperties": {}
+    },
+    "RunRequestBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        }
+      },
+      "additionalProperties": {}
+    },
+    "RunStreamBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": {}
+    },
+    "StartRunBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "admissionKey": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retryOfRunId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "workspace": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rootRef": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 4096
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "conversationId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": {}
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "engine": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "selectedModelId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reasoningEffort": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": {}
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": {}
+    },
+    "SteerBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "maxLength": 4000000
+        },
+        "workspaceId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "conversationId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modelId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "messageId": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "materials": {
+          "type": "array",
+          "items": {
+            "not": {}
+          }
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "deliver",
+            "reconcile"
+          ]
+        }
+      },
+      "additionalProperties": {}
+    },
+    "StepsQuerySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "subagent": {
+          "type": "string"
+        },
+        "subagents": {
+          "type": "string",
+          "enum": [
+            "summary"
+          ]
+        }
+      },
+      "additionalProperties": {}
+    },
+    "ToolInputBodySchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capabilityId": {
+          "type": "string",
+          "const": "external_agent.run"
+        },
+        "providerId": {
+          "type": "string",
+          "const": "external-agent"
+        },
+        "toolCallId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toolInput": {
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "capabilityId",
+        "providerId"
+      ],
+      "additionalProperties": {}
+    }
+  },
+  "cases": [
+    {
+      "schema": "CancelBodySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": false
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "CancelBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      }
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": true,
+      "result": {
+        "reason": 17
+      }
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "EffortBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      }
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": true,
+      "result": {
+        "reason": 17
+      }
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "PermissionModeBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      }
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": true,
+      "result": {
+        "reason": 17
+      }
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "RecoverBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      }
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": false
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "action": "reconcile",
+        "message": "go",
+        "materials": []
+      }
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "RunBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      }
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": true,
+      "result": {
+        "reason": 17
+      }
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "RunHistoryQuerySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      }
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": true,
+      "result": {
+        "reason": 17
+      }
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "RunRequestBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      }
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": true,
+      "result": {
+        "reason": 17
+      }
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "RunStreamBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      }
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": true,
+      "result": {
+        "reason": 17
+      }
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "StartRunBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      }
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": true,
+      "result": {
+        "reason": 17
+      }
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "SteerBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": false
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": {},
+      "ok": true,
+      "result": {}
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": true,
+      "result": {
+        "reason": 17
+      }
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": true,
+      "result": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      }
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": true,
+      "result": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      }
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": true,
+      "result": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      }
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": true,
+      "result": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      }
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": true,
+      "result": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      }
+    },
+    {
+      "schema": "StepsQuerySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": true,
+      "result": {
+        "subagents": "summary",
+        "action": "arbitrary-action"
+      }
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": {},
+      "ok": false
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": null,
+      "ok": false
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": [],
+      "ok": false
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": {
+        "reason": 17
+      },
+      "ok": false
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": {
+        "reason": null,
+        "autoCancelIfSafe": false
+      },
+      "ok": false
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": {
+        "workspace": {
+          "id": "workspace-fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation-fixture"
+        },
+        "engine": {
+          "selectedModelId": "model-fixture",
+          "reasoningEffort": "person-defined-effort"
+        },
+        "other": "kept"
+      },
+      "ok": false
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      },
+      "ok": true,
+      "result": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolInput": {
+          "prompt": "hello"
+        }
+      }
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": {
+        "message": "go",
+        "materials": [],
+        "action": "reconcile"
+      },
+      "ok": false
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": {
+        "permission": {
+          "id": "opaque-mode"
+        }
+      },
+      "ok": false
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": {
+        "effort": "person-defined-effort",
+        "modelChoice": {
+          "modelId": "opaque-model"
+        }
+      },
+      "ok": false
+    },
+    {
+      "schema": "ToolInputBodySchema",
+      "input": {
+        "action": "arbitrary-action",
+        "subagents": "summary"
+      },
+      "ok": false
+    }
+  ]
+}

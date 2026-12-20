@@ -1,0 +1,15 @@
+[package]
+name = "astra100-notifications"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-settings-domain = { path = "../../../desktop/domains/settings" }
+serde_json = "1"
+percent-encoding = "2"
+
+[dev-dependencies]
+tempfile = "3"

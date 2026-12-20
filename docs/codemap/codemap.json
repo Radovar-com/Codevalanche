@@ -1,0 +1,613 @@
+{
+ "base": "b95929e90",
+ "generated": "2026-11-28",
+ "modules": [
+  {
+   "id": "ui",
+   "label": "Studio UI",
+   "layer": "Interfață",
+   "path": "app/studio",
+   "files": 1282,
+   "tree": "43c154513922055b6649780e0e4317ac1b44bc12",
+   "summary": "Toate ecranele aplicației: sidebar, chat, composer, Misiuni, Proiecte, Setări. _components (902 fișiere) + _state (reducer).",
+   "mismatch": [
+    "Task",
+    "Project",
+    "Mission"
+   ]
+  },
+  {
+   "id": "uilib",
+   "label": "Biblioteca UI",
+   "layer": "Interfață",
+   "path": "components/ui",
+   "files": 71,
+   "tree": "fbafa193646be755e407679475673cc101e67145",
+   "summary": "Componentele comune. Orice UI nou pornește de aici (plus Vitrina în app/studio/vitrina).",
+   "mismatch": []
+  },
+  {
+   "id": "i18n",
+   "label": "Localizare (17 limbi)",
+   "layer": "Bază",
+   "path": "lib/localization",
+   "files": 272,
+   "tree": "d89b32c1a82702aba3f7f1dc59db4cd1a59c6af4",
+   "summary": "Cataloagele de texte pe limbi (bundles/<lb>*.ts). Orice text vizibil trece pe aici.",
+   "mismatch": [
+    "Your AIs"
+   ]
+  },
+  {
+   "id": "agentjs",
+   "label": "lib/agent (client agent)",
+   "layer": "Logică TS",
+   "path": "lib/agent",
+   "files": 199,
+   "tree": "2edd1cf550785782c37331f27379460e5405ea42",
+   "summary": "Clientul care pornește/urmărește rulările: buildCodevalancheAgentStudioSend → POST /api/codevalanche-desktop/agent/runs.",
+   "mismatch": [
+    "Task"
+   ]
+  },
+  {
+   "id": "ai",
+   "label": "lib/ai (modele, furnizori)",
+   "layer": "Logică TS",
+   "path": "lib/ai",
+   "files": 129,
+   "tree": "dbe431e2b526e3c9d58a3f5cf8538a9bdd927ef9",
+   "summary": "Vocabularul modelelor, alegerea furnizorului, protocolul adaptorului.",
+   "mismatch": [
+    "Your AIs"
+   ]
+  },
+  {
+   "id": "cvx",
+   "label": "lib/codevalanche (domenii)",
+   "layer": "Logică TS",
+   "path": "lib/codevalanche",
+   "files": 440,
+   "tree": "39653d4a9f01c1f40472d66824a5faa6d545cac0",
+   "summary": "Workspace, conturi, sesiune, voce, run-os, orchestrare.",
+   "mismatch": [
+    "Project"
+   ]
+  },
+  {
+   "id": "desk",
+   "label": "lib/desktop (servicii desktop)",
+   "layer": "Logică TS",
+   "path": "lib/desktop",
+   "files": 646,
+   "tree": "9c625e0f91dcd886ec6f35e5fba9ea5f8d4b1c52",
+   "summary": "Servicii mari: CLI Claude/Codex, setări, conectori, modele locale, pluginuri, automatizări, voce. Multe fișiere plate codevalancheDesktop*.ts.",
+   "mismatch": [
+    "Your AIs"
+   ]
+  },
+  {
+   "id": "upd",
+   "label": "Actualizări (TS)",
+   "layer": "Logică TS",
+   "path": "lib/desktop/updates",
+   "files": 25,
+   "tree": "00d8e9176a5c8719516abc005eb394fc6f175466",
+   "summary": "Feed semnat, descărcare, instalare la închidere, rollback. Note de versiune în lib/desktop/whats-new.",
+   "mismatch": []
+  },
+  {
+   "id": "lproj",
+   "label": "lib/projects (vechiul Projects)",
+   "layer": "Logică TS",
+   "path": "lib/projects",
+   "files": 65,
+   "tree": "197b69099612019e9a7596f5630611e82dff493b",
+   "summary": "Coordonarea veche a agenților. Numele „projects” NU e proiectul utilizatorului.",
+   "mismatch": [
+    "Project",
+    "Coordinator"
+   ]
+  },
+  {
+   "id": "shell",
+   "label": "Shell Tauri",
+   "layer": "Rust shell",
+   "path": "desktop/src-tauri/src",
+   "files": 548,
+   "tree": "a9623263139711c6601a8933e67d178977b76784",
+   "summary": "main.rs → lib.rs → bootstrap.rs (pregătire, sidecar, prewarm). Servește rutele native.",
+   "mismatch": []
+  },
+  {
+   "id": "comp",
+   "label": "native_composition",
+   "layer": "Rust shell",
+   "path": "desktop/src-tauri/src/native_composition",
+   "files": 130,
+   "tree": "873b393ff79a6109e2bababb8490e7943bb7243d",
+   "summary": "Leagă crate-urile între ele: agents*.rs, missions.rs, projects.rs, coada, unelte (browser, computer use, peer, wake).",
+   "mismatch": [
+    "Mission",
+    "Coordinator"
+   ]
+  },
+  {
+   "id": "bridge",
+   "label": "desktop/bridge",
+   "layer": "Rust shell",
+   "path": "desktop/bridge",
+   "files": 104,
+   "tree": "d9e0dfa83a09842a7b93938100a6dcce93144aec",
+   "summary": "Podul dintre procesul desktop și serverul Next/sidecar.",
+   "mismatch": []
+  },
+  {
+   "id": "rt",
+   "label": "Agent runtime",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-agent-runtime",
+   "files": 571,
+   "tree": "5a0fe725572be406d207483a2681aced5f613551",
+   "summary": "Rulările agenților: http/runs/start.rs, coada, jurnal, SSE, store.",
+   "mismatch": [
+    "Task"
+   ]
+  },
+  {
+   "id": "codex",
+   "label": "Codex adapter",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-codex-adapter",
+   "files": 15,
+   "tree": "ca2e6ae4e0e8a0a6c83268bffdf1411815251436",
+   "summary": "Vorbește cu Codex CLI (app-server).",
+   "mismatch": []
+  },
+  {
+   "id": "claude",
+   "label": "Claude adapter",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-claude-adapter",
+   "files": 20,
+   "tree": "97b79c61fef1e7d1f6f76266c1c0215ba41e993c",
+   "summary": "Vorbește cu Claude Code CLI (stream-json).",
+   "mismatch": []
+  },
+  {
+   "id": "miss",
+   "label": "Missions",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-missions",
+   "files": 157,
+   "tree": "6b62c509e38aa5d92e333e35a81e99d1f717c57b",
+   "summary": "Misiuni v2: conversația coordonatorului cu 5 unelte, agenți ajutători în SQLite cu 8 stări, watchdog. Descris în cod „Missions v2 (Projects)”.",
+   "mismatch": [
+    "Mission",
+    "Coordinator",
+    "Project"
+   ]
+  },
+  {
+   "id": "projc",
+   "label": "codevalanche-projects",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-projects",
+   "files": 89,
+   "tree": "93b1e0f55f63926a4ddfa4e6c246e3a4050cedf9",
+   "summary": "Rutele domeniului „Projects” (coordonarea veche), portat din lib/projects.",
+   "mismatch": [
+    "Project"
+   ]
+  },
+  {
+   "id": "lead",
+   "label": "codevalanche-projects-lead",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-projects-lead",
+   "files": 6,
+   "tree": "0e3c4bfdaeea427bf08f61587c8872cae585af60",
+   "summary": "„Projects / Lead”: jurnalul și starea coordonatorului vechi.",
+   "mismatch": [
+    "Coordinator",
+    "Project"
+   ]
+  },
+  {
+   "id": "conv",
+   "label": "Conversations",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-conversations",
+   "files": 90,
+   "tree": "3bb33452ee9722f8a11c902af7b279d404ce7c8d",
+   "summary": "Conversații, atașamente, importuri. Asta e „Task” în aplicație.",
+   "mismatch": [
+    "Task"
+   ]
+  },
+  {
+   "id": "aic",
+   "label": "AI connections",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-ai-connections",
+   "files": 182,
+   "tree": "b736bac24f9ad3c4e6ca1b0f556af6d40038d206",
+   "summary": "Conexiunile către furnizori și chei. Asta e „Your AIs”.",
+   "mismatch": [
+    "Your AIs"
+   ]
+  },
+  {
+   "id": "harn",
+   "label": "Harness registry",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-harness-registry",
+   "files": 5,
+   "tree": "e7994188b7c302cf6a7ce88731b86c80738622ca",
+   "summary": "Ce harness folosește fiecare model (GPT→Codex, Opus→Claude Code...).",
+   "mismatch": [
+    "Your AIs"
+   ]
+  },
+  {
+   "id": "store",
+   "label": "Store",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-store",
+   "files": 28,
+   "tree": "7fd306f84984fbceb38f63d96415ea6e78d97b19",
+   "summary": "Baza locală.",
+   "mismatch": []
+  },
+  {
+   "id": "host",
+   "label": "Native host + kernel",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/codevalanche-native-host",
+   "files": 33,
+   "tree": "2447bf808fe2c8f522700e5996b62bd9eea0e587",
+   "summary": "Gazda nativă autentificată; kernel și engine-host rulează lângă ea.",
+   "mismatch": []
+  },
+  {
+   "id": "updv",
+   "label": "Updater verification",
+   "layer": "Rust crate",
+   "path": "desktop/native/rust/updater-verification",
+   "files": 13,
+   "tree": "9575400a3437dcdbf4ba6eeaddc6a3d2c8bf1b21",
+   "summary": "Verifică semnătura Ed25519 a actualizării înainte de instalare.",
+   "mismatch": []
+  }
+ ],
+ "edges": [
+  {
+   "from": "ui",
+   "to": "uilib"
+  },
+  {
+   "from": "ui",
+   "to": "i18n"
+  },
+  {
+   "from": "ui",
+   "to": "agentjs"
+  },
+  {
+   "from": "ui",
+   "to": "upd"
+  },
+  {
+   "from": "ui",
+   "to": "desk"
+  },
+  {
+   "from": "agentjs",
+   "to": "shell"
+  },
+  {
+   "from": "shell",
+   "to": "comp"
+  },
+  {
+   "from": "comp",
+   "to": "rt"
+  },
+  {
+   "from": "comp",
+   "to": "miss"
+  },
+  {
+   "from": "comp",
+   "to": "projc"
+  },
+  {
+   "from": "rt",
+   "to": "codex"
+  },
+  {
+   "from": "rt",
+   "to": "claude"
+  },
+  {
+   "from": "rt",
+   "to": "conv",
+   "testOnly": true
+  },
+  {
+   "from": "rt",
+   "to": "aic"
+  },
+  {
+   "from": "rt",
+   "to": "store",
+   "testOnly": true
+  },
+  {
+   "from": "miss",
+   "to": "store"
+  },
+  {
+   "from": "lproj",
+   "to": "shell"
+  },
+  {
+   "from": "shell",
+   "to": "updv"
+  },
+  {
+   "from": "shell",
+   "to": "host"
+  },
+  {
+   "from": "desk",
+   "to": "ai"
+  },
+  {
+   "from": "agentjs",
+   "to": "ai"
+  },
+  {
+   "from": "cvx",
+   "to": "agentjs"
+  },
+  {
+   "from": "aic",
+   "to": "harn"
+  },
+  {
+   "from": "rt",
+   "to": "miss",
+   "testOnly": true
+  },
+  {
+   "from": "rt",
+   "to": "lead"
+  },
+  {
+   "from": "miss",
+   "to": "projc"
+  }
+ ],
+ "flows": [
+  {
+   "id": "send",
+   "title": "Trimiți un mesaj către agent",
+   "steps": [
+    [
+     "ui",
+     "Composer (CodevalancheStudioChatComposerView) → AgentChatContainer"
+    ],
+    [
+     "agentjs",
+     "buildCodevalancheAgentStudioSend: POST /api/codevalanche-desktop/agent/runs cu workspace + conversationId"
+    ],
+    [
+     "shell",
+     "Shell-ul primește ruta nativă și o dă compoziției"
+    ],
+    [
+     "comp",
+     "native_composition/agents.rs alege proprietarul și coada"
+    ],
+    [
+     "rt",
+     "codevalanche-agent-runtime http/runs/start.rs pornește rularea, scrie jurnalul, trimite SSE"
+    ],
+    [
+     "harn",
+     "harness-ul ales: GPT → Codex, Opus → Claude Code"
+    ],
+    [
+     "codex",
+     "Codex adapter sau Claude adapter pornește CLI-ul oficial"
+    ],
+    [
+     "ui",
+     "Răspunsul ajunge în CodevalancheResponseTimeline"
+    ]
+   ]
+  },
+  {
+   "id": "new",
+   "title": "Task nou / Proiect nou / Misiune nouă",
+   "steps": [
+    [
+     "ui",
+     "Task nou: CodevalancheStudioNewTaskPlace → conversație nouă (în cod: conversation)"
+    ],
+    [
+     "conv",
+     "conversația se creează în codevalanche-conversations"
+    ],
+    [
+     "ui",
+     "Proiect nou: CodevalancheStudioNewHubDialog (în cod: hub / workspace)"
+    ],
+    [
+     "cvx",
+     "workspace-ul legat de un dosar sau repo"
+    ],
+    [
+     "ui",
+     "Misiune nouă: din Misiuni / coordonator (cheia studio.coordinator.newTask)"
+    ],
+    [
+     "comp",
+     "native_composition/missions.rs: coordinator_conversation"
+    ],
+    [
+     "miss",
+     "codevalanche-missions engine.rs: create_conversation, start_agents"
+    ],
+    [
+     "rt",
+     "fiecare agent ajutător e o rulare normală în agent runtime"
+    ]
+   ]
+  },
+  {
+   "id": "boot",
+   "title": "Pornirea aplicației",
+   "steps": [
+    [
+     "shell",
+     "main.rs → lib.rs: pornește Tauri"
+    ],
+    [
+     "shell",
+     "bootstrap.rs start(): resurse, profil, verificări"
+    ],
+    [
+     "bridge",
+     "pornește sidecar-ul și podul"
+    ],
+    [
+     "host",
+     "gazda nativă + kernel"
+    ],
+    [
+     "shell",
+     "prewarm/: descoperă CLI-urile și modelele în fundal"
+    ],
+    [
+     "ui",
+     "Studio se încarcă (app/studio/page.tsx)"
+    ]
+   ]
+  },
+  {
+   "id": "update",
+   "title": "Actualizarea",
+   "steps": [
+    [
+     "upd",
+     "codevalancheDesktopUpdateService verifică feed-ul"
+    ],
+    [
+     "upd",
+     "codevalancheDesktopUpdateFeedSignature: semnătura feed-ului"
+    ],
+    [
+     "upd",
+     "descărcare automată (codevalancheDesktopUpdateAutoDownload.ts)"
+    ],
+    [
+     "updv",
+     "updater-verification verifică pachetul Ed25519"
+    ],
+    [
+     "upd",
+     "instalare la închidere (codevalancheDesktopUpdateInstallOnQuit.ts), rollback dacă eșuează"
+    ],
+    [
+     "ui",
+     "What's new: lib/desktop/whats-new/v<versiune>.ts"
+    ]
+   ]
+  }
+ ],
+ "mismatches": [
+  {
+   "word": "Task",
+   "code": [
+    "conversation",
+    "chat",
+    "thread",
+    "IndividualTasksSidebar",
+    "studio.boards.conversations"
+   ],
+   "modules": [
+    "conv",
+    "rt",
+    "agentjs",
+    "ui"
+   ],
+   "note": "În cod nu există tipul Task; un Task e o conversație."
+  },
+  {
+   "word": "Project",
+   "code": [
+    "hub",
+    "workspace",
+    "projectTabs",
+    "studio.hub.new.*"
+   ],
+   "modules": [
+    "ui",
+    "cvx"
+   ],
+   "note": "„projects” în cod înseamnă de obicei coordonarea veche (lib/projects), nu proiectul utilizatorului."
+  },
+  {
+   "word": "Mission",
+   "code": [
+    "codevalanche-missions",
+    "„Missions v2 (Projects)”",
+    "Project (tip în motor)"
+   ],
+   "modules": [
+    "miss",
+    "comp"
+   ],
+   "note": "Motorul de misiuni își numește tipul Project."
+  },
+  {
+   "word": "Coordinator",
+   "code": [
+    "coordinator_conversation",
+    "codevalanche-projects-lead",
+    "studio.coordinator.*"
+   ],
+   "modules": [
+    "miss",
+    "lead",
+    "lproj"
+   ],
+   "note": "Coordonatorul nou e în missions; cel vechi în projects-lead."
+  },
+  {
+   "word": "Your AIs",
+   "code": [
+    "settings.providers.*",
+    "settings.aiConnections.*",
+    "provider",
+    "harness",
+    "acp",
+    "connections"
+   ],
+   "modules": [
+    "aic",
+    "harn",
+    "desk",
+    "ai",
+    "i18n"
+   ],
+   "note": "Două chei de text pentru același titlu și cinci nume în cod."
+  }
+ ],
+ "notes": [
+  "app/api nu e în git la 864c95705: rutele sunt servite nativ din Rust; folderul app/api de pe disc e rămășiță netrecută în istoric.",
+  "Granițe (28 nov 2026): zonele lib/desktop/{settings,local-models,chat,automations,limits,plugins,git,updates,voice} se folosesc din afară prin index.ts (ecran) sau server/index.ts (server); npm run architecture:check oprește o abatere nouă sau un cerc nou. Harta se verifică cu node scripts/architecture/codemap.mjs."
+ ]
+}

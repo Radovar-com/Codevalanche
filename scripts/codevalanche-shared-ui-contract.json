@@ -1,0 +1,3089 @@
+{
+  "schemaVersion": 1,
+  "provenance": {
+    "baseline": "c03ff672cef1fdad600adafcfa5668cbbc6b0695",
+    "source": "consumer-ownership.json",
+    "sourceInventorySha256": "06978670a1d0845af02fc8705ac0937a181230624d65625f2b1f3a1e88f2709a",
+    "rule": "Only the explicitly classified native positions are exceptions; ordinary migration positions are never waived."
+  },
+  "scopeRoots": [
+    "app/studio"
+  ],
+  "entrypoints": [
+    "app/studio/page.tsx",
+    "app/studio/layout.tsx",
+    "app/studio/error.tsx",
+    "app/studio/settings/page.tsx",
+    "app/studio/computer-use-pip/page.tsx"
+  ],
+  "auxiliaryPaths": [
+    "app/_components/LoginModal.tsx"
+  ],
+  "reachabilityDefinitions": {
+    "module-reachable": "Runtime import graph reaches the module. Relevant exported renderer or branch is not separately proven mounted here; not evidence that every export renders.",
+    "render-confirmed": "An explicit render call/selected source entrypoint for this context was already seen in the previous audit. Still source evidence and conditional; no live-DOM/visual/native QA claim.",
+    "render-confirmed-hidden": "Existing rendered subtree is explicitly hidden/aria-hidden; retained DOM/controller dependencies, not proven dead.",
+    "confirmed-not-rendered": "Named export/render branch is excluded by the parent-supplied independent explorer correction.",
+    "development-only": "Explicit NODE_ENV guard excludes this diagnostic renderer from production."
+  },
+  "exceptions": [
+    {
+      "id": "native-30",
+      "path": "app/studio/_components/CodevalancheStudioPromptTimeline.tsx",
+      "baselineLine": 220,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioPromptTimeline",
+        "fingerprint": "f6fd5eede94486257e5687397e078d90128000b7c7e8f5e67c1faf69ffb9e41c",
+        "occurrence": 1,
+        "contextFingerprint": "a52c9a9ca41ebb032006e3a059c297e66d91cd75aad495efe94680156a1afe07"
+      },
+      "context": "PromptTimeline tiny scroll/focus/hover navigation marker",
+      "mounting": "module-reachable",
+      "evidence": "M-FE W01 re-review 2026-10-15: tick keeps hover/focus/scroll handlers; localized name; geometry h-1.5/w-6. One scale 2026-11-16: the tick owns its band of the rail, h-3/w-6 (h-2 past 20 prompts); handlers and name unchanged.",
+      "kind": "domain-composite-or-preview",
+      "reason": "Prompt-timeline tick (a 12 px band, 8 px on a long conversation) is a specialized navigation marker; hover/focus anchor and scrollToPrompt behavior determine geometry."
+    },
+    {
+      "id": "native-31",
+      "path": "app/studio/_components/CodevalancheStudioSlashCommandMenu.tsx",
+      "baselineLine": 44,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSlashCommandMenu",
+        "fingerprint": "ca02a8cb1fac672432420c3489dab60d7101792340c457d5fb3fb2977ea275a2",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Slash command composite option with active-index/pointer/keyboard split",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "kind": "domain-composite-or-preview",
+      "reason": "Composite list option tied to active-index/registry/composer keyboard or pointer selection. Retain role/IDs, focus-preserving pointer order, IME/disabled checks and row density; do not blindly convert to ordinary Select."
+    },
+    {
+      "id": "native-33",
+      "path": "app/studio/_components/CodevalancheStudioCommandPalette.tsx",
+      "baselineLine": 311,
+      "selector": {
+        "tag": "button",
+        "owner": "CommandPaletteBody",
+        "fingerprint": "cf1324a825157864e094841a3815ad4bc934db4773dac398416425bbe8bd6846",
+        "occurrence": 1,
+        "contextFingerprint": "a56996e34f3c10787bcd2d6f29ad171cc725ec488c11e887cfc3ca1c148e1087"
+      },
+      "context": "CommandPalette composite option with keyboard registry/active index",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "kind": "domain-composite-or-preview",
+      "reason": "Composite list option tied to active-index/registry/composer keyboard or pointer selection. Retain role/IDs, focus-preserving pointer order, IME/disabled checks and row density; do not blindly convert to ordinary Select."
+    },
+    {
+      "id": "native-39",
+      "path": "app/studio/_components/CodevalancheStudioUiStatePicker.tsx",
+      "baselineLine": 271,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioUiStatePicker",
+        "fingerprint": "ff04f9b5492d7156f407b8617a5ed4a9cda2332b5ae606feeee76047bf583bdb",
+        "occurrence": 1,
+        "contextFingerprint": "b25bdceb03cd22a560a13c156af4a6a2730506061642dc97566a557b9a373d3a"
+      },
+      "context": "Development diagnostics Reset position",
+      "mounting": "development-only",
+      "evidence": "explicit source guard already read",
+      "kind": "development-only",
+      "reason": "Development-only diagnostic surface: returns null at line 180; guard is NODE_ENV===development in containers/codevalancheStudioUiStateOverride:173–174. Not production product inventory; optional future conformance of its ordinary actions."
+    },
+    {
+      "id": "native-40",
+      "path": "app/studio/_components/CodevalancheStudioUiStatePicker.tsx",
+      "baselineLine": 281,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioUiStatePicker",
+        "fingerprint": "28385c5ab42c0eaf62111098faed907ab28b8f0e2eb4b44c5258bbfc4ffcc2af",
+        "occurrence": 1,
+        "contextFingerprint": "b25bdceb03cd22a560a13c156af4a6a2730506061642dc97566a557b9a373d3a"
+      },
+      "context": "Development diagnostics Close",
+      "mounting": "development-only",
+      "evidence": "explicit source guard already read",
+      "kind": "development-only",
+      "reason": "Development-only diagnostic surface: returns null at line 180; guard is NODE_ENV===development in containers/codevalancheStudioUiStateOverride:173–174. Not production product inventory; optional future conformance of its ordinary actions."
+    },
+    {
+      "id": "native-41",
+      "path": "app/studio/_components/CodevalancheStudioUiStatePicker.tsx",
+      "baselineLine": 318,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioUiStatePicker",
+        "fingerprint": "1266137928f4ee8a728b88f9f0bde61240e62ef113380aff3c71797e37f51595",
+        "occurrence": 1,
+        "contextFingerprint": "b25bdceb03cd22a560a13c156af4a6a2730506061642dc97566a557b9a373d3a"
+      },
+      "context": "Development diagnostics drag/toggle surface",
+      "mounting": "development-only",
+      "evidence": "explicit source guard already read",
+      "kind": "development-only",
+      "reason": "Development-only diagnostic surface: returns null at line 180; guard is NODE_ENV===development in containers/codevalancheStudioUiStateOverride:173–174. Not production product inventory; optional future conformance of its ordinary actions."
+    },
+    {
+      "id": "native-42",
+      "path": "app/studio/_components/CodevalancheStudioUiStatePicker.tsx",
+      "baselineLine": 357,
+      "selector": {
+        "tag": "button",
+        "owner": "CaseButton",
+        "fingerprint": "94fafc84ac9c1f1989dbb57374dfa6f76d39df2186ae4f3d418611821eb398cb",
+        "occurrence": 1,
+        "contextFingerprint": "432a07680a13c5fa3f092018951be475b74d9c29c72ef259fafb5a29ee730348"
+      },
+      "context": "Development diagnostics case option",
+      "mounting": "development-only",
+      "evidence": "explicit source guard already read",
+      "kind": "development-only",
+      "reason": "Development-only diagnostic surface: returns null at line 180; guard is NODE_ENV===development in containers/codevalancheStudioUiStateOverride:173–174. Not production product inventory; optional future conformance of its ordinary actions."
+    },
+    {
+      "id": "native-45",
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "baselineLine": 399,
+      "selector": {
+        "tag": "button",
+        "owner": "AppearanceOptionGroup",
+        "fingerprint": "51e9e266c27c47e9b29b8cc933a57da60e616acf4acda295d26eaab586918be5",
+        "occurrence": 1,
+        "contextFingerprint": "a56996e34f3c10787bcd2d6f29ad171cc725ec488c11e887cfc3ca1c148e1087"
+      },
+      "context": "Selectable visual preview/swatches (or native color/range/file input). Preserve roving refs/keyboard/radio IDs, preview geometry and color identity; not text segments.",
+      "mounting": "module-reachable",
+      "evidence": "M-FE W01 re-review 2026-10-15: option-group radio: opening identical to baseline; context changed because the helper call-site set changed and the roving tab-stop/RTL arrow logic moved (C04/C05).",
+      "kind": "domain-composite-or-preview",
+      "reason": "Selectable visual preview/swatches (or native color/range/file input). Preserve roving refs/keyboard/radio IDs, preview geometry and color identity; not text segments."
+    },
+    {
+      "id": "native-62",
+      "path": "app/studio/_components/CodevalancheStudioCompanionGallery.tsx",
+      "baselineLine": 121,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioCompanionGallery",
+        "fingerprint": "23014617517bcd5911bd845ffe4eec0f33b89b084eb85b404029b17001564a5c",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Selectable animated companion preview card/radio; preserve card aspect/animation/selection and disabled.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "kind": "domain-composite-or-preview",
+      "reason": "Selectable animated companion preview card/radio; preserve card aspect/animation/selection and disabled."
+    },
+    {
+      "id": "native-63",
+      "path": "app/studio/_components/CodevalancheStudioCompanionGames.tsx",
+      "baselineLine": 165,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionTicTacToeGame",
+        "fingerprint": "04bd4c9255ae2e9ce4475f875c623739fd600d679cc8b7ae40a091899cd543d8",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Tic-tac-toe game cell",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "kind": "domain-composite-or-preview",
+      "reason": "Game cell/hand input, not ordinary settings/actions; preserve inert/aria-disabled game rules, paused/resolving guards and grid dimensions."
+    },
+    {
+      "id": "native-64",
+      "path": "app/studio/_components/CodevalancheStudioCompanionGames.tsx",
+      "baselineLine": 212,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionRockPaperScissorsGame",
+        "fingerprint": "5d38ed1e7fdb1c17ddad82167971442997c07251b605205e05e136a38f2651d9",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Rock-paper-scissors game hand",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "kind": "domain-composite-or-preview",
+      "reason": "Game cell/hand input, not ordinary settings/actions; preserve inert/aria-disabled game rules, paused/resolving guards and grid dimensions."
+    },
+    {
+      "id": "native-65",
+      "path": "app/studio/_components/CodevalancheStudioCompanionGames.tsx",
+      "baselineLine": 256,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionMemoryGame",
+        "fingerprint": "be3c623685bd89c8d5621806b10b4620952539ec56111e743c6873458332c038",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Memory game card",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "kind": "domain-composite-or-preview",
+      "reason": "Game cell/hand input, not ordinary settings/actions; preserve inert/aria-disabled game rules, paused/resolving guards and grid dimensions."
+    },
+    {
+      "id": "native-66",
+      "path": "app/studio/_components/CodevalancheStudioCompanionGames.tsx",
+      "baselineLine": 314,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionCatchTheBugGame",
+        "fingerprint": "38eee41784df0a11cefa440f88da599ef4eee0aff6af8cc13f6f8c79428187ef",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Catch-the-bug game cell",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "kind": "domain-composite-or-preview",
+      "reason": "Game cell/hand input, not ordinary settings/actions; preserve inert/aria-disabled game rules, paused/resolving guards and grid dimensions."
+    },
+    {
+      "id": "native-67",
+      "path": "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
+      "baselineLine": 417,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioCompanionPet",
+        "fingerprint": "4f5994fb69395a88354761c966ba77a1cb70ad94167c480c0f9a0b50f6681580",
+        "occurrence": 1,
+        "contextFingerprint": "2b1bcb7e5ccd41063acf309ec1c493e30613013691faf6bcbbc2c6410be75ed6"
+      },
+      "context": "Pet poke/drag pointer-capture surface",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "kind": "domain-composite-or-preview",
+      "reason": "Pet canvas poke/drag capture surface has custom pointer, keyboard movement, focus refs and context-menu behavior. Keep interaction/motion geometry."
+    }
+  ],
+  "interactionExceptions": [
+    {
+      "id": "command-palette-combobox-focus",
+      "path": "app/studio/_components/CodevalancheStudioCommandPalette.tsx",
+      "context": "CommandPalette combobox search surface",
+      "reason": "Reviewed palette combobox retains composite shell geometry, active-descendant/ARIA and keyboard controller; this does not authorize ring suppression for an ordinary search or input.",
+      "kind": "domain-composite",
+      "mounting": "module-reachable",
+      "selector": {
+        "tag": "Input",
+        "owner": "CommandPaletteBody",
+        "fingerprint": "6eededc861c34171fb2601c6a0dca60b385beb68d4a886720b3634fe842e9c31",
+        "occurrence": 1,
+        "contextFingerprint": "a56996e34f3c10787bcd2d6f29ad171cc725ec488c11e887cfc3ca1c148e1087"
+      },
+      "reviewedLine": 265,
+      "authority": "Root direct-source adjudication, 2026-10-03; exact ringless composite only."
+    },
+    {
+      "id": "carbon-frozen-row-focus",
+      "path": "app/studio/_components/CodevalancheStudioModelPicker.tsx",
+      "context": "Carbon model option keyboard highlight on the owning row",
+      "reason": "The shared Button leaves focus styling to the containing Carbon row, which visibly highlights the focused option instead of adding a second ring.",
+      "kind": "domain-composite",
+      "mounting": "module-reachable",
+      "selector": {
+        "tag": "Button",
+        "owner": "renderRow",
+        "fingerprint": "fc39ab2023f55c4183e5ec1ebc20005a25de4ee6fbf9cd5ab08f79e6c794bd7b",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "reviewedLine": 549,
+      "authority": "AGENTS.md and the 25 Nov 2026 approved Carbon focus presentation described in PICKER_ROW_CLASS."
+    }
+  ],
+  "canonicalAdapters": [],
+  "ordinaryPositions": [
+    {
+      "path": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+      "baselineLine": 134,
+      "selector": {
+        "tag": "button",
+        "owner": "AgentRunStepsDisclosure",
+        "fingerprint": "f4f54e1bbf60675c14290292c0bd47052efb2fc2d15dcaa99efd5804f3154226",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Inline run steps disclosure",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+      "baselineLine": 223,
+      "selector": {
+        "tag": "button",
+        "owner": "AgentRunStepsLiveDisclosure",
+        "fingerprint": "b030b894f3e6341d94036faba7c9169167b8eee3466f0963c9aab7f5371c668d",
+        "occurrence": 1,
+        "contextFingerprint": "f7cd2a79867624ac8d6fec66051600680cc80ecbec3066a2974a4aefda98bebf"
+      },
+      "context": "Compact run steps disclosure",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+      "baselineLine": 468,
+      "selector": {
+        "tag": "button",
+        "owner": "AgentRunStepRow",
+        "fingerprint": "974e03e888a2503574ae9c2afab31c527e93f1af13704fd75c5629d6557b139a",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Expandable output step row",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+      "baselineLine": 264,
+      "selector": {
+        "tag": "button",
+        "owner": "AgentRunStepsBody",
+        "fingerprint": "6bd4cf1fb33ec32b327ad0ef65d27182daa52a615a8d11e06d92502e33db8ef0",
+        "occurrence": 1,
+        "contextFingerprint": "db132592bfed36cef4e8665d461fa94bd99f78a598af5c9f5db076a3bd5d385e"
+      },
+      "context": "Run steps Retry",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+      "baselineLine": 116,
+      "selector": {
+        "tag": "button",
+        "owner": "PlanRow",
+        "fingerprint": "963c09acfee47730c6395f313bbeadabb70210f5bd81e1e4d5304671029f5e06",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PlanRow header/no-body disabled branch",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+      "baselineLine": 497,
+      "selector": {
+        "tag": "button",
+        "owner": "SubagentGroupRow",
+        "fingerprint": "f5d8444e3a269aa9c4baea9ae6e25345eee83586631b000b631b3ed1751b94c4",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Subagent tree expand/collapse",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+      "baselineLine": 536,
+      "selector": {
+        "tag": "button",
+        "owner": "SubagentGroupRow",
+        "fingerprint": "f4f356cb61c0ef42b6d2c1b80709efebb58d8ff98e93b35203786edea1892c35",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Subagent child disclosure",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+      "baselineLine": 510,
+      "selector": {
+        "tag": "button",
+        "owner": "SubagentGroupRow",
+        "fingerprint": "7b3cc4fd1c1d7294270affe9f58074517e418c0923f5acd17e456cd745a92b8a",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Open subagents panel action row",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+      "baselineLine": 556,
+      "selector": {
+        "tag": "button",
+        "owner": "SubagentGroupRow",
+        "fingerprint": "da9c2fb6545398bda910d1c06c887f62ba1a081c4d4f015250b7b5de5c029bb6",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Open child subagent label action",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChangedFilesCard.tsx",
+      "baselineLine": 307,
+      "selector": {
+        "tag": "button",
+        "owner": "ChangedFilesCard",
+        "fingerprint": "a05aa9f22d5f16396e3aa569d0ab20b93583275cee498a2b389a2e5713fafed1",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Changed-files inline disclosure with totals/partial state",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "baselineLine": 510,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioAboutDialog",
+        "fingerprint": "97ea8f1ba93d4a9c34f63f7c05f2b5d53812fe37b4e52145846ddbc673466da1",
+        "occurrence": 1,
+        "contextFingerprint": "34510827b54fc25318968c88acf957a31c3121da5dc705f1af3bd2b486ffcbd1"
+      },
+      "context": "About close icon",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "baselineLine": 548,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioAboutDialog",
+        "fingerprint": "afe4bace65c76f7c8da5ccbe7b8d5e3136c829757236586c8d80ead221c5b2d4",
+        "occurrence": 1,
+        "contextFingerprint": "34510827b54fc25318968c88acf957a31c3121da5dc705f1af3bd2b486ffcbd1"
+      },
+      "context": "About OK action",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "baselineLine": 569,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioDesktopTitleBarIconButton",
+        "fingerprint": "bf6f8aa33834ce67dd5f9de8873fdd9d221a892c1f7032d8956c6f993f08ced3",
+        "occurrence": 1,
+        "contextFingerprint": "e30faf50e8e48e61cb2d770e6cac3fd304c8957023f975b27d18ede89c8c84db"
+      },
+      "context": "Titlebar icon-action helper with no-drag style",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "baselineLine": 599,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioDesktopMenuButton",
+        "fingerprint": "3d969058f1585123fce3cd23cfb3ecda90c93e1bd6f7149c4c9c4406a938cd81",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Menu-group trigger helper",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPanelToggleButton.tsx",
+      "baselineLine": 13,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioPanelToggleButton",
+        "fingerprint": "c1685fc1f28a06d68300137a93a8f08024465a91c8c3b3c82d3f162178e0f914",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "CodevalancheStudioPanelToggleButton native button/ref adapter",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
+      "baselineLine": 789,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheActivityExtensions",
+        "fingerprint": "6e6f4e366e59daa39d94dcc66ead1b0fefae4fc0a15a2d1c1962249c0caf641b",
+        "occurrence": 1,
+        "contextFingerprint": "3fe5914bf7f368ec1a575c3616c4a69c35ddee212fe5fa9f3a1262bcb2027099"
+      },
+      "context": "CodevalancheActivityExtensions: allow_once decision",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
+      "baselineLine": 790,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheActivityExtensions",
+        "fingerprint": "193cbb0881c55f63bd841d7fd3e8106cdbb13219fbe89e78d95149a6a6838fc8",
+        "occurrence": 1,
+        "contextFingerprint": "3fe5914bf7f368ec1a575c3616c4a69c35ddee212fe5fa9f3a1262bcb2027099"
+      },
+      "context": "CodevalancheActivityExtensions: allow_always decision",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
+      "baselineLine": 791,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheActivityExtensions",
+        "fingerprint": "85d85017f3b35fbaaa4e774a136ca2169420da750359daed69ae134a966b83fd",
+        "occurrence": 1,
+        "contextFingerprint": "3fe5914bf7f368ec1a575c3616c4a69c35ddee212fe5fa9f3a1262bcb2027099"
+      },
+      "context": "CodevalancheActivityExtensions: deny decision",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
+      "baselineLine": 983,
+      "selector": {
+        "tag": "button",
+        "owner": "EnvironmentRow",
+        "fingerprint": "05f4ac1bc054c4212ed00d9b5ef57d172e9f99d7c9cbe30e91147b3a4fa55d2a",
+        "occurrence": 1,
+        "contextFingerprint": "891832a797c26f12d4c164f2701753c8a716a197f806f53c9407d89a3ee703b0"
+      },
+      "context": "EnvironmentRow: interactive button branch; informational branch remains div",
+      "mounting": "render-confirmed",
+      "evidence": "local render expressions",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioRunningWorkPanel.tsx",
+      "baselineLine": 82,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioRunningWorkPanel",
+        "fingerprint": "1e018df9e8a336e0f91e0deeedcd961eb51824f00e4357a2fb466adb71fa1a71",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "CodevalancheStudioRunningWorkPanel refresh",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioRunningWorkPanel.tsx",
+      "baselineLine": 309,
+      "selector": {
+        "tag": "button",
+        "owner": "RowAction",
+        "fingerprint": "7da37f48fe5676627d7aefe8eae39358f60941637452fba28d31606729b7374d",
+        "occurrence": 1,
+        "contextFingerprint": "e30faf50e8e48e61cb2d770e6cac3fd304c8957023f975b27d18ede89c8c84db"
+      },
+      "context": "RowAction helper for open/stop/disclosure",
+      "mounting": "render-confirmed",
+      "evidence": "local render expressions",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
+      "baselineLine": 136,
+      "selector": {
+        "tag": "button",
+        "owner": "CardFooter",
+        "fingerprint": "3bc1cbc192eea9bd11aacccfd6c3a24cbe513923b65fea656ee1b2413110aad7",
+        "occurrence": 1,
+        "contextFingerprint": "5d2e84c146541e94a851ecc01575e668475a06c72ffef42aaf71731e232be8fe"
+      },
+      "context": "Onboarding footer Back",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
+      "baselineLine": 150,
+      "selector": {
+        "tag": "button",
+        "owner": "CardFooter",
+        "fingerprint": "183e23ce2ca14a712f1633b5d6efede3e5b8b4f3f7ffcdb5cd6965820f48a517",
+        "occurrence": 1,
+        "contextFingerprint": "5d2e84c146541e94a851ecc01575e668475a06c72ffef42aaf71731e232be8fe"
+      },
+      "context": "Onboarding footer Skip",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
+      "baselineLine": 166,
+      "selector": {
+        "tag": "button",
+        "owner": "CardFooter",
+        "fingerprint": "f9b24c856e3f5f8eb0b3e853c30b2b61845f117997c6d0f839843be1b7850ea0",
+        "occurrence": 1,
+        "contextFingerprint": "5d2e84c146541e94a851ecc01575e668475a06c72ffef42aaf71731e232be8fe"
+      },
+      "context": "Onboarding footer Continue: reserved overlapping-label grid",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
+      "baselineLine": 228,
+      "selector": {
+        "tag": "button",
+        "owner": "CardState",
+        "fingerprint": "7c28af0fc3a9c197d0cf8ea65c2f972477ecf0ab3fd326fd06ffe8402b8c7358",
+        "occurrence": 1,
+        "contextFingerprint": "6772d9e9a71ba14e66fb0f3ad4f041fff96d530e019871fda7afdfdb1ac47c6c"
+      },
+      "context": "Onboarding status Retry Check",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
+      "baselineLine": 251,
+      "selector": {
+        "tag": "button",
+        "owner": "SmallButton",
+        "fingerprint": "0c8c536d76e99abf62ef1e8ee24bf33aa4be1ccf77b41a3ffc148d5d61719f57",
+        "occurrence": 1,
+        "contextFingerprint": "b80a2db6004c42a07cf0bdfe528cbf7d1018bb2a1ab92bb4e6b5854b41ff8f9a"
+      },
+      "context": "Onboarding target-action helper",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSettingsRestoreDefaultsCard.tsx",
+      "baselineLine": 159,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopSettingsRestoreDefaultsCard",
+        "fingerprint": "8ee31d56b0646688a3a321c12864b231930e274d824d2bb149357dfc01c9485c",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "RestoreDefaultsCard: open confirmation",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSettingsRestoreDefaultsCard.tsx",
+      "baselineLine": 190,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopSettingsRestoreDefaultsCard",
+        "fingerprint": "dd8a2fd0ae76d6bc2a266ddef40b33b3cd3fde08f71bcdfc40facfaf530003ae",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "RestoreDefaultsCard: cancel confirmation",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSettingsRestoreDefaultsCard.tsx",
+      "baselineLine": 197,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopSettingsRestoreDefaultsCard",
+        "fingerprint": "0c97a8ca9cde43178fd23f22e548fa55cc08153b1dd49d65dbcea554260985c7",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "RestoreDefaultsCard: apply exact plan",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx",
+      "baselineLine": 355,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheProfileShareAction",
+        "fingerprint": "a92eb4443f4511a191f8ec79e0fe9f6a6349b9c3e1d2303fa99e327d86aa81ef",
+        "occurrence": 1,
+        "contextFingerprint": "5d2e84c146541e94a851ecc01575e668475a06c72ffef42aaf71731e232be8fe"
+      },
+      "context": "CodevalancheProfileShareAction helper",
+      "mounting": "render-confirmed",
+      "evidence": "local render expressions",
+      "task": 3,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserLocalServersHome.tsx",
+      "baselineLine": 100,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserLocalServersHome",
+        "fingerprint": "59491fd8e18443e4ba3cfb7f3ba20fd17d60672a1fd4950a83fc3836c0d33ae2",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Refresh/retry/open local-server tile. Preserve isLoading/input.disabled, refreshKey, thumbnail, min-w-0 and tile spacing.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserLocalServersHome.tsx",
+      "baselineLine": 145,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserLocalServersHome",
+        "fingerprint": "33001f7cdb603fca43f60336355903f8e48fb109553cb003a7ce72d4dd8d1276",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Refresh/retry/open local-server tile. Preserve isLoading/input.disabled, refreshKey, thumbnail, min-w-0 and tile spacing.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserLocalServersHome.tsx",
+      "baselineLine": 269,
+      "selector": {
+        "tag": "button",
+        "owner": "LocalServerRow",
+        "fingerprint": "b011848a0308cd5662dc7ef0da5eb05dd3c6df362edd5439209dd30d8ab732e6",
+        "occurrence": 1,
+        "contextFingerprint": "e30faf50e8e48e61cb2d770e6cac3fd304c8957023f975b27d18ede89c8c84db"
+      },
+      "context": "Refresh/retry/open local-server tile. Preserve isLoading/input.disabled, refreshKey, thumbnail, min-w-0 and tile spacing.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelModel.tsx",
+      "baselineLine": 124,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserMoreMenu",
+        "fingerprint": "490215ea0587adab1eeac9cf6a19792e78671c0aff2c355861989cd49234696c",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "More-menu trigger. Adopt Button inside existing DropdownMenuTrigger asChild; retain 32 px grid and 16 px MoreVertical.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 125,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserTabStrip",
+        "fingerprint": "4127a1172f50c9f40adc51a30b07caebdebeb9bd155805c3b26981ad30160b71",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser close tab action, stopPropagation",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 143,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserTabStrip",
+        "fingerprint": "c8ac482473bc7846f28a2c5eb5eaa89d55f0f077e3b8c3f47bf3cdb61e869584",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser new tab action",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 225,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserToolbar",
+        "fingerprint": "d561705053fe00cebd7c1ac77ea01635f318e0757778718cbe3678011537e955",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser Back",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 235,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserToolbar",
+        "fingerprint": "290bcf9eadf20a9dc21818f3ba938c595a5d1d9a024089b833ad4c9452f3e506",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser Forward",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 245,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserToolbar",
+        "fingerprint": "192c7de04050bf5c9a313ee5db5cb522acc48e39a42c5cd790589026f48f52e0",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser Reload",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 272,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserToolbar",
+        "fingerprint": "e4e39b3692c0354122c755d009407a9eb33ce52492b5492ca5b59c69290cdb8e",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser Open Externally",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 291,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserToolbar",
+        "fingerprint": "3eb1b05a1ec6aaab8af0e1a9346bf1bf6edb9bccd90b2025754e65306076a770",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser local screenshot",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 301,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserToolbar",
+        "fingerprint": "2fcc1dd2afdcf3bc884235a90e4b90c0ff77f85ced304767d98be6a2ce2a3409",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Annotate explanatory aria-disabled action",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 329,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserToolbar",
+        "fingerprint": "f1062f823f04e0c8796cbc4cd28f5f16ff125af36e51b96f49fa60dcae6270a6",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Problems badge",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 426,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserConsentBanner",
+        "fingerprint": "70ec21bad8f9c53a34f013c4f484be94f19f5a90b8ef6332c41722be907485f6",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser consent allow_once",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 429,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserConsentBanner",
+        "fingerprint": "96136be8ddb148aadc6ebd73788887428cd65723dcb5469154d0c86ed5f9a280",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser consent allow_always",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 432,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserConsentBanner",
+        "fingerprint": "6336e55efdddf5a275f4ff885eb85839ac0a4b4c377336ee7ca64a8c0627fc71",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser consent block_once",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 435,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserConsentBanner",
+        "fingerprint": "6ee76b8fe8a69b4c738663f6ea1a78d34739ae7fd170aa089465e4fa9ef84b56",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Browser consent block_always",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 471,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserDataPanel",
+        "fingerprint": "5acd06aef9c2f28dbce2c9f08185c005fa0228e73b50c816519a881e5239c281",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "History panel Close",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 482,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserDataPanel",
+        "fingerprint": "adc030f05bc7977dd5daa004ef76c3c08e82e57b55f03c99c85d96e4e1a33cd0",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "History entry Open",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 489,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserDataPanel",
+        "fingerprint": "a32619689c7768d6c0e320031634ad6bd8967f626e12df27b391ec6dcf0b6cee",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "History entry Remove",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 546,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserProblemsPanel",
+        "fingerprint": "49f231112ed3368eeec161105ec47d78a5a4aaf4f3e81b8f2e6d61c4248103d2",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Problems panel Close",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 609,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserProblemsPanel",
+        "fingerprint": "6f38a6717c2a7535c21c0e320d704008e95423732317bab02d20e5223197dd3b",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Problems Ask Agent",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 633,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserProblemsPanel",
+        "fingerprint": "9ab464ad5037ad72b9c32870f3ad8ea1b9a42067286b8807a7d305e026dc6a9d",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Problems Send",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 642,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserProblemsPanel",
+        "fingerprint": "694e2d4c02ca627167f593abce715a3c2716cdd051852ed607fec7abe107ed92",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Problems Cancel",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 700,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserViewportToolbar",
+        "fingerprint": "014fd4e37e0c2e0d20c0dbe914664e56f2033cc5ece8dc193ea13a717df3a468",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Viewport orientation",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 731,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserViewportToolbar",
+        "fingerprint": "b3f3be0a5eca48d7878a6732facc5162d9c277cd6a80b1cf3f99994024779c60",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Viewport capture",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 793,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserCaptureReview",
+        "fingerprint": "06d6e8d0c3041e443ed7edbdd5ec1032fde44254937e546e21d4f3b9d5795184",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Capture Send",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "baselineLine": 802,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioBrowserCaptureReview",
+        "fingerprint": "f84bf4379d0358556bd95858decfe7a4f39e5c9293739097b7d571c227164562",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Capture Cancel",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 4,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioActivityContextSections.tsx",
+      "baselineLine": 108,
+      "selector": {
+        "tag": "button",
+        "owner": "ContextEditableRow",
+        "fingerprint": "40eb7e563edbb188d6617b251d204f0ce897c73e27bfb4b515e16a1f1db35a4e",
+        "occurrence": 1,
+        "contextFingerprint": "ff69bc1fb1e617d430559971cd4e44abaec903aa42bb4f78da79e6a4ad4edf3d"
+      },
+      "context": "Done/delete row icons. Preserve disabled, onDone(!done), onDelete and small glyph slots; do not move item state into a UI wrapper.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioActivityContextSections.tsx",
+      "baselineLine": 127,
+      "selector": {
+        "tag": "button",
+        "owner": "ContextEditableRow",
+        "fingerprint": "a9434bb304f8e38f8ae3122493ce6b7dd2d555ecdfd4d2430514d096ff09f954",
+        "occurrence": 1,
+        "contextFingerprint": "ff69bc1fb1e617d430559971cd4e44abaec903aa42bb4f78da79e6a4ad4edf3d"
+      },
+      "context": "Done/delete row icons. Preserve disabled, onDone(!done), onDelete and small glyph slots; do not move item state into a UI wrapper.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioActivityGitSection.tsx",
+      "baselineLine": 636,
+      "selector": {
+        "tag": "button",
+        "owner": "PullRequestCard",
+        "fingerprint": "98274af14677ad36a1836079e67906224c98b903b465b603fa58f44f96e05c8c",
+        "occurrence": 1,
+        "contextFingerprint": "767eb7135dda1254aca1b008492b7cf2811d3cd08b6993c34488bdbfff80f9ae"
+      },
+      "context": "PullRequestCard Retry",
+      "mounting": "render-confirmed",
+      "evidence": "consumer render expression",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioActivityGitSection.tsx",
+      "baselineLine": 715,
+      "selector": {
+        "tag": "button",
+        "owner": "PullRequestCard",
+        "fingerprint": "1474266229049b001b0ebf1d6356f139d363c46142bdeb059adee3a2d3b2a557",
+        "occurrence": 1,
+        "contextFingerprint": "767eb7135dda1254aca1b008492b7cf2811d3cd08b6993c34488bdbfff80f9ae"
+      },
+      "context": "PullRequestCard Fix",
+      "mounting": "render-confirmed",
+      "evidence": "consumer render expression",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioActivityInbox.tsx",
+      "baselineLine": 136,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioActivityInbox",
+        "fingerprint": "c541a819144d30ccc8613db8166ce795c975affd66135f678370d9b3fbd84f69",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Conversation opening row. Preserve full localized name, metadata ellipsis/min-w-0, unread status and openTask intent; no default Button shrink/min-height expansion.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx",
+      "baselineLine": 467,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioGitPullRequestsPanel",
+        "fingerprint": "6daaa24d2fa05a4960bad620f8e57a33796ba390ebb545b31522828c2dac6892",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PR Refresh",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx",
+      "baselineLine": 470,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioGitPullRequestsPanel",
+        "fingerprint": "86051a2ddb0d30b432fb3899a75b69754406a212ce164583023279206d10ad4c",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PR Open Create",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx",
+      "baselineLine": 543,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioGitPullRequestsPanel",
+        "fingerprint": "6e38b20e71c97c095de509f5b8ec6947b4d740a6dc2beb2f0637f4b7933a6ebd",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PR Review Staged",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx",
+      "baselineLine": 564,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioGitPullRequestsPanel",
+        "fingerprint": "25e347f940965d81ef499a7895f760fc3baf06525fa5c4235baee4f83089e154",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PR submit guarded by raw-title and reviewed-staged plan",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx",
+      "baselineLine": 575,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioGitPullRequestsPanel",
+        "fingerprint": "a64f7fe645401e82cb8088d87f9506532c544327bf00d326ce4a867bd000dbae",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PR Cancel Create",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx",
+      "baselineLine": 638,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioGitPullRequestsPanel",
+        "fingerprint": "e8aa47cb90f311dafd5965dbd09983065a13d6fa7dfe7f04a3b465cfafbd474e",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PR Open Detail",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx",
+      "baselineLine": 662,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioGitPullRequestsPanel",
+        "fingerprint": "a4ca868d8b4876e5a0a6d65fd9daf377c74bc4a11b14c461b4992b65888b0936",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PR Ask Agent Resolve",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx",
+      "baselineLine": 672,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioGitPullRequestsPanel",
+        "fingerprint": "7025a7f4740e3c8d86990b30617247a9ed317c637b9af0c06b170e8a58b4e576",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PR Watch Toggle",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx",
+      "baselineLine": 702,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioGitPullRequestsPanel",
+        "fingerprint": "7ce38c3659b269d1b17e4282a543cffc15fee68733e1ece0751564b19ce24bd1",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "PR Open Fix Conversation",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 5,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceMode.tsx",
+      "baselineLine": 386,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceMode",
+        "fingerprint": "97544c26f130af28374ff1eca0061c38c188cc90c0f6f78adb8cad245643abe4",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Retry speech/settings/stop. Preserve CONTROL_CLASS footprint, retryPending/openSettings/stop handlers and deliveryFailed branch.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceMode.tsx",
+      "baselineLine": 394,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceMode",
+        "fingerprint": "593c11906f2b371b0b627a35c270e9c42d9c3576530bd767373154fdb5509e3e",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Retry speech/settings/stop. Preserve CONTROL_CLASS footprint, retryPending/openSettings/stop handlers and deliveryFailed branch.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceMode.tsx",
+      "baselineLine": 405,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceMode",
+        "fingerprint": "c44ab7b8180616fd2cdb3b24de3647cfab4c9d97239b72c63a1918154a530331",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Retry speech/settings/stop. Preserve CONTROL_CLASS footprint, retryPending/openSettings/stop handlers and deliveryFailed branch.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+      "baselineLine": 561,
+      "selector": {
+        "tag": "button",
+        "owner": "voiceMenu",
+        "fingerprint": "6729ffaab20caca0b27867af2ba2a704184f7dffa3fc443fec4a02364d64933f",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Menu/install/retry/dismiss/discard/stop/busy-cancel/record. Preserve 16/24/32 px hit areas, 12/16 px glyphs, recording/transcription state transitions, focus/ref of trigger, permission/affordance gate and install branch. Native transport remains separate.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+      "baselineLine": 615,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceRecorder",
+        "fingerprint": "331eaad29954ea7a7410d6a7edd772084d12669f7c051870c07baaf9f7325796",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Menu/install/retry/dismiss/discard/stop/busy-cancel/record. Preserve 16/24/32 px hit areas, 12/16 px glyphs, recording/transcription state transitions, focus/ref of trigger, permission/affordance gate and install branch. Native transport remains separate.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+      "baselineLine": 671,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceRecorder",
+        "fingerprint": "8b830a323326b87d67c02aaca9b0f82b14f180467b7bcf4db2f588fc14d02fa4",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Menu/install/retry/dismiss/discard/stop/busy-cancel/record. Preserve 16/24/32 px hit areas, 12/16 px glyphs, recording/transcription state transitions, focus/ref of trigger, permission/affordance gate and install branch. Native transport remains separate.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+      "baselineLine": 683,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceRecorder",
+        "fingerprint": "a3203664a1455cc3874bb0824be73a8371eb9e2d328249cde47e3b545a2a3eac",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Menu/install/retry/dismiss/discard/stop/busy-cancel/record. Preserve 16/24/32 px hit areas, 12/16 px glyphs, recording/transcription state transitions, focus/ref of trigger, permission/affordance gate and install branch. Native transport remains separate.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+      "baselineLine": 702,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceRecorder",
+        "fingerprint": "ea886eb4c2d8110e5dbd0ea32ef3aff8743a5768cec38e631751c965caa3c134",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Menu/install/retry/dismiss/discard/stop/busy-cancel/record. Preserve 16/24/32 px hit areas, 12/16 px glyphs, recording/transcription state transitions, focus/ref of trigger, permission/affordance gate and install branch. Native transport remains separate.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+      "baselineLine": 773,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceRecorder",
+        "fingerprint": "736a94ab58ff148ec3cda2f6321b3b6aeef0724e5a1dca012b56f3bebe5e3378",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Menu/install/retry/dismiss/discard/stop/busy-cancel/record. Preserve 16/24/32 px hit areas, 12/16 px glyphs, recording/transcription state transitions, focus/ref of trigger, permission/affordance gate and install branch. Native transport remains separate.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+      "baselineLine": 804,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceRecorder",
+        "fingerprint": "e5fd2eabe0a186ea8d0999d59c11c8217f72f822bd348677ae1fcf41b81bd56a",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Menu/install/retry/dismiss/discard/stop/busy-cancel/record. Preserve 16/24/32 px hit areas, 12/16 px glyphs, recording/transcription state transitions, focus/ref of trigger, permission/affordance gate and install branch. Native transport remains separate.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+      "baselineLine": 824,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComposerVoiceRecorder",
+        "fingerprint": "33cefe472a9731a60e5281b7c0ca63335604e6a9de52b4871d3f0f74e34d8d3f",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Menu/install/retry/dismiss/discard/stop/busy-cancel/record. Preserve 16/24/32 px hit areas, 12/16 px glyphs, recording/transcription state transitions, focus/ref of trigger, permission/affordance gate and install branch. Native transport remains separate.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx",
+      "baselineLine": 382,
+      "selector": {
+        "tag": "button",
+        "owner": "QueuedFollowUpPanel",
+        "fingerprint": "c443bfae9cc43ec9490822f004c07f119169f011a15d115af154d4560d5c1fd9",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Keep-server/append-local conflict decisions. Preserve exact keep_server/enqueue_legacy callbacks and queue conflict branch.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx",
+      "baselineLine": 390,
+      "selector": {
+        "tag": "button",
+        "owner": "QueuedFollowUpPanel",
+        "fingerprint": "418918ba31a189d982fe5e0a73d891e17dd32024c83094610f141ca678c467b8",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Keep-server/append-local conflict decisions. Preserve exact keep_server/enqueue_legacy callbacks and queue conflict branch.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChatProjectContextPicker.tsx",
+      "baselineLine": 316,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioChatProjectContextPicker",
+        "fingerprint": "b12c69eaf4f7ca1e32b5142c4f3679dcc8bd158d175cea9c3f98f83cd95dc874",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Up-one-folder/open-folder icon actions. Preserve preventDefault/stopPropagation, listing parent/path and native folder controller; existing radio items stay shared DropdownMenu.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChatProjectContextPicker.tsx",
+      "baselineLine": 363,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioChatProjectContextPicker",
+        "fingerprint": "4430d396075bba4e75dc533e86ac62f169965ef87d57a2549c8f63cdd3448b47",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Up-one-folder/open-folder icon actions. Preserve preventDefault/stopPropagation, listing parent/path and native folder controller; existing radio items stay shared DropdownMenu.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioEffortPicker.tsx",
+      "baselineLine": 157,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioEffortPicker",
+        "fingerprint": "1a7a82b6770a52620caad60d6c68a4db8ca7d427d36ccabbc0da0aba8c3837c4",
+        "occurrence": 1,
+        "contextFingerprint": "d51d7f6e55df812ecb906c6c134e8a5acc60c1a52eb38bc68747ade5cda26dc2"
+      },
+      "context": "Effort picker dialog trigger",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioEffortPicker.tsx",
+      "baselineLine": 195,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioEffortPicker",
+        "fingerprint": "b49b6b81bd1e4db56a004ef9bf5954d25776209f8f942110efa015572775aa7f",
+        "occurrence": 1,
+        "contextFingerprint": "d51d7f6e55df812ecb906c6c134e8a5acc60c1a52eb38bc68747ade5cda26dc2"
+      },
+      "context": "Fast-mode Zap icon switch (h-7 w-7); seven-condition fastModeAvailable",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "switch"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioModelPicker.tsx",
+      "baselineLine": 651,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioModelPicker",
+        "fingerprint": "36d28712340ab7a1103822c50f339d79afebda0961551b0e2b6250713c79a1fd",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "ModelPicker trigger: pointer-down versus keyboard click",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioModelPicker.tsx",
+      "baselineLine": 811,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioModelPicker",
+        "fingerprint": "9d1a4ae9793cff5b4c00a1fc24aa4bbf4e6f660c822cd8825f94840c646ee2aa",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "ModelPicker ordinary Retry",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioUsageLimitBanner.tsx",
+      "baselineLine": 89,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioUsageLimitBanner",
+        "fingerprint": "6333301d09168e3a71ece4996d8249602ec9a5fd276dd2b4ae164f7f00adf2b3",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Dismiss usage-limit warning. Preserve 24 px grid/14 px X, onDismiss and notice policy.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/ContextWindowMeter.tsx",
+      "baselineLine": 151,
+      "selector": {
+        "tag": "button",
+        "owner": "ContextWindowMeter",
+        "fingerprint": "076ccd09603399a5721bd52b2971e15e8d75984105119eb93bbf34fd972beda3",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Tooltip meter trigger. Adopt Button preserving 32 px circular SVG ring, supplied className, provenance/status and aria-label; no invented occupancy.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 6,
+      "family": "button"
+    },
+    {
+      "path": "app/_components/LoginModal.tsx",
+      "baselineLine": 415,
+      "selector": {
+        "tag": "button",
+        "owner": "LoginModal",
+        "fingerprint": "d323a34bc73d12dec1973d189a55e259849021591e22d415aed07f00e2e398a8",
+        "occurrence": 1,
+        "contextFingerprint": "24a2fe0665d938dd6870c52f5b700db2e646b3d8046f668ba915dfb1b39bcd60"
+      },
+      "context": "Provider/email/guest/cancel/signup actions. Preserve primaryActionRef assignment, 52/48 px silhouettes, provider glyphs, busy/isSkipping labels, canSignup validation and bridge cancellation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/_components/LoginModal.tsx",
+      "baselineLine": 422,
+      "selector": {
+        "tag": "button",
+        "owner": "LoginModal",
+        "fingerprint": "a69bf57a3934d7e0a5f1638e6624320e6c9c65b12d5c0be86b5a7dd769608a07",
+        "occurrence": 1,
+        "contextFingerprint": "24a2fe0665d938dd6870c52f5b700db2e646b3d8046f668ba915dfb1b39bcd60"
+      },
+      "context": "Provider/email/guest/cancel/signup actions. Preserve primaryActionRef assignment, 52/48 px silhouettes, provider glyphs, busy/isSkipping labels, canSignup validation and bridge cancellation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/_components/LoginModal.tsx",
+      "baselineLine": 437,
+      "selector": {
+        "tag": "button",
+        "owner": "LoginModal",
+        "fingerprint": "58e12e1c3046be5459f777b2ba06729997adad943c5c0a27cb279cf3f97d945e",
+        "occurrence": 1,
+        "contextFingerprint": "24a2fe0665d938dd6870c52f5b700db2e646b3d8046f668ba915dfb1b39bcd60"
+      },
+      "context": "Provider/email/guest/cancel/signup actions. Preserve primaryActionRef assignment, 52/48 px silhouettes, provider glyphs, busy/isSkipping labels, canSignup validation and bridge cancellation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/_components/LoginModal.tsx",
+      "baselineLine": 443,
+      "selector": {
+        "tag": "button",
+        "owner": "LoginModal",
+        "fingerprint": "d93fcb9a795ecdc6217e6297de8ad1152b8ef84097e3da9ac2e07ccce15c8c41",
+        "occurrence": 1,
+        "contextFingerprint": "24a2fe0665d938dd6870c52f5b700db2e646b3d8046f668ba915dfb1b39bcd60"
+      },
+      "context": "Provider/email/guest/cancel/signup actions. Preserve primaryActionRef assignment, 52/48 px silhouettes, provider glyphs, busy/isSkipping labels, canSignup validation and bridge cancellation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/_components/LoginModal.tsx",
+      "baselineLine": 450,
+      "selector": {
+        "tag": "button",
+        "owner": "LoginModal",
+        "fingerprint": "dd97217d154f715f5bef9b92cb64256a0b9c49fe4c2db0856d10b04233000150",
+        "occurrence": 1,
+        "contextFingerprint": "24a2fe0665d938dd6870c52f5b700db2e646b3d8046f668ba915dfb1b39bcd60"
+      },
+      "context": "Provider/email/guest/cancel/signup actions. Preserve primaryActionRef assignment, 52/48 px silhouettes, provider glyphs, busy/isSkipping labels, canSignup validation and bridge cancellation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/_components/LoginModal.tsx",
+      "baselineLine": 462,
+      "selector": {
+        "tag": "button",
+        "owner": "LoginModal",
+        "fingerprint": "c9d8fc0888a0fa43c125714fa8fedc1315dc853ccb6349d63588300be43cf298",
+        "occurrence": 1,
+        "contextFingerprint": "24a2fe0665d938dd6870c52f5b700db2e646b3d8046f668ba915dfb1b39bcd60"
+      },
+      "context": "Provider/email/guest/cancel/signup actions. Preserve primaryActionRef assignment, 52/48 px silhouettes, provider glyphs, busy/isSkipping labels, canSignup validation and bridge cancellation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/_components/LoginModal.tsx",
+      "baselineLine": 467,
+      "selector": {
+        "tag": "button",
+        "owner": "LoginModal",
+        "fingerprint": "9037854251129f16f90bed7c396655e7e488149434ea804dc2160189fba2f495",
+        "occurrence": 1,
+        "contextFingerprint": "24a2fe0665d938dd6870c52f5b700db2e646b3d8046f668ba915dfb1b39bcd60"
+      },
+      "context": "Provider/email/guest/cancel/signup actions. Preserve primaryActionRef assignment, 52/48 px silhouettes, provider glyphs, busy/isSkipping labels, canSignup validation and bridge cancellation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/boot/CodevalancheStudioRestoreUnavailable.tsx",
+      "baselineLine": 60,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioRestoreUnavailable",
+        "fingerprint": "cc217b2dea1049980c563b055e63981e142df42b20d99ccf682ac088699fb8d0",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Retry/continue-as-guest. Preserve checking disable and account-restore handoff; existing padding and typography.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/boot/CodevalancheStudioRestoreUnavailable.tsx",
+      "baselineLine": 70,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioRestoreUnavailable",
+        "fingerprint": "84cfa2a0d161a48dca0cf1a5074ffe545b39d826b582d01ee7ba6fa09da12ca7",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Retry/continue-as-guest. Preserve checking disable and account-restore handoff; existing padding and typography.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheGuestAdoptionDialog.tsx",
+      "baselineLine": 359,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheGuestAdoptionSidebarRow",
+        "fingerprint": "ffb1480578fe3b9ed33888084aeb2eb9397d02b46924ff0118ab408a85e37f53",
+        "occurrence": 1,
+        "contextFingerprint": "a5d1aad2c818ba2893ced1ad4b69cb9f0470032a59e5b94584e7586bf4271382"
+      },
+      "context": "Sidebar pending-adoption action preserves density tokens, controller.open and privacy/account-move flow. Remember checkbox keeps native consent semantics.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx",
+      "baselineLine": 82,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioIgnoredTreeFolder",
+        "fingerprint": "66b4bb6b6ca927491e60faa16511acb40251ffb20b1155321f2a9651062491d3",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Ignored-folder disclosure/retry. Preserve depth-derived padding, expanded/listId linkage and lazy folder loader; no pointer or state flattening.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx",
+      "baselineLine": 108,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioIgnoredTreeFolder",
+        "fingerprint": "02b1a43c217d645b7cf0634f1de6a5abca5954bec5a8328ea5510d8e5be742f9",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Ignored-folder disclosure/retry. Preserve depth-derived padding, expanded/listId linkage and lazy folder loader; no pointer or state flattening.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioRunningWorkNotice.tsx",
+      "baselineLine": 126,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioRunningWorkNotice",
+        "fingerprint": "7a7ec5be073b1b7f3504f29c3bd5646689276a4b2a409d9301520d5fced57e75",
+        "occurrence": 1,
+        "contextFingerprint": "a1ab809de4cb49f00866e80bc0055ae11f7493212317b59627b0839a9bb378ce"
+      },
+      "context": "Open-running-panel/dismiss. Preserve local dismiss policy, row typography and compact padding.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioRunningWorkNotice.tsx",
+      "baselineLine": 134,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioRunningWorkNotice",
+        "fingerprint": "8b412956a5e09dd5b854f84914e54d63757f8b8dd735f33399e245855ae60e63",
+        "occurrence": 1,
+        "contextFingerprint": "a1ab809de4cb49f00866e80bc0055ae11f7493212317b59627b0839a9bb378ce"
+      },
+      "context": "Open-running-panel/dismiss. Preserve local dismiss policy, row typography and compact padding.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
+      "baselineLine": 194,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarListsView",
+        "fingerprint": "0a2f2ccdaff86d4e53dd6b2f0568f127cbefcbe784d5fcb764761659145b2822",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Project/task header disclosures, add and show-more actions. Preserve density row tokens, fold/show-more state, min-w-0/truncation and task creation busy glyph; do not turn navigation into segments.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
+      "baselineLine": 220,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarListsView",
+        "fingerprint": "b7828c542a96e7a36eab26265d3c2d87cf6da35f327dac5ae5ca880221257d77",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Project/task header disclosures, add and show-more actions. Preserve density row tokens, fold/show-more state, min-w-0/truncation and task creation busy glyph; do not turn navigation into segments.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
+      "baselineLine": 407,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarListsView",
+        "fingerprint": "354676812ad10101594c563f7f889a9719a7bd8429278aed750593cde35c425c",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Project/task header disclosures, add and show-more actions. Preserve density row tokens, fold/show-more state, min-w-0/truncation and task creation busy glyph; do not turn navigation into segments.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
+      "baselineLine": 435,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarListsView",
+        "fingerprint": "5128e966fbdee07e9056c4e355028e8b004f3b5d76ef26c757581ae1ea244291",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Project/task header disclosures, add and show-more actions. Preserve density row tokens, fold/show-more state, min-w-0/truncation and task creation busy glyph; do not turn navigation into segments.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
+      "baselineLine": 460,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarListsView",
+        "fingerprint": "b045d4bbb5bff35dc42d7458099f00a0ef63ef0485fbd52c8fde0909aa6b0103",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Project/task header disclosures, add and show-more actions. Preserve density row tokens, fold/show-more state, min-w-0/truncation and task creation busy glyph; do not turn navigation into segments.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
+      "baselineLine": 484,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarListsView",
+        "fingerprint": "359518af7d095b008df148384bd459fda56af486db417f3de38cf6eef9a49277",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Project/task header disclosures, add and show-more actions. Preserve density row tokens, fold/show-more state, min-w-0/truncation and task creation busy glyph; do not turn navigation into segments.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
+      "baselineLine": 544,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarListsView",
+        "fingerprint": "c68f98b0dcaf2d74cf093c5f9d0a5b1747c9081024457b8bf5af00485821269b",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Project/task header disclosures, add and show-more actions. Preserve density row tokens, fold/show-more state, min-w-0/truncation and task creation busy glyph; do not turn navigation into segments.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 116,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarOrganizerBar",
+        "fingerprint": "26569311c1fe6388d9d2e1f812ee694eefa03a644a144adeddac7fe6f40fd05f",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 132,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarOrganizerBar",
+        "fingerprint": "44df35a5c644686886a79192d5e3144d8aea0ae81553fc8507a549249df81a23",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 143,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarOrganizerBar",
+        "fingerprint": "981bd0899ba336244d48b81d742385b5c87e96def53e9ab31c74efdec1da9f6b",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 250,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarLoadFailedRow",
+        "fingerprint": "41a1a6498f17ce9a2431b7624649ddc428b6719b3162060c3b140735cfbc3fb0",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 322,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarFlatConversationList",
+        "fingerprint": "52e61240e0c71cd462b021451a689945b7eee02abe13b63cd79383a2257ebab1",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 424,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarGroupsView",
+        "fingerprint": "deb974aa19f50f369d0edfa03b27252c6bae1588ed40918e4fc9763688aadeeb",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 513,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarGroupsView",
+        "fingerprint": "822a920cc05af4ac08517f23094d3b5272a9cbe3528b1ddbc5a5b3adb41a0541",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 525,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarGroupsView",
+        "fingerprint": "85989fe2908a880c62359a359ff86dccb1393218a3742c6738b6d63412f2df2d",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 597,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarArchivedView",
+        "fingerprint": "fd59b8522ecafc75d0bde529e4c3f762658d97cb851300cd70ebffb57ad28b0b",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 652,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarArchivedView",
+        "fingerprint": "49d9e2ac1ce930d9270687c3606d09843d8cf025eb57514e68bc46cee1317789",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
+      "baselineLine": 661,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarArchivedView",
+        "fingerprint": "13516717b00b479cad553a64f1f3d77f91ee5cc90a2c102b7a5cff54c95736bf",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Expand-all/group/archive/retry/show-more/group-fold/add/unarchive/delete. Preserve 18/24 px icons, group colors/depth, density, hidden-until-hover/focus actions and deletion confirmation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarSetupNotice.tsx",
+      "baselineLine": 93,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarSetupNotice",
+        "fingerprint": "b3e937a25d4f1cab9278303fe379c8caca80740b8e9321da8eb6c394b9ef4f87",
+        "occurrence": 1,
+        "contextFingerprint": "43ceba81db479e774d53c401bcaec86b8b4bbd0d2c3238c9eeef840ab51d2692"
+      },
+      "context": "Finish-setup action. Preserve requestCodevalancheOnboardingWalkAt(models), density/sizing and tooltip name.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "baselineLine": 342,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarUpdateNotice",
+        "fingerprint": "900976e5c9d52d4872e8cf91767c4c64195c7565c48be7d648ec144545ecc8bf",
+        "occurrence": 1,
+        "contextFingerprint": "5b1637cc8ea72135210bfde952ebdfea76f2fc4fcc7a853211874bee10daa1eb"
+      },
+      "context": "Installer/pause/cancel/defer/install-restart/download actions. Preserve busy/view.primaryActionBusy, accent color, running-tasks acknowledgement, allowed primaryCommand and native update flow.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "baselineLine": 352,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarUpdateNotice",
+        "fingerprint": "c97e31559581974a6117e1ec1481277d7eab2ecc8ae5572214af9d87f940a402",
+        "occurrence": 1,
+        "contextFingerprint": "5b1637cc8ea72135210bfde952ebdfea76f2fc4fcc7a853211874bee10daa1eb"
+      },
+      "context": "Installer/pause/cancel/defer/install-restart/download actions. Preserve busy/view.primaryActionBusy, accent color, running-tasks acknowledgement, allowed primaryCommand and native update flow.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "baselineLine": 364,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarUpdateNotice",
+        "fingerprint": "23e3b60c2666271cd1997bcad773cc496ea6924041b365953c03d85b36bf3450",
+        "occurrence": 1,
+        "contextFingerprint": "5b1637cc8ea72135210bfde952ebdfea76f2fc4fcc7a853211874bee10daa1eb"
+      },
+      "context": "Installer/pause/cancel/defer/install-restart/download actions. Preserve busy/view.primaryActionBusy, accent color, running-tasks acknowledgement, allowed primaryCommand and native update flow.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "baselineLine": 375,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarUpdateNotice",
+        "fingerprint": "d6360cf1cc3659244595a1abc40abe74bfa7274064588848b82ab0716c9e3501",
+        "occurrence": 1,
+        "contextFingerprint": "5b1637cc8ea72135210bfde952ebdfea76f2fc4fcc7a853211874bee10daa1eb"
+      },
+      "context": "Installer/pause/cancel/defer/install-restart/download actions. Preserve busy/view.primaryActionBusy, accent color, running-tasks acknowledgement, allowed primaryCommand and native update flow.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "baselineLine": 387,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarUpdateNotice",
+        "fingerprint": "9cad7291166477152772381f90017fd9bef82fda9ce830fee4c66a353811d5c8",
+        "occurrence": 1,
+        "contextFingerprint": "5b1637cc8ea72135210bfde952ebdfea76f2fc4fcc7a853211874bee10daa1eb"
+      },
+      "context": "Installer/pause/cancel/defer/install-restart/download actions. Preserve busy/view.primaryActionBusy, accent color, running-tasks acknowledgement, allowed primaryCommand and native update flow.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "baselineLine": 399,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidebarUpdateNotice",
+        "fingerprint": "7b9be51037923be2822edc0ebb29ec9567314101c41f5a2af48c3f288875fcde",
+        "occurrence": 1,
+        "contextFingerprint": "5b1637cc8ea72135210bfde952ebdfea76f2fc4fcc7a853211874bee10daa1eb"
+      },
+      "context": "Installer/pause/cancel/defer/install-restart/download actions. Preserve busy/view.primaryActionBusy, accent color, running-tasks acknowledgement, allowed primaryCommand and native update flow.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidePanel.tsx",
+      "baselineLine": 253,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidePanel",
+        "fingerprint": "6bcef163f34e2609b726ea2e12dbc427a6372781af031e10065918fb9841c61c",
+        "occurrence": 1,
+        "contextFingerprint": "8823f894a06f66ae32bd85d51e4fe6038632760a7bf06cac8df17978e741be8c"
+      },
+      "context": "Fallback toggle-bottom-panel action. Retired in c937a3b16 together with onToggleBottomPanel and its fallback branch (the terminal moved into the side panel); the file itself was deleted on 14 Oct 2026 when the side panel became panes. No native control remains to adopt.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidePanelLauncher.tsx",
+      "baselineLine": 61,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioSidePanelLauncher",
+        "fingerprint": "892c4914e99f6e3f527898b597d59e8bb7acb34fce6d692b3b5190bdafcbb304",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Existing menu launch rows can use shared action anatomy without replacing side-panel routing; preserve role=menuitem, descriptions, width and onOpenMode. Retired 14 Oct 2026: the side panel and its launcher became panes, opened from CodevalancheStudioPaneBar, whose buttons are the shared Button; no native control remains to adopt.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSubagentsPanel.tsx",
+      "baselineLine": 116,
+      "selector": {
+        "tag": "button",
+        "owner": "SubagentRow",
+        "fingerprint": "38a58cc41033cf7a2cb5d86aafef276ba6279f3bef875dda68313412e3436008",
+        "occurrence": 1,
+        "contextFingerprint": "a56996e34f3c10787bcd2d6f29ad171cc725ec488c11e887cfc3ca1c148e1087"
+      },
+      "context": "Subagent open/back actions. Preserve parent-child indentation, childId, labels and detail/back navigation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSubagentsPanel.tsx",
+      "baselineLine": 161,
+      "selector": {
+        "tag": "button",
+        "owner": "SubagentDetail",
+        "fingerprint": "3a109913a008da380ddb66fa6381046728dc148e0109b8117b8b07973c26b3f5",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Subagent open/back actions. Preserve parent-child indentation, childId, labels and detail/back navigation.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/computer-use-pip/page.tsx",
+      "baselineLine": 63,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheComputerUsePipPage",
+        "fingerprint": "91e886f48c2e5431b491f2553dae5957f440094d0983982ea6ae855ca8c01f1b",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Auxiliary PIP Stop: keep h-8 compact geometry, exact POST stop intent and preview/status update; this audit does not execute Stop.",
+      "mounting": "render-confirmed",
+      "evidence": "Next route/framework entrypoint",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/error.tsx",
+      "baselineLine": 98,
+      "selector": {
+        "tag": "button",
+        "owner": "StudioError",
+        "fingerprint": "de91444ae0b25bcc6f8dcaf07c5085b65825f904e4d22ba3eb9c5710e849ee69",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Error recovery: preserve reset/copyDiagnostics/sendFeedback callbacks, copied label, existing px4/py2 geometry and error boundary behavior.",
+      "mounting": "render-confirmed",
+      "evidence": "Next route/framework entrypoint",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/error.tsx",
+      "baselineLine": 105,
+      "selector": {
+        "tag": "button",
+        "owner": "StudioError",
+        "fingerprint": "436a7dfe344601d260e73bbd7ef7dc26c3bd6346935f203fd7749f6c4fc1b762",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Error recovery: preserve reset/copyDiagnostics/sendFeedback callbacks, copied label, existing px4/py2 geometry and error boundary behavior.",
+      "mounting": "render-confirmed",
+      "evidence": "Next route/framework entrypoint",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/error.tsx",
+      "baselineLine": 112,
+      "selector": {
+        "tag": "button",
+        "owner": "StudioError",
+        "fingerprint": "9ae1df0f3d02ce0e2078f9feae33224c68d52db134d64d894b658932878dac2f",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Error recovery: preserve reset/copyDiagnostics/sendFeedback callbacks, copied label, existing px4/py2 geometry and error boundary behavior.",
+      "mounting": "render-confirmed",
+      "evidence": "Next route/framework entrypoint",
+      "task": 7,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/AiConnectionsRuntimeSetup.tsx",
+      "baselineLine": 128,
+      "selector": {
+        "tag": "Button",
+        "owner": "AiConnectionsRuntimeSetup",
+        "fingerprint": "2db7dea154bc3d5bd17e2b1e2c257d2272a8a23e687a4148dad5364e11e8a193",
+        "occurrence": 1,
+        "contextFingerprint": "5e4df6879c526ac0e3eef945c5066edf85bc6cf6095997b7f369e48e4d388fff"
+      },
+      "context": "Install-Claude-Code action moved to the flat runtime setup row. Preserve official install owner, exact CLI, supported-route/bridge gates and pending barrier; pending hides start instead of disabling it. Native install is not exercised.",
+      "mounting": "module-reachable",
+      "evidence": "AiConnectionsSettings listFooter mounts AiConnectionsRuntimeSetup; generic official install Button includes Claude. Selector computed by canonical analyzeCodevalancheSharedUiSource.",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppArchiveSection.tsx",
+      "baselineLine": 238,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheAppArchiveSection",
+        "fingerprint": "2a323773f20634d81a587c5d12ddd23399ed2453e4361213daa1d12fc7ead89b",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Group disclosure can adopt Button retaining panelId/collapsed state and full-width count/glyph row. Native row-selection checkbox stays distinct.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx",
+      "baselineLine": 40,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopAboutReleaseHistory",
+        "fingerprint": "d4ad5245aba1edb93c7c7af7bde042aa050685d6cb8eb2b4227d69fa3a39c04d",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Back/history/complete-history/acknowledge actions preserve current view/ack callbacks, footnote typography and onboarding/WhatsNew branch.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx",
+      "baselineLine": 108,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopAboutReleaseHistory",
+        "fingerprint": "79a9115df71d9f1a6d6fa0a2cd02a1fb85cadae38d59901c161500b38333bc0b",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Back/history/complete-history/acknowledge actions preserve current view/ack callbacks, footnote typography and onboarding/WhatsNew branch.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx",
+      "baselineLine": 312,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopWhatsNewSummary",
+        "fingerprint": "d2029b263fafe58fda78385880ca70e0bc834727be443abf4d1febb7ad0d00db",
+        "occurrence": 1,
+        "contextFingerprint": "41f7d3a98271f7102f230656d61c8cbc9db73bf4a26c4ad29265b5dce3b2914f"
+      },
+      "context": "Back/history/complete-history/acknowledge actions preserve current view/ack callbacks, footnote typography and onboarding/WhatsNew branch.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx",
+      "baselineLine": 319,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopWhatsNewSummary",
+        "fingerprint": "7b13e172889a1fe8c2298971ff7279f66ea9916b9c56ccf7f7a3f43fcaed1f71",
+        "occurrence": 1,
+        "contextFingerprint": "41f7d3a98271f7102f230656d61c8cbc9db73bf4a26c4ad29265b5dce3b2914f"
+      },
+      "context": "Back/history/complete-history/acknowledge actions preserve current view/ack callbacks, footnote typography and onboarding/WhatsNew branch.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx",
+      "baselineLine": 749,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopCliQualificationPanel",
+        "fingerprint": "0e482bfb6c9024a3dee22dc3f2b6593abe5a727062efebc451dadc54659b1c6c",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Recheck/install/repair/ZCode sign-in/native sign-in/update. Preserve updateDisabled/updateBusy/isRefreshing/isLoading, CLI IDs and qualification/install/sign-in gates.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx",
+      "baselineLine": 851,
+      "selector": {
+        "tag": "button",
+        "owner": "CliInventoryRow",
+        "fingerprint": "3dbaea76ca6a4951b386ed21cf19d244824d995f0c983f2be4cfb8029e9fb129",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Recheck/install/repair/ZCode sign-in/native sign-in/update. Preserve updateDisabled/updateBusy/isRefreshing/isLoading, CLI IDs and qualification/install/sign-in gates.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx",
+      "baselineLine": 858,
+      "selector": {
+        "tag": "button",
+        "owner": "CliInventoryRow",
+        "fingerprint": "1cb7b00633656d267e8e72b3d9a5e4fb821f37476b836bd4c01db6e56d12a45d",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Recheck/install/repair/ZCode sign-in/native sign-in/update. Preserve updateDisabled/updateBusy/isRefreshing/isLoading, CLI IDs and qualification/install/sign-in gates.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx",
+      "baselineLine": 869,
+      "selector": {
+        "tag": "button",
+        "owner": "CliInventoryRow",
+        "fingerprint": "1488b680ec97f4400450b8c8704010b392ab3bc8a5fa0f3c50768384338f9882",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Recheck/install/repair/ZCode sign-in/native sign-in/update. Preserve updateDisabled/updateBusy/isRefreshing/isLoading, CLI IDs and qualification/install/sign-in gates.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx",
+      "baselineLine": 872,
+      "selector": {
+        "tag": "button",
+        "owner": "CliInventoryRow",
+        "fingerprint": "c3687643f20bf346d42639438abc35086563f333d0c88a5b1d868dad3d1f2eb3",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Recheck/install/repair/ZCode sign-in/native sign-in/update. Preserve updateDisabled/updateBusy/isRefreshing/isLoading, CLI IDs and qualification/install/sign-in gates.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx",
+      "baselineLine": 875,
+      "selector": {
+        "tag": "button",
+        "owner": "CliInventoryRow",
+        "fingerprint": "1f42a07dee7e7a5ae82a95e493880574a8856f862f831c7cc3fedd3a9699a14f",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Recheck/install/repair/ZCode sign-in/native sign-in/update. Preserve updateDisabled/updateBusy/isRefreshing/isLoading, CLI IDs and qualification/install/sign-in gates.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx",
+      "baselineLine": 887,
+      "selector": {
+        "tag": "button",
+        "owner": "CliInventoryRow",
+        "fingerprint": "89cb3078e371f709225ad6eef2f79a9f936d8011c4474acffad826d4107860d7",
+        "occurrence": 1,
+        "contextFingerprint": "d548edc90f68e07e1bfbff0f557701c89d3a327afac5d66c0b37e0a4456d6cca"
+      },
+      "context": "Recheck/install/repair/ZCode sign-in/native sign-in/update. Preserve updateDisabled/updateBusy/isRefreshing/isLoading, CLI IDs and qualification/install/sign-in gates.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopImportSection.tsx",
+      "baselineLine": 377,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopImportSection",
+        "fingerprint": "0db074c120458bfd4f2cfb580f49b4fc7f3cf7b9de54c85b2c12d7e9b22297f4",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "History disclosure. Preserve historyOpen, count and px4/py3 full-width row.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx",
+      "baselineLine": 628,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopLocalAiDiscoverPane",
+        "fingerprint": "cd0a858722de51a2b1cf3c743654df8092fafa659753666d6c797f604b828a11",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Repository detail row. Button may retain role=option, selectedRepoId and loadDetail(repoId); preserve producer mark and multiline flex layout.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx",
+      "baselineLine": 205,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopLocalAiRuntimePane",
+        "fingerprint": "b6b62e14d8f9ceb6b60d2f24fe34e0a6fa3a1c7d7abea8e2136e55d54e447f23",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Copy base URL action. Preserve tiny 10 px Copy glyph, micro typography and copied acknowledgement timeout. Guardrail radio inputs remain native.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx",
+      "baselineLine": 698,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopMobileBridgeSection",
+        "fingerprint": "fae81454419dd85e89652ac41ebb6ca75fd086730ce70bb0ee26e9310725baed",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Independent scope chips are toggle actions; use canonical Button toggle variant preserving aria-pressed, busy, scope.id/device and title. Do not change device-scope authorization to shared UI state.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSafeResetSection.tsx",
+      "baselineLine": 245,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopSafeResetSection",
+        "fingerprint": "099b9578cd224dc0d777319fc0b53ea4391434f4f9300629632a7ed0b31b4834",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Preview/apply actions. Preserve exact planId confirmation and canApply/safeReset/busy gates, review then apply sequence and native quit boundary.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSafeResetSection.tsx",
+      "baselineLine": 277,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopSafeResetSection",
+        "fingerprint": "aa6b722f6780e8d65dfe43e1d7c722212efa8b097101ee209129ea2084962a96",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Preview/apply actions. Preserve exact planId confirmation and canApply/safeReset/busy gates, review then apply sequence and native quit boundary.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSettingsGeneralSection.tsx",
+      "baselineLine": 220,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopSettingsGeneralSection",
+        "fingerprint": "463fa77ee79c67ea2cac11945ea5cbc78c92654042191fa4c0a32a0add8b74d3",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Avatar upload trigger. Preserve 48 px circular preview and avatarFileInputRef.click; file input stays native and unchanged.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx",
+      "baselineLine": 456,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopSettingsPanel",
+        "fingerprint": "526e22ffe895ca1203a9e7c36a6918cb5b2ddf4c90fa3719a7ff735aed2db5cb",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Search-result and section navigation rows. Use canonical row Button anatomy, retain current-page/aria-controls/deferred section relation and selection handlers. These vertical navigation items are not compact SegmentedControl tabs.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx",
+      "baselineLine": 493,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopSettingsPanel",
+        "fingerprint": "d4fae7225406f245b488d5d0f419b32d9d95b1542fa708d678dc08dda4e94a63",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Search-result and section navigation rows. Use canonical row Button anatomy, retain current-page/aria-controls/deferred section relation and selection handlers. These vertical navigation items are not compact SegmentedControl tabs.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection.tsx",
+      "baselineLine": 716,
+      "selector": {
+        "tag": "button",
+        "owner": "PluginList",
+        "fingerprint": "6d9f19c43bc0b1660eba254ae92726235ffc2173fb15809558e7d5e03e06eefd",
+        "occurrence": 1,
+        "contextFingerprint": "ab00aa9e593ed2a2c12d80589b792de13ccf2481fb8c8edf0a47643384129eec"
+      },
+      "context": "Plugin selection row. Preserve min-w-0 multiline icon/name/connector status and onSelect(row). Shared Switch/action/menu controls elsewhere are already canonical.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSetupGuideSection.tsx",
+      "baselineLine": 210,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheDesktopSetupGuideSection",
+        "fingerprint": "25b42b0a1c8ab2a9d69ecfbb7e08ae8c3d55fd196586c20c84c00dec193ce8ab",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Reset-walk action. Preserve isResetting, reset handler and understated link/12 px RotateCcw.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 8,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionGames.tsx",
+      "baselineLine": 178,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionTicTacToeGame",
+        "fingerprint": "1b8d951c71a688012757ed17233432af64c5880b723619bd6ccea38cfbadee73",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Tic-tac-toe Play Again",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 9,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionGames.tsx",
+      "baselineLine": 272,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionMemoryGame",
+        "fingerprint": "e3e5dceec2e0c084617684612872695f70b6c9f17499a14970a8cd8978281b2b",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Memory Play Again",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 9,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionGames.tsx",
+      "baselineLine": 332,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionCatchTheBugGame",
+        "fingerprint": "3c2950946f29a03b098a3bd10d668ecb317ca8563642d2681e82237041ee7faa",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Catch-the-bug Play Again",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 9,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionGames.tsx",
+      "baselineLine": 400,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionTileMergeGame",
+        "fingerprint": "0c58f289bbaac9da2137e84c579aa8514b0fdfad15f36a98bdbd51863ab7dadf",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Tile Play Again and surface refocus",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 9,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
+      "baselineLine": 488,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheStudioCompanionPet",
+        "fingerprint": "4e439bfe76a4ee4af26e458570549abff3baa8f83fae808a145c92d99d82272f",
+        "occurrence": 1,
+        "contextFingerprint": "2b1bcb7e5ccd41063acf309ec1c493e30613013691faf6bcbbc2c6410be75ed6"
+      },
+      "context": "Companion Hide menu action",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 9,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
+      "baselineLine": 621,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionPlayPanel",
+        "fingerprint": "d66b8122e39fa2cbdfd3533844ff2e35fee00fa36eba88027abb45e98043d19c",
+        "occurrence": 1,
+        "contextFingerprint": "8174db369523bb24350429ddd03ad7be5f1df1adad515dbe40ceaed5c11d499d"
+      },
+      "context": "Companion reset position and close",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 9,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
+      "baselineLine": 635,
+      "selector": {
+        "tag": "button",
+        "owner": "CompanionPlayPanel",
+        "fingerprint": "306d2fcfb64c7192131ba9d60fbc163dd85c33c6cc186a82a0a44d907c4d2b96",
+        "occurrence": 1,
+        "contextFingerprint": "8174db369523bb24350429ddd03ad7be5f1df1adad515dbe40ceaed5c11d499d"
+      },
+      "context": "Companion play Close",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 9,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingCanvas.tsx",
+      "baselineLine": 191,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheOnboardingCanvas",
+        "fingerprint": "03852d1c37cc3751c52e011929f332065666b7a77e2012659ecda1ebff2a83a2",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Step-rail/resume-later actions. Preserve vertical rail min-height, step aria-current, busy gate, onJump and onResumeLater.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 9,
+      "family": "button"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingCanvas.tsx",
+      "baselineLine": 218,
+      "selector": {
+        "tag": "button",
+        "owner": "CodevalancheOnboardingCanvas",
+        "fingerprint": "8367c79cd3758d8f07afb5d0eb93ccb6ed923748b408b0a15d3d0138c14ff624",
+        "occurrence": 1,
+        "contextFingerprint": "ea06cb142ed1b3b7dea0b67801662c7dfab3b1396ee30f7e719389aadf257c2d"
+      },
+      "context": "Step-rail/resume-later actions. Preserve vertical rail min-height, step aria-current, busy gate, onJump and onResumeLater.",
+      "mounting": "module-reachable",
+      "evidence": "runtime importer proof in prior inventory",
+      "task": 9,
+      "family": "button"
+    }
+  ],
+  "namedExportExclusions": [],
+  "opaqueBoundaries": [
+    {
+      "path": "app/studio/_components/CodevalancheStudioPtyTerminalSurface.tsx",
+      "kind": "xterm internal DOM",
+      "reason": "Opaque package DOM; preservation/native QA boundary, not ordinary source action. No ownership of this product file assigned by native-table partition."
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "kind": "embedded browser/iframe/native WebView page controls",
+      "reason": "Host ordinary actions are group 2; arbitrary page/native DOM remains opaque and is not migrated by this inventory."
+    }
+  ]
+}

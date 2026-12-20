@@ -1,0 +1,22 @@
+{
+ "ce": "Fișierele de test care își țin singure registrul de piese ale componentei montate (cel care aruncă „Unexpected … dependency”). Un fișier care nu e aici are voie zero: testele noi folosesc buildCodevalancheChromiumBundle din tests/_helpers/codevalancheChromiumComponentBundle.mts. Numerele pot doar să scadă.",
+ "fisiere": {
+  "tests/_helpers/a02ComposerControllerHarness.mts": 1,
+  "tests/_helpers/repair-r09/L2/_harness/panelBundle.mts": 1,
+  "tests/_helpers/studioBundleRequire.mts": 1,
+  "tests/agents/codevalanche-error-recovery-accessibility-mounted.test.mts": 1,
+  "tests/automations/codevalanche-studio-automation-power-abort-mounted.test.mts": 1,
+  "tests/chat/astra76-browser-panel-messages.test.mts": 1,
+  "tests/chat/codevalanche-guest-entry-lifecycle.test.mts": 1,
+  "tests/chat/codevalanche-studio-follow-end-during-run.test.mts": 1,
+  "tests/chat/codevalanche-studio-queue-frame-follows-composer-mounted.test.mts": 2,
+  "tests/chat/codevalanche-studio-terminal-conversation-shells.test.mts": 1,
+  "tests/chat/codevalanche-studio-timeline-scroll-anchoring.test.mts": 1,
+  "tests/chat/transcript-reading-position-follows-kept-ids-26n.test.mts": 1,
+  "tests/components/codevalanche-agent-run-turn-log-mounted.test.mts": 1,
+  "tests/components/codevalanche-browser-consent-conversation-mounted.test.mts": 1,
+  "tests/components/codevalanche-recovery-continue-stop-mounted.test.mts": 1,
+  "tests/localization/codevalanche-accounts-login-modal-locale-mounted.test.mts": 1,
+  "tests/updates/codevalanche-studio-sidebar-update-experience.test.mts": 2
+ }
+}

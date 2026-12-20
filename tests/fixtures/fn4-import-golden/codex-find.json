@@ -1,0 +1,35 @@
+{
+  "sourceId": "codex",
+  "externalId": "id\ud800",
+  "title": "input",
+  "projectDir": "/synthetic/code",
+  "createdAt": "2026-01-01T00:02:00.000Z",
+  "updatedAt": "2026-01-01T00:02:00.000Z",
+  "messages": [
+    {
+      "role": "user",
+      "text": "input",
+      "createdAt": "2026-01-01T00:02:00.000Z",
+      "externalId": "res:1"
+    },
+    {
+      "role": "assistant",
+      "text": "answer\udfff",
+      "createdAt": "2026-01-01T00:02:00.000Z",
+      "externalId": "res:3"
+    },
+    {
+      "role": "user",
+      "text": "older response only",
+      "createdAt": "2026-01-01T00:02:00.000Z",
+      "externalId": "res:6"
+    },
+    {
+      "role": "assistant",
+      "text": "second answer",
+      "createdAt": "2026-01-01T00:02:00.000Z",
+      "externalId": "evt:7"
+    }
+  ],
+  "sourcePath": "{ROOT}/codex/rollout-a.jsonl"
+}

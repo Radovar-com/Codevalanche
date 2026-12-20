@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T409 worker A",
+      "instructions": "QA_T409_HOLD_A. Stay active until the desktop closes."
+    },
+    {
+      "title": "QA T409 worker B",
+      "instructions": "QA_T409_HOLD_B. Stay active until the desktop closes."
+    },
+    {
+      "title": "QA T409 worker C",
+      "instructions": "QA_T409_HOLD_C. Stay active until the desktop closes."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "Codevalanche: a message from the conversation",
+      "mode": "normal"
+    },
+    {
+      "contains": "You were restarted by the app after a long silence or an interruption.",
+      "mode": "normal"
+    },
+    {
+      "contains": "QA_DELEGATE_T409",
+      "mode": "delegate"
+    },
+    {
+      "contains": "QA_T409_HOLD_",
+      "mode": "silent"
+    }
+  ]
+}

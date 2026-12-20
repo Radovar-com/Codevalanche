@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "name": "open admitted",
+      "path": "updates.openStagedInstaller",
+      "valid": true,
+      "response": {
+        "ok": true,
+        "version": "0.2.0",
+        "updaterVerification": {
+          "state": "admitted",
+          "armed": true,
+          "ok": true,
+          "reason": "rust_gate_admitted",
+          "detail": "all five checks answered; authenticode: pass",
+          "exeSource": "packaged",
+          "exePath": "C:\\Program Files\\Codevalanche\\resources\\native\\codevalanche-updater-verification.exe",
+          "signerPolicyMode": "pinned-sha256",
+          "refusalCode": null,
+          "checks": { "size": "pass", "sha512": "pass", "manifest_binding": "pass", "version_anti_rollback": "pass", "authenticode": "pass" },
+          "signer": { "subject": "CN=Codevalanche Release", "thumbprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+          "exitCode": 0
+        },
+        "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 1, "attributes": 32 },
+        "processId": 4242
+      }
+    },
+    {
+      "name": "open post audit failure",
+      "path": "updates.openStagedInstaller",
+      "valid": true,
+      "response": {
+        "ok": true,
+        "version": "0.2.0",
+        "audited": false,
+        "updaterVerification": {
+          "state": "admitted", "armed": true, "ok": true, "reason": "rust_gate_admitted",
+          "detail": "all five checks answered; authenticode: pass", "exeSource": "packaged",
+          "exePath": "C:\\native\\codevalanche-updater-verification.exe", "signerPolicyMode": "pinned-sha256",
+          "refusalCode": null,
+          "checks": { "size": "pass", "sha512": "pass", "manifest_binding": "pass", "version_anti_rollback": "pass", "authenticode": "pass" },
+          "signer": { "subject": "CN=Codevalanche Release", "thumbprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+          "exitCode": 0
+        },
+        "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 1, "attributes": 32 },
+        "processId": 4242
+      }
+    },
+    {
+      "name": "install admitted",
+      "path": "updates.installAndRestart",
+      "valid": true,
+      "response": {
+        "ok": true, "version": "0.2.0", "audited": true,
+        "updaterVerification": {
+          "state": "admitted", "armed": true, "ok": true, "reason": "rust_gate_admitted",
+          "detail": "all five checks answered; authenticode: pass", "exeSource": "packaged",
+          "exePath": "C:\\native\\codevalanche-updater-verification.exe", "signerPolicyMode": "pinned-sha256",
+          "refusalCode": null,
+          "checks": { "size": "pass", "sha512": "pass", "manifest_binding": "pass", "version_anti_rollback": "pass", "authenticode": "pass" },
+          "signer": { "subject": "CN=Codevalanche Release", "thumbprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+          "exitCode": 0
+        },
+        "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 1, "attributes": 32 },
+        "processId": 4242
+      }
+    },
+    {
+      "name": "forward install cannot project a recorded downgrade",
+      "path": "updates.installAndRestart",
+      "valid": false,
+      "response": {
+        "ok": true, "version": "0.1.39", "audited": true,
+        "updaterVerification": {
+          "state": "refused", "armed": true, "ok": false, "reason": "rust_gate_refused",
+          "detail": "target is not newer than current", "exeSource": "packaged",
+          "exePath": "C:\\native\\codevalanche-updater-verification.exe", "signerPolicyMode": "pinned-sha256",
+          "refusalCode": "version_not_newer",
+          "checks": { "size": "pass", "sha512": "pass", "manifest_binding": "pass", "version_anti_rollback": "fail", "authenticode": "pass" },
+          "signer": { "subject": "CN=Codevalanche Release", "thumbprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+          "exitCode": 1
+        },
+        "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 1, "attributes": 32 },
+        "processId": 4242
+      }
+    },
+    { "name": "typed failure", "path": "updates.installAndRestart", "valid": true, "response": { "ok": false, "error": "update_activity_unavailable" } },
+    { "name": "open typed failure", "path": "updates.openStagedInstaller", "valid": true, "response": { "ok": false, "error": "update_handoff_not_packaged" } },
+    { "name": "failure extra key", "path": "updates.installAndRestart", "valid": false, "response": { "ok": false, "error": "update_activity_unavailable", "detail": "extra" } },
+    { "name": "success extra key", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "0.2.0", "audited": true, "updaterVerification": {}, "handoffIdentity": {}, "processId": 1, "extra": true } },
+    { "name": "install missing audited", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "0.2.0", "updaterVerification": {}, "handoffIdentity": {}, "processId": 1 } },
+    { "name": "open audited true", "path": "updates.openStagedInstaller", "valid": false, "response": { "ok": true, "version": "0.2.0", "audited": true, "updaterVerification": {}, "handoffIdentity": {}, "processId": 1 } },
+    { "name": "bad version", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "../2", "audited": true, "updaterVerification": {}, "handoffIdentity": {}, "processId": 1 } },
+    { "name": "verification missing detail", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "0.2.0", "audited": true, "updaterVerification": { "state": "admitted", "armed": true, "ok": true, "reason": "rust_gate_admitted", "exeSource": "packaged", "exePath": "C:\\native\\verifier.exe", "signerPolicyMode": "pinned-sha256", "refusalCode": null, "checks": { "size": "pass", "sha512": "pass", "manifest_binding": "pass", "version_anti_rollback": "pass", "authenticode": "pass" }, "signer": { "subject": "CN=Release", "thumbprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }, "exitCode": 0 }, "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 1, "attributes": 32 }, "processId": 4242 } },
+    { "name": "verification extra check", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "0.2.0", "audited": true, "updaterVerification": { "state": "admitted", "armed": true, "ok": true, "reason": "rust_gate_admitted", "detail": "ok", "exeSource": "packaged", "exePath": "C:\\native\\verifier.exe", "signerPolicyMode": "pinned-sha256", "refusalCode": null, "checks": { "size": "pass", "sha512": "pass", "manifest_binding": "pass", "version_anti_rollback": "pass", "authenticode": "pass", "extra": "pass" }, "signer": { "subject": "CN=Release", "thumbprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }, "exitCode": 0 }, "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 1, "attributes": 32 }, "processId": 4242 } },
+    { "name": "verification signer absent", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "0.2.0", "audited": true, "updaterVerification": { "state": "admitted", "armed": true, "ok": true, "reason": "rust_gate_admitted", "detail": "ok", "exeSource": "packaged", "exePath": "C:\\native\\verifier.exe", "signerPolicyMode": "pinned-sha256", "refusalCode": null, "checks": { "size": "pass", "sha512": "pass", "manifest_binding": "pass", "version_anti_rollback": "pass", "authenticode": "pass" }, "signer": null, "exitCode": 0 }, "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 1, "attributes": 32 }, "processId": 4242 } },
+    { "name": "verification bad path", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "0.2.0", "audited": true, "updaterVerification": { "state": "admitted", "armed": true, "ok": true, "reason": "rust_gate_admitted", "detail": "ok", "exeSource": "packaged", "exePath": "C:\\native\\verifier.exe\nextra", "signerPolicyMode": "pinned-sha256", "refusalCode": null, "checks": { "size": "pass", "sha512": "pass", "manifest_binding": "pass", "version_anti_rollback": "pass", "authenticode": "pass" }, "signer": { "subject": "CN=Release", "thumbprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }, "exitCode": 0 }, "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 1, "attributes": 32 }, "processId": 4242 } },
+    { "name": "identity hardlink", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "0.2.0", "audited": true, "updaterVerification": {}, "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 2, "attributes": 32 }, "processId": 4242 } },
+    { "name": "identity reparse", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "0.2.0", "audited": true, "updaterVerification": {}, "handoffIdentity": { "volumeSerialNumber": "0123456789ABCDEF", "fileId": "FEDCBA9876543210", "sizeBytes": 123, "linkCount": 1, "attributes": 1024 }, "processId": 4242 } },
+    { "name": "pid zero", "path": "updates.installAndRestart", "valid": false, "response": { "ok": true, "version": "0.2.0", "audited": true, "updaterVerification": {}, "handoffIdentity": {}, "processId": 0 } },
+    { "name": "install on quit armed", "path": "updates.installOnQuit", "valid": true, "response": { "ok": true, "version": "0.2.0", "armed": true } },
+    { "name": "install on quit refused", "path": "updates.installOnQuit", "valid": true, "response": { "ok": false, "error": "update_install_on_quit_elevation_required" } },
+    { "name": "install on quit without the arm", "path": "updates.installOnQuit", "valid": false, "response": { "ok": true, "version": "0.2.0" } },
+    { "name": "install on quit carrying a process", "path": "updates.installOnQuit", "valid": false, "response": { "ok": true, "version": "0.2.0", "armed": true, "processId": 4242 } },
+    { "name": "install on quit check: available", "path": "updates.installOnQuit", "valid": true, "response": { "ok": true, "version": "0.2.0", "available": true } },
+    { "name": "install on quit check: a false availability is not an answer", "path": "updates.installOnQuit", "valid": false, "response": { "ok": true, "version": "0.2.0", "available": false } },
+    { "name": "install on quit check never doubles as an arm", "path": "updates.installOnQuit", "valid": false, "response": { "ok": true, "version": "0.2.0", "armed": true, "available": true } }
+  ]
+}

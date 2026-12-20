@@ -1,0 +1,41 @@
+[package]
+name = "codevalanche-workspace-web-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+codevalanche-projects = { path = "../codevalanche-projects" }
+codevalanche-preview-node = { path = "../codevalanche-preview-node" }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+chrono = { workspace = true, features = ["clock", "std"] }
+sha2 = { workspace = true }
+url = "2.5"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+codevalanche-account-credential-authority = { path = "../codevalanche-account-credential-authority" }
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[[example]]
+name = "fn6-process-fixture"
+path = "../../../../tests/git/fn6-process-fixture.rs"
+
+[[test]]
+name = "fn6-process-native"
+path = "../../../../tests/git/fn6-process-native.rs"
+
+[[test]]
+name = "fn6-runtime-native"
+path = "../../../../tests/git/fn6-runtime-native.rs"
+
+[[test]]
+name = "fn6-core-boundaries"
+path = "../../../../tests/git/fn6-core-boundaries.rs"

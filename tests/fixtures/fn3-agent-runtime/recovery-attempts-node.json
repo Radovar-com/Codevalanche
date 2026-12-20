@@ -1,0 +1,956 @@
+{
+  "sources": {
+    "lib/desktop/codevalancheDesktopRecoveryAttempts.ts": "87bf28335394e2d2b7e25a15754431055e39a0c6d3ca49097b1298a610f00e77",
+    "lib/desktop/codevalancheDesktopInterruptedRunChoice.ts": "c88c031a397b13ef10ad43ec2587c81d42809f53621ab9bb3c9612b1b83a0fe9",
+    "lib/codevalanche/workspace/workspaceLedger.ts": "f76a2ce981f42546ff4ee36b941a77cdfa0e704dd299c258a3ef4b9397a44fe7",
+    "lib/codevalanche/workspace/workspaceAtomicWrite.ts": "6a7caa4cd850e1801f1b727731d46c8190bcffe6853d224609f45e1bbfc436c5",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/recover/route.ts": "0483b8be39c1cac2633fade6c133418ddb5453c980b7d1cd26b2012e01be0398"
+  },
+  "scope": {
+    "tenantId": "tenant_fixture",
+    "workspaceId": "workspace_fixture",
+    "oldRunId": "run_old",
+    "workspaceRoot": "/fixture"
+  },
+  "name": "0f0b47af28906a279115c04013aee9cbe8caba1331b330fb9dced0ee87003c3d",
+  "relative": ".creator/recovery-attempts/0f0b47af28906a279115c04013aee9cbe8caba1331b330fb9dced0ee87003c3d.json",
+  "attempt": {
+    "format": "codevalanche.recovery.attempt.v1",
+    "tenantId": "tenant_fixture",
+    "workspaceId": "workspace_fixture",
+    "oldRunId": "run_old",
+    "actorId": "fixture-user",
+    "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+    "decision": "continue",
+    "displayPrompt": "Continue where you left off.",
+    "requestedAt": "2026-10-29T10:00:00.000Z",
+    "phase": "intent",
+    "targetRunId": null,
+    "stopRequestedAt": null,
+    "createdAt": "2026-10-29T10:00:00.000Z",
+    "updatedAt": "2026-10-29T10:00:00.000Z",
+    "terminalAt": null
+  },
+  "written": "[\n  {\n    \"format\": \"codevalanche.recovery.attempt.v1\",\n    \"tenantId\": \"tenant_fixture\",\n    \"workspaceId\": \"workspace_fixture\",\n    \"oldRunId\": \"run_old\",\n    \"actorId\": \"fixture-user\",\n    \"attemptKey\": \"0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f\",\n    \"decision\": \"continue\",\n    \"displayPrompt\": \"Continue where you left off.\",\n    \"requestedAt\": \"2026-10-29T10:00:00.000Z\",\n    \"phase\": \"intent\",\n    \"targetRunId\": null,\n    \"stopRequestedAt\": null,\n    \"createdAt\": \"2026-10-29T10:00:00.000Z\",\n    \"updatedAt\": \"2026-10-29T10:00:00.000Z\",\n    \"terminalAt\": null\n  }\n]\n",
+  "verdicts": [
+    {
+      "label": "valid",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "phase_bogus",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "bogus",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "extra_key",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null,
+        "extra": true
+      },
+      "ok": false
+    },
+    {
+      "label": "missing_key",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z"
+      },
+      "ok": false
+    },
+    {
+      "label": "format_other",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v2",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "decision_stop",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "stop",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "prompt_200",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "prompt_201",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "prompt_200_utf16",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "prompt_201_utf16",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀x",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "tenant_empty",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "tenant_160",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "tenant_161",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "target_null",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "target_set",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": "run_next",
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "target_empty",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": "",
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "uuid_upper",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0B6F3D4E-8C1A-4F2B-9D3E-5A6B7C8D9E0F",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "uuid_v0",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-0f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "uuid_variant",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-7d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "uuid_nil",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "00000000-0000-0000-0000-000000000000",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "uuid_max",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "uuid_short",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "dt_no_ms",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "dt_no_seconds",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "dt_micro",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.123456Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "dt_offset",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000+02:00",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "dt_no_z",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "dt_bad_day",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-02-30T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "dt_leap",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2028-02-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "dt_not_leap",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2027-02-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "dt_hour_24",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T24:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "dt_lower_t",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29t10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "dt_dot_only",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": false
+    },
+    {
+      "label": "stop_set",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": "2026-10-29T10:00:01.000Z",
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": null
+      },
+      "ok": true
+    },
+    {
+      "label": "terminal_number",
+      "value": {
+        "format": "codevalanche.recovery.attempt.v1",
+        "tenantId": "tenant_fixture",
+        "workspaceId": "workspace_fixture",
+        "oldRunId": "run_old",
+        "actorId": "fixture-user",
+        "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "decision": "continue",
+        "displayPrompt": "Continue where you left off.",
+        "requestedAt": "2026-10-29T10:00:00.000Z",
+        "phase": "intent",
+        "targetRunId": null,
+        "stopRequestedAt": null,
+        "createdAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z",
+        "terminalAt": 5
+      },
+      "ok": false
+    }
+  ],
+  "reads": [
+    {
+      "label": "absent",
+      "content": null,
+      "sibling": false,
+      "kind": "missing",
+      "fileRemains": false,
+      "quarantined": 0,
+      "quarantineShape": []
+    },
+    {
+      "label": "empty",
+      "content": "",
+      "sibling": false,
+      "kind": "missing",
+      "fileRemains": true,
+      "quarantined": 0,
+      "quarantineShape": []
+    },
+    {
+      "label": "blank",
+      "content": "  \n",
+      "sibling": false,
+      "kind": "missing",
+      "fileRemains": true,
+      "quarantined": 0,
+      "quarantineShape": []
+    },
+    {
+      "label": "object",
+      "content": "{}",
+      "sibling": false,
+      "kind": "missing",
+      "fileRemains": true,
+      "quarantined": 0,
+      "quarantineShape": []
+    },
+    {
+      "label": "string",
+      "content": "\"x\"",
+      "sibling": false,
+      "kind": "missing",
+      "fileRemains": true,
+      "quarantined": 0,
+      "quarantineShape": []
+    },
+    {
+      "label": "empty_array",
+      "content": "[]",
+      "sibling": false,
+      "kind": "missing",
+      "fileRemains": true,
+      "quarantined": 0,
+      "quarantineShape": []
+    },
+    {
+      "label": "found",
+      "content": "[{\"format\":\"codevalanche.recovery.attempt.v1\",\"tenantId\":\"tenant_fixture\",\"workspaceId\":\"workspace_fixture\",\"oldRunId\":\"run_old\",\"actorId\":\"fixture-user\",\"attemptKey\":\"0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f\",\"decision\":\"continue\",\"displayPrompt\":\"Continue where you left off.\",\"requestedAt\":\"2026-10-29T10:00:00.000Z\",\"phase\":\"intent\",\"targetRunId\":null,\"stopRequestedAt\":null,\"createdAt\":\"2026-10-29T10:00:00.000Z\",\"updatedAt\":\"2026-10-29T10:00:00.000Z\",\"terminalAt\":null}]",
+      "sibling": false,
+      "kind": "found",
+      "fileRemains": true,
+      "quarantined": 0,
+      "quarantineShape": []
+    },
+    {
+      "label": "two_entries",
+      "content": "[{\"format\":\"codevalanche.recovery.attempt.v1\",\"tenantId\":\"tenant_fixture\",\"workspaceId\":\"workspace_fixture\",\"oldRunId\":\"run_old\",\"actorId\":\"fixture-user\",\"attemptKey\":\"0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f\",\"decision\":\"continue\",\"displayPrompt\":\"Continue where you left off.\",\"requestedAt\":\"2026-10-29T10:00:00.000Z\",\"phase\":\"intent\",\"targetRunId\":null,\"stopRequestedAt\":null,\"createdAt\":\"2026-10-29T10:00:00.000Z\",\"updatedAt\":\"2026-10-29T10:00:00.000Z\",\"terminalAt\":null},{\"format\":\"codevalanche.recovery.attempt.v1\",\"tenantId\":\"tenant_fixture\",\"workspaceId\":\"workspace_fixture\",\"oldRunId\":\"run_old\",\"actorId\":\"fixture-user\",\"attemptKey\":\"0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f\",\"decision\":\"continue\",\"displayPrompt\":\"Continue where you left off.\",\"requestedAt\":\"2026-10-29T10:00:00.000Z\",\"phase\":\"intent\",\"targetRunId\":null,\"stopRequestedAt\":null,\"createdAt\":\"2026-10-29T10:00:00.000Z\",\"updatedAt\":\"2026-10-29T10:00:00.000Z\",\"terminalAt\":null}]",
+      "sibling": false,
+      "kind": "corrupt",
+      "fileRemains": false,
+      "quarantined": 1,
+      "quarantineShape": [
+        true
+      ]
+    },
+    {
+      "label": "foreign_run",
+      "content": "[{\"format\":\"codevalanche.recovery.attempt.v1\",\"tenantId\":\"tenant_fixture\",\"workspaceId\":\"workspace_fixture\",\"oldRunId\":\"run_other\",\"actorId\":\"fixture-user\",\"attemptKey\":\"0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f\",\"decision\":\"continue\",\"displayPrompt\":\"Continue where you left off.\",\"requestedAt\":\"2026-10-29T10:00:00.000Z\",\"phase\":\"intent\",\"targetRunId\":null,\"stopRequestedAt\":null,\"createdAt\":\"2026-10-29T10:00:00.000Z\",\"updatedAt\":\"2026-10-29T10:00:00.000Z\",\"terminalAt\":null}]",
+      "sibling": false,
+      "kind": "corrupt",
+      "fileRemains": false,
+      "quarantined": 1,
+      "quarantineShape": [
+        true
+      ]
+    },
+    {
+      "label": "foreign_tenant",
+      "content": "[{\"format\":\"codevalanche.recovery.attempt.v1\",\"tenantId\":\"tenant_other\",\"workspaceId\":\"workspace_fixture\",\"oldRunId\":\"run_old\",\"actorId\":\"fixture-user\",\"attemptKey\":\"0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f\",\"decision\":\"continue\",\"displayPrompt\":\"Continue where you left off.\",\"requestedAt\":\"2026-10-29T10:00:00.000Z\",\"phase\":\"intent\",\"targetRunId\":null,\"stopRequestedAt\":null,\"createdAt\":\"2026-10-29T10:00:00.000Z\",\"updatedAt\":\"2026-10-29T10:00:00.000Z\",\"terminalAt\":null}]",
+      "sibling": false,
+      "kind": "corrupt",
+      "fileRemains": false,
+      "quarantined": 1,
+      "quarantineShape": [
+        true
+      ]
+    },
+    {
+      "label": "foreign_workspace",
+      "content": "[{\"format\":\"codevalanche.recovery.attempt.v1\",\"tenantId\":\"tenant_fixture\",\"workspaceId\":\"workspace_other\",\"oldRunId\":\"run_old\",\"actorId\":\"fixture-user\",\"attemptKey\":\"0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f\",\"decision\":\"continue\",\"displayPrompt\":\"Continue where you left off.\",\"requestedAt\":\"2026-10-29T10:00:00.000Z\",\"phase\":\"intent\",\"targetRunId\":null,\"stopRequestedAt\":null,\"createdAt\":\"2026-10-29T10:00:00.000Z\",\"updatedAt\":\"2026-10-29T10:00:00.000Z\",\"terminalAt\":null}]",
+      "sibling": false,
+      "kind": "corrupt",
+      "fileRemains": false,
+      "quarantined": 1,
+      "quarantineShape": [
+        true
+      ]
+    },
+    {
+      "label": "invalid_entry",
+      "content": "[{\"format\":\"codevalanche.recovery.attempt.v1\",\"tenantId\":\"tenant_fixture\",\"workspaceId\":\"workspace_fixture\",\"oldRunId\":\"run_old\",\"actorId\":\"fixture-user\",\"attemptKey\":\"0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f\",\"decision\":\"continue\",\"displayPrompt\":\"Continue where you left off.\",\"requestedAt\":\"2026-10-29T10:00:00.000Z\",\"phase\":\"bogus\",\"targetRunId\":null,\"stopRequestedAt\":null,\"createdAt\":\"2026-10-29T10:00:00.000Z\",\"updatedAt\":\"2026-10-29T10:00:00.000Z\",\"terminalAt\":null}]",
+      "sibling": false,
+      "kind": "corrupt",
+      "fileRemains": false,
+      "quarantined": 1,
+      "quarantineShape": [
+        true
+      ]
+    },
+    {
+      "label": "not_json",
+      "content": "not json",
+      "sibling": false,
+      "kind": "corrupt",
+      "fileRemains": false,
+      "quarantined": 1,
+      "quarantineShape": [
+        true
+      ]
+    },
+    {
+      "label": "null_entry",
+      "content": "[null]",
+      "sibling": false,
+      "kind": "corrupt",
+      "fileRemains": false,
+      "quarantined": 1,
+      "quarantineShape": [
+        true
+      ]
+    },
+    {
+      "label": "quarantined_sibling",
+      "content": "[{\"format\":\"codevalanche.recovery.attempt.v1\",\"tenantId\":\"tenant_fixture\",\"workspaceId\":\"workspace_fixture\",\"oldRunId\":\"run_old\",\"actorId\":\"fixture-user\",\"attemptKey\":\"0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f\",\"decision\":\"continue\",\"displayPrompt\":\"Continue where you left off.\",\"requestedAt\":\"2026-10-29T10:00:00.000Z\",\"phase\":\"intent\",\"targetRunId\":null,\"stopRequestedAt\":null,\"createdAt\":\"2026-10-29T10:00:00.000Z\",\"updatedAt\":\"2026-10-29T10:00:00.000Z\",\"terminalAt\":null}]",
+      "sibling": true,
+      "kind": "corrupt",
+      "fileRemains": true,
+      "quarantined": 1,
+      "quarantineShape": [
+        true
+      ]
+    }
+  ],
+  "keys": [
+    {
+      "key": "recovery-continue:run_old:0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+      "runId": "run_old"
+    },
+    {
+      "key": " recovery-verify:run_old:k ",
+      "runId": "run_old"
+    },
+    {
+      "key": "recovery-repeat:run_old",
+      "runId": null
+    },
+    {
+      "key": "recovery-stop:run_old:k",
+      "runId": null
+    },
+    {
+      "key": "recovery-continue::k",
+      "runId": null
+    },
+    {
+      "key": "usage-limit-continuation-x",
+      "runId": null
+    },
+    {
+      "key": "plain",
+      "runId": null
+    }
+  ],
+  "built": "recovery-verify:run_old:0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f"
+}

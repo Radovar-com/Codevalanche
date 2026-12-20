@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  THE ACTIVATION CONTEXT THE TEST BINARIES NEED, AND ONLY THE TEST BINARIES.
+
+  Tauri (through `muda`) imports `TaskDialogIndirect` and `SetWindowSubclass`.
+  Both live ONLY in ComCtl32 version 6, which Windows hands out exclusively to a
+  process whose manifest asks for it by assembly identity. The shipped
+  executable gets that manifest from `tauri-build`; a `cargo test` binary gets
+  no manifest at all, so the loader binds it to comctl32 5.82 from System32,
+  fails to find those two entry points, and the process dies at LOAD time with
+  STATUS_ENTRYPOINT_NOT_FOUND (0xc0000139) before a single test runs.
+
+  That is what happened the moment `tests/live_registration.rs` started building
+  a real `App` from `generate_context!()`: the census reaches code paths the
+  linker used to strip, the imports appear, and every test in that binary
+  becomes unrunnable — not failing, unrunnable, which is the kind of red a
+  reader mistakes for a broken test.
+
+  This file is attached to TEST TARGETS ONLY, through
+  `cargo:rustc-link-arg-tests` in `build.rs`. It cannot reach the shipped
+  binary, and it declares nothing but the dependency the shipped binary already
+  declares for itself.
+-->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity
+        type="win32"
+        name="Microsoft.Windows.Common-Controls"
+        version="6.0.0.0"
+        processorArchitecture="*"
+        publicKeyToken="6595b64144ccf1df"
+        language="*"
+      />
+    </dependentAssembly>
+  </dependency>
+</assembly>

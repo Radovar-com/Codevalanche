@@ -1,0 +1,19 @@
+[package]
+name = "codevalanche-computer-use-protocol"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true
+
+# The desktop app links crates that enable arbitrary_precision; Cargo then
+# enables it for every crate in that binary. Tests run with it on so the wire
+# types are checked exactly as the app reads them.
+[dev-dependencies]
+serde_json = { workspace = true, features = ["arbitrary_precision"] }

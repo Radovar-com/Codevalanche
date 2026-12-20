@@ -1,0 +1,463 @@
+/* Shared presentation values; geometry inherits unchanged in every theme. */
+:root {
+  --cv-size-center-controls-min-w: 180px;
+  --cv-size-global-sidebar-top: calc(100% + 0.5rem);
+  --cv-shadow-global-sidebar-shadow: 0 1px 0 rgba(15,23,42,0.03);
+  --cv-size-global-sidebar-basis: 17rem;
+  --cv-size-global-sidebar-basis-compact: 19rem;
+  --cv-size-global-sidebar-w: min(245px,18vw);
+  --cv-size-global-sidebar-min-w: 172px;
+  --cv-size-global-sidebar-max-h: min(560px,calc(100dvh - 8rem));
+  --cv-size-global-sidebar-w-compact: 6.4rem;
+  --cv-size-global-sidebar-w-expanded: 6.9rem;
+  --cv-size-progress-track: 2px;
+  --cv-size-global-sidebar-min-w-compact: 5.5rem;
+  --cv-tracking-brand-label: 0.16em;
+  --cv-size-global-sidebar-max-h-compact: 266px;
+  --cv-layer-signin-dialog: 100;
+  --cv-size-dialog-compact: 400px;
+  --cv-size-signin-primary: 52px;
+  --cv-color-signin-ink: #111827;
+  --cv-shadow-login-modal-shadow: 0 8px 24px rgba(8,12,28,0.25);
+  --cv-shadow-login-modal-shadow-compact: 0 12px 30px rgba(8,12,28,0.35);
+  --cv-size-signin-secondary: 48px;
+  --cv-size-status-dot: 3px;
+  --cv-size-signin-mark: 72px;
+  --cv-color-google-blue: #4285f4;
+  --cv-color-google-green: #34a853;
+  --cv-color-google-yellow: #fbbc05;
+  --cv-color-google-red: #ea4335;
+  --cv-size-browser-remote-settings-dialog-h: min(920px,calc(100vh - 32px));
+  --cv-size-browser-remote-settings-dialog-w: min(1440px,calc(100vw - 24px));
+  --cv-size-composer-voice-mode-max-w: 10rem;
+  --cv-size-reading-column: 680px;
+  --cv-color-annotation-highlight: #66efe6;
+  --cv-color-annotation-ink: #05100f;
+  --cv-shadow-annotated-user-turn-shadow: 0 0 0 1px rgba(12,21,24,0.85);
+  --cv-color-video-brand: #ff0000;
+  --cv-color-brand-on-dark: #ffffff;
+  --cv-size-assistant-markdown-media-max-h: 92vh;
+  --cv-size-assistant-markdown-media-max-w: min(92vw,1280px);
+  --cv-size-assistant-markdown-media-max-h-compact: 80vh;
+  --cv-size-assistant-table-w: min(96vw,1400px);
+  --cv-size-assistant-table-max-w: min(96vw,1400px);
+  --cv-size-assistant-video-embed-card-w: 28rem;
+  --cv-size-assistant-video-embed-card-w-compact: min(100%,25rem);
+  --cv-size-assistant-video-embed-card-max-h: 40rem;
+  --cv-size-assistant-video-embed-card-h: 32rem;
+  --cv-size-assistant-video-embed-card-max-h-compact: 75vh;
+  --cv-size-assistant-video-embed-card-w-expanded: min(92vw,1280px);
+  --cv-size-assistant-video-embed-card-w-bounded: min(92vw,30rem);
+  --cv-size-assistant-video-embed-card-max-w: min(92vw,30rem);
+  --cv-size-assistant-video-embed-card-h-compact: min(80vh,56rem);
+  --cv-size-preview-label: 4.5rem;
+  --cv-size-assistant-video-file-player-max-h: calc(100% - 4rem);
+  --cv-size-browser-address-suggestions-top: calc(100% + 6px);
+  --cv-size-dialog-roomy: 620px;
+  --cv-color-preview-close: #ff6b65;
+  --cv-color-preview-minimize: #f4c047;
+  --cv-color-preview-maximize: #45cf77;
+  --cv-text-preview-caption: 7px;
+  --cv-text-preview-microcopy: 6px;
+  --cv-color-browser-danger-fallback: #b91c1c;
+  --cv-color-browser-warning-fallback: #b45309;
+  --cv-layer-attachment-backdrop: 80;
+  --cv-layer-attachment-content: 82;
+  --cv-size-chat-attachment-preview-dialog-max-h: calc(100vh - 112px);
+  --cv-size-chat-attachment-preview-dialog-max-w: calc(100vw - 56px);
+  --cv-size-chat-attachment-preview-dialog-max-h-compact: min(78vh,760px);
+  --cv-size-chat-attachment-preview-dialog-w: min(88vw,980px);
+  --cv-size-chat-attachment-preview-dialog-h: min(78vh,760px);
+  --cv-size-chat-attachment-preview-dialog-max-w-compact: min(88vw,720px);
+  --cv-grid-chat-recovery-cards-grid-cols: 1.25rem auto;
+  --cv-size-chat-transcript-view-min-h: 240px;
+  --cv-size-command-dialog: 640px;
+  --cv-size-command-palette-max-h: min(420px,60vh);
+  --cv-tracking-eyebrow: 0.08em;
+  --cv-color-companion-surface: #17252e;
+  --cv-color-companion-coat: #f5b94f;
+  --cv-color-companion-sparkle: #93c5fd;
+  --cv-color-composer-disabled: #868586;
+  --cv-size-composer-environment-picker-max-w: 12rem;
+  --cv-size-composer-environment-picker-w: min(200px,calc(100vw - 48px));
+  --cv-size-composer-textarea-max-h: 10.125rem;
+  --cv-size-effort-picker-w: 248px;
+  --cv-size-file-markdown-preview-max-w: 820px;
+  --cv-text-file-markdown-preview-text: 0.85em;
+  --cv-size-native-permission-picker-w: 252px;
+  --cv-size-native-permission-picker-max-w: calc(100vw - 24px);
+  --cv-size-pane-chrome-max-w: 11rem;
+  --cv-shadow-pane-workspace-shadow: 0 18px 48px rgba(0,0,0,0.22);
+  --cv-size-preview-workspace-w: 220px;
+  --cv-size-run-plan-hud-w: min(19rem,calc(100vw - 2rem));
+  --cv-size-run-plan-hud-max-h: 12rem;
+  --cv-tracking-heading: -0.01em;
+  --cv-color-account-success-fallback: #22c55e;
+  --cv-color-account-warning-fallback: #f59e0b;
+  --cv-size-sidebar-overlays-max-h: 520px;
+  --cv-size-sidebar-resize-handle-h: calc(100% - 48px);
+  --cv-size-sidebar-setup-notice-w: calc(100% - 0.25rem);
+  --cv-size-slash-command-menu-bottom: calc(100% + 0.5rem);
+  --cv-size-slash-command-menu-w: min(30rem,calc(100vw - 2rem));
+  --cv-size-slash-command-menu-max-w: calc(100vw - 2rem);
+  --cv-size-ui-state-picker-max-h: min(70vh,560px);
+  --cv-size-ui-state-picker-w: 300px;
+  --cv-tracking-state-label: 0.06em;
+  --cv-size-subscription-rings-max-w: min(18rem,calc(100vw - 2rem));
+  --cv-color-window-close-hover: #e81123;
+  /* Computer Use presence: over any desktop, light or dark, so fixed. */
+  --cv-color-cu-glow: #f59e0b;
+  --cv-color-cu-glow-soft: #fb7185;
+  --cv-color-cu-bar-ink: #f4f4f5;
+  --cv-color-cu-stop-ink: #fafafa;
+  --cv-color-cu-stop-hover: #dc2626;
+  --cv-color-cu-stop-icon: #f87171;
+  --cv-color-cu-key-ink: #d4d4d8;
+  --cv-size-onboarding-canvas-max-w: 600px;
+  --cv-size-onboarding-canvas-max-w-wide: 880px;
+  --cv-size-onboarding-card-h: 148px;
+  --cv-tracking-onboarding-heading: -0.022em;
+  --cv-shadow-onboarding-figures-shadow: 0 12px 28px rgba(0,0,0,0.18);
+  --cv-size-onboarding-figures-w: min(100%,340px);
+  --cv-size-onboarding-figures-w-compact: min(100%,380px);
+  --cv-size-onboarding-figures-w-expanded: min(100%,300px);
+  --cv-size-onboarding-figures-w-bounded: min(100%,320px);
+  --cv-size-app-archive-section-w: 150px;
+  --cv-size-app-archive-section-w-compact: 130px;
+  --cv-size-about-legal-max-h: 70vh;
+  --cv-size-about-release-history-max-h: min(62vh,520px);
+  --cv-size-settings-field: 190px;
+  --cv-size-settings-short-field: 110px;
+  --cv-size-settings-browser-history-page-min-w: 200px;
+  --cv-size-settings-browser-section-max-w: 220px;
+  --cv-size-settings-composer-section-w: 10rem;
+  --cv-size-settings-computer-use-section-max-w: 240px;
+  --cv-grid-settings-general-section-grid-cols: 190px minmax(0,1fr);
+  --cv-size-settings-language-section-w: 230px;
+  --cv-size-dialog-standard: 520px;
+  --cv-size-whats-new-card-w: min(340px,calc(100vw - 2rem));
+  --cv-size-whats-new-card-max-h: min(640px,calc(100vh - 2rem));
+  --cv-size-whats-new-gate-max-h: calc(100vh - 2rem);
+  --cv-size-favorite-model-menu-h: 18rem;
+  --cv-size-favorite-model-menu-max-h: 18rem;
+  --cv-size-keyboard-shortcut-recorder-min-w: 11rem;
+  --cv-size-keyboard-shortcuts-panel-min-w: 16rem;
+  --cv-size-profile-share-dialog-max-w: 560px;
+  --cv-size-profile-share-dialog-max-w-compact: 480px;
+  --cv-size-profile-share-dialog-h: 440px;
+  --cv-size-profile-share-dialog-w: 860px;
+  --cv-size-codevalanche-local-ai-discover-readme-min-w: 4.5rem;
+  --cv-size-menu-minimum: 8rem;
+  --cv-size-switch-track: 1.15rem;
+  --cv-size-focus-ring: 3px;
+  --cv-size-tooltip-max-w: min(20rem,calc(100vw - 2rem));
+  --cv-size-heatmap-column: 14px;
+  --cv-color-github-surface: #24292f;
+  --cv-color-brand-surface-light: #ffffff;
+  --cv-color-figma-green: #0acf83;
+  --cv-color-figma-purple: #a259ff;
+  --cv-color-figma-red: #f24e1e;
+  --cv-color-figma-coral: #ff7262;
+  --cv-color-figma-blue: #1abcfe;
+  --cv-color-drive-yellow: #ffba00;
+  --cv-color-drive-green: #00ac47;
+  --cv-color-drive-blue: #2684fc;
+  --cv-color-gmail-yellow: #fbbc04;
+  --cv-color-vercel-surface: #000000;
+  --cv-color-lovable-gradient-start: #ff6a3d;
+  --cv-color-lovable-gradient-end: #ff3d8e;
+  --cv-color-capability-analytics: #0f766e;
+  --cv-color-capability-review: #6c5cff;
+  --cv-color-capability-design: #db2777;
+  --cv-color-capability-research: #1d4ed8;
+  --cv-color-capability-document: #2563eb;
+  --cv-color-capability-spreadsheet: #15803d;
+  --cv-color-capability-presentation: #ea580c;
+  --cv-color-capability-pdf: #b91c1c;
+  --cv-color-capability-template: #4f46e5;
+  --cv-color-capability-site: #0369a1;
+  --cv-color-capability-chart: #9333ea;
+  --cv-color-capability-computer: #334155;
+  --cv-color-capability-browser: #0891b2;
+  --cv-color-capability-mcp: #475569;
+  --cv-color-capability-skill: #a16207;
+  --cv-color-capability-fallback: #64748b;
+  --cv-color-qwen-primary: #6336e7;
+  --cv-color-qwen-secondary: #6f69f7;
+  --cv-color-deepseek-primary: #4d6bfe;
+  --cv-color-google-producer-red: #eb4335;
+  --cv-size-sidebar-toolbar-offset: 4.1rem;
+  --cv-size-sidebar-overlay-width: min(640px,calc(100vw - 32px));
+  --cv-size-sidebar-mobile-width: calc(100vw - 24px);
+  --cv-size-sidebar-mobile-limit: 360px;
+  --cv-size-video-dialog-height: 94vh;
+  --cv-size-preview-title-width: 13rem;
+  --cv-layer-state-picker: 200;
+  --cv-size-state-picker-label-width: 280px;
+}
+
+@theme inline {
+  --spacing-cv-center-controls-min-w: var(--cv-size-center-controls-min-w);
+  --spacing-cv-global-sidebar-top: var(--cv-size-global-sidebar-top);
+  --shadow-cv-global-sidebar-shadow: var(--cv-shadow-global-sidebar-shadow);
+  --spacing-cv-global-sidebar-basis: var(--cv-size-global-sidebar-basis);
+  --spacing-cv-global-sidebar-basis-compact: var(--cv-size-global-sidebar-basis-compact);
+  --spacing-cv-global-sidebar-w: var(--cv-size-global-sidebar-w);
+  --spacing-cv-global-sidebar-min-w: var(--cv-size-global-sidebar-min-w);
+  --spacing-cv-global-sidebar-max-h: var(--cv-size-global-sidebar-max-h);
+  --spacing-cv-global-sidebar-w-compact: var(--cv-size-global-sidebar-w-compact);
+  --spacing-cv-global-sidebar-w-expanded: var(--cv-size-global-sidebar-w-expanded);
+  --spacing-cv-progress-track: var(--cv-size-progress-track);
+  --spacing-cv-global-sidebar-min-w-compact: var(--cv-size-global-sidebar-min-w-compact);
+  --tracking-cv-brand-label: var(--cv-tracking-brand-label);
+  --spacing-cv-global-sidebar-max-h-compact: var(--cv-size-global-sidebar-max-h-compact);
+  --z-index-cv-signin-dialog: var(--cv-layer-signin-dialog);
+  --spacing-cv-dialog-compact: var(--cv-size-dialog-compact);
+  --spacing-cv-signin-primary: var(--cv-size-signin-primary);
+  --color-cv-signin-ink: var(--cv-color-signin-ink);
+  --shadow-cv-login-modal-shadow: var(--cv-shadow-login-modal-shadow);
+  --shadow-cv-login-modal-shadow-compact: var(--cv-shadow-login-modal-shadow-compact);
+  --spacing-cv-signin-secondary: var(--cv-size-signin-secondary);
+  --spacing-cv-status-dot: var(--cv-size-status-dot);
+  --spacing-cv-signin-mark: var(--cv-size-signin-mark);
+  --color-cv-google-blue: var(--cv-color-google-blue);
+  --color-cv-google-green: var(--cv-color-google-green);
+  --color-cv-google-yellow: var(--cv-color-google-yellow);
+  --color-cv-google-red: var(--cv-color-google-red);
+  --spacing-cv-browser-remote-settings-dialog-h: var(--cv-size-browser-remote-settings-dialog-h);
+  --spacing-cv-browser-remote-settings-dialog-w: var(--cv-size-browser-remote-settings-dialog-w);
+  --spacing-cv-composer-voice-mode-max-w: var(--cv-size-composer-voice-mode-max-w);
+  --spacing-cv-reading-column: var(--cv-size-reading-column);
+  --color-cv-annotation-highlight: var(--cv-color-annotation-highlight);
+  --color-cv-annotation-ink: var(--cv-color-annotation-ink);
+  --shadow-cv-annotated-user-turn-shadow: var(--cv-shadow-annotated-user-turn-shadow);
+  --color-cv-video-brand: var(--cv-color-video-brand);
+  --color-cv-brand-on-dark: var(--cv-color-brand-on-dark);
+  --spacing-cv-assistant-markdown-media-max-h: var(--cv-size-assistant-markdown-media-max-h);
+  --spacing-cv-assistant-markdown-media-max-w: var(--cv-size-assistant-markdown-media-max-w);
+  --spacing-cv-assistant-markdown-media-max-h-compact: var(--cv-size-assistant-markdown-media-max-h-compact);
+  --spacing-cv-assistant-table-w: var(--cv-size-assistant-table-w);
+  --spacing-cv-assistant-table-max-w: var(--cv-size-assistant-table-max-w);
+  --spacing-cv-assistant-video-embed-card-w: var(--cv-size-assistant-video-embed-card-w);
+  --spacing-cv-assistant-video-embed-card-w-compact: var(--cv-size-assistant-video-embed-card-w-compact);
+  --spacing-cv-assistant-video-embed-card-max-h: var(--cv-size-assistant-video-embed-card-max-h);
+  --spacing-cv-assistant-video-embed-card-h: var(--cv-size-assistant-video-embed-card-h);
+  --spacing-cv-assistant-video-embed-card-max-h-compact: var(--cv-size-assistant-video-embed-card-max-h-compact);
+  --spacing-cv-assistant-video-embed-card-w-expanded: var(--cv-size-assistant-video-embed-card-w-expanded);
+  --spacing-cv-assistant-video-embed-card-w-bounded: var(--cv-size-assistant-video-embed-card-w-bounded);
+  --spacing-cv-assistant-video-embed-card-max-w: var(--cv-size-assistant-video-embed-card-max-w);
+  --spacing-cv-assistant-video-embed-card-h-compact: var(--cv-size-assistant-video-embed-card-h-compact);
+  --spacing-cv-preview-label: var(--cv-size-preview-label);
+  --spacing-cv-assistant-video-file-player-max-h: var(--cv-size-assistant-video-file-player-max-h);
+  --spacing-cv-browser-address-suggestions-top: var(--cv-size-browser-address-suggestions-top);
+  --spacing-cv-dialog-roomy: var(--cv-size-dialog-roomy);
+  --color-cv-preview-close: var(--cv-color-preview-close);
+  --color-cv-preview-minimize: var(--cv-color-preview-minimize);
+  --color-cv-preview-maximize: var(--cv-color-preview-maximize);
+  --text-cv-preview-caption: var(--cv-text-preview-caption);
+  --text-cv-preview-microcopy: var(--cv-text-preview-microcopy);
+  --color-cv-browser-danger-fallback: var(--cv-color-browser-danger-fallback);
+  --color-cv-browser-warning-fallback: var(--cv-color-browser-warning-fallback);
+  --z-index-cv-attachment-backdrop: var(--cv-layer-attachment-backdrop);
+  --z-index-cv-attachment-content: var(--cv-layer-attachment-content);
+  --spacing-cv-chat-attachment-preview-dialog-max-h: var(--cv-size-chat-attachment-preview-dialog-max-h);
+  --spacing-cv-chat-attachment-preview-dialog-max-w: var(--cv-size-chat-attachment-preview-dialog-max-w);
+  --spacing-cv-chat-attachment-preview-dialog-max-h-compact: var(--cv-size-chat-attachment-preview-dialog-max-h-compact);
+  --spacing-cv-chat-attachment-preview-dialog-w: var(--cv-size-chat-attachment-preview-dialog-w);
+  --spacing-cv-chat-attachment-preview-dialog-h: var(--cv-size-chat-attachment-preview-dialog-h);
+  --spacing-cv-chat-attachment-preview-dialog-max-w-compact: var(--cv-size-chat-attachment-preview-dialog-max-w-compact);
+  --grid-template-columns-cv-chat-recovery-cards-grid-cols: var(--cv-grid-chat-recovery-cards-grid-cols);
+  --spacing-cv-chat-transcript-view-min-h: var(--cv-size-chat-transcript-view-min-h);
+  --spacing-cv-command-dialog: var(--cv-size-command-dialog);
+  --spacing-cv-command-palette-max-h: var(--cv-size-command-palette-max-h);
+  --tracking-cv-eyebrow: var(--cv-tracking-eyebrow);
+  --color-cv-companion-surface: var(--cv-color-companion-surface);
+  --color-cv-companion-coat: var(--cv-color-companion-coat);
+  --color-cv-companion-sparkle: var(--cv-color-companion-sparkle);
+  --color-cv-composer-disabled: var(--cv-color-composer-disabled);
+  --spacing-cv-composer-environment-picker-max-w: var(--cv-size-composer-environment-picker-max-w);
+  --spacing-cv-composer-environment-picker-w: var(--cv-size-composer-environment-picker-w);
+  --spacing-cv-composer-textarea-max-h: var(--cv-size-composer-textarea-max-h);
+  --spacing-cv-effort-picker-w: var(--cv-size-effort-picker-w);
+  --spacing-cv-file-markdown-preview-max-w: var(--cv-size-file-markdown-preview-max-w);
+  --text-cv-file-markdown-preview-text: var(--cv-text-file-markdown-preview-text);
+  --spacing-cv-native-permission-picker-w: var(--cv-size-native-permission-picker-w);
+  --spacing-cv-native-permission-picker-max-w: var(--cv-size-native-permission-picker-max-w);
+  --spacing-cv-pane-chrome-max-w: var(--cv-size-pane-chrome-max-w);
+  --shadow-cv-pane-workspace-shadow: var(--cv-shadow-pane-workspace-shadow);
+  --spacing-cv-preview-workspace-w: var(--cv-size-preview-workspace-w);
+  --spacing-cv-run-plan-hud-w: var(--cv-size-run-plan-hud-w);
+  --spacing-cv-run-plan-hud-max-h: var(--cv-size-run-plan-hud-max-h);
+  --tracking-cv-heading: var(--cv-tracking-heading);
+  --color-cv-account-success-fallback: var(--cv-color-account-success-fallback);
+  --color-cv-account-warning-fallback: var(--cv-color-account-warning-fallback);
+  --spacing-cv-sidebar-overlays-max-h: var(--cv-size-sidebar-overlays-max-h);
+  --spacing-cv-sidebar-resize-handle-h: var(--cv-size-sidebar-resize-handle-h);
+  --spacing-cv-sidebar-setup-notice-w: var(--cv-size-sidebar-setup-notice-w);
+  --spacing-cv-slash-command-menu-bottom: var(--cv-size-slash-command-menu-bottom);
+  --spacing-cv-slash-command-menu-w: var(--cv-size-slash-command-menu-w);
+  --spacing-cv-slash-command-menu-max-w: var(--cv-size-slash-command-menu-max-w);
+  --spacing-cv-ui-state-picker-max-h: var(--cv-size-ui-state-picker-max-h);
+  --spacing-cv-ui-state-picker-w: var(--cv-size-ui-state-picker-w);
+  --tracking-cv-state-label: var(--cv-tracking-state-label);
+  --spacing-cv-subscription-rings-max-w: var(--cv-size-subscription-rings-max-w);
+  --color-cv-window-close-hover: var(--cv-color-window-close-hover);
+  --spacing-cv-onboarding-canvas-max-w: var(--cv-size-onboarding-canvas-max-w);
+  --spacing-cv-onboarding-card-h: var(--cv-size-onboarding-card-h);
+  --tracking-cv-onboarding-heading: var(--cv-tracking-onboarding-heading);
+  --shadow-cv-onboarding-figures-shadow: var(--cv-shadow-onboarding-figures-shadow);
+  --spacing-cv-onboarding-figures-w: var(--cv-size-onboarding-figures-w);
+  --spacing-cv-onboarding-figures-w-compact: var(--cv-size-onboarding-figures-w-compact);
+  --spacing-cv-onboarding-figures-w-expanded: var(--cv-size-onboarding-figures-w-expanded);
+  --spacing-cv-onboarding-figures-w-bounded: var(--cv-size-onboarding-figures-w-bounded);
+  --spacing-cv-app-archive-section-w: var(--cv-size-app-archive-section-w);
+  --spacing-cv-app-archive-section-w-compact: var(--cv-size-app-archive-section-w-compact);
+  --spacing-cv-about-legal-max-h: var(--cv-size-about-legal-max-h);
+  --spacing-cv-about-release-history-max-h: var(--cv-size-about-release-history-max-h);
+  --spacing-cv-settings-field: var(--cv-size-settings-field);
+  --spacing-cv-settings-short-field: var(--cv-size-settings-short-field);
+  --spacing-cv-settings-browser-history-page-min-w: var(--cv-size-settings-browser-history-page-min-w);
+  --spacing-cv-settings-browser-section-max-w: var(--cv-size-settings-browser-section-max-w);
+  --spacing-cv-settings-composer-section-w: var(--cv-size-settings-composer-section-w);
+  --spacing-cv-settings-computer-use-section-max-w: var(--cv-size-settings-computer-use-section-max-w);
+  --grid-template-columns-cv-settings-general-section-grid-cols: var(--cv-grid-settings-general-section-grid-cols);
+  --spacing-cv-settings-language-section-w: var(--cv-size-settings-language-section-w);
+  --spacing-cv-dialog-standard: var(--cv-size-dialog-standard);
+  --spacing-cv-whats-new-card-w: var(--cv-size-whats-new-card-w);
+  --spacing-cv-whats-new-card-max-h: var(--cv-size-whats-new-card-max-h);
+  --spacing-cv-whats-new-gate-max-h: var(--cv-size-whats-new-gate-max-h);
+  --spacing-cv-favorite-model-menu-h: var(--cv-size-favorite-model-menu-h);
+  --spacing-cv-favorite-model-menu-max-h: var(--cv-size-favorite-model-menu-max-h);
+  --spacing-cv-keyboard-shortcut-recorder-min-w: var(--cv-size-keyboard-shortcut-recorder-min-w);
+  --spacing-cv-keyboard-shortcuts-panel-min-w: var(--cv-size-keyboard-shortcuts-panel-min-w);
+  --spacing-cv-profile-share-dialog-max-w: var(--cv-size-profile-share-dialog-max-w);
+  --spacing-cv-profile-share-dialog-max-w-compact: var(--cv-size-profile-share-dialog-max-w-compact);
+  --spacing-cv-profile-share-dialog-h: var(--cv-size-profile-share-dialog-h);
+  --spacing-cv-profile-share-dialog-w: var(--cv-size-profile-share-dialog-w);
+  --spacing-cv-codevalanche-local-ai-discover-readme-min-w: var(--cv-size-codevalanche-local-ai-discover-readme-min-w);
+  --spacing-cv-menu-minimum: var(--cv-size-menu-minimum);
+  --spacing-cv-switch-track: var(--cv-size-switch-track);
+  --spacing-cv-focus-ring: var(--cv-size-focus-ring);
+  --spacing-cv-tooltip-max-w: var(--cv-size-tooltip-max-w);
+  --spacing-cv-heatmap-column: var(--cv-size-heatmap-column);
+  --color-cv-github-surface: var(--cv-color-github-surface);
+  --color-cv-brand-surface-light: var(--cv-color-brand-surface-light);
+  --color-cv-figma-green: var(--cv-color-figma-green);
+  --color-cv-figma-purple: var(--cv-color-figma-purple);
+  --color-cv-figma-red: var(--cv-color-figma-red);
+  --color-cv-figma-coral: var(--cv-color-figma-coral);
+  --color-cv-figma-blue: var(--cv-color-figma-blue);
+  --color-cv-drive-yellow: var(--cv-color-drive-yellow);
+  --color-cv-drive-green: var(--cv-color-drive-green);
+  --color-cv-drive-blue: var(--cv-color-drive-blue);
+  --color-cv-gmail-yellow: var(--cv-color-gmail-yellow);
+  --color-cv-vercel-surface: var(--cv-color-vercel-surface);
+  --color-cv-lovable-gradient-start: var(--cv-color-lovable-gradient-start);
+  --color-cv-lovable-gradient-end: var(--cv-color-lovable-gradient-end);
+  --color-cv-capability-analytics: var(--cv-color-capability-analytics);
+  --color-cv-capability-review: var(--cv-color-capability-review);
+  --color-cv-capability-design: var(--cv-color-capability-design);
+  --color-cv-capability-research: var(--cv-color-capability-research);
+  --color-cv-capability-document: var(--cv-color-capability-document);
+  --color-cv-capability-spreadsheet: var(--cv-color-capability-spreadsheet);
+  --color-cv-capability-presentation: var(--cv-color-capability-presentation);
+  --color-cv-capability-pdf: var(--cv-color-capability-pdf);
+  --color-cv-capability-template: var(--cv-color-capability-template);
+  --color-cv-capability-site: var(--cv-color-capability-site);
+  --color-cv-capability-chart: var(--cv-color-capability-chart);
+  --color-cv-capability-computer: var(--cv-color-capability-computer);
+  --color-cv-capability-browser: var(--cv-color-capability-browser);
+  --color-cv-capability-mcp: var(--cv-color-capability-mcp);
+  --color-cv-capability-skill: var(--cv-color-capability-skill);
+  --color-cv-capability-fallback: var(--cv-color-capability-fallback);
+  --color-cv-qwen-primary: var(--cv-color-qwen-primary);
+  --color-cv-qwen-secondary: var(--cv-color-qwen-secondary);
+  --color-cv-deepseek-primary: var(--cv-color-deepseek-primary);
+  --color-cv-google-producer-red: var(--cv-color-google-producer-red);
+  --spacing-cv-sidebar-toolbar-offset: var(--cv-size-sidebar-toolbar-offset);
+  --spacing-cv-sidebar-overlay-width: var(--cv-size-sidebar-overlay-width);
+  --spacing-cv-sidebar-mobile-width: var(--cv-size-sidebar-mobile-width);
+  --spacing-cv-sidebar-mobile-limit: var(--cv-size-sidebar-mobile-limit);
+  --spacing-cv-video-dialog-height: var(--cv-size-video-dialog-height);
+  --spacing-cv-preview-title-width: var(--cv-size-preview-title-width);
+  --z-index-cv-state-picker: var(--cv-layer-state-picker);
+  --spacing-cv-state-picker-label-width: var(--cv-size-state-picker-label-width);
+}
+
+.cv-heatmap-column { max-width: var(--cv-size-heatmap-column); }
+.cv-composer-input { scrollbar-gutter: stable; }
+
+.cv-token-swatch { display: inline-block; width: 2rem; height: 1.25rem; border: 1px solid var(--ui-border-default); border-radius: var(--ui-radius-sm); }
+.cv-token-swatch-signin-ink { background-color: var(--cv-color-signin-ink); }
+.cv-token-swatch-google-blue { background-color: var(--cv-color-google-blue); }
+.cv-token-swatch-google-green { background-color: var(--cv-color-google-green); }
+.cv-token-swatch-google-yellow { background-color: var(--cv-color-google-yellow); }
+.cv-token-swatch-google-red { background-color: var(--cv-color-google-red); }
+.cv-token-swatch-annotation-highlight { background-color: var(--cv-color-annotation-highlight); }
+.cv-token-swatch-annotation-ink { background-color: var(--cv-color-annotation-ink); }
+.cv-token-swatch-video-brand { background-color: var(--cv-color-video-brand); }
+.cv-token-swatch-brand-on-dark { background-color: var(--cv-color-brand-on-dark); }
+.cv-token-swatch-preview-close { background-color: var(--cv-color-preview-close); }
+.cv-token-swatch-preview-minimize { background-color: var(--cv-color-preview-minimize); }
+.cv-token-swatch-preview-maximize { background-color: var(--cv-color-preview-maximize); }
+.cv-token-swatch-browser-danger-fallback { background-color: var(--cv-color-browser-danger-fallback); }
+.cv-token-swatch-browser-warning-fallback { background-color: var(--cv-color-browser-warning-fallback); }
+.cv-token-swatch-companion-surface { background-color: var(--cv-color-companion-surface); }
+.cv-token-swatch-companion-coat { background-color: var(--cv-color-companion-coat); }
+.cv-token-swatch-companion-sparkle { background-color: var(--cv-color-companion-sparkle); }
+.cv-token-swatch-composer-disabled { background-color: var(--cv-color-composer-disabled); }
+.cv-token-swatch-account-success-fallback { background-color: var(--cv-color-account-success-fallback); }
+.cv-token-swatch-account-warning-fallback { background-color: var(--cv-color-account-warning-fallback); }
+.cv-token-swatch-window-close-hover { background-color: var(--cv-color-window-close-hover); }
+
+.cv-token-swatch-github-surface { background-color: var(--cv-color-github-surface); }
+.cv-token-swatch-brand-surface-light { background-color: var(--cv-color-brand-surface-light); }
+.cv-token-swatch-figma-green { background-color: var(--cv-color-figma-green); }
+.cv-token-swatch-figma-purple { background-color: var(--cv-color-figma-purple); }
+.cv-token-swatch-figma-red { background-color: var(--cv-color-figma-red); }
+.cv-token-swatch-figma-coral { background-color: var(--cv-color-figma-coral); }
+.cv-token-swatch-figma-blue { background-color: var(--cv-color-figma-blue); }
+.cv-token-swatch-drive-yellow { background-color: var(--cv-color-drive-yellow); }
+.cv-token-swatch-drive-green { background-color: var(--cv-color-drive-green); }
+.cv-token-swatch-drive-blue { background-color: var(--cv-color-drive-blue); }
+.cv-token-swatch-gmail-yellow { background-color: var(--cv-color-gmail-yellow); }
+.cv-token-swatch-vercel-surface { background-color: var(--cv-color-vercel-surface); }
+.cv-token-swatch-lovable-gradient-start { background-color: var(--cv-color-lovable-gradient-start); }
+.cv-token-swatch-lovable-gradient-end { background-color: var(--cv-color-lovable-gradient-end); }
+.cv-token-swatch-capability-analytics { background-color: var(--cv-color-capability-analytics); }
+.cv-token-swatch-capability-review { background-color: var(--cv-color-capability-review); }
+.cv-token-swatch-capability-design { background-color: var(--cv-color-capability-design); }
+.cv-token-swatch-capability-research { background-color: var(--cv-color-capability-research); }
+.cv-token-swatch-capability-document { background-color: var(--cv-color-capability-document); }
+.cv-token-swatch-capability-spreadsheet { background-color: var(--cv-color-capability-spreadsheet); }
+.cv-token-swatch-capability-presentation { background-color: var(--cv-color-capability-presentation); }
+.cv-token-swatch-capability-pdf { background-color: var(--cv-color-capability-pdf); }
+.cv-token-swatch-capability-template { background-color: var(--cv-color-capability-template); }
+.cv-token-swatch-capability-site { background-color: var(--cv-color-capability-site); }
+.cv-token-swatch-capability-chart { background-color: var(--cv-color-capability-chart); }
+.cv-token-swatch-capability-computer { background-color: var(--cv-color-capability-computer); }
+.cv-token-swatch-capability-browser { background-color: var(--cv-color-capability-browser); }
+.cv-token-swatch-capability-mcp { background-color: var(--cv-color-capability-mcp); }
+.cv-token-swatch-capability-skill { background-color: var(--cv-color-capability-skill); }
+.cv-token-swatch-capability-fallback { background-color: var(--cv-color-capability-fallback); }
+.cv-token-swatch-qwen-primary { background-color: var(--cv-color-qwen-primary); }
+.cv-token-swatch-qwen-secondary { background-color: var(--cv-color-qwen-secondary); }
+.cv-token-swatch-deepseek-primary { background-color: var(--cv-color-deepseek-primary); }
+.cv-token-swatch-google-producer-red { background-color: var(--cv-color-google-producer-red); }
+
+/* Respect system palettes without overriding identity artwork. */
+@media (forced-colors: active) {
+  :root {
+    --cv-color-annotation-highlight: Highlight;
+    --cv-color-annotation-ink: HighlightText;
+    --cv-color-preview-close: CanvasText;
+    --cv-color-preview-minimize: CanvasText;
+    --cv-color-preview-maximize: CanvasText;
+    --cv-color-browser-danger-fallback: CanvasText;
+    --cv-color-browser-warning-fallback: CanvasText;
+    --cv-color-composer-disabled: GrayText;
+    --cv-color-account-success-fallback: CanvasText;
+    --cv-color-account-warning-fallback: CanvasText;
+    --cv-color-window-close-hover: Highlight;
+  }
+}

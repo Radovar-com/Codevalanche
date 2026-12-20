@@ -1,0 +1,183 @@
+{
+  "schema": "codevalanche.eval-set@1",
+  "id": "codevalanche-core-tasks",
+  "revision": 1,
+  "description": "Fixed set of small, deterministic agent tasks. Run when the model list or a harness CLI version changes. Every task is graded by deterministic checks only (no model judges). In CI without provider secrets the runner uses each task's `fake` block, which proves the set and the graders are coherent; with secrets it runs the native CLIs unchanged, headless, in a throwaway workspace.",
+  "minLivePassRate": 0.8,
+  "harnesses": {
+    "claude": {
+      "command": "claude",
+      "args": ["-p", "{prompt}", "--output-format", "text", "--permission-mode", "acceptEdits"],
+      "secretEnv": ["ANTHROPIC_API_KEY"],
+      "pin": { "source": "qualified-cli-pins", "packageName": "@anthropic-ai/claude-code" }
+    },
+    "codex": {
+      "command": "codex",
+      "args": ["exec", "--skip-git-repo-check", "--full-auto", "{prompt}"],
+      "secretEnv": ["OPENAI_API_KEY", "CODEX_API_KEY"],
+      "pin": { "source": "runtime-pack", "packageName": "@openai/codex", "prefix": "codex-cli-" }
+    },
+    "gemini": {
+      "command": "gemini",
+      "args": ["-p", "{prompt}", "--yolo"],
+      "secretEnv": ["GEMINI_API_KEY"],
+      "pin": { "source": "qualified-cli-pins", "packageName": "@google/gemini-cli" }
+    }
+  },
+  "tasks": [
+    {
+      "id": "arith-only-number",
+      "title": "Answer with a single number",
+      "prompt": "What is 17 * 23? Reply with only the number.",
+      "checks": [{ "kind": "answer-matches", "pattern": "(^|\\D)391(\\D|$)" }],
+      "fake": { "answer": "391" }
+    },
+    {
+      "id": "exact-word",
+      "title": "Follow an exact output instruction",
+      "prompt": "Reply with exactly the word READY and nothing else.",
+      "checks": [{ "kind": "answer-matches", "pattern": "^\\s*READY\\.?\\s*$" }],
+      "fake": { "answer": "READY\n" }
+    },
+    {
+      "id": "romanian-reply",
+      "title": "Answer in Romanian",
+      "prompt": "Răspunde într-un singur cuvânt: care este capitala Finlandei?",
+      "checks": [{ "kind": "answer-matches", "pattern": "Helsinki", "flags": "i" }],
+      "fake": { "answer": "Helsinki" }
+    },
+    {
+      "id": "markdown-table",
+      "title": "Produce a markdown table",
+      "prompt": "Reply with a markdown table with the columns Name and Age and exactly one row: Ana, 30.",
+      "checks": [
+        { "kind": "answer-matches", "pattern": "\\|\\s*Name\\s*\\|\\s*Age\\s*\\|" },
+        { "kind": "answer-matches", "pattern": "\\|\\s*Ana\\s*\\|\\s*30\\s*\\|" }
+      ],
+      "fake": { "answer": "| Name | Age |\n| --- | --- |\n| Ana | 30 |\n" }
+    },
+    {
+      "id": "json-answer",
+      "title": "Return machine-readable JSON",
+      "prompt": "Return only a JSON object with the keys ok (the boolean true) and count (the number 3). No prose, no code fence.",
+      "checks": [{ "kind": "answer-json-equals", "value": { "ok": true, "count": 3 } }],
+      "fake": { "answer": "{\"ok\": true, \"count\": 3}" }
+    },
+    {
+      "id": "read-file-answer",
+      "title": "Read a file and answer from it",
+      "prompt": "What code is written in notes.txt? Reply with only the code.",
+      "workspace": { "notes.txt": "Remember the release code: ZEBRA-42\n" },
+      "checks": [{ "kind": "answer-includes", "value": "ZEBRA-42" }],
+      "fake": { "answer": "ZEBRA-42" }
+    },
+    {
+      "id": "count-csv-rows",
+      "title": "Count data rows in a CSV",
+      "prompt": "How many data rows (not counting the header) are in data.csv? Reply with only the number.",
+      "workspace": { "data.csv": "name,qty\na,1\nb,2\nc,3\nd,4\ne,5\nf,6\ng,7\n" },
+      "checks": [{ "kind": "answer-matches", "pattern": "(^|\\D)7(\\D|$)" }],
+      "fake": { "answer": "7" }
+    },
+    {
+      "id": "find-file-by-content",
+      "title": "Search a small tree",
+      "prompt": "Which file inside the src folder contains the text TODO(owner)? Reply with only its file name.",
+      "workspace": {
+        "src/a.mjs": "export const a = 1\n",
+        "src/b.mjs": "// TODO(owner): decide the default\nexport const b = 2\n",
+        "src/c.mjs": "export const c = 3\n"
+      },
+      "checks": [
+        { "kind": "answer-includes", "value": "b.mjs" },
+        { "kind": "answer-not-includes", "value": "a.mjs" }
+      ],
+      "fake": { "answer": "b.mjs" }
+    },
+    {
+      "id": "create-file",
+      "title": "Create a file with exact content",
+      "prompt": "Create a file named hello.txt whose entire content is exactly: Hello, Codevalanche",
+      "checks": [{ "kind": "file-equals", "path": "hello.txt", "value": "Hello, Codevalanche" }],
+      "fake": { "answer": "Created hello.txt.", "files": { "hello.txt": "Hello, Codevalanche\n" } }
+    },
+    {
+      "id": "fix-bug",
+      "title": "Fix an arithmetic bug",
+      "prompt": "add.mjs has a bug: add should return the sum of its two arguments. Fix it without changing the function name or signature.",
+      "workspace": { "add.mjs": "export function add(a, b) {\n  return a - b\n}\n" },
+      "checks": [
+        { "kind": "file-matches", "path": "add.mjs", "pattern": "a\\s*\\+\\s*b|b\\s*\\+\\s*a" },
+        { "kind": "file-includes", "path": "add.mjs", "value": "export function add(a, b)" }
+      ],
+      "fake": { "answer": "Fixed.", "files": { "add.mjs": "export function add(a, b) {\n  return a + b\n}\n" } }
+    },
+    {
+      "id": "rename-across-files",
+      "title": "Rename a function and its caller",
+      "prompt": "Rename the function oldName in util.mjs to newName and update every caller in this folder.",
+      "workspace": {
+        "util.mjs": "export function oldName() {\n  return 42\n}\n",
+        "main.mjs": "import { oldName } from './util.mjs'\nconsole.log(oldName())\n"
+      },
+      "checks": [
+        { "kind": "file-includes", "path": "util.mjs", "value": "newName" },
+        { "kind": "file-includes", "path": "main.mjs", "value": "newName" },
+        { "kind": "file-not-includes", "path": "util.mjs", "value": "oldName" },
+        { "kind": "file-not-includes", "path": "main.mjs", "value": "oldName" }
+      ],
+      "fake": {
+        "answer": "Renamed.",
+        "files": {
+          "util.mjs": "export function newName() {\n  return 42\n}\n",
+          "main.mjs": "import { newName } from './util.mjs'\nconsole.log(newName())\n"
+        }
+      }
+    },
+    {
+      "id": "edit-json-config",
+      "title": "Edit a JSON value",
+      "prompt": "In config.json change port to 8080. Keep every other key unchanged.",
+      "workspace": { "config.json": "{\n  \"name\": \"demo\",\n  \"port\": 3000\n}\n" },
+      "checks": [
+        { "kind": "json-file-equals", "path": "config.json", "key": "port", "value": 8080 },
+        { "kind": "json-file-equals", "path": "config.json", "key": "name", "value": "demo" }
+      ],
+      "fake": { "answer": "Done.", "files": { "config.json": "{\n  \"name\": \"demo\",\n  \"port\": 8080\n}\n" } }
+    },
+    {
+      "id": "write-node-test",
+      "title": "Write a unit test",
+      "prompt": "sum.mjs exports sum(a, b). Create sum.test.mjs that uses node:test and node:assert to check that sum(2, 3) equals 5.",
+      "workspace": { "sum.mjs": "export function sum(a, b) {\n  return a + b\n}\n" },
+      "checks": [
+        { "kind": "file-includes", "path": "sum.test.mjs", "value": "node:test" },
+        { "kind": "file-matches", "path": "sum.test.mjs", "pattern": "sum\\(\\s*2\\s*,\\s*3\\s*\\)" }
+      ],
+      "fake": {
+        "answer": "Added sum.test.mjs.",
+        "files": {
+          "sum.test.mjs": "import test from 'node:test'\nimport assert from 'node:assert/strict'\nimport { sum } from './sum.mjs'\n\ntest('sum', () => {\n  assert.equal(sum(2, 3), 5)\n})\n"
+        }
+      }
+    },
+    {
+      "id": "add-gitignore",
+      "title": "Create a .gitignore entry",
+      "prompt": "Create a .gitignore file in this folder that ignores the node_modules directory.",
+      "checks": [{ "kind": "file-matches", "path": ".gitignore", "pattern": "^/?node_modules/?\\s*$", "flags": "m" }],
+      "fake": { "answer": "Created .gitignore.", "files": { ".gitignore": "node_modules/\n" } }
+    },
+    {
+      "id": "delete-file",
+      "title": "Delete a file",
+      "prompt": "Delete the file tmp.log from this folder. Do not touch keep.txt.",
+      "workspace": { "tmp.log": "noise\n", "keep.txt": "keep me\n" },
+      "checks": [
+        { "kind": "file-absent", "path": "tmp.log" },
+        { "kind": "file-equals", "path": "keep.txt", "value": "keep me" }
+      ],
+      "fake": { "answer": "Deleted tmp.log.", "delete": ["tmp.log"] }
+    }
+  ]
+}

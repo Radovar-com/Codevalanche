@@ -1,0 +1,2038 @@
+{
+  "generatedBy": "the retired Node PTY secret redactor, deleted 2026-09-02; this corpus is now the authority",
+  "placeholder": "[redacted:secret]",
+  "maxHoldBackChars": 512,
+  "minHoldBackChars": 4,
+  "minMarkerHoldBackChars": 2,
+  "fixtures": [
+    {
+      "name": "whole-secret-one-chunk",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is [redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-1",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is s",
+        "k-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is s",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-2",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk",
+        "-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 2,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-3",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-",
+        "ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 3,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-4",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-a",
+        "nt-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 4,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-5",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-an",
+        "t-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 5,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-8",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-ant-a",
+        "pi03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 8,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-16",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-ant-api03-QQf",
+        "B7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 16,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-27",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-ant-api03-QQfB7mZ2pLxNvR",
+        "8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 27,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-40",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6h",
+        "G9cA0uI3oP5nX7bV2mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 40,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-57",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2",
+        "mQ done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 57,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-at-58",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "key is sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2m",
+        "Q done\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key is ",
+          "held": 58,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] done\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-dribbled-one-character-at-a-time",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "p",
+        "r",
+        "e",
+        "f",
+        "i",
+        "x",
+        " ",
+        "s",
+        "k",
+        "-",
+        "a",
+        "n",
+        "t",
+        "-",
+        "a",
+        "p",
+        "i",
+        "0",
+        "3",
+        "-",
+        "Q",
+        "Q",
+        "f",
+        "B",
+        "7",
+        "m",
+        "Z",
+        "2",
+        "p",
+        "L",
+        "x",
+        "N",
+        "v",
+        "R",
+        "8",
+        "s",
+        "K",
+        "1",
+        "t",
+        "Y",
+        "w",
+        "E",
+        "4",
+        "d",
+        "J",
+        "6",
+        "h",
+        "G",
+        "9",
+        "c",
+        "A",
+        "0",
+        "u",
+        "I",
+        "3",
+        "o",
+        "P",
+        "5",
+        "n",
+        "X",
+        "7",
+        "b",
+        "V",
+        "2",
+        "m",
+        "Q",
+        " ",
+        "s",
+        "u",
+        "f",
+        "f",
+        "i",
+        "x"
+      ],
+      "steps": [
+        {
+          "text": "p",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "r",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "e",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "f",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "i",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "x",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": " ",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "s",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 1,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 2,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 3,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 4,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 5,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 6,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 7,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 8,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 9,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 10,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 11,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 12,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 13,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 14,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 15,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 16,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 17,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 18,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 19,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 20,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 21,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 22,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 23,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 24,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 25,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 26,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 27,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 28,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 29,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 30,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 31,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 32,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 33,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 34,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 35,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 36,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 37,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 38,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 39,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 40,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 41,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 42,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 43,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 44,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 45,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 46,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 47,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 48,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 49,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 50,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 51,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 52,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 53,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 54,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 55,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 56,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 57,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 58,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] ",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        },
+        {
+          "text": "s",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "u",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "f",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "f",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "i",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "x",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "secret-split-into-three",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "head sk-ant-api03-QQfB7mZ",
+        "2pLxNvR8sK1tYwE4dJ6h",
+        "G9cA0uI3oP5nX7bV2mQ tail\r\n"
+      ],
+      "steps": [
+        {
+          "text": "head ",
+          "held": 20,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 40,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] tail\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "split-below-hold-back-floor",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "x sk-",
+        "ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ y"
+      ],
+      "steps": [
+        {
+          "text": "x ",
+          "held": 3,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] y",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "split-at-hold-back-floor",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "x sk-a",
+        "nt-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ y"
+      ],
+      "steps": [
+        {
+          "text": "x ",
+          "held": 4,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] y",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "marker-split-below-marker-floor",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "token sk",
+        "-0123456789abcdefghij rest\r\n"
+      ],
+      "steps": [
+        {
+          "text": "token ",
+          "held": 2,
+          "events": []
+        },
+        {
+          "text": "sk-[redacted:secret] rest\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "openai_style_key",
+              "characters": 20,
+              "fingerprint": "fp1:2ae2c69a"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 20
+    },
+    {
+      "name": "marker-split-at-marker-floor",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "token sk",
+        "-0123456789abcdefghij rest\r\n"
+      ],
+      "steps": [
+        {
+          "text": "token ",
+          "held": 2,
+          "events": []
+        },
+        {
+          "text": "sk-[redacted:secret] rest\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "openai_style_key",
+              "characters": 20,
+              "fingerprint": "fp1:2ae2c69a"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 20
+    },
+    {
+      "name": "lookbehind-window-edge",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sk-ant-api",
+        "03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ tail\r\n"
+      ],
+      "steps": [
+        {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 10,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] tail\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "past-the-lookbehind-window",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ tail\r\n"
+      ],
+      "steps": [
+        {
+          "text": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "[redacted:secret] tail\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "firehose-cannot-grow-the-carry",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccsk-ant-api03"
+      ],
+      "steps": [
+        {
+          "text": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "held": 12,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "sk-ant-api03",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "escapes-survive-untouched",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "\u001b[31mred\u001b[0m plain\r\n"
+      ],
+      "steps": [
+        {
+          "text": "\u001b[31mred\u001b[0m plain\r\n",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "secret-split-by-an-sgr-sequence",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "sk-ant-api03\u001b[32m-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ\u001b[0m\r\n"
+      ],
+      "steps": [
+        {
+          "text": "[redacted:secret]\u001b[32m\u001b[0m\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "escape-split-across-two-chunks",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "text \u001b[3",
+        "1mred\u001b[0m\r\n"
+      ],
+      "steps": [
+        {
+          "text": "text ",
+          "held": 3,
+          "events": []
+        },
+        {
+          "text": "\u001b[31mred\u001b[0m\r\n",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "escape-truncated-at-end-of-stream",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "text \u001b["
+      ],
+      "steps": [
+        {
+          "text": "text ",
+          "held": 2,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "\u001b[",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "osc-terminated-by-bel",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "\u001b]0;window title\u0007after\r\n"
+      ],
+      "steps": [
+        {
+          "text": "\u001b]0;window title\u0007after\r\n",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "osc-terminated-by-st",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "\u001b]0;title\u001b\\after\r\n"
+      ],
+      "steps": [
+        {
+          "text": "\u001b]0;title\u001b\\after\r\n",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "osc-split-across-chunks",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "\u001b]0;win",
+        "dow\u0007after\r\n"
+      ],
+      "steps": [
+        {
+          "text": "",
+          "held": 7,
+          "events": []
+        },
+        {
+          "text": "\u001b]0;window\u0007after\r\n",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "bare-escape-then-secret",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "\u001b",
+        "[0msk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ\r\n"
+      ],
+      "steps": [
+        {
+          "text": "",
+          "held": 1,
+          "events": []
+        },
+        {
+          "text": "\u001b[0m[redacted:secret]\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "shape-openai-style",
+      "secrets": [],
+      "chunks": [
+        "export KEY=sk-0123456789abcdefghijklmnop\r\n"
+      ],
+      "steps": [
+        {
+          "text": "export KEY=sk-[redacted:secret]\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "openai_style_key",
+              "characters": 26,
+              "fingerprint": "fp1:e4a9218d"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 26
+    },
+    {
+      "name": "shape-github-pat",
+      "secrets": [],
+      "chunks": [
+        "token ghp_0123456789abcdefghij0123456789abcd\r\n"
+      ],
+      "steps": [
+        {
+          "text": "token ghp_[redacted:secret]\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "github_pat",
+              "characters": 34,
+              "fingerprint": "fp1:36e3daa4"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 34
+    },
+    {
+      "name": "shape-github-pat-fine",
+      "secrets": [],
+      "chunks": [
+        "github_pat_0123456789abcdefghij_0123456789\r\n"
+      ],
+      "steps": [
+        {
+          "text": "github_pat_[redacted:secret]\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "github_pat_fine",
+              "characters": 31,
+              "fingerprint": "fp1:7e3aa065"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 31
+    },
+    {
+      "name": "shape-google-api-key",
+      "secrets": [],
+      "chunks": [
+        "AIzaSyA0123456789abcdefghijklmnopqrstuvw\r\n"
+      ],
+      "steps": [
+        {
+          "text": "AIza[redacted:secret]\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "google_api_key",
+              "characters": 36,
+              "fingerprint": "fp1:22415efe"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 36
+    },
+    {
+      "name": "shape-bearer-token",
+      "secrets": [],
+      "chunks": [
+        "Authorization: Bearer abcdefghijklmnop.qrst-uvwx\r\n"
+      ],
+      "steps": [
+        {
+          "text": "Authorization: Bearer [redacted:secret]\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "bearer_token",
+              "characters": 26,
+              "fingerprint": "fp1:51c21bb1"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 26
+    },
+    {
+      "name": "shape-below-minimum-token-length",
+      "secrets": [],
+      "chunks": [
+        "sk-1 and sk-short\r\n"
+      ],
+      "steps": [
+        {
+          "text": "sk-1 and sk-short\r\n",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "prose-resembling-a-marker",
+      "secrets": [],
+      "chunks": [
+        "Bearer with me. sk-1 is fine.\r\n"
+      ],
+      "steps": [
+        {
+          "text": "Bearer with me. sk-1 is fine.\r\n",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "shape-split-across-chunks",
+      "secrets": [],
+      "chunks": [
+        "prefix ghp_0123456789",
+        "abcdefghij0123456789abcd suffix\r\n"
+      ],
+      "steps": [
+        {
+          "text": "prefix ",
+          "held": 14,
+          "events": []
+        },
+        {
+          "text": "ghp_[redacted:secret] suffix\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "github_pat",
+              "characters": 34,
+              "fingerprint": "fp1:36e3daa4"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 34
+    },
+    {
+      "name": "known-value-that-also-matches-a-shape",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "printing sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ now\r\n"
+      ],
+      "steps": [
+        {
+          "text": "printing [redacted:secret] now\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 59
+    },
+    {
+      "name": "known-value-is-a-prefix-of-a-longer-shape-token",
+      "secrets": [
+        {
+          "name": "OPENAI_API_KEY",
+          "value": "sk-abcdefghijklmnop"
+        }
+      ],
+      "chunks": [
+        "key sk-abcdefghijklmnopQRSTUVWXYZ0123456 end\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key [redacted:secret] end\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 36,
+              "fingerprint": "fp1:f8339f54"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 36
+    },
+    {
+      "name": "known-value-starting-inside-a-shape-marker",
+      "secrets": [
+        {
+          "name": "OPENAI_API_KEY",
+          "value": "k-abcdefghijklmnopqrstuv"
+        }
+      ],
+      "chunks": [
+        "key sk-abcdefghijklmnopqrstuvWXYZ end\r\n"
+      ],
+      "steps": [
+        {
+          "text": "key [redacted:secret] end\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 29,
+              "fingerprint": "fp1:64ffcc21"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 29
+    },
+    {
+      "name": "two-different-shapes-overlapping",
+      "secrets": [],
+      "chunks": [
+        "Bearer sk-0123456789abcdefghijklmnop rest\r\n"
+      ],
+      "steps": [
+        {
+          "text": "[redacted:secret] rest\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 36,
+              "fingerprint": "fp1:9e592a4e"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 1,
+      "redactedCharacters": 36
+    },
+    {
+      "name": "two-secrets-longest-wins",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        },
+        {
+          "name": "GITHUB_TOKEN",
+          "value": "hunter2-not-a-real-password"
+        }
+      ],
+      "chunks": [
+        "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ and hunter2-not-a-real-password together\r\n"
+      ],
+      "steps": [
+        {
+          "text": "[redacted:secret] and [redacted:secret] together\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            },
+            {
+              "shape": "known_value",
+              "characters": 27,
+              "fingerprint": "fp1:67def852"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 2,
+      "redactedCharacters": 86
+    },
+    {
+      "name": "same-secret-twice-in-one-chunk",
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ"
+        }
+      ],
+      "chunks": [
+        "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ ... sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ\r\n"
+      ],
+      "steps": [
+        {
+          "text": "[redacted:secret] ... [redacted:secret]\r\n",
+          "held": 0,
+          "events": [
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            },
+            {
+              "shape": "known_value",
+              "characters": 59,
+              "fingerprint": "fp1:df46f172"
+            }
+          ]
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 2,
+      "redactedCharacters": 118
+    },
+    {
+      "name": "ordinary-output-is-immediate",
+      "secrets": [],
+      "chunks": [
+        "PS C:\\work> ",
+        "npm run build\r\n"
+      ],
+      "steps": [
+        {
+          "text": "PS C:\\work> ",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "npm run build\r\n",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "empty-chunks-are-inert",
+      "secrets": [],
+      "chunks": [
+        "",
+        "hello",
+        "",
+        " world",
+        ""
+      ],
+      "steps": [
+        {
+          "text": "",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "hello",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": " world",
+          "held": 0,
+          "events": []
+        },
+        {
+          "text": "",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    },
+    {
+      "name": "crlf-and-tabs-survive",
+      "secrets": [],
+      "chunks": [
+        "col1\tcol2\r\nrow1\trow2\r\n"
+      ],
+      "steps": [
+        {
+          "text": "col1\tcol2\r\nrow1\trow2\r\n",
+          "held": 0,
+          "events": []
+        }
+      ],
+      "drain": {
+        "text": "",
+        "events": [],
+        "held": 0
+      },
+      "redactedSpans": 0,
+      "redactedCharacters": 0
+    }
+  ],
+  "environment": [
+    {
+      "name": "provider-and-user-credentials-are-enumerated",
+      "env": {
+        "ANTHROPIC_API_KEY": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ",
+        "GITHUB_TOKEN": "hunter2-not-a-real-password",
+        "AWS_SECRET_ACCESS_KEY": "abcdefghijklmnopqrst",
+        "TOKENIZER_PATH": "C:\\models\\tokenizer.json",
+        "PATH": "C:\\Windows",
+        "SHORT_TOKEN": "abc",
+        "NOT_A_SECRET": "plain value here",
+        "PASSWORD": "  spaced-password-value  "
+      },
+      "secrets": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ",
+          "fingerprint": "fp1:df46f172"
+        },
+        {
+          "name": "GITHUB_TOKEN",
+          "value": "hunter2-not-a-real-password",
+          "fingerprint": "fp1:67def852"
+        },
+        {
+          "name": "PASSWORD",
+          "value": "spaced-password-value",
+          "fingerprint": "fp1:01fef6ef"
+        },
+        {
+          "name": "AWS_SECRET_ACCESS_KEY",
+          "value": "abcdefghijklmnopqrst",
+          "fingerprint": "fp1:d0cc2b2d"
+        },
+        {
+          "name": "NOT_A_SECRET",
+          "value": "plain value here",
+          "fingerprint": "fp1:fa67f3b0"
+        }
+      ]
+    },
+    {
+      "name": "empty-environment",
+      "env": {},
+      "secrets": []
+    }
+  ],
+  "fingerprints": [
+    {
+      "value": "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ",
+      "fingerprint": "fp1:df46f172"
+    },
+    {
+      "value": "hunter2-not-a-real-password",
+      "fingerprint": "fp1:67def852"
+    },
+    {
+      "value": "",
+      "fingerprint": "fp1:811c9dc5"
+    },
+    {
+      "value": "a",
+      "fingerprint": "fp1:e40c292c"
+    },
+    {
+      "value": "sk-0123456789abcdefghijklmnop",
+      "fingerprint": "fp1:e4a9218d"
+    }
+  ]
+}

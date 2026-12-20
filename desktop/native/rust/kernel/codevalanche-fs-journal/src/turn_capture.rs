@@ -1,0 +1,72 @@
+//! A turn's snapshot captures: the opening one held to its time limit, the
+//! stable two-pass capture every snapshot uses, and the completed history
+//! retired when the blob budget is exhausted.
+use super::*;
+
+impl TurnStore {
+    /// The opening snapshot, held to `turn_tree::TURN_BEGIN_CAPTURE_LIMIT`: it
+    /// runs under the folder's turn lock before the agent starts.
+    /// n10-G2b: the opening snapshot of a zone (empty: the whole folder),
+    /// with the stamps of everything outside it.
+    pub(super) fn begin_capture_in(&self, scope: &[PathBuf], watch_outside: bool) -> FsResult<(Tree, Volatile, Stamps)> {
+        let deadline = Some(std::time::Instant::now() + turn_tree::turn_begin_capture_limit());
+        self.stable_capture_until(deadline, scope, watch_outside).inspect_err(|error| {
+            // Blobs of an unfinished capture have no manifest: reclaim them now.
+            if error.code == FsErrorCode::LimitExceeded {
+                if let Ok(snapshots) = self.snapshots() {
+                    let _ = self.blobs.prune(&blob_refs(&snapshots), &self.limits);
+                }
+            }
+        })
+    }
+    /// `watch_outside`: a zone turn also stamps the rest of the folder
+    /// (false for a turn begun with `begin_zone_alone`).
+    pub(super) fn stable_capture_in(&self, scope: &[PathBuf], watch_outside: bool) -> FsResult<(Tree, Volatile, Stamps)> {
+        self.stable_capture_until(None, scope, watch_outside)
+    }
+    /// Two passes; a path that differs between them is busy (a dev server, an
+    /// editor's log) and is left out of undo instead of failing the snapshot.
+    fn stable_capture_until(&self, deadline: Option<std::time::Instant>, scope: &[PathBuf], watch_outside: bool) -> FsResult<(Tree, Volatile, Stamps)> {
+        let (first, mut volatile, _) = self.capture_with_history_budget(deadline, scope, watch_outside)?;
+        self.event("capture:first-pass");
+        let (mut second, again, stamps) = self.capture_with_history_budget(deadline, scope, watch_outside)?;
+        volatile.extend(again);
+        volatile.extend(changed_paths(&first, &second, &Volatile::new()));
+        second.retain(|path, _| !is_volatile(&volatile, path));
+        self.event("capture:verified");
+        Ok((second, volatile, stamps))
+    }
+    fn capture_with_history_budget(&self, deadline: Option<std::time::Instant>, scope: &[PathBuf], watch_outside: bool) -> FsResult<(Tree, Volatile, Stamps)> {
+        loop {
+            let (result, disk_exhausted) = turn_tree::capture_scoped_with_budget_status(&self.filesystem, &self.blobs, &self.limits, deadline, scope, watch_outside);
+            match result {
+                Err(error) if disk_exhausted => {
+                    if !self.retire_oldest_completed_history()? { return Err(error); }
+                }
+                result => return result,
+            }
+        }
+    }
+    fn retire_oldest_completed_history(&self) -> FsResult<bool> {
+        self.require_no_pending()?;
+        let mut snapshots = self.snapshots()?;
+        let Some(index) = snapshots.iter().position(|snapshot| snapshot.record.status == TurnStatus::Complete && snapshot.has_after) else { return Ok(false) };
+        let old = snapshots.remove(index);
+        atomic::remove_file_idempotent(&self.manifest(&old.record.id)?)?;
+        atomic::sync_dir(&self.state.join("turns"))?;
+        self.event(format!("sweep:retire:{}", old.record.id));
+        // Incomplete capture blobs have no durable manifest and are also safe
+        // to reclaim before retrying the same retained-handle capture engine.
+        self.blobs.prune(&blob_refs(&snapshots), &self.limits)?;
+        self.event("sweep:prune");
+        Ok(true)
+    }
+}
+
+#[cfg(test)]
+#[path = "turn_begin_limit_tests.rs"]
+mod begin_limit_tests;
+
+#[cfg(test)]
+#[path = "turn_zone_alone_tests.rs"]
+mod zone_alone_tests;

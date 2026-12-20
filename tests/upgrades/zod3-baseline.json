@@ -1,0 +1,7604 @@
+[
+  {
+    "name": "account sign in/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/6",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/7",
+    "result": {
+      "success": true,
+      "data": "signin"
+    }
+  },
+  {
+    "name": "account sign in/8",
+    "result": {
+      "success": true,
+      "data": "signup"
+    }
+  },
+  {
+    "name": "account sign in/9",
+    "result": {
+      "success": true,
+      "data": "google"
+    }
+  },
+  {
+    "name": "account sign in/10",
+    "result": {
+      "success": true,
+      "data": "apple"
+    }
+  },
+  {
+    "name": "account sign in/11",
+    "result": {
+      "success": true,
+      "data": "github"
+    }
+  },
+  {
+    "name": "account sign in/12",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/13",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/14",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/15",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account sign in/16",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/6",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/7",
+    "result": {
+      "success": true,
+      "data": {
+        "accountRef": "acct_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "account switch/8",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/9",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/10",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/13",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/14",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/15",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/18",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/21",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/22",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/23",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/24",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/25",
+    "result": {
+      "success": false,
+      "paths": [
+        "accountRef"
+      ]
+    }
+  },
+  {
+    "name": "account switch/26",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/27",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/28",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/29",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/30",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/31",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/32",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/33",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/34",
+    "result": {
+      "success": true,
+      "data": {
+        "accountRef": "acct_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "account switch/35",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/36",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/37",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/38",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/39",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/40",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "account switch/41",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings app/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings app/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings app/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings app/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings app/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings app/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings app/6",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion",
+        "tenantId",
+        "updatedAt",
+        "userId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/7",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "tenantId": "tenant",
+        "userId": "user",
+        "lastModelPreference": null,
+        "collapsedProjectIds": [],
+        "sidebarCollapsed": null,
+        "sidebarOrganizerState": null,
+        "rendererPreferences": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings app/8",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings app/9",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings app/10",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings app/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings app/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings app/13",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings app/14",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings app/15",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings app/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "tenantId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "tenantId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/18",
+    "result": {
+      "success": false,
+      "paths": [
+        "tenantId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "tenantId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "tenantId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/21",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "tenantId": "invalid",
+        "userId": "user",
+        "lastModelPreference": null,
+        "collapsedProjectIds": [],
+        "sidebarCollapsed": null,
+        "sidebarOrganizerState": null,
+        "rendererPreferences": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings app/22",
+    "result": {
+      "success": false,
+      "paths": [
+        "tenantId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/23",
+    "result": {
+      "success": false,
+      "paths": [
+        "tenantId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/24",
+    "result": {
+      "success": false,
+      "paths": [
+        "userId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/25",
+    "result": {
+      "success": false,
+      "paths": [
+        "userId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/26",
+    "result": {
+      "success": false,
+      "paths": [
+        "userId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/27",
+    "result": {
+      "success": false,
+      "paths": [
+        "userId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/28",
+    "result": {
+      "success": false,
+      "paths": [
+        "userId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/29",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "tenantId": "tenant",
+        "userId": "invalid",
+        "lastModelPreference": null,
+        "collapsedProjectIds": [],
+        "sidebarCollapsed": null,
+        "sidebarOrganizerState": null,
+        "rendererPreferences": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings app/30",
+    "result": {
+      "success": false,
+      "paths": [
+        "userId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/31",
+    "result": {
+      "success": false,
+      "paths": [
+        "userId"
+      ]
+    }
+  },
+  {
+    "name": "settings app/32",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings app/33",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings app/34",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings app/35",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings app/36",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings app/37",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings app/38",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings app/39",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/6",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion",
+        "updatedAt",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/7",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/8",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/9",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {
+          "conversation": {
+            "body": "draft",
+            "modelId": "",
+            "reasoningEffort": null,
+            "mode": "chat",
+            "references": [],
+            "workspaceRevision": "",
+            "updatedAt": "2026-10-25T00:00:00.000Z"
+          }
+        },
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/10",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/13",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/14",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/15",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/18",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/21",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/22",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/23",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "invalid",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/24",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/25",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/26",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/27",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/28",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/29",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/30",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/31",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/32",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/33",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/34",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/35",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/36",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/37",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/38",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/39",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/40",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/41",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/42",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/43",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/44",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/45",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/46",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/47",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "invalid",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/48",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/49",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/50",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/51",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/52",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/53",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/54",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/55",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/56",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/57",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/58",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/59",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/60",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/61",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/62",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/63",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/64",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/65",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/66",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/67",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/68",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/69",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/70",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/71",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/72",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/73",
+    "result": {
+      "success": false,
+      "paths": [
+        "schemaVersion"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/74",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/75",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/76",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/77",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/78",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/79",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "invalid",
+        "composerDrafts": {
+          "conversation": {
+            "body": "draft",
+            "modelId": "",
+            "reasoningEffort": null,
+            "mode": "chat",
+            "references": [],
+            "workspaceRevision": "",
+            "updatedAt": "2026-10-25T00:00:00.000Z"
+          }
+        },
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/80",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/81",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/82",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/83",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/84",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/85",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/86",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/87",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/88",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/89",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/90",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "settings workspace/91",
+    "result": {
+      "success": false,
+      "paths": [
+        "composerDrafts"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/92",
+    "result": {
+      "success": false,
+      "paths": [
+        "composerDrafts"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/93",
+    "result": {
+      "success": false,
+      "paths": [
+        "composerDrafts"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/94",
+    "result": {
+      "success": false,
+      "paths": [
+        "composerDrafts"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/95",
+    "result": {
+      "success": false,
+      "paths": [
+        "composerDrafts"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/96",
+    "result": {
+      "success": false,
+      "paths": [
+        "composerDrafts"
+      ]
+    }
+  },
+  {
+    "name": "settings workspace/97",
+    "result": {
+      "success": true,
+      "data": {
+        "schemaVersion": 1,
+        "workspaceId": "ws",
+        "composerDrafts": {},
+        "composerDraftClearedAt": {},
+        "updatedAt": "2026-10-25T00:00:00.000Z"
+      }
+    }
+  },
+  {
+    "name": "workspace create/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace create/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace create/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace create/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace create/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace create/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace create/6",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/7",
+    "result": {
+      "success": true,
+      "data": {
+        "name": "Workspace",
+        "templateId": "general_code_project",
+        "brief": "",
+        "fidelityMode": "close"
+      }
+    }
+  },
+  {
+    "name": "workspace create/8",
+    "result": {
+      "success": true,
+      "data": {
+        "name": "Workspace",
+        "templateId": "general_code_project",
+        "brief": "",
+        "fidelityMode": "close"
+      }
+    }
+  },
+  {
+    "name": "workspace create/9",
+    "result": {
+      "success": false,
+      "paths": [
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/10",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/13",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/14",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/15",
+    "result": {
+      "success": true,
+      "data": {
+        "name": "invalid",
+        "templateId": "general_code_project",
+        "brief": "",
+        "fidelityMode": "close"
+      }
+    }
+  },
+  {
+    "name": "workspace create/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/18",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/21",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/22",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/23",
+    "result": {
+      "success": true,
+      "data": {
+        "name": "invalid",
+        "templateId": "general_code_project",
+        "brief": "",
+        "fidelityMode": "close"
+      }
+    }
+  },
+  {
+    "name": "workspace create/24",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/25",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/26",
+    "result": {
+      "success": false,
+      "paths": [
+        "name",
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/27",
+    "result": {
+      "success": false,
+      "paths": [
+        "name",
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/28",
+    "result": {
+      "success": false,
+      "paths": [
+        "name",
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/29",
+    "result": {
+      "success": false,
+      "paths": [
+        "name",
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/30",
+    "result": {
+      "success": false,
+      "paths": [
+        "name",
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/31",
+    "result": {
+      "success": false,
+      "paths": [
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/32",
+    "result": {
+      "success": false,
+      "paths": [
+        "name",
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/33",
+    "result": {
+      "success": false,
+      "paths": [
+        "name",
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/34",
+    "result": {
+      "success": true,
+      "data": {
+        "name": "Workspace",
+        "templateId": "general_code_project",
+        "brief": "",
+        "fidelityMode": "close"
+      }
+    }
+  },
+  {
+    "name": "workspace create/35",
+    "result": {
+      "success": false,
+      "paths": [
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/36",
+    "result": {
+      "success": false,
+      "paths": [
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/37",
+    "result": {
+      "success": false,
+      "paths": [
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/38",
+    "result": {
+      "success": false,
+      "paths": [
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/39",
+    "result": {
+      "success": false,
+      "paths": [
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/40",
+    "result": {
+      "success": false,
+      "paths": [
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace create/41",
+    "result": {
+      "success": false,
+      "paths": [
+        "templateId"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/6",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt",
+        "gitInitialized",
+        "id",
+        "name",
+        "rootDir",
+        "slug",
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/7",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/8",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/9",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/10",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/13",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/14",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "invalid",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/15",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/18",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/21",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/22",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "invalid",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/23",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/24",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/25",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/26",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/27",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/28",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/29",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/30",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "invalid",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/31",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/32",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/33",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/34",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/35",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/36",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/37",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/38",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/39",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/40",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/41",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/42",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/43",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/44",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/45",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/46",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/47",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/48",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/49",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/50",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/51",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/52",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/53",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/54",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "invalid",
+        "gitInitialized": false,
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/55",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/56",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/57",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/58",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/59",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/60",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/61",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/62",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/63",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/64",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/65",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/66",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/67",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/68",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/69",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/70",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "invalid",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/71",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/72",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/73",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/74",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/75",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/76",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/77",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/78",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "invalid",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/79",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/80",
+    "result": {
+      "success": false,
+      "paths": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/81",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/82",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/83",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/84",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/85",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/86",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "invalid",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/87",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/88",
+    "result": {
+      "success": false,
+      "paths": [
+        "slug"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/89",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/90",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/91",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/92",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/93",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/94",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/95",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/96",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/97",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/98",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/99",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/100",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/101",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/102",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/103",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/104",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/105",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/106",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/107",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/108",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/109",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/110",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "invalid",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/111",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/112",
+    "result": {
+      "success": false,
+      "paths": [
+        "rootDir"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/113",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/114",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/115",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/116",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/117",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/118",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/119",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/120",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitInitialized"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/121",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/122",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/123",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/124",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/125",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/126",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/127",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/128",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/129",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "ws",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Workspace",
+        "slug": "workspace",
+        "templateId": "general_code_project",
+        "brief": null,
+        "fidelityMode": "close",
+        "intakeCreatedAt": null,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "rootDir": "workspace",
+        "gitInitialized": false,
+        "latestCommitSha": null,
+        "projectContextId": null
+      }
+    }
+  },
+  {
+    "name": "workspace manifest/130",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitManagement"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/131",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitManagement"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/132",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitManagement"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/133",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitManagement"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/134",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitManagement"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/135",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitManagement"
+      ]
+    }
+  },
+  {
+    "name": "workspace manifest/136",
+    "result": {
+      "success": false,
+      "paths": [
+        "gitManagement"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/6",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt",
+        "id",
+        "title",
+        "updatedAt",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/7",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "conversation",
+        "workspaceId": "ws",
+        "title": "New conversation",
+        "pinned": false,
+        "archived": false,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "lastRunId": null,
+        "lastActivityId": null,
+        "lastActivityOrder": null,
+        "lastRunFailed": false,
+        "readAt": null,
+        "modelId": null,
+        "reasoningEffort": null,
+        "permissionMode": null,
+        "automationProvenance": null,
+        "internalVoiceParentConversationId": null,
+        "archiveRecord": null,
+        "projectlessTaskBinding": null,
+        "deletedAt": null,
+        "forkedFromConversationId": null,
+        "forkedFromRunId": null,
+        "forkedFromMessageId": null,
+        "forkedAt": null,
+        "titleSource": "default"
+      }
+    }
+  },
+  {
+    "name": "conversation summary/8",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/9",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/10",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/13",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/14",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "invalid",
+        "workspaceId": "ws",
+        "title": "New conversation",
+        "pinned": false,
+        "archived": false,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "lastRunId": null,
+        "lastActivityId": null,
+        "lastActivityOrder": null,
+        "lastRunFailed": false,
+        "readAt": null,
+        "modelId": null,
+        "reasoningEffort": null,
+        "permissionMode": null,
+        "automationProvenance": null,
+        "internalVoiceParentConversationId": null,
+        "archiveRecord": null,
+        "projectlessTaskBinding": null,
+        "deletedAt": null,
+        "forkedFromConversationId": null,
+        "forkedFromRunId": null,
+        "forkedFromMessageId": null,
+        "forkedAt": null,
+        "titleSource": "default"
+      }
+    }
+  },
+  {
+    "name": "conversation summary/15",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/18",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/21",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/22",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "conversation",
+        "workspaceId": "invalid",
+        "title": "New conversation",
+        "pinned": false,
+        "archived": false,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "lastRunId": null,
+        "lastActivityId": null,
+        "lastActivityOrder": null,
+        "lastRunFailed": false,
+        "readAt": null,
+        "modelId": null,
+        "reasoningEffort": null,
+        "permissionMode": null,
+        "automationProvenance": null,
+        "internalVoiceParentConversationId": null,
+        "archiveRecord": null,
+        "projectlessTaskBinding": null,
+        "deletedAt": null,
+        "forkedFromConversationId": null,
+        "forkedFromRunId": null,
+        "forkedFromMessageId": null,
+        "forkedAt": null,
+        "titleSource": "default"
+      }
+    }
+  },
+  {
+    "name": "conversation summary/23",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/24",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/25",
+    "result": {
+      "success": false,
+      "paths": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/26",
+    "result": {
+      "success": false,
+      "paths": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/27",
+    "result": {
+      "success": false,
+      "paths": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/28",
+    "result": {
+      "success": false,
+      "paths": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/29",
+    "result": {
+      "success": false,
+      "paths": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/30",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "conversation",
+        "workspaceId": "ws",
+        "title": "invalid",
+        "pinned": false,
+        "archived": false,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "lastRunId": null,
+        "lastActivityId": null,
+        "lastActivityOrder": null,
+        "lastRunFailed": false,
+        "readAt": null,
+        "modelId": null,
+        "reasoningEffort": null,
+        "permissionMode": null,
+        "automationProvenance": null,
+        "internalVoiceParentConversationId": null,
+        "archiveRecord": null,
+        "projectlessTaskBinding": null,
+        "deletedAt": null,
+        "forkedFromConversationId": null,
+        "forkedFromRunId": null,
+        "forkedFromMessageId": null,
+        "forkedAt": null,
+        "titleSource": "user"
+      }
+    }
+  },
+  {
+    "name": "conversation summary/31",
+    "result": {
+      "success": false,
+      "paths": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/32",
+    "result": {
+      "success": false,
+      "paths": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/33",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/34",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/35",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/36",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/37",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/38",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/39",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/40",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/41",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/42",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/43",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/44",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/45",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/46",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/47",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/48",
+    "result": {
+      "success": false,
+      "paths": [
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/49",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/50",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/51",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/52",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/53",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/54",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/55",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/56",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/57",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/58",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/59",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/60",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/61",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/62",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/63",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/64",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/65",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/66",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/67",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/68",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/69",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/70",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/71",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/72",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/73",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/74",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/75",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/76",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/77",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/78",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/79",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/80",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "createdAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/81",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/82",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/83",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/84",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/85",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/86",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/87",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/88",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.version",
+        "updatedAt"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/89",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "conversation",
+        "workspaceId": "ws",
+        "title": "My conversation",
+        "pinned": false,
+        "archived": false,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "lastRunId": null,
+        "lastActivityId": null,
+        "lastActivityOrder": null,
+        "lastRunFailed": false,
+        "readAt": null,
+        "modelId": null,
+        "reasoningEffort": null,
+        "permissionMode": null,
+        "automationProvenance": null,
+        "internalVoiceParentConversationId": null,
+        "archiveRecord": null,
+        "projectlessTaskBinding": null,
+        "deletedAt": null,
+        "forkedFromConversationId": null,
+        "forkedFromRunId": null,
+        "forkedFromMessageId": null,
+        "forkedAt": null,
+        "titleSource": "user"
+      }
+    }
+  },
+  {
+    "name": "conversation summary/90",
+    "result": {
+      "success": true,
+      "data": {
+        "id": "conversation",
+        "workspaceId": "ws",
+        "title": "My conversation",
+        "pinned": false,
+        "archived": false,
+        "createdAt": "2026-10-25T00:00:00.000Z",
+        "updatedAt": "2026-10-25T00:00:00.000Z",
+        "lastRunId": null,
+        "lastActivityId": null,
+        "lastActivityOrder": null,
+        "lastRunFailed": false,
+        "readAt": null,
+        "modelId": null,
+        "reasoningEffort": null,
+        "permissionMode": null,
+        "automationProvenance": null,
+        "internalVoiceParentConversationId": null,
+        "archiveRecord": null,
+        "projectlessTaskBinding": null,
+        "deletedAt": null,
+        "forkedFromConversationId": null,
+        "forkedFromRunId": null,
+        "forkedFromMessageId": null,
+        "forkedAt": null,
+        "titleSource": "user"
+      }
+    }
+  },
+  {
+    "name": "conversation summary/91",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/92",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/93",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/94",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/95",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance"
+      ]
+    }
+  },
+  {
+    "name": "conversation summary/96",
+    "result": {
+      "success": false,
+      "paths": [
+        "automationProvenance.automationId",
+        "automationProvenance.kind",
+        "automationProvenance.version"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation document/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation document/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation document/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation document/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation document/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "conversation document/6",
+    "result": {
+      "success": false,
+      "paths": [
+        "conversations",
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/7",
+    "result": {
+      "success": true,
+      "data": {
+        "workspaceId": "ws",
+        "conversations": []
+      }
+    }
+  },
+  {
+    "name": "conversation document/8",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/9",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/10",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/13",
+    "result": {
+      "success": true,
+      "data": {
+        "workspaceId": "invalid",
+        "conversations": []
+      }
+    }
+  },
+  {
+    "name": "conversation document/14",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/15",
+    "result": {
+      "success": false,
+      "paths": [
+        "workspaceId"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "conversations"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "conversations"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/18",
+    "result": {
+      "success": false,
+      "paths": [
+        "conversations"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "conversations"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "conversations"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/21",
+    "result": {
+      "success": false,
+      "paths": [
+        "conversations"
+      ]
+    }
+  },
+  {
+    "name": "conversation document/22",
+    "result": {
+      "success": true,
+      "data": {
+        "workspaceId": "ws",
+        "conversations": []
+      }
+    }
+  },
+  {
+    "name": "conversation document/23",
+    "result": {
+      "success": false,
+      "paths": [
+        "conversations"
+      ]
+    }
+  },
+  {
+    "name": "model options record/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "model options record/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "model options record/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "model options record/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "model options record/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "model options record/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "model options record/6",
+    "result": {
+      "success": false,
+      "paths": [
+        "connectionId",
+        "driverId",
+        "modelId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/7",
+    "result": {
+      "success": true,
+      "data": {
+        "connectionId": "connection",
+        "driverId": "codex",
+        "modelId": "model",
+        "options": {
+          "temperature": 0,
+          "nested": {
+            "enabled": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "model options record/8",
+    "result": {
+      "success": false,
+      "paths": [
+        "connectionId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/9",
+    "result": {
+      "success": false,
+      "paths": [
+        "connectionId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/10",
+    "result": {
+      "success": false,
+      "paths": [
+        "connectionId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "connectionId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "connectionId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/13",
+    "result": {
+      "success": true,
+      "data": {
+        "connectionId": "invalid",
+        "driverId": "codex",
+        "modelId": "model",
+        "options": {
+          "temperature": 0,
+          "nested": {
+            "enabled": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "model options record/14",
+    "result": {
+      "success": false,
+      "paths": [
+        "connectionId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/15",
+    "result": {
+      "success": false,
+      "paths": [
+        "connectionId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "driverId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "driverId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/18",
+    "result": {
+      "success": false,
+      "paths": [
+        "driverId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "driverId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "driverId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/21",
+    "result": {
+      "success": false,
+      "paths": [
+        "driverId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/22",
+    "result": {
+      "success": false,
+      "paths": [
+        "driverId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/23",
+    "result": {
+      "success": false,
+      "paths": [
+        "driverId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/24",
+    "result": {
+      "success": false,
+      "paths": [
+        "modelId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/25",
+    "result": {
+      "success": false,
+      "paths": [
+        "modelId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/26",
+    "result": {
+      "success": false,
+      "paths": [
+        "modelId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/27",
+    "result": {
+      "success": false,
+      "paths": [
+        "modelId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/28",
+    "result": {
+      "success": false,
+      "paths": [
+        "modelId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/29",
+    "result": {
+      "success": true,
+      "data": {
+        "connectionId": "connection",
+        "driverId": "codex",
+        "modelId": "invalid",
+        "options": {
+          "temperature": 0,
+          "nested": {
+            "enabled": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "model options record/30",
+    "result": {
+      "success": false,
+      "paths": [
+        "modelId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/31",
+    "result": {
+      "success": false,
+      "paths": [
+        "modelId"
+      ]
+    }
+  },
+  {
+    "name": "model options record/32",
+    "result": {
+      "success": true,
+      "data": {
+        "connectionId": "connection",
+        "driverId": "codex",
+        "modelId": "model"
+      }
+    }
+  },
+  {
+    "name": "model options record/33",
+    "result": {
+      "success": false,
+      "paths": [
+        "options"
+      ]
+    }
+  },
+  {
+    "name": "model options record/34",
+    "result": {
+      "success": false,
+      "paths": [
+        "options"
+      ]
+    }
+  },
+  {
+    "name": "model options record/35",
+    "result": {
+      "success": false,
+      "paths": [
+        "options"
+      ]
+    }
+  },
+  {
+    "name": "model options record/36",
+    "result": {
+      "success": false,
+      "paths": [
+        "options"
+      ]
+    }
+  },
+  {
+    "name": "model options record/37",
+    "result": {
+      "success": false,
+      "paths": [
+        "options"
+      ]
+    }
+  },
+  {
+    "name": "model options record/38",
+    "result": {
+      "success": false,
+      "paths": [
+        "options"
+      ]
+    }
+  },
+  {
+    "name": "model options record/39",
+    "result": {
+      "success": true,
+      "data": {
+        "connectionId": "connection",
+        "driverId": "codex",
+        "modelId": "model",
+        "options": {}
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/6",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/7",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/8",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/9",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/10",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/13",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/14",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "invalid",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/15",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/18",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/21",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/22",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "invalid",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/23",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/24",
+    "result": {
+      "success": false,
+      "paths": [
+        "prompt"
+      ]
+    }
+  },
+  {
+    "name": "agent defaults and catch/25",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/26",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/27",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/28",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/29",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/30",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/31",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "agent defaults and catch/32",
+    "result": {
+      "success": true,
+      "data": {
+        "prompt": "Hello",
+        "mode": "chat",
+        "runChecks": true,
+        "runPreview": false,
+        "attachmentIds": []
+      }
+    }
+  },
+  {
+    "name": "operation record/0",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "operation record/1",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "operation record/2",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "operation record/3",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "operation record/4",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "operation record/5",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "operation record/6",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "operation record/7",
+    "result": {
+      "success": true,
+      "data": {
+        "kind": "EditProps",
+        "path": "app/page.tsx",
+        "nodeSelector": "id:main",
+        "props": {
+          "title": "Hello",
+          "count": 2,
+          "disabled": false,
+          "value": null
+        }
+      }
+    }
+  },
+  {
+    "name": "operation record/8",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "operation record/9",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "operation record/10",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "operation record/11",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "operation record/12",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "operation record/13",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "operation record/14",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "operation record/15",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "operation record/16",
+    "result": {
+      "success": false,
+      "paths": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "operation record/17",
+    "result": {
+      "success": false,
+      "paths": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "operation record/18",
+    "result": {
+      "success": false,
+      "paths": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "operation record/19",
+    "result": {
+      "success": false,
+      "paths": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "operation record/20",
+    "result": {
+      "success": false,
+      "paths": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "operation record/21",
+    "result": {
+      "success": true,
+      "data": {
+        "kind": "EditProps",
+        "path": "invalid",
+        "nodeSelector": "id:main",
+        "props": {
+          "title": "Hello",
+          "count": 2,
+          "disabled": false,
+          "value": null
+        }
+      }
+    }
+  },
+  {
+    "name": "operation record/22",
+    "result": {
+      "success": false,
+      "paths": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "operation record/23",
+    "result": {
+      "success": false,
+      "paths": [
+        "path"
+      ]
+    }
+  },
+  {
+    "name": "operation record/24",
+    "result": {
+      "success": false,
+      "paths": [
+        "nodeSelector"
+      ]
+    }
+  },
+  {
+    "name": "operation record/25",
+    "result": {
+      "success": false,
+      "paths": [
+        "nodeSelector"
+      ]
+    }
+  },
+  {
+    "name": "operation record/26",
+    "result": {
+      "success": false,
+      "paths": [
+        "nodeSelector"
+      ]
+    }
+  },
+  {
+    "name": "operation record/27",
+    "result": {
+      "success": false,
+      "paths": [
+        "nodeSelector"
+      ]
+    }
+  },
+  {
+    "name": "operation record/28",
+    "result": {
+      "success": false,
+      "paths": [
+        "nodeSelector"
+      ]
+    }
+  },
+  {
+    "name": "operation record/29",
+    "result": {
+      "success": false,
+      "paths": [
+        "nodeSelector"
+      ]
+    }
+  },
+  {
+    "name": "operation record/30",
+    "result": {
+      "success": false,
+      "paths": [
+        "nodeSelector"
+      ]
+    }
+  },
+  {
+    "name": "operation record/31",
+    "result": {
+      "success": false,
+      "paths": [
+        "nodeSelector"
+      ]
+    }
+  },
+  {
+    "name": "operation record/32",
+    "result": {
+      "success": false,
+      "paths": [
+        "props"
+      ]
+    }
+  },
+  {
+    "name": "operation record/33",
+    "result": {
+      "success": false,
+      "paths": [
+        "props"
+      ]
+    }
+  },
+  {
+    "name": "operation record/34",
+    "result": {
+      "success": false,
+      "paths": [
+        "props"
+      ]
+    }
+  },
+  {
+    "name": "operation record/35",
+    "result": {
+      "success": false,
+      "paths": [
+        "props"
+      ]
+    }
+  },
+  {
+    "name": "operation record/36",
+    "result": {
+      "success": false,
+      "paths": [
+        "props"
+      ]
+    }
+  },
+  {
+    "name": "operation record/37",
+    "result": {
+      "success": false,
+      "paths": [
+        "props"
+      ]
+    }
+  },
+  {
+    "name": "operation record/38",
+    "result": {
+      "success": false,
+      "paths": [
+        "props"
+      ]
+    }
+  },
+  {
+    "name": "operation record/39",
+    "result": {
+      "success": true,
+      "data": {
+        "kind": "EditProps",
+        "path": "app/page.tsx",
+        "nodeSelector": "id:main",
+        "props": {}
+      }
+    }
+  },
+  {
+    "name": "CodevalancheOperationSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "CodevalancheOperationSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "CodevalancheOperationSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "CodevalancheOperationSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "CodevalancheOperationSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "JsxOperationSelectorSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "JsxOperationSelectorSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "JsxOperationSelectorSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "JsxOperationSelectorSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "JsxOperationSelectorSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "TextOperationSelectorSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "TextOperationSelectorSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "TextOperationSelectorSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "TextOperationSelectorSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "TextOperationSelectorSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "axis",
+        "description",
+        "id",
+        "requiresClarification",
+        "severity",
+        "sourceIds"
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "axis",
+        "description",
+        "id",
+        "requiresClarification",
+        "severity",
+        "sourceIds"
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "axis",
+        "description",
+        "id",
+        "requiresClarification",
+        "severity",
+        "sourceIds"
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSeveritySchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSeveritySchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSeveritySchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSeveritySchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "AuthorityConflictSeveritySchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "ExtractedFacetWithProvenanceSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "ExtractedFacetWithProvenanceSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "ExtractedFacetWithProvenanceSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "confidence",
+        "derivationMethod",
+        "evidence",
+        "facet",
+        "id",
+        "sourceId"
+      ]
+    }
+  },
+  {
+    "name": "ExtractedFacetWithProvenanceSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "confidence",
+        "derivationMethod",
+        "evidence",
+        "facet",
+        "id",
+        "sourceId"
+      ]
+    }
+  },
+  {
+    "name": "ExtractedFacetWithProvenanceSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "confidence",
+        "derivationMethod",
+        "evidence",
+        "facet",
+        "id",
+        "sourceId"
+      ]
+    }
+  },
+  {
+    "name": "FacetDerivationMethodSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "FacetDerivationMethodSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "FacetDerivationMethodSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "FacetDerivationMethodSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "FacetDerivationMethodSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "FidelityModeSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "FidelityModeSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "FidelityModeSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "FidelityModeSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "FidelityModeSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationCandidateSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationCandidateSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationCandidateSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "id",
+        "question",
+        "rationale",
+        "severity",
+        "sourceIds",
+        "sources"
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationCandidateSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "id",
+        "question",
+        "rationale",
+        "severity",
+        "sourceIds",
+        "sources"
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationCandidateSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "id",
+        "question",
+        "rationale",
+        "severity",
+        "sourceIds",
+        "sources"
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSeveritySchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSeveritySchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSeveritySchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSeveritySchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSeveritySchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSourceSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSourceSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSourceSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind",
+        "sourceId"
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSourceSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "kind",
+        "sourceId"
+      ]
+    }
+  },
+  {
+    "name": "IntakeClarificationSourceSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "kind",
+        "sourceId"
+      ]
+    }
+  },
+  {
+    "name": "IntakeDecisionSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeDecisionSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeDecisionSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "id",
+        "materialToImplementation",
+        "question"
+      ]
+    }
+  },
+  {
+    "name": "IntakeDecisionSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "id",
+        "materialToImplementation",
+        "question"
+      ]
+    }
+  },
+  {
+    "name": "IntakeDecisionSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "id",
+        "materialToImplementation",
+        "question"
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetKindSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetKindSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetKindSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetKindSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetKindSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "kind",
+        "value"
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "kind",
+        "value"
+      ]
+    }
+  },
+  {
+    "name": "IntakeFacetSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "kind",
+        "value"
+      ]
+    }
+  },
+  {
+    "name": "IntakeModeSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeModeSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeModeSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeModeSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeModeSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeProvenanceSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeProvenanceSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "IntakeProvenanceSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "createdAt",
+        "normalizerVersion",
+        "sourceIds"
+      ]
+    }
+  },
+  {
+    "name": "IntakeProvenanceSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "createdAt",
+        "normalizerVersion",
+        "sourceIds"
+      ]
+    }
+  },
+  {
+    "name": "IntakeProvenanceSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "createdAt",
+        "normalizerVersion",
+        "sourceIds"
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeReferenceSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeReferenceSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeReferenceSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "authorityConflictIds",
+        "clarificationCandidates",
+        "fidelityMode",
+        "intakeId",
+        "intakeMode",
+        "normalizerVersion",
+        "primarySource",
+        "sourceAuthority",
+        "sourceIds",
+        "unresolvedDecisionIds"
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeReferenceSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "authorityConflictIds",
+        "clarificationCandidates",
+        "fidelityMode",
+        "intakeId",
+        "intakeMode",
+        "normalizerVersion",
+        "primarySource",
+        "sourceAuthority",
+        "sourceIds",
+        "unresolvedDecisionIds"
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeReferenceSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "authorityConflictIds",
+        "clarificationCandidates",
+        "fidelityMode",
+        "intakeId",
+        "intakeMode",
+        "normalizerVersion",
+        "primarySource",
+        "sourceAuthority",
+        "sourceIds",
+        "unresolvedDecisionIds"
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "authorityConflicts",
+        "clarificationCandidates",
+        "extractedFacets",
+        "fidelityMode",
+        "id",
+        "intakeMode",
+        "primarySource",
+        "provenance",
+        "sourceAuthority",
+        "sourceConfidence",
+        "sources",
+        "unresolvedDecisions"
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "authorityConflicts",
+        "clarificationCandidates",
+        "extractedFacets",
+        "fidelityMode",
+        "id",
+        "intakeMode",
+        "primarySource",
+        "provenance",
+        "sourceAuthority",
+        "sourceConfidence",
+        "sources",
+        "unresolvedDecisions"
+      ]
+    }
+  },
+  {
+    "name": "ProjectIntakeSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "authorityConflicts",
+        "clarificationCandidates",
+        "extractedFacets",
+        "fidelityMode",
+        "id",
+        "intakeMode",
+        "primarySource",
+        "provenance",
+        "sourceAuthority",
+        "sources",
+        "unresolvedDecisions"
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityAxisSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityAxisSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityAxisSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityAxisSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityAxisSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityRefSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityRefSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityRefSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "confidence",
+        "reason",
+        "target"
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityRefSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "confidence",
+        "reason",
+        "target"
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityRefSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "confidence",
+        "reason",
+        "target"
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthoritySchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthoritySchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthoritySchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "copyTruth",
+        "interactionTruth",
+        "layoutTruth",
+        "visualTruth"
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthoritySchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "copyTruth",
+        "interactionTruth",
+        "layoutTruth",
+        "visualTruth"
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthoritySchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "copyTruth",
+        "interactionTruth",
+        "layoutTruth",
+        "visualTruth"
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityTargetSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityTargetSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityTargetSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityTargetSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceAuthorityTargetSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceConfidenceSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceConfidenceSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceConfidenceSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "confidence",
+        "reason",
+        "sourceId"
+      ]
+    }
+  },
+  {
+    "name": "SourceConfidenceSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "confidence",
+        "reason",
+        "sourceId"
+      ]
+    }
+  },
+  {
+    "name": "SourceConfidenceSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "confidence",
+        "reason",
+        "sourceId"
+      ]
+    }
+  },
+  {
+    "name": "SourceEvidenceContentSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceEvidenceContentSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceEvidenceContentSchema/{}",
+    "result": {
+      "success": true,
+      "data": {}
+    }
+  },
+  {
+    "name": "SourceEvidenceContentSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceEvidenceContentSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceEvidenceSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceEvidenceSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceEvidenceSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        "id",
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "SourceEvidenceSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "id",
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "SourceEvidenceSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        "",
+        "id",
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "SourceIdSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceIdSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceIdSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceIdSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceIdSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceKindSchema/undefined",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceKindSchema/null",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceKindSchema/{}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceKindSchema/{\"props\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  },
+  {
+    "name": "SourceKindSchema/{\"sourceConfidence\":{}}",
+    "result": {
+      "success": false,
+      "paths": [
+        ""
+      ]
+    }
+  }
+]

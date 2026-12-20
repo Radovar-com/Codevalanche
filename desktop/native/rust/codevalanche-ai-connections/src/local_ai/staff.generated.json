@@ -1,0 +1,42 @@
+[
+  {
+    "repoId": "LiquidAI/LFM2.5-24B-A2B-GGUF",
+    "blurb": "Liquid AI's 24B mixture-of-experts: about 2B active per token, reasoning and tool calling, 128K context."
+  },
+  {
+    "repoId": "lmstudio-community/Qwen3.8-27B-GGUF",
+    "blurb": "State-of-the-art laptop-size model capable of reasoning, tool calling, and long context."
+  },
+  {
+    "repoId": "ornith-ai/Ornith-1.5-9B-GGUF",
+    "blurb": "Small, fast general model — strong quality for its size."
+  },
+  {
+    "repoId": "ornith-ai/Ornith-1.5-35B-A3B-GGUF",
+    "blurb": "Mixture-of-experts mid-size model: 35B knowledge at 3B-per-token speed."
+  },
+  {
+    "repoId": "lmstudio-community/Muse-Glimmer-30B-GGUF",
+    "blurb": "Meta's open 30B model, tuned for creative and conversational work."
+  },
+  {
+    "repoId": "lmstudio-community/Bonsai-27B-GGUF",
+    "blurb": "A 27B that runs in about 4GB — compact quantization-aware release."
+  },
+  {
+    "repoId": "lmstudio-community/gemma-4-12B-it-QAT-GGUF",
+    "blurb": "Gemma 4 12B with quantization-aware training — vision capable."
+  },
+  {
+    "repoId": "lmstudio-community/gemma-4-E4B-it-GGUF",
+    "blurb": "Gemma 4 E4B — entry-level vision model that fits almost anywhere."
+  },
+  {
+    "repoId": "lmstudio-community/Qwen3.6-27B-GGUF",
+    "blurb": "Dense 27B Qwen 3.6 — a stable, widely-deployed all-rounder."
+  },
+  {
+    "repoId": "nomic-ai/nomic-embed-text-v1.5-GGUF",
+    "blurb": "The standard local text-embedding model — small and battle-tested."
+  }
+]

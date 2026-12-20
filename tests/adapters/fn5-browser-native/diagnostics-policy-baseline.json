@@ -1,0 +1,921 @@
+{
+  "stamp": "2026-10-28T00:00:00.000Z",
+  "textCases": [
+    {
+      "value": null,
+      "max": 1024,
+      "expected": {
+        "text": "",
+        "truncated": false
+      }
+    },
+    {
+      "value": null,
+      "max": 512,
+      "expected": {
+        "text": "",
+        "truncated": false
+      }
+    },
+    {
+      "value": null,
+      "max": 32,
+      "expected": {
+        "text": "",
+        "truncated": false
+      }
+    },
+    {
+      "value": null,
+      "max": 0,
+      "expected": {
+        "text": "",
+        "truncated": false
+      }
+    },
+    {
+      "value": 3,
+      "max": 1024,
+      "expected": {
+        "text": "3",
+        "truncated": false
+      }
+    },
+    {
+      "value": 3,
+      "max": 512,
+      "expected": {
+        "text": "3",
+        "truncated": false
+      }
+    },
+    {
+      "value": 3,
+      "max": 32,
+      "expected": {
+        "text": "3",
+        "truncated": false
+      }
+    },
+    {
+      "value": 3,
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": true,
+      "max": 1024,
+      "expected": {
+        "text": "true",
+        "truncated": false
+      }
+    },
+    {
+      "value": true,
+      "max": 512,
+      "expected": {
+        "text": "true",
+        "truncated": false
+      }
+    },
+    {
+      "value": true,
+      "max": 32,
+      "expected": {
+        "text": "true",
+        "truncated": false
+      }
+    },
+    {
+      "value": true,
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": {},
+      "max": 1024,
+      "expected": {
+        "text": "[object Object]",
+        "truncated": false
+      }
+    },
+    {
+      "value": {},
+      "max": 512,
+      "expected": {
+        "text": "[object Object]",
+        "truncated": false
+      }
+    },
+    {
+      "value": {},
+      "max": 32,
+      "expected": {
+        "text": "[object Object]",
+        "truncated": false
+      }
+    },
+    {
+      "value": {},
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "  one\u0000 two\u001b[31m\t three\n line ",
+      "max": 1024,
+      "expected": {
+        "text": "one two [31m three line",
+        "truncated": false
+      }
+    },
+    {
+      "value": "  one\u0000 two\u001b[31m\t three\n line ",
+      "max": 512,
+      "expected": {
+        "text": "one two [31m three line",
+        "truncated": false
+      }
+    },
+    {
+      "value": "  one\u0000 two\u001b[31m\t three\n line ",
+      "max": 32,
+      "expected": {
+        "text": "one two [31m three line",
+        "truncated": false
+      }
+    },
+    {
+      "value": "  one\u0000 two\u001b[31m\t three\n line ",
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "TOKEN=synthetic-secret API_KEY = abcdefgh ghp_abcdefghi sk-abcdefg AIza12345678901234",
+      "max": 1024,
+      "expected": {
+        "text": "TOKEN=[REDACTED] API_KEY = [REDACTED] [REDACTED] [REDACTED] [REDACTED]",
+        "truncated": false
+      }
+    },
+    {
+      "value": "TOKEN=synthetic-secret API_KEY = abcdefgh ghp_abcdefghi sk-abcdefg AIza12345678901234",
+      "max": 512,
+      "expected": {
+        "text": "TOKEN=[REDACTED] API_KEY = [REDACTED] [REDACTED] [REDACTED] [REDACTED]",
+        "truncated": false
+      }
+    },
+    {
+      "value": "TOKEN=synthetic-secret API_KEY = abcdefgh ghp_abcdefghi sk-abcdefg AIza12345678901234",
+      "max": 32,
+      "expected": {
+        "text": "TOKEN=[REDACTED] [... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "TOKEN=synthetic-secret API_KEY = abcdefgh ghp_abcdefghi sk-abcdefg AIza12345678901234",
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "fetch https://user:pass@local.test:321/a?anything=private&a=again&a=last#secret failed",
+      "max": 1024,
+      "expected": {
+        "text": "fetch https://local.test:321/a?anything=%5BREDACTED%5D&a=%5BREDACTED%5D&a=%5BREDACTED%5D failed",
+        "truncated": false
+      }
+    },
+    {
+      "value": "fetch https://user:pass@local.test:321/a?anything=private&a=again&a=last#secret failed",
+      "max": 512,
+      "expected": {
+        "text": "fetch https://local.test:321/a?anything=%5BREDACTED%5D&a=%5BREDACTED%5D&a=%5BREDACTED%5D failed",
+        "truncated": false
+      }
+    },
+    {
+      "value": "fetch https://user:pass@local.test:321/a?anything=private&a=again&a=last#secret failed",
+      "max": 32,
+      "expected": {
+        "text": "fetch https://loc[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "fetch https://user:pass@local.test:321/a?anything=private&a=again&a=last#secret failed",
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "ws://localhost/a?x=1 wss://other/x?abc=foo#x data:text/plain,private blob:https://x/private",
+      "max": 1024,
+      "expected": {
+        "text": "ws://localhost/a?x=%5BREDACTED%5D wss://other/x?abc=%5BREDACTED%5D data:text/plain,private blob:https://x/private",
+        "truncated": false
+      }
+    },
+    {
+      "value": "ws://localhost/a?x=1 wss://other/x?abc=foo#x data:text/plain,private blob:https://x/private",
+      "max": 512,
+      "expected": {
+        "text": "ws://localhost/a?x=%5BREDACTED%5D wss://other/x?abc=%5BREDACTED%5D data:text/plain,private blob:https://x/private",
+        "truncated": false
+      }
+    },
+    {
+      "value": "ws://localhost/a?x=1 wss://other/x?abc=foo#x data:text/plain,private blob:https://x/private",
+      "max": 32,
+      "expected": {
+        "text": "ws://localhost/a?[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "ws://localhost/a?x=1 wss://other/x?abc=foo#x data:text/plain,private blob:https://x/private",
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max": 1024,
+      "expected": {
+        "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max": 512,
+      "expected": {
+        "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max": 32,
+      "expected": {
+        "text": "😀😀😀😀[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx TOKEN=secret-after-bound",
+      "max": 1024,
+      "expected": {
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx TOKEN=secret-after-bound",
+      "max": 512,
+      "expected": {
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx TOKEN=secret-after-bound",
+      "max": 32,
+      "expected": {
+        "text": "xxxxxxxxxxxxxxxxx[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx TOKEN=secret-after-bound",
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx https://x.test/?signed=never-leak",
+      "max": 1024,
+      "expected": {
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx https://x.test/?signed=%5BREDACTED%5D",
+        "truncated": false
+      }
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx https://x.test/?signed=never-leak",
+      "max": 512,
+      "expected": {
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx https://x.test/?signed=%5BREDACTED%5D",
+        "truncated": false
+      }
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx https://x.test/?signed=never-leak",
+      "max": 32,
+      "expected": {
+        "text": "xxxxxxxxxxxxxxxxx[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx https://x.test/?signed=never-leak",
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    },
+    {
+      "value": "before﻿afterend",
+      "max": 1024,
+      "expected": {
+        "text": "before afterend",
+        "truncated": false
+      }
+    },
+    {
+      "value": "before﻿afterend",
+      "max": 512,
+      "expected": {
+        "text": "before afterend",
+        "truncated": false
+      }
+    },
+    {
+      "value": "before﻿afterend",
+      "max": 32,
+      "expected": {
+        "text": "before afterend",
+        "truncated": false
+      }
+    },
+    {
+      "value": "before﻿afterend",
+      "max": 0,
+      "expected": {
+        "text": "[... truncated]",
+        "truncated": true
+      }
+    }
+  ],
+  "urls": [
+    {
+      "value": "",
+      "expected": "about:blank"
+    },
+    {
+      "value": "nonsense",
+      "expected": "invalid:[redacted]"
+    },
+    {
+      "value": "https://user:pass@EXAMPLE.com:443/x?a=1&b=2&a=3#f",
+      "expected": "https://example.com/x?a=%5BREDACTED%5D&a=%5BREDACTED%5D&b=%5BREDACTED%5D"
+    },
+    {
+      "value": "http://[::1]:123/a?q=x+y&x=~",
+      "expected": "http://[::1]:123/a?q=%5BREDACTED%5D&x=%5BREDACTED%5D"
+    },
+    {
+      "value": "about:blank?token=secret#f",
+      "expected": "about:blank?token=%5BREDACTED%5D"
+    },
+    {
+      "value": "data:text/plain,private",
+      "expected": "data:[redacted]"
+    },
+    {
+      "value": "blob:https://x/private",
+      "expected": "blob:[redacted]"
+    },
+    {
+      "value": "file:///private",
+      "expected": "file:[redacted]"
+    },
+    {
+      "value": "ftp://foo/secret",
+      "expected": "ftp:[redacted]"
+    },
+    {
+      "value": "wss://user:pass@foo/a?x=1",
+      "expected": "wss://foo/a?x=%5BREDACTED%5D"
+    },
+    {
+      "value": "https://x.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "https://x.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa[... truncated]"
+    }
+  ],
+  "failures": [
+    {
+      "value": {},
+      "expected": "GET about:blank failed"
+    },
+    {
+      "value": {
+        "method": "POST",
+        "url": "https://user:pass@x.test/f?plain=secret#f",
+        "errorText": "TOKEN=private failed"
+      },
+      "expected": "POST https://x.test/f?plain=%5BREDACTED%5D TOKEN=[REDACTED] failed"
+    },
+    {
+      "value": {
+        "method": "DELETE",
+        "url": "invalid",
+        "errorText": "sk-abcdefghi"
+      },
+      "expected": "DELETE invalid:[redacted] [REDACTED]"
+    },
+    {
+      "value": {
+        "method": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "url": "http://127.0.0.1:1/?foo=secret",
+        "errorText": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      },
+      "expected": "xxxxxxxxxxxxxxxxx[... truncated] http://127.0.0.1:1/?foo=%5BREDACTED%5D yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy[... truncated]"
+    }
+  ],
+  "push": [
+    "line5 éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line6 éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line7 éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line8 éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line9 éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line10 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line11 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line12 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line13 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line14 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line15 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line16 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line17 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line18 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line19 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line20 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line21 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line22 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line23 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]",
+    "line24 ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\n[... truncated preview browser text ...]"
+  ],
+  "policies": [
+    {
+      "value": {
+        "policy": null,
+        "url": "http://localhost:3000/a?q=secret#f",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "http://localhost:3000/a?q=%5BREDACTED%5D",
+          "suggestedFilename": null,
+          "reason": "popup policy is deny (decided by codevalanche_default)",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": null,
+        "url": "https://outside.test/a?q=secret",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "https://outside.test/a?q=%5BREDACTED%5D",
+          "suggestedFilename": null,
+          "reason": "popup policy is deny (decided by codevalanche_default)",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": null,
+        "url": "bad",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "invalid:[redacted]",
+          "suggestedFilename": null,
+          "reason": "popup policy is deny (decided by codevalanche_default)",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": null,
+        "url": "about:blank",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "about:blank",
+          "suggestedFilename": null,
+          "reason": "popup policy is deny (decided by codevalanche_default)",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": {
+          "mode": "deny",
+          "decidedBy": "operator"
+        },
+        "url": "http://localhost:3000/a?q=secret#f",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "http://localhost:3000/a?q=%5BREDACTED%5D",
+          "suggestedFilename": null,
+          "reason": "popup policy is deny (decided by operator)",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": {
+          "mode": "deny",
+          "decidedBy": "operator"
+        },
+        "url": "https://outside.test/a?q=secret",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "https://outside.test/a?q=%5BREDACTED%5D",
+          "suggestedFilename": null,
+          "reason": "popup policy is deny (decided by operator)",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": {
+          "mode": "deny",
+          "decidedBy": "operator"
+        },
+        "url": "bad",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "invalid:[redacted]",
+          "suggestedFilename": null,
+          "reason": "popup policy is deny (decided by operator)",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": {
+          "mode": "deny",
+          "decidedBy": "operator"
+        },
+        "url": "about:blank",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "about:blank",
+          "suggestedFilename": null,
+          "reason": "popup policy is deny (decided by operator)",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": {
+          "mode": "allow_same_origin",
+          "decidedBy": "operator"
+        },
+        "url": "http://localhost:3000/a?q=secret#f",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "allowed",
+        "provenance": {
+          "url": "http://localhost:3000/a?q=%5BREDACTED%5D",
+          "suggestedFilename": null,
+          "reason": "same-origin popup allowed by operator",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": {
+          "mode": "allow_same_origin",
+          "decidedBy": "operator"
+        },
+        "url": "https://outside.test/a?q=secret",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "https://outside.test/a?q=%5BREDACTED%5D",
+          "suggestedFilename": null,
+          "reason": "popup origin is outside the session's allowed preview origin",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": {
+          "mode": "allow_same_origin",
+          "decidedBy": "operator"
+        },
+        "url": "bad",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "invalid:[redacted]",
+          "suggestedFilename": null,
+          "reason": "popup policy evaluation failed; denied fail-closed",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "policy": {
+          "mode": "allow_same_origin",
+          "decidedBy": "operator"
+        },
+        "url": "about:blank",
+        "allowedOrigin": "http://localhost:3000"
+      },
+      "expected": {
+        "kind": "popup",
+        "decision": "denied",
+        "provenance": {
+          "url": "about:blank",
+          "suggestedFilename": null,
+          "reason": "popup origin is outside the session's allowed preview origin",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    }
+  ],
+  "downloads": [
+    {
+      "value": {
+        "authorization": null,
+        "url": "https://user:pass@x.test/d?foo=secret#f",
+        "suggestedFilename": "report TOKEN=private éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "expected": {
+        "kind": "download",
+        "decision": "denied",
+        "provenance": {
+          "url": "https://x.test/d?foo=%5BREDACTED%5D",
+          "suggestedFilename": "report TOKEN=[REDACTED] éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé[... truncated]",
+          "reason": "no explicit download authorization was present in the call",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "authorization": {
+          "granted": false
+        },
+        "url": "https://user:pass@x.test/d?foo=secret#f",
+        "suggestedFilename": "report TOKEN=private éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "expected": {
+        "kind": "download",
+        "decision": "denied",
+        "provenance": {
+          "url": "https://x.test/d?foo=%5BREDACTED%5D",
+          "suggestedFilename": "report TOKEN=[REDACTED] éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé[... truncated]",
+          "reason": "no explicit download authorization was present in the call",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "authorization": {
+          "granted": true
+        },
+        "url": "https://user:pass@x.test/d?foo=secret#f",
+        "suggestedFilename": "report TOKEN=private éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "expected": {
+        "kind": "download",
+        "decision": "denied",
+        "provenance": {
+          "url": "https://x.test/d?foo=%5BREDACTED%5D",
+          "suggestedFilename": "report TOKEN=[REDACTED] éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé[... truncated]",
+          "reason": "download authorization is not attributable to a grantor",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "authorization": {
+          "granted": true,
+          "grantedBy": " "
+        },
+        "url": "https://user:pass@x.test/d?foo=secret#f",
+        "suggestedFilename": "report TOKEN=private éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "expected": {
+        "kind": "download",
+        "decision": "denied",
+        "provenance": {
+          "url": "https://x.test/d?foo=%5BREDACTED%5D",
+          "suggestedFilename": "report TOKEN=[REDACTED] éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé[... truncated]",
+          "reason": "download authorization is not attributable to a grantor",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "value": {
+        "authorization": {
+          "granted": true,
+          "grantedBy": "TOKEN=private operator",
+          "reason": "consent"
+        },
+        "url": "https://user:pass@x.test/d?foo=secret#f",
+        "suggestedFilename": "report TOKEN=private éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "expected": {
+        "kind": "download",
+        "decision": "allowed",
+        "provenance": {
+          "url": "https://x.test/d?foo=%5BREDACTED%5D",
+          "suggestedFilename": "report TOKEN=[REDACTED] éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé[... truncated]",
+          "reason": "download authorized by TOKEN=[REDACTED] operator",
+          "decidedAt": "2026-10-28T00:00:00.000Z"
+        }
+      }
+    }
+  ],
+  "rawRedactionCases": [
+    {
+      "input": "\"prefix\\ud800 suffix\"",
+      "expected": "\"prefix\\ud800 suffix\""
+    },
+    {
+      "input": "\"a TOKEN=raw\\ud800tail b\\udc00\"",
+      "expected": "\"a TOKEN=[REDACTED] b\\udc00\""
+    },
+    {
+      "input": "\"TOKEN﻿=﻿secret\\nnext TOKEN=secret\"",
+      "expected": "\"TOKEN﻿=﻿[REDACTED]\\nnext TOKEN=secret\""
+    },
+    {
+      "input": "\"\\udc00 sk-abcdefg ghp_abcdefghi AIza1234567890 TOKEN=secret \\ud800\"",
+      "expected": "\"\\udc00 [REDACTED] [REDACTED] [REDACTED] TOKEN=[REDACTED] \\ud800\""
+    },
+    {
+      "input": "\"éTOKEN=secret xTOKEN=secret TOKEN = \\\"kept quoted\\\"\"",
+      "expected": "\"éTOKEN=[REDACTED] xTOKEN=secret TOKEN = \\\"kept quoted\\\"\""
+    }
+  ],
+  "rawSelectorCase": {
+    "selectorJson": "\"[data-testid=\\\"x\\ud800\\\"]\"",
+    "hit": true
+  },
+  "consoleCases": {
+    "expressions": [
+      "console.error('mixed', 1e20, true, null, undefined, {a:1, secret:'TOKEN=private'}, [1,,3]);true",
+      "console.error({a:{nested:1},b:'sk-abcdefg'},[,, 'TOKEN=private']);true"
+    ],
+    "expected": [
+      "mixed 100000000000000000000 true null undefined {a: 1, secret: TOKEN=[REDACTED] [1, empty, 3]",
+      "{a: Object, b: [REDACTED]} [empty x 2, TOKEN=[REDACTED]"
+    ]
+  },
+  "rawBoundaryJson": "[\"a😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\\ud83d\\n[... truncated preview browser text ...]\"]",
+  "rawProtocolJson": "[\"\\ud800 TOKEN=[REDACTED]\"]",
+  "disclosure": {
+    "input": {
+      "policyDecisions": [
+        {
+          "kind": "popup",
+          "decision": "denied",
+          "provenance": {
+            "url": "http://localhost:3000/a?q=%5BREDACTED%5D",
+            "suggestedFilename": null,
+            "reason": "popup policy is deny (decided by codevalanche_default)",
+            "decidedAt": "2026-10-28T00:00:00.000Z"
+          }
+        },
+        {
+          "kind": "popup",
+          "decision": "allowed",
+          "provenance": {
+            "url": "http://localhost:3000/a?q=%5BREDACTED%5D",
+            "suggestedFilename": null,
+            "reason": "same-origin popup allowed by operator",
+            "decidedAt": "2026-10-28T00:00:00.000Z"
+          }
+        },
+        {
+          "kind": "download",
+          "decision": "denied",
+          "provenance": {
+            "url": "https://x.test/d?foo=%5BREDACTED%5D",
+            "suggestedFilename": "report TOKEN=[REDACTED] éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé[... truncated]",
+            "reason": "no explicit download authorization was present in the call",
+            "decidedAt": "2026-10-28T00:00:00.000Z"
+          }
+        },
+        {
+          "kind": "download",
+          "decision": "allowed",
+          "provenance": {
+            "url": "https://x.test/d?foo=%5BREDACTED%5D",
+            "suggestedFilename": "report TOKEN=[REDACTED] éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé[... truncated]",
+            "reason": "download authorized by TOKEN=[REDACTED] operator",
+            "decidedAt": "2026-10-28T00:00:00.000Z"
+          }
+        }
+      ],
+      "dialogs": [
+        {
+          "kind": "alert",
+          "message": "TOKEN=[REDACTED] message",
+          "action": "accepted",
+          "openedAt": "2026-10-28T00:00:00.000Z"
+        }
+      ]
+    },
+    "expected": {
+      "refused": true,
+      "deniedPopupCount": 1,
+      "allowedPopupCount": 1,
+      "deniedDownloadCount": 1,
+      "allowedDownloadCount": 1,
+      "dialogCount": 1,
+      "reasons": [
+        "popup policy is deny (decided by codevalanche_default)",
+        "no explicit download authorization was present in the call",
+        "the page opened a alert dialog and Codevalanche accepted it: TOKEN=[REDACTED] message"
+      ]
+    },
+    "summary": "Side effects: 1 popup refused, 1 download refused, 1 popup allowed, 1 download allowed, 1 dialog answered. Reasons: popup policy is deny (decided by codevalanche_default); no explicit download authorization was present in the call; the page opened a alert dialog and Codevalanche accepted it: TOKEN=[REDACTED] message."
+  }
+}

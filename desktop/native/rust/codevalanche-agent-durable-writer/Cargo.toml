@@ -1,0 +1,38 @@
+[package]
+name = "codevalanche-agent-durable-writer"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+sha2.workspace = true
+rand.workspace = true
+ryu-js.workspace = true
+fancy-regex.workspace = true
+chrono = { workspace = true, features = ["clock"] }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
+codevalanche-process-birth = { path = "../codevalanche-process-birth" }
+codevalanche-projects-lead = { path = "../codevalanche-projects-lead" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[[test]]
+name = "durable_writer"
+path = "../../../../tests/agents/fn3a-durable-writer.rs"
+
+[[test]]
+name = "durable_leases"
+path = "../../../../tests/agents/fn3a-durable-leases.rs"
+
+[[test]]
+name = "durable_group_recovery"
+path = "../../../../tests/agents/fn3a-durable-group-recovery.rs"

@@ -1,0 +1,19 @@
+[package]
+name = "codevalanche-pty-host"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "codevalanche_pty_host"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codevalanche-pty-host"
+path = "src/main.rs"
+
+[dependencies]
+codevalanche-pty-protocol = { path = "../codevalanche-pty-protocol" }
+serde_json = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }

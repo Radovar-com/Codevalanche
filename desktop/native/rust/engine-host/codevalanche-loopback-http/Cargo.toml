@@ -1,0 +1,12 @@
+[package]
+name = "codevalanche-loopback-http"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+## The downloader lane's hashing primitive, linked rather than reimplemented
+## (the HMAC of the engine identity proof is built on it).
+codevalanche-sha256 = { path = "../../downloader/codevalanche-sha256" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock"] }

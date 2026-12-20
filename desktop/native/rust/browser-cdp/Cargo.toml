@@ -1,0 +1,20 @@
+[package]
+name = "codevalanche-browser-cdp"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[dependencies]
+codevalanche-redaction = { path = "../codevalanche-redaction" }
+base64 = "0.23.1"
+chrono = { version = "=0.4.45", features = ["clock"] }
+rand = "0.8"
+serde_json = { version = "1", features = ["preserve_order"] }
+sha1 = "0.10"
+url = "2"
+regex = "1"
+codevalanche-browser-data = { path = "../browser-data" }
+ryu-js = "1"
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading", "Win32_System_JobObjects", "Win32_System_Diagnostics_ToolHelp"] }
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

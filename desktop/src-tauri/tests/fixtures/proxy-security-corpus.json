@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "canonicalPaths": [
+    { "input": "/studio", "canonical": "/studio", "injectLaunchToken": true },
+    { "input": "/STUDIO/%2e%2e/studio/chat", "canonical": "/studio/chat", "injectLaunchToken": true },
+    { "input": "/_next/%2e%2e/api%2fcodevalanche%2fruns", "canonical": "/api/codevalanche/runs", "injectLaunchToken": true },
+    { "input": "/studio/%252e%252e/api/health", "canonical": "/api/health", "injectLaunchToken": false },
+    { "input": "/api/codevalanche/auth/oidc/start", "canonical": "/api/codevalanche/auth/oidc/start", "injectLaunchToken": false },
+    { "input": "/api/codevalanche/auth/session", "canonical": "/api/codevalanche/auth/session", "injectLaunchToken": true },
+    { "input": "/studio...   /chat", "canonical": "/studio/chat", "injectLaunchToken": true }
+  ],
+  "connectionOptions": [
+    { "values": ["X-Rewrite-URL"], "nominated": ["x-rewrite-url"] },
+    { "values": ["keep-alive, Upgrade", "X-Internal, x-another"], "nominated": ["keep-alive", "upgrade", "x-internal", "x-another"] },
+    { "values": ["  X-One  , x-TWO,invalid token"], "nominated": ["x-one", "x-two"] }
+  ],
+  "cookies": [
+    { "browser": "theme=dark; codevalanche_session=forged; codevalanche_proxy_client=stolen", "session": "real", "forwarded": "theme=dark; codevalanche_session=real" },
+    { "browser": "codevalanche_proxy_client=stolen", "session": null, "forwarded": null },
+    { "browser": "a=1; CODEVALANCHE_PROXY_CLIENT=stolen; b=2", "session": null, "forwarded": "a=1; b=2" },
+    { "browser": null, "session": "real", "forwarded": "codevalanche_session=real" }
+  ],
+  "redirects": [
+    { "location": "//127.0.0.1:4200/studio", "sidecar": "http://127.0.0.1:4200", "proxy": "http://127.0.0.1:4300", "rewritten": "http://127.0.0.1:4300/studio" },
+    { "location": "/studio?next=1", "sidecar": "HTTP://127.0.0.1:4200/", "proxy": "http://127.0.0.1:4300", "rewritten": "http://127.0.0.1:4300/studio?next=1" },
+    { "location": "https://accounts.example/authorize", "sidecar": "http://127.0.0.1:4200", "proxy": "http://127.0.0.1:4300", "rewritten": "https://accounts.example/authorize" }
+  ],
+  "framingRequests": [
+    {
+      "name": "content-length plus transfer-encoding",
+      "request": "POST /studio HTTP/1.1\r\nHost: proxy\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n0\r\n\r\n"
+    },
+    {
+      "name": "conflicting duplicate content-length",
+      "request": "POST /studio HTTP/1.1\r\nHost: proxy\r\nContent-Length: 4\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello"
+    },
+    {
+      "name": "multiple transfer codings",
+      "request": "POST /studio HTTP/1.1\r\nHost: proxy\r\nTransfer-Encoding: chunked\r\nTransfer-Encoding: identity\r\nConnection: close\r\n\r\n0\r\n\r\n"
+    },
+    {
+      "name": "obsolete folded framing header",
+      "request": "POST /studio HTTP/1.1\r\nHost: proxy\r\nX-Pad: harmless\r\n Content-Length: 0\r\nConnection: close\r\n\r\n"
+    }
+  ],
+  "rejectedOrigins": [
+    "https://127.0.0.1:4200",
+    "http://203.0.113.7:4200",
+    "http://0.0.0.0:4200",
+    "http://localhost:4200",
+    "http://user@127.0.0.1:4200",
+    "http://127.0.0.1:4200/studio",
+    "http://127.0.0.1:4200/?debug=1",
+    "http://127.0.0.1:4200/#fragment",
+    "http://127.0.0.1"
+  ]
+}

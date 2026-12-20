@@ -1,0 +1,26 @@
+{
+  "pi": [
+    {"type":"tool_execution_start","toolCallId":"build","toolName":"bash","args":{"command":"npm run build"}},
+    {"type":"tool_execution_update","toolCallId":"build","partialResult":{"content":[{"type":"text","text":"compile"}]}},
+    {"type":"tool_execution_update","toolCallId":"build","partialResult":{"content":[{"type":"text","text":"compile\nlink"}]}},
+    {"type":"tool_execution_end","toolCallId":"build","result":{"content":[{"type":"text","text":"finished"}]}}
+  ],
+  "opencode": [
+    {"type":"opencode.tool","part":{"id":"build","tool":"bash","state":{"status":"running","input":{"command":"npm run build"}}}},
+    {"type":"opencode.tool","part":{"id":"build","tool":"bash","state":{"status":"running","metadata":{"output":"compile"}}}},
+    {"type":"opencode.tool","part":{"id":"build","tool":"bash","state":{"status":"running","metadata":{"output":"compile\nlink"}}}},
+    {"type":"opencode.tool","part":{"id":"build","tool":"bash","state":{"status":"completed","output":"finished"}}}
+  ],
+  "muse": [
+    {"kind":"toolCall","itemId":"build","tool":"shell","args":"{\"cmd\":\"npm run build\"}","status":"inProgress"},
+    {"kind":"toolCall","itemId":"build","tool":"shell","status":"inProgress","output":"compile"},
+    {"kind":"toolCall","itemId":"build","tool":"shell","status":"inProgress","output":"compile\nlink"},
+    {"kind":"toolCall","itemId":"build","tool":"shell","status":"completed","output":"finished"}
+  ],
+  "acp": [
+    {"type":"session/update","update":{"sessionUpdate":"tool_call","toolCallId":"build","kind":"execute","rawInput":{"command":"npm run build"}}},
+    {"type":"session/update","update":{"sessionUpdate":"tool_call_update","toolCallId":"build","status":"in_progress","rawOutput":"compile"}},
+    {"type":"session/update","update":{"sessionUpdate":"tool_call_update","toolCallId":"build","status":"in_progress","rawOutput":"compile\nlink"}},
+    {"type":"session/update","update":{"sessionUpdate":"tool_call_update","toolCallId":"build","status":"completed","rawOutput":"finished"}}
+  ]
+}

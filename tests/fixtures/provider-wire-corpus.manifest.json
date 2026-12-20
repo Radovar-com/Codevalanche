@@ -1,0 +1,361 @@
+{
+  "format": "codevalanche.provider-wire-corpus@1",
+  "limitations": [
+    "Claude stream and facade request fixtures are synthetic.",
+    "Codex literal test-child frames are source-level fixtures, not captured app-server sessions.",
+    "Codex vendor schemas and facade HTTP requests validate JSON preservation only, not native frame compatibility.",
+    "Future vendor envelopes are preserved but not counted as known protocol shapes.",
+    "Dynamic Codex send expressions are not evaluated or counted as covered.",
+    "Existing Claude and Codex ingress paths have no message-size or dynamic-content ceiling; adapters preserve that behavior. JSON domain and identifier limits are validated, not resource-budget qualification."
+  ],
+  "sources": [
+    {
+      "source": "tests/_fixtures/claude-2.1.287-real-frames/claude-2.1.287-real-frames-allowed-low.jsonl",
+      "sha256": "1cb3439ffe8b0368c3030b45cec42e7483058778173c184ec094c02e06cf9e4b",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 2,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 3,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 4,
+          "kind": "claude_stream_json"
+        }
+      ]
+    },
+    {
+      "source": "tests/_fixtures/claude-2.1.287-real-frames/claude-2.1.287-real-frames-allowed-warning.jsonl",
+      "sha256": "a2cf6842f5d61f395867fa98ac9b601f8c22de919ab0f23aadc9bd1937196160",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 2,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 3,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 4,
+          "kind": "claude_stream_json"
+        }
+      ]
+    },
+    {
+      "source": "tests/_fixtures/claude-2.1.287-real-frames/claude-2.1.287-real-frames-overage-served.jsonl",
+      "sha256": "4ad452d577bd6443843dae0ea9955f674d55f4027cc43a8755536c7286439972",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 2,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 3,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 4,
+          "kind": "claude_stream_json"
+        }
+      ]
+    },
+    {
+      "source": "tests/_fixtures/claude-2.1.287-real-frames/claude-2.1.287-real-frames-rejected-weekly.jsonl",
+      "sha256": "02b37aba9dafe0c22cb246e6dce46ecead72520fec3fad1ef4d956e43912c9e7",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 2,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 3,
+          "kind": "claude_stream_json"
+        },
+        {
+          "line": 4,
+          "kind": "claude_stream_json"
+        }
+      ]
+    },
+    {
+      "source": "tests/_fixtures/codex-runtime-compaction-0.160.0/ClientRequest.json",
+      "sha256": "1c7fec8758deb95ffe967060130e8d1ddb7a0a5a437ee9b64086dddbed8f5831",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "vendor_schema"
+        }
+      ]
+    },
+    {
+      "source": "tests/_fixtures/codex-runtime-compaction-0.160.0/ThreadCompactStartParams.json",
+      "sha256": "684b20adf20213a9fcbca31b59108feadcd5a8b693c16431c20d701049df3737",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "vendor_schema"
+        }
+      ]
+    },
+    {
+      "source": "tests/_fixtures/codex-wire-0.156.1/AccountRateLimitsUpdatedNotification.json",
+      "sha256": "8252ed2af807bebce56e9c042b6848300c7c52ba7a8162dc50d320709fa3b078",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "vendor_schema"
+        }
+      ]
+    },
+    {
+      "source": "tests/_fixtures/codex-wire-0.156.1/FastServiceTierMetadata.json",
+      "sha256": "b97fa07ecb6fab7a3735748c61dc1b9a4fafb00aeeaf3fa08aac8dfa608a4367",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "vendor_schema"
+        }
+      ]
+    },
+    {
+      "source": "tests/_fixtures/codex-wire-0.156.1/ThreadTokenUsageUpdatedNotification.json",
+      "sha256": "aba4f6c7e4a19b2b842c08ee793b57000c07dafd57b922ad0d8e7c76609108c2",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "vendor_schema"
+        }
+      ]
+    },
+    {
+      "source": "tests/_fixtures/codex-wire-0.156.1/TurnStartParams.json",
+      "sha256": "2dfcf68705896fadc344ccfeb2e9fe5a6bcbbb8b9a90cf449ce232b636daf05a",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "vendor_schema"
+        }
+      ]
+    },
+    {
+      "source": "tests/codevalanche-desktop-codex-cli-provider.test.mts",
+      "sha256": "7c0f00fc026ff1ea484bd3c23be4a1d66add24d8b50ee01c3c405958965194a0",
+      "entries": [
+        {
+          "line": 464,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 465,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 490,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 502,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 504,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 516,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 517,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 520,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 566,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 567,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 568,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 569,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 570,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 581,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 603,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 615,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 955,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 956,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 2100,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 2103,
+          "kind": "codex_test_frame"
+        },
+        {
+          "line": 2104,
+          "kind": "codex_test_frame"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/claude_parallel-req0.json",
+      "sha256": "1bfae66edbee07fa7d5346722cdfc723e4a196548a0edfc89875d83154a6a517",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/claude_parallel-req1.json",
+      "sha256": "5ccd36bb15b91fd0e4200122bf5ce794e03ce6769d034df30dd0dc2dc4f97272",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/claude_single-req0.json",
+      "sha256": "1bfae66edbee07fa7d5346722cdfc723e4a196548a0edfc89875d83154a6a517",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/claude_single-req1.json",
+      "sha256": "dfb56d87586b4b3c81bbbb60371702c8131372865a3830a3fb539691ba0796e4",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/claude_think_tool-req1.json",
+      "sha256": "e7388b5bdc04de0b1ea83d64f2d994d1610c9a1520d52cca78c38e076e08e95a",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/codex_parallel-req0.json",
+      "sha256": "1894f32eaffa630fa1da26728edb47cceff8dcc8cf6601d890233cc098738dba",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/codex_parallel-req1.json",
+      "sha256": "1a11f8ae5d5d3816fb888348cb9b26d09bc93ed04e679a3853537d7dca649fe7",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/codex_resumed-req0.json",
+      "sha256": "0dbfc30a1de2c35eb67c5e1926a532eabeb12b02d237d99ddc8ec485c77bafc9",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/codex_single-req0.json",
+      "sha256": "1894f32eaffa630fa1da26728edb47cceff8dcc8cf6601d890233cc098738dba",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/codex_single-req1.json",
+      "sha256": "a612530218ae4666b361300974e518a179124e0e11f87f908e0273ba8abc5efd",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/local-engine-facade/captured/codex_think_tool-req1.json",
+      "sha256": "ef1c95a700d26c077ddb6aeccd8a2b594ad50937f100f73a16146b9caeb610b3",
+      "entries": [
+        {
+          "line": 1,
+          "kind": "facade_http_request"
+        }
+      ]
+    }
+  ]
+}

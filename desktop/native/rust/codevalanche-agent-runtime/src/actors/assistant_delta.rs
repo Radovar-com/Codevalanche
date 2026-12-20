@@ -1,0 +1,158 @@
+//! Partial assistant output only. Each actor owns its turn ID, its buffer,
+//! the final answer and whether it sends a separate completion frame.
+use codevalanche_agent_process::redaction;
+use serde_json::{json, Value};
+use std::borrow::Cow;
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Delta<'a> {
+    format: &'static str,
+    source: &'a str,
+    item_id: Option<&'a str>,
+    text: String,
+    done: bool,
+}
+
+pub(super) fn event(
+    source: &str,
+    item_id: Option<&str>,
+    pending: &mut String,
+    secrets: &[String],
+    value: &str,
+    flush: bool,
+) -> Option<Value> {
+    // Borrow ordinary deltas. Only join a split prefix or rewrite an actual match.
+    let mut text = if pending.is_empty() {
+        Cow::Borrowed(value)
+    } else {
+        pending.push_str(value);
+        Cow::Owned(std::mem::take(pending))
+    };
+    for secret in secrets {
+        if !secret.is_empty() && text.contains(secret) {
+            text = Cow::Owned(text.replace(secret, "[REDACTED]"));
+        }
+    }
+
+    // Keep the longest proper prefix that might continue in the next delta.
+    let mut keep = 0;
+    if !flush {
+        for secret in secrets {
+            let most = secret.len().saturating_sub(1).min(text.len());
+            for size in (keep + 1..=most).rev() {
+                if secret.is_char_boundary(size) && text.ends_with(&secret[..size]) {
+                    keep = size;
+                    break;
+                }
+            }
+        }
+    }
+    let (visible, tail) = text.split_at(text.len() - keep);
+    pending.push_str(tail);
+    if visible.is_empty() {
+        return None;
+    }
+
+    // Serialize the line once, without building an intermediate JSON object.
+    let delta = Delta {
+        format: "codevalanche.assistant_delta.v1",
+        source,
+        item_id,
+        text: redaction::provider(visible),
+        done: false,
+    };
+    let mut line =
+        serde_json::to_string(&delta).expect("assistant delta contains only strings and a boolean");
+    line.push('\n');
+    let mut event = json!({"kind":"stdout"});
+    event["text"] = Value::String(line);
+    Some(event)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn split_markers_preserve_each_adapters_wire_format() {
+        let marker = "A🚀ș-test";
+        for (source, id) in [
+            ("pi", Some("run-1")),
+            ("opencode", Some("run-2")),
+            ("muse", Some("run-3")),
+            ("zcode", Some("turn-4")),
+            ("zcode", None),
+        ] {
+            for (i, _) in marker.char_indices() {
+                let mut pending = String::new();
+                let secrets = [marker.to_owned()];
+                let mut push = |part| event(source, id, &mut pending, &secrets, part, false);
+                assert!(push(&marker[..i]).is_none());
+                let emitted = push(&marker[i..]).unwrap();
+                let line = json!({
+                    "format":"codevalanche.assistant_delta.v1", "source":source,
+                    "itemId":id, "text":"[REDACTED]", "done":false
+                });
+                assert_eq!(emitted, json!({"kind":"stdout","text":format!("{line}\n")}));
+                assert!(pending.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn longest_prefix_is_held_until_a_match_or_flush() {
+        let mut pending = String::new();
+        let secrets = ["xy🚀z".to_owned(), "🚀a".to_owned(), String::new()];
+        let mut push = |value, flush| {
+            event("pi", Some("run"), &mut pending, &secrets, value, flush).map(|ev| {
+                let line: Value = serde_json::from_str(ev["text"].as_str().unwrap()).unwrap();
+                line["text"].as_str().unwrap().to_owned()
+            })
+        };
+        assert_eq!(push("a\n\"xy🚀", false).as_deref(), Some("a\n\""));
+        assert_eq!(
+            push("z 🚀axy", false).as_deref(),
+            Some("[REDACTED] [REDACTED]")
+        );
+        assert_eq!(push("!", false).as_deref(), Some("xy!"));
+        assert_eq!(push("xy🚀", false), None);
+        assert_eq!(push("", true).as_deref(), Some("xy🚀"));
+        assert_eq!(push("", true), None);
+        assert!(pending.is_empty());
+    }
+
+    #[test]
+    fn zcode_matches_the_recorded_node_stream() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../tests/fixtures/fn3-agent-runtime/zcode-node.json");
+        let fixture: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let case = fixture["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["name"] == "key_split_across_deltas")
+            .unwrap();
+        let secrets = ["synthetic-zcode-key-0001".to_owned()];
+        let mut pending = String::new();
+        let mut lines = Vec::new();
+        for step in case["script"]["steps"].as_array().unwrap() {
+            let frame = &step["notify"]["params"];
+            if let Some(text) = frame["payload"]["delta"].as_str() {
+                if let Some(ev) = event(
+                    "zcode",
+                    frame["turnId"].as_str(),
+                    &mut pending,
+                    &secrets,
+                    text,
+                    false,
+                ) {
+                    lines
+                        .push(serde_json::from_str::<Value>(ev["text"].as_str().unwrap()).unwrap());
+                }
+            }
+        }
+        assert!(pending.is_empty());
+        assert_eq!(Value::Array(lines), case["stdout"]);
+    }
+}

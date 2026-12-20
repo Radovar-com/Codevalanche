@@ -1,0 +1,120 @@
+//! n10 A3 v2 (RV2 K4): the shell's two answers the wake recovery stands on,
+//! over a real runtime journal and the real FN-4 conversation scope:
+//! `expected_run_id` names the run a start makes, and the admission lookup
+//! (`payloads` + `runtime.receipt`, what `lookup_admission` calls) finds
+//! that run for the same saved request and no run for another key.
+use super::*;
+use codevalanche_agent_runtime::{runtime::*, RealClock};
+use codevalanche_missions::{Lifecycle, Ports, Project, Role, RunStart, Settings};
+use std::sync::Arc;
+
+#[allow(dead_code)]
+#[path = "../../../native/rust/codevalanche-agent-runtime/tests/support/run_runtime.rs"]
+mod runtime_support;
+
+#[test]
+fn n10_a3v2_k4_the_lookup_finds_the_run_of_the_same_request_and_no_other() {
+    use crate::native_composition::missions::{payloads, ShellPorts};
+    let f = Fixture::new();
+    let conversation = Fn4RunConversations.create(&f.ctx, &f.workspace, None).unwrap();
+    let scope = Fn4RunConversations.resolve(&f.ctx, &f.workspace, Some(&conversation), None).unwrap();
+    let store = RuntimeStore::open(JournalConfig {
+        root_dir: f.ctx.projects.profile_dir.join("journal-lookup"),
+        owner_id: "lookup-fixture".into(),
+        external_key: None,
+        created_at: f.ctx.now.clone(),
+    })
+    .unwrap();
+    let mut services = runtime_support::fixture_services(&scope.workspace_root);
+    services.conversations = Arc::new(Fn4RunConversations);
+    let runtime = NativeRuntime::new(store, services, Arc::new(RealClock));
+    let project = Project {
+        workspace_id: f.workspace.clone(),
+        tenant_id: f.ctx.projects.tenant_id.clone(),
+        owner_id: f.ctx.projects.owner_id.clone(),
+        coordinator_conversation_id: conversation.clone(),
+        lifecycle: Lifecycle::Active,
+        model_id: None,
+        settings: Settings::default(),
+        settings_revision: 0,
+        autonomy: None,
+        autonomy_revision: 0,
+        data_policy: None,
+        data_policy_revision: 0,
+        coordinator_run_id: None,
+        revision: 0,
+        migrated_from: None,
+        created_at_ms: 0,
+        updated_at_ms: 0,
+    };
+    let template = json!({
+        "__rootRef": scope.workspace()["rootRef"],
+        "selectedModelId": "claude-code:fixture-model",
+        "modelChoice": {"harnessId": "claude-code", "connectionId": "fixture", "driverId": "fixture", "modelId": "fixture-model"},
+        "nativePermission": {"contractId": "claude-code", "value": "default", "native": {"permissionMode": "default"}},
+    });
+    let start = |key: &str, prompt: &str| RunStart {
+        role: Role::Coordinator,
+        key: key.into(),
+        conversation_id: conversation.clone(),
+        prompt: prompt.into(),
+        display_prompt: prompt.into(),
+        workspace_root: None, zone: Vec::new(),
+    };
+    let saved = start("missions-wake-batch:ws:1:1", "Two agents finished.");
+    let (payload, first_tool) = payloads(&project, &template, &saved).unwrap();
+    let ports = ShellPorts::new(runtime.clone(), f.ctx.projects.clone());
+    assert_eq!(runtime.receipt(&f.ctx, &payload).unwrap(), None, "nothing admitted yet");
+
+    let admitted = runtime.admit(&f.ctx, &payload).unwrap().run_id;
+    assert_eq!(ports.expected_run_id(&saved).as_deref(), Some(admitted.as_str()), "the run a start makes is the one the shell names");
+    assert_eq!(runtime.receipt(&f.ctx, &payload).unwrap().as_deref(), Some(admitted.as_str()), "the same saved request finds its run");
+
+    let (again, _) = payloads(&project, &template, &start("missions-wake-batch:ws:1:1", "Two agents finished.")).unwrap();
+    assert_eq!(runtime.receipt(&f.ctx, &again).unwrap().as_deref(), Some(admitted.as_str()), "rebuilt from the saved request after a restart");
+
+    let (other, _) = payloads(&project, &template, &start("missions-wake-batch:ws:1:2", "Two agents finished.")).unwrap();
+    assert_eq!(runtime.receipt(&f.ctx, &other).unwrap(), None, "another batch's key never finds this run");
+    assert_ne!(ports.expected_run_id(&start("missions-wake-batch:ws:1:2", "x")).as_deref(), Some(admitted.as_str()));
+
+    let (old, _) = payloads(&project, &template, &start("missions-wake:ws:1", "Two agents finished.")).unwrap();
+    assert_eq!(runtime.receipt(&f.ctx, &old).unwrap(), None, "a 1.1.69 key never finds an A3 run");
+
+    runtime.request_tool(&f.ctx, &admitted, &first_tool).unwrap();
+    let mut project = project;
+    project.coordinator_run_id = Some(admitted.clone());
+    project.model_id = Some("claude-code:fixture-model".into());
+    let codex = json!({"harnessId":"codex","connectionId":"fixture-codex","driverId":"codex","modelId":"sol-fixture"});
+    let conversations = codevalanche_conversations::Context::new(f.ctx.projects.clone());
+    let pick = |effort: &str| {
+        codevalanche_conversations::conversations::update(
+            &conversations, &f.workspace, &conversation,
+            &json!({"modelPreference":{"modelChoice":codex,"reasoningEffort":effort}}),
+        ).unwrap();
+    };
+    pick("high");
+    let next = start("missions-wake-batch:ws:2:1", "Use the next choice.");
+    let mut selected_project = project.clone();
+    selected_project.settings.coordinator_target = ports.coordinator_wake_target(&project).unwrap();
+    let frozen = codevalanche_missions::wake_batches::SavedWakeRequest::of(&next, &selected_project);
+    pick("low");
+    let new_choice = ports.coordinator_wake_target(&project).unwrap().unwrap();
+    assert_eq!(new_choice["reasoningEffort"], "low");
+    let saved_project = frozen.project_as_saved(&project);
+    let next_template = ports.template(&saved_project).unwrap();
+    let (next_run, next_tool) = payloads(&saved_project, &next_template, &frozen.run_start()).unwrap();
+    assert_eq!(next_run["engine"]["modelChoice"], codex);
+    assert_eq!(next_tool["toolInput"]["selectedModelId"], "codex:sol-fixture");
+    assert_eq!(next_tool["toolInput"]["reasoningEffort"], "high");
+    assert_eq!(runtime.hosted_run_view(&admitted).unwrap().unwrap().state["toolCalls"][0]["input"]["selectedModelId"], "claude-code:fixture-model");
+
+    runtime.cancel(&f.ctx, &admitted, "fixture_first_turn_settled").unwrap();
+    let next_id = runtime.admit(&f.ctx, &next_run).unwrap().run_id;
+    assert_ne!(next_id, admitted);
+    runtime.request_tool(&f.ctx, &next_id, &next_tool).unwrap();
+    let next_view = runtime.hosted_run_view(&next_id).unwrap().unwrap();
+    let committed_request = &next_view.state["toolCalls"][0];
+    assert_eq!(committed_request["capabilityId"], "external_agent.run");
+    assert_eq!(committed_request["input"]["selectedModelId"], "codex:sol-fixture");
+    assert_eq!(committed_request["input"]["reasoningEffort"], "high");
+}

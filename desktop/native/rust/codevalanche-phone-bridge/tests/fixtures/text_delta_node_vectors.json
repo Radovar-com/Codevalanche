@@ -1,0 +1,251 @@
+{
+ "steps": [
+  {
+   "client": "phone_a",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"ce1d6eeecf48375344a920915a8a14fff56790092d293495873f306c5bca14fe\"}}"
+  },
+  {
+   "client": "phone_a",
+   "base": "ce1d6eeecf48375344a920915a8a14fff56790092d293495873f306c5bca14fe",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut, lume\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"textDelta\":{\"v\":1,\"base\":\"ce1d6eeecf48375344a920915a8a14fff56790092d293495873f306c5bca14fe\",\"fingerprint\":\"fe9f650c068a875d3b3202a0c4a6f11dfa801dd80bba55ecbd762e03a0cbd05f\",\"deltas\":[{\"conversationId\":\"c1\",\"messageId\":\"m2\",\"partId\":\"body\",\"offset\":5,\"text\":\", lume\"}]}}"
+  },
+  {
+   "client": "phone_a",
+   "base": "fe9f650c068a875d3b3202a0c4a6f11dfa801dd80bba55ecbd762e03a0cbd05f",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut, lume\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"textDelta\":{\"v\":1,\"base\":\"fe9f650c068a875d3b3202a0c4a6f11dfa801dd80bba55ecbd762e03a0cbd05f\",\"fingerprint\":\"fe9f650c068a875d3b3202a0c4a6f11dfa801dd80bba55ecbd762e03a0cbd05f\",\"deltas\":[]}}"
+  },
+  {
+   "client": "phone_a",
+   "base": "fe9f650c068a875d3b3202a0c4a6f11dfa801dd80bba55ecbd762e03a0cbd05f",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut, lume 😀 ș ț\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer grows\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"textDelta\":{\"v\":1,\"base\":\"fe9f650c068a875d3b3202a0c4a6f11dfa801dd80bba55ecbd762e03a0cbd05f\",\"fingerprint\":\"442daf0a85c9643d0f48512c544ce89d9bd121867717f622229a7a9d828573d5\",\"deltas\":[{\"conversationId\":\"c1\",\"messageId\":\"m2\",\"partId\":\"body\",\"offset\":11,\"text\":\" 😀 ș ț\"},{\"conversationId\":\"c2\",\"messageId\":\"m4\",\"partId\":\"body\",\"offset\":13,\"text\":\" grows\"}]}}"
+  },
+  {
+   "client": "phone_a",
+   "base": "442daf0a85c9643d0f48512c544ce89d9bd121867717f622229a7a9d828573d5",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut, lume 😀 ș ț\\n  \\\"q\\\" \\\\ end\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer grows\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"textDelta\":{\"v\":1,\"base\":\"442daf0a85c9643d0f48512c544ce89d9bd121867717f622229a7a9d828573d5\",\"fingerprint\":\"0a110d01f21dc402033d0e4024cf66256a0cecc2cacd67608caf670400ce87f5\",\"deltas\":[{\"conversationId\":\"c1\",\"messageId\":\"m2\",\"partId\":\"body\",\"offset\":18,\"text\":\"\\n  \\\"q\\\" \\\\ end\"}]}}"
+  },
+  {
+   "client": "phone_a",
+   "base": "0a110d01f21dc402033d0e4024cf66256a0cecc2cacd67608caf670400ce87f5",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Renamed\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut, lume 😀 ș ț\\n  \\\"q\\\" \\\\ end\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Renamed\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut, lume 😀 ș ț\\n  \\\"q\\\" \\\\ end\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"c5a7b813ab7850605af4a66e909b4a30a4f1ad174c706e84e2a7f71deaab4a49\"}}"
+  },
+  {
+   "client": "phone_a",
+   "base": "c5a7b813ab7850605af4a66e909b4a30a4f1ad174c706e84e2a7f71deaab4a49",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Renamed\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut, lume 😀 ș ț\\n  \\\"q\\\" \\\\ end!\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"},{\"id\":\"m3\",\"role\":\"user\",\"body\":\"More\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Renamed\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut, lume 😀 ș ț\\n  \\\"q\\\" \\\\ end!\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"},{\"id\":\"m3\",\"role\":\"user\",\"body\":\"More\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"c445d38eea4e6e2745864d7b186c21330a124fe95356910015d82d656715ddaf\"}}"
+  },
+  {
+   "client": "phone_a",
+   "base": "c445d38eea4e6e2745864d7b186c21330a124fe95356910015d82d656715ddaf",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Renamed\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"},{\"id\":\"m3\",\"role\":\"user\",\"body\":\"More\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Renamed\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"},{\"id\":\"m3\",\"role\":\"user\",\"body\":\"More\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"7c7b5ebfaaec92763370058e04c03cb1d4244ceb2ddd9ef601ac0124030224ea\"}}"
+  },
+  {
+   "client": "phone_a",
+   "base": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Renamed\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut again\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"},{\"id\":\"m3\",\"role\":\"user\",\"body\":\"More\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Renamed\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Salut again\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"},{\"id\":\"m3\",\"role\":\"user\",\"body\":\"More\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"5d07dd0aae4640fd2c9b8aaf2d05a2f0f393e75fbb9570e0e24bddb53e7c3056\"}}"
+  },
+  {
+   "client": "phone_a",
+   "base": "5d07dd0aae4640fd2c9b8aaf2d05a2f0f393e75fbb9570e0e24bddb53e7c3056",
+   "status": 503,
+   "text": "{\"ok\":false,\"error\":\"upstream\"}",
+   "expected": "{\"ok\":false,\"error\":\"upstream\"}"
+  },
+  {
+   "client": "phone_a",
+   "base": "5d07dd0aae4640fd2c9b8aaf2d05a2f0f393e75fbb9570e0e24bddb53e7c3056",
+   "status": 200,
+   "text": "{\"ok\":false,\"error\":\"not ready\"}",
+   "expected": "{\"ok\":false,\"error\":\"not ready\"}"
+  },
+  {
+   "client": "phone_a",
+   "base": "5d07dd0aae4640fd2c9b8aaf2d05a2f0f393e75fbb9570e0e24bddb53e7c3056",
+   "status": 200,
+   "text": "not json",
+   "expected": "not json"
+  },
+  {
+   "client": "phone_a",
+   "base": "5d07dd0aae4640fd2c9b8aaf2d05a2f0f393e75fbb9570e0e24bddb53e7c3056",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[]}",
+   "expected": "{\"ok\":true,\"workspaces\":[]}"
+  },
+  {
+   "client": "browser_0",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 0\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 0\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"7b80478ad9a97fa9a6eca76b41688e5ce15e5b5862e07e6a9c10f0ff9c2345c6\"}}"
+  },
+  {
+   "client": "browser_1",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 1\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 1\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"10158e161d045112bf02d26ce525abf62c9633390a6023f1f1227c9ce1aef89a\"}}"
+  },
+  {
+   "client": "browser_2",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 2\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 2\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"e004b12c3a1c623b9a5e6db42a45561ca393e0a0d161583e957cf96ccb51d709\"}}"
+  },
+  {
+   "client": "browser_3",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 3\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 3\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"4e4002fbc13bbd0ed205ab7405a2f86b84de3dfd60106bfb3faad90c80761466\"}}"
+  },
+  {
+   "client": "browser_4",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 4\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 4\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"83b0844f5485b59a3f84a12a14de66097b52c63d3766e7032e366594346c6db2\"}}"
+  },
+  {
+   "client": "browser_5",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 5\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 5\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"7ec54be052d335a0acb40895c41db9f2a8b0cc5d4089eab9201fe03ec154b36d\"}}"
+  },
+  {
+   "client": "browser_6",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 6\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 6\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"1bd880ac8d5a00c3d170f89eb9f85c3f2f68ce585a8793e39bcab2c8d8b36c43\"}}"
+  },
+  {
+   "client": "browser_7",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 7\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 7\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"7adb6635ec65cea8b93dc6b267de894847c9d10b2c510cce0669ddd12b8c96b9\"}}"
+  },
+  {
+   "client": "browser_8",
+   "base": null,
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 8\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 8\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"8dc69c4b0c8de80c0a7f2e38d87581232726d21548d703c8506946cffe52b319\"}}"
+  },
+  {
+   "client": "browser_0",
+   "base": "7b80478ad9a97fa9a6eca76b41688e5ce15e5b5862e07e6a9c10f0ff9c2345c6",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 0 later\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 0 later\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0},\"textDelta\":{\"v\":1,\"fingerprint\":\"8981a0ae2146e2ede4fa2eaea60ad5695764f1c95e5f1696f1fd6eb670e2112d\"}}"
+  },
+  {
+   "client": "browser_8",
+   "base": "8dc69c4b0c8de80c0a7f2e38d87581232726d21548d703c8506946cffe52b319",
+   "status": 200,
+   "text": "{\"ok\":true,\"workspaces\":[{\"id\":\"w1\",\"rootDir\":\"C:/work/project\",\"name\":\"Proiect\"}],\"conversations\":[{\"id\":\"c1\",\"workspaceId\":\"w1\",\"title\":\"Relay\",\"modelId\":\"codex:gpt-6.1\",\"pinned\":false,\"updatedAt\":\"2026-12-17T10:00:00Z\",\"messages\":[{\"id\":\"m1\",\"role\":\"user\",\"body\":\"Explică releul, te rog: \\\"quotes\\\", \\\\back\\\\slash, tab\\tand </script>.\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"attachments\":[{\"id\":\"a1\",\"fileName\":\"x.png\",\"sizeBytes\":1234}]},{\"id\":\"m2\",\"role\":\"assistant\",\"body\":\"Client 8 later\",\"createdAt\":\"2026-12-17T10:00:00Z\",\"modelId\":\"codex:gpt-6.1\"}]},{\"id\":\"c2\",\"workspaceId\":\"w1\",\"title\":\"Other\",\"messages\":[{\"id\":\"m4\",\"role\":\"assistant\",\"body\":\"Second answer\",\"createdAt\":\"2026-12-17T10:00:00Z\"}]}],\"defaults\":{\"workspaceRoot\":null,\"modelId\":null},\"messageHistory\":{\"maxResponseBytes\":16777216,\"truncated\":false,\"omittedMessageCount\":0}}",
+   "expected": "{\"ok\":true,\"textDelta\":{\"v\":1,\"base\":\"8dc69c4b0c8de80c0a7f2e38d87581232726d21548d703c8506946cffe52b319\",\"fingerprint\":\"b9be9925569de9bb97abef8c3a45fabffd2eba52e541755c7e8d2e3c7ae841e7\",\"deltas\":[{\"conversationId\":\"c1\",\"messageId\":\"m2\",\"partId\":\"body\",\"offset\":8,\"text\":\" later\"}]}}"
+  }
+ ],
+ "queries": [
+  {
+   "query": "",
+   "expected": {
+    "ok": true,
+    "request": null
+   }
+  },
+  {
+   "query": "wait=500&fingerprint=",
+   "expected": {
+    "ok": true,
+    "request": null
+   }
+  },
+  {
+   "query": "textDelta=1",
+   "expected": {
+    "ok": true,
+    "request": {
+     "base": null
+    }
+   }
+  },
+  {
+   "query": "textDelta=1&base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "expected": {
+    "ok": true,
+    "request": {
+     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   }
+  },
+  {
+   "query": "wait=500&fingerprint=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&textDelta=1&base=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "expected": {
+    "ok": true,
+    "request": {
+     "base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   }
+  },
+  {
+   "query": "textDelta=2",
+   "expected": {
+    "ok": false
+   }
+  },
+  {
+   "query": "textDelta=1&base=xyz",
+   "expected": {
+    "ok": false
+   }
+  },
+  {
+   "query": "base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "expected": {
+    "ok": false
+   }
+  },
+  {
+   "query": "textDelta=1&textDelta=1",
+   "expected": {
+    "ok": false
+   }
+  },
+  {
+   "query": "textDelta=1&base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "expected": {
+    "ok": false
+   }
+  },
+  {
+   "query": "textDelta=1&base=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "expected": {
+    "ok": false
+   }
+  }
+ ]
+}

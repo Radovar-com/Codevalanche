@@ -1,0 +1,17 @@
+[package]
+name = "codevalanche-index-core"
+version = "0.1.0"
+edition = "2021"
+description = "Codevalanche index core: bounded workspace walking with ignore semantics, an incremental file catalog, symbol and dependency extraction, multi-file search, and a dependency-invalidated memo cache."
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+codevalanche-text-core = { path = "../codevalanche-text-core" }
+codevalanche-fs-journal = { path = "../codevalanche-fs-journal" }
+codevalanche-sha256 = { path = "../../downloader/codevalanche-sha256" }
+unicode-normalization = { workspace = true }
+unicode-general-category = { workspace = true }
+
+[lib]
+path = "src/lib.rs"

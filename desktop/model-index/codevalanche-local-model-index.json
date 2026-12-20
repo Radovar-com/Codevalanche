@@ -1,0 +1,27 @@
+{
+  "format": "codevalanche-local-model-index/v1",
+  "generatedAt": "2026-08-16T21:52:55.604Z",
+  "entries": [
+    {
+      "id": "codevalanche-local-qwen3-8-27b",
+      "tag": "qwen3.8:27b",
+      "modelId": "creator-local:qwen3.8:27b",
+      "label": "Qwen3.8 27B",
+      "role": "coder",
+      "architecture": "qwen35",
+      "sizeBytes": 17106775008,
+      "sha256": "7e78da5d7e3ae28d178121f58646953305f3e5bd3cb46f4a75584e8b6c6fe169",
+      "repo": "unsloth/Qwen3.8-27B-GGUF",
+      "file": "Qwen3.8-27B-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "revision": "fdd03b8bbd279c1694563650e79d85a2373d9934",
+      "license": "apache-2.0",
+      "emitsReasoningChannel": true,
+      "agent": {
+        "contextWindowTokens": 262144,
+        "qualityTier": 3,
+        "speedTier": 1
+      }
+    }
+  ]
+}

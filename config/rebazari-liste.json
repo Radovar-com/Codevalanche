@@ -1,0 +1,11 @@
+{
+ "despre": "Stările livrate de la care o listă de plafoane moștenite poate fi pornită din nou (--lista-initiala-de-la). Fără o intrare aici, o listă regenerată care își ridică plafoanele rămâne oprită. Fișier păzit: o schimbare cere Aprobare-Maintainer: rebazari-liste.",
+ "rebazari": [
+  {
+   "revizie": "5fbf4f69c9fbe06b93db4a89de088c9051c647a5",
+   "versiune": "1.1.83",
+   "motiv": "Versiunile 1.1.78 – 1.1.83 au livrat cod peste listele vechi (fișiere mari, texte englezești, catch gol, OnceLock, unsafe, unwrap, așteptări fixe, scrieri directe, porniri). Listele pornesc din nou exact de la starea livrată; de aici înainte pot doar să scadă.",
+   "liste": ["catch-gol", "once-lock", "default-compunere", "unsafe-safety", "rust-fara-panica", "asteptari-fixe", "polling", "scrieri-directe", "constructoare-rust", "porniri-shell", "legi", "stari-react", "knip", "configurare", "contracte"]
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+[package]
+name = "fn5-browser-bootstrap-tests"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+browser-bootstrap = { path = "../../../desktop/native/rust/browser-bootstrap" }
+serde_json = { version = "1", features = ["preserve_order"] }
+codevalanche-fs-journal = { path = "../../../desktop/native/rust/kernel/codevalanche-fs-journal" }
+
+[[test]]
+name = "bootstrap_contracts"
+path = "contracts.rs"
+
+[[bin]]
+name = "fn5-bootstrap-probe"
+path = "probe.rs"

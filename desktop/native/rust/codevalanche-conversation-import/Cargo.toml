@@ -1,0 +1,33 @@
+[package]
+name = "codevalanche-conversation-import"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip", "raw_value"] }
+indexmap = { version = "=2.14.2", features = ["serde"] }
+chrono = { workspace = true, features = ["std"] }
+sha2 = { workspace = true }
+ryu-js = "=1.0.3"
+flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
+crc32fast = "=1.5.3"
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[[test]]
+name = "fn4a-import-reader"
+path = "../../../../tests/chat/fn4a-import-reader.rs"
+
+[[test]]
+name = "fn4a-import-engine"
+path = "../../../../tests/chat/fn4a-import-engine.rs"
+
+[[example]]
+name = "fn4a-import-reader-probe"
+path = "../../../../tests/chat/fn4a-import-reader-probe.rs"
+
+[[example]]
+name = "fn4a-import-engine-probe"
+path = "../../../../tests/chat/fn4a-import-engine-probe.rs"

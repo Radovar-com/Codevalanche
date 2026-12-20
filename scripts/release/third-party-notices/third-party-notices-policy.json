@@ -1,0 +1,699 @@
+{
+  "schema": "codevalanche.third-party-notices.policy@1",
+  "vendoredTexts": {
+    "Apache-2.0": {
+      "file": "Apache-2.0.txt",
+      "sha256": "c274f80372d90c012937370f0e1f15087d22e308ef98b27cea5dc0d2d088366c",
+      "provenance": "Rust toolchain 1.97.1 share/doc/rust/licenses/Apache-2.0.txt (canonical Apache License 2.0)"
+    },
+    "MIT": {
+      "file": "MIT.txt",
+      "sha256": "c3b1b78bc8bd3ea13aa4bc9778442d16560270afa235006d816e5e88cef24db4",
+      "provenance": "Rust toolchain 1.97.1 share/doc/rust/licenses/MIT.txt (SPDX MIT template)"
+    },
+    "ISC": {
+      "file": "ISC.txt",
+      "sha256": "f471bc66842b89f8c3c283ba9c74de21d2da3b182a611f65741914397edf57bb",
+      "provenance": "Rust toolchain 1.97.1 share/doc/rust/licenses/ISC.txt (SPDX ISC template)"
+    },
+    "MPL-2.0": {
+      "file": "MPL-2.0.txt",
+      "sha256": "4b89d4518bd135ab4ee154a7bce722246b57a98c3d7efc1a09409898160c2bd1",
+      "provenance": "crates.io cssparser 0.36.0 LICENSE (canonical Mozilla Public License 2.0, same servo project as selectors)"
+    },
+    "BSD-3-Clause-Dropbox": {
+      "file": "BSD-3-Clause-dropbox-rust-alloc-no-stdlib.txt",
+      "sha256": "6c91ec82929f91ffa341a9928e5c98b44767c6a1bb8d7789edad88d3fa5681af",
+      "provenance": "crates.io alloc-no-stdlib 2.0.4 LICENSE (dropbox/rust-alloc-no-stdlib, the repository alloc-stdlib is published from)"
+    },
+    "ripgrep-MIT": {
+      "file": "ripgrep-LICENSE-MIT.txt",
+      "sha256": "154c1af2b38e25e5c18613dfe352eed29b0863cb39e494007822cdeb39150ac5",
+      "provenance": "crates.io memchr 2.8.3 LICENSE-MIT (Andrew Gallant, the author of ripgrep, whose COPYING dual-licenses it under the Unlicense and MIT)"
+    },
+    "ripgrep-Unlicense": {
+      "file": "ripgrep-UNLICENSE.txt",
+      "sha256": "ca2abdf695884c77ea4b4a5b64ca7b732d9d9dbade4eebc1c2e76c53e9e3bc83",
+      "provenance": "crates.io memchr 2.8.3 UNLICENSE (same author and licence pair as ripgrep)"
+    },
+    "dlopen2-MIT": {
+      "file": "dlopen2-LICENSE.txt",
+      "sha256": "26633be0c19e2e61e709a8c61d7fce2baa352ae3278d42846abe229a6bd68d4f",
+      "provenance": "OpenByteDev/dlopen2 LICENSE at cc80e4a0a90d499b677fdf7743699b4b3a43a989, the .cargo_vcs_info.json commit of crates.io dlopen2 0.8.2 (https://github.com/OpenByteDev/dlopen2/blob/cc80e4a0a90d499b677fdf7743699b4b3a43a989/LICENSE)"
+    },
+    "WebView2-SDK-1.0.3800.47-LICENSE": {
+      "file": "WebView2-SDK-1.0.3800.47-LICENSE.txt",
+      "sha256": "2b39e78c5ea2ac66e1351236372b7d676ceca22b432fd9275f10b77f64abc3ef",
+      "provenance": "Microsoft.Web.WebView2 1.0.3800.47 NuGet package, LICENSE.txt (https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47)"
+    },
+    "WebView2-SDK-1.0.3800.47-NOTICE": {
+      "file": "WebView2-SDK-1.0.3800.47-NOTICE.txt",
+      "sha256": "ee9973a1c8ac4f0a7946197ebc458ed5fe3218f8b16707994599ca33be770de7",
+      "provenance": "Microsoft.Web.WebView2 1.0.3800.47 NuGet package, NOTICE.txt (https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47)"
+    },
+    "LGPL-3.0": {
+      "file": "LGPL-3.0.txt",
+      "sha256": "a5681bf9b05db14d86776930017c647ad9e6e56ff6bbcfdf21e5848288dfaf1b",
+      "provenance": "Debian base-files /usr/share/common-licenses/LGPL-3 (canonical GNU Lesser General Public License version 3, 29 June 2007)"
+    },
+    "GPL-3.0": {
+      "file": "GPL-3.0.txt",
+      "sha256": "8b1ba204bb69a0ade2bfcf65ef294a920f6bb361b317dba43c7ef29d96332b9b",
+      "provenance": "Debian base-files /usr/share/common-licenses/GPL-3 (canonical GNU General Public License version 3, 29 June 2007, which the LGPL-3.0 supplements)"
+    },
+    "ONNX-Runtime-1.30.0-LICENSE": {
+      "file": "ONNX-Runtime-1.30.0-LICENSE.txt",
+      "sha256": "e9861036987ef519430f50a43532184b9fa0889cb6b3a0102acf7651181e8575",
+      "provenance": "Microsoft.ML.OnnxRuntime 1.30.0 NuGet package (identical in Microsoft.ML.OnnxRuntime.Managed 1.30.0), built from ONNX Runtime revision f2c39fe, the revision of onnxruntime.dll 1.30.0.20260909.4.f2c39fe shipped by onnxruntime-node 1.30.0 (https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.30.0), LICENSE"
+    },
+    "ONNX-Runtime-1.30.0-ThirdPartyNotices": {
+      "file": "ONNX-Runtime-1.30.0-ThirdPartyNotices.txt",
+      "sha256": "ba2d6b165b829e0b9c4db7675a129a7b725318a2b66f4561cece2ab16b744ad5",
+      "provenance": "Microsoft.ML.OnnxRuntime 1.30.0 NuGet package (identical in Microsoft.ML.OnnxRuntime.Managed 1.30.0), built from ONNX Runtime revision f2c39fe, the revision of onnxruntime.dll 1.30.0.20260909.4.f2c39fe shipped by onnxruntime-node 1.30.0 (https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.30.0), ThirdPartyNotices.txt"
+    }
+  },
+  "excludedCargoLockfiles": [
+    {
+      "path": "desktop/src-tauri-macos-staging/Cargo.lock",
+      "reason": "macOS staging shell; never built into the Windows installer"
+    },
+    {
+      "path": "tests/fixtures/computer-use-test-app/Cargo.lock",
+      "reason": "test fixture application; never packaged"
+    },
+    {
+      "path": "tests/fixtures/account-auth-native/Cargo.lock",
+      "reason": "test fixture; never packaged"
+    },
+    {
+      "path": "tests/rust/astra100-notifications/Cargo.lock",
+      "reason": "Rust test crate run by the test suite; never packaged"
+    },
+    {
+      "path": "tests/rust/astra121-pty/Cargo.lock",
+      "reason": "Rust test crate run by the test suite; never packaged"
+    },
+    {
+      "path": "tests/rust/astra73-readiness/Cargo.lock",
+      "reason": "Rust test crate run by the test suite; never packaged"
+    },
+    {
+      "path": "tests/rust/codevalanche-platform/Cargo.lock",
+      "reason": "Rust test crate run by the test suite; never packaged"
+    },
+    {
+      "path": "tests/rust/diagnostic-logging/Cargo.lock",
+      "reason": "Rust test crate run by the test suite; never packaged"
+    }
+  ],
+  "exceptions": [
+    {
+      "ecosystem": "cargo",
+      "name": "alloc-stdlib",
+      "license": "BSD-3-Clause",
+      "resolution": "canonical-text",
+      "texts": [
+        "BSD-3-Clause-Dropbox"
+      ],
+      "reason": "the published package ships no licence file; published from dropbox/rust-alloc-no-stdlib, whose BSD-3-Clause text (alloc-no-stdlib) is vendored",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "napi",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "napi-sys",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "selectors",
+      "license": "MPL-2.0",
+      "resolution": "canonical-text",
+      "texts": [
+        "MPL-2.0"
+      ],
+      "reason": "the published package ships no licence file; MPL-2.0 file-level copyleft: the source is the unmodified crates.io release",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "webview2-com",
+      "targetOs": "windows",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "webview2-com-sys",
+      "targetOs": "windows",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file; the Microsoft WebView2 loader it links is a separate supplement",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@next/env",
+      "license": "MIT",
+      "resolution": "covered-by",
+      "coveredBy": {
+        "ecosystem": "npm",
+        "name": "next"
+      },
+      "reason": "the published package ships no licence file; part of the vercel/next.js repository, whose licence ships with next",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@next/swc-win32-x64-msvc",
+      "license": "MIT",
+      "resolution": "covered-by",
+      "coveredBy": {
+        "ecosystem": "npm",
+        "name": "next"
+      },
+      "reason": "the published package ships no licence file; part of the vercel/next.js repository, whose licence ships with next",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@openai/codex",
+      "license": "Apache-2.0",
+      "resolution": "canonical-text",
+      "texts": [
+        "Apache-2.0"
+      ],
+      "reason": "the published package ships no licence file (neither the main nor the win32-x64 platform package); openai/codex is Apache-2.0",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@radix-ui/*",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file; radix-ui/primitives is MIT",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "client-only",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "data-uri-to-buffer",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "embla-carousel*",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published packages (embla-carousel, embla-carousel-react, embla-carousel-reactive-utils) ship no licence file; davidjerleke/embla-carousel is MIT, per package.json",
+      "reviewed": "2026-10-29, 1.1.1 Windows build"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "onnxruntime-*",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file; the native ONNX Runtime and DirectML binaries it carries are a separate supplement",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "pg-types",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "pgpass",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-remove-scroll-bar",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "rehype-katex",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file; remarkjs/remark-math is MIT (c) Junyoung Choi, per the package readme and package.json",
+      "reviewed": "2026-10-13, integrator (math rendering, #202)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "remark-math",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file; remarkjs/remark-math is MIT (c) Junyoung Choi, per the package readme and package.json",
+      "reviewed": "2026-10-13, integrator (math rendering, #202)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "sugar-high",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "the published package ships no licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "bundled",
+      "name": "ripgrep",
+      "license": "Unlicense OR MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "ripgrep-Unlicense",
+        "ripgrep-MIT"
+      ],
+      "reason": "the Codex CLI package ships rg.exe without ripgrep's COPYING; ripgrep is Andrew Gallant's dual Unlicense/MIT project and both texts are vendored",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@edge-runtime/*",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "vendored by Next.js under next/dist/compiled without its licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@mswjs/interceptors",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "vendored by Next.js under next/dist/compiled without its licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "hash.js",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "MIT"
+      ],
+      "reason": "vendored by Next.js under next/dist/compiled without its licence file",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "image-detector",
+      "license": "NOASSERTION",
+      "resolution": "covered-by",
+      "coveredBy": {
+        "ecosystem": "npm",
+        "name": "image-size"
+      },
+      "reason": "next/dist/compiled/image-detector is the image type detector of image-size (MIT), compiled by Next.js; image-size's licence ships beside it",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "next-server",
+      "license": "NOASSERTION",
+      "resolution": "covered-by",
+      "coveredBy": {
+        "ecosystem": "npm",
+        "name": "next"
+      },
+      "reason": "next/dist/compiled/next-server is Next.js's own prebuilt server runtime",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "string-hash",
+      "license": "CC0-1.0",
+      "resolution": "attribution",
+      "statement": "string-hash (vendored by Next.js) is dedicated to the public domain under CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/",
+      "reason": "vendored by Next.js under next/dist/compiled without its licence file; CC0 requires no notice, the dedication is recorded",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "spdx-license-ids",
+      "license": "CC0-1.0",
+      "resolution": "attribution",
+      "statement": "spdx-license-ids by Shinnosuke Watanabe is dedicated to the public domain under CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/",
+      "reason": "the published package ships no licence file; CC0 requires no notice, the dedication is recorded",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "spdx-exceptions",
+      "license": "CC-BY-3.0",
+      "resolution": "attribution",
+      "statement": "spdx-exceptions by Kyle E. Mitchell lists licence exception identifiers from the SPDX specification.\nSPDX data: Copyright (c) 2010-2015 Linux Foundation and its Contributors, licensed under the Creative Commons Attribution License 3.0 Unported: https://creativecommons.org/licenses/by/3.0/\n\"SPDX\" is a registered trademark of The Linux Foundation.",
+      "reason": "the published package ships no licence file; CC-BY-3.0 is satisfied by attribution plus the licence URI (section 4(a))",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@npmcli/agent",
+      "license": "ISC",
+      "resolution": "canonical-text",
+      "texts": [
+        "ISC"
+      ],
+      "reason": "the published package ships no licence file (bundled inside npm)",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@sigstore/verify",
+      "license": "Apache-2.0",
+      "resolution": "canonical-text",
+      "texts": [
+        "Apache-2.0"
+      ],
+      "reason": "the published package ships no licence file (bundled inside npm)",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "dlopen2",
+      "targetOs": "linux",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "dlopen2-MIT"
+      ],
+      "reason": "the 0.8.2 crate archive omits its repository license; the exact release VCS commit license is vendored with all copyright notices",
+      "reviewed": "2026-10-26; release commit and complete upstream text verified"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "libappindicator-sys",
+      "targetOs": "linux",
+      "license": "Apache-2.0 OR MIT",
+      "resolution": "covered-by",
+      "coveredBy": {
+        "ecosystem": "cargo",
+        "name": "libappindicator"
+      },
+      "reason": "crates.io libappindicator-sys 0.9.0 is sys/ at VCS eafd1e3682a1247f595410266091e9684021cb6f; libappindicator 0.9.0 carries the root LICENSE-MIT and LICENSE-APACHE from that same commit",
+      "reviewed": "2026-10-26; published VCS identities and both root license texts verified"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@next/swc-linux-*",
+      "license": "MIT",
+      "resolution": "covered-by",
+      "coveredBy": {
+        "ecosystem": "npm",
+        "name": "next"
+      },
+      "reason": "the published Linux platform packages ship no licence file; part of the vercel/next.js repository, whose licence ships with next (same decision as @next/swc-win32-x64-msvc)",
+      "reviewed": "2026-11-04; Linux platform packages of the same releases as their reviewed Windows counterparts"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@napi-rs/canvas-linux-*",
+      "license": "MIT",
+      "resolution": "covered-by",
+      "coveredBy": {
+        "ecosystem": "npm",
+        "name": "@napi-rs/canvas"
+      },
+      "reason": "the published Linux platform packages carry only the native binary and an SBOM; they are built from the Brooooooklyn/canvas repository whose MIT licence ships with @napi-rs/canvas",
+      "reviewed": "2026-11-04; Linux platform packages of the same releases as their reviewed Windows counterparts"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@img/sharp-libvips-linux-*",
+      "license": "LGPL-3.0-or-later",
+      "resolution": "canonical-text",
+      "texts": [
+        "LGPL-3.0",
+        "GPL-3.0"
+      ],
+      "reason": "the published package declares LGPL-3.0-or-later but ships no licence file; the canonical LGPL-3.0 text and the GPL-3.0 it supplements apply. The libraries bundled into libvips stay pending in the sharp-libvips-linux supplement",
+      "reviewed": "2026-11-04; Linux platform packages of the same releases as their reviewed Windows counterparts"
+    }
+  ],
+  "supplements": [
+    {
+      "id": "webview2-loader",
+      "trigger": {
+        "ecosystem": "cargo",
+        "name": "webview2-com-sys"
+      },
+      "name": "Microsoft Edge WebView2 loader (WebView2LoaderStatic.lib)",
+      "license": "LicenseRef-Microsoft-WebView2-SDK",
+      "homepage": "https://www.nuget.org/packages/Microsoft.Web.WebView2",
+      "note": "WebView2 SDK 1.0.3800.47 loader linked into Codevalanche.exe by webview2-com-sys",
+      "resolution": "canonical-text",
+      "texts": [
+        "WebView2-SDK-1.0.3800.47-LICENSE",
+        "WebView2-SDK-1.0.3800.47-NOTICE"
+      ],
+      "reason": "the SDK's x64, x86 and arm64 WebView2LoaderStatic.lib files match the webview2-com-sys 0.39.1 archives by SHA-256",
+      "reviewed": "2026-11-20; Microsoft NuGet binary and notice correspondence verified"
+    },
+    {
+      "id": "onnxruntime-native",
+      "trigger": {
+        "ecosystem": "npm",
+        "name": "onnxruntime-node",
+        "payloadFile": "onnxruntime.dll"
+      },
+      "name": "ONNX Runtime native library (onnxruntime.dll)",
+      "license": "MIT AND LicenseRef-ONNX-Runtime-ThirdPartyNotices",
+      "homepage": "https://github.com/microsoft/onnxruntime",
+      "note": "onnxruntime.dll 1.30.0 from onnxruntime-node (bin/napi-v6/win32/x64); DirectML.dll, dxcompiler.dll and dxil.dll are not in the payload",
+      "resolution": "canonical-text",
+      "reason": "Microsoft's LICENSE and ThirdPartyNotices for ONNX Runtime 1.30.0, the release whose texts were published beside the 1.1.72 installer, now ship inside the installer",
+      "reviewed": "2026-11-20; notices of the shipped onnxruntime.dll revision f2c39fe",
+      "texts": [
+        "ONNX-Runtime-1.30.0-LICENSE",
+        "ONNX-Runtime-1.30.0-ThirdPartyNotices"
+      ]
+    },
+    {
+      "id": "onnxruntime-native-linux",
+      "trigger": {
+        "ecosystem": "npm",
+        "name": "onnxruntime-node",
+        "payloadFile": "libonnxruntime.so.1.30.0"
+      },
+      "name": "ONNX Runtime native library (libonnxruntime.so, Linux x64)",
+      "license": "MIT AND LicenseRef-ONNX-Runtime-ThirdPartyNotices",
+      "homepage": "https://github.com/microsoft/onnxruntime",
+      "note": "libonnxruntime.so.1 1.30.0 from onnxruntime-node (bin/napi-v6/linux/x64), shipped by the Linux package as libonnxruntime.so.1.30.0",
+      "resolution": "pending",
+      "reason": "the Linux library's build revision has not been matched to the 1.30.0 LICENSE and ThirdPartyNotices texts reviewed for onnxruntime.dll; confirm the revision on the Linux build host and switch this entry to canonical-text with the same texts",
+      "reviewed": "2026-12-17; Linux package preparation, revision not yet verified"
+    },
+    {
+      "id": "sharp-libvips",
+      "trigger": {
+        "ecosystem": "npm",
+        "name": "@img/sharp-win32-x64",
+        "payloadFile": "libvips-42.dll"
+      },
+      "name": "libvips and the libraries bundled into it (@img/sharp-win32-x64 lib/*.dll)",
+      "license": "LGPL-3.0-or-later AND LicenseRef-libvips-bundled-libraries",
+      "homepage": "https://github.com/lovell/sharp-libvips",
+      "note": "versions are listed in @img/sharp-win32-x64/versions.json",
+      "resolution": "pending",
+      "reason": "@img/sharp-win32-x64 carries only sharp's Apache-2.0 text; the LGPL-3.0 text and notices of libvips and its bundled libraries are not in the package; vendor sharp-libvips' THIRD-PARTY-NOTICES and switch this entry to canonical-text",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "id": "sharp-libvips-linux",
+      "trigger": {
+        "ecosystem": "npm",
+        "name": "@img/sharp-libvips-linux-x64"
+      },
+      "name": "libvips and the libraries bundled into it (@img/sharp-libvips-linux-x64 lib/*.so*)",
+      "license": "LGPL-3.0-or-later AND LicenseRef-libvips-bundled-libraries",
+      "homepage": "https://github.com/lovell/sharp-libvips",
+      "note": "versions are listed in @img/sharp-libvips-linux-x64/versions.json",
+      "resolution": "pending",
+      "reason": "@img/sharp-libvips-linux-x64 carries no notices of the libraries bundled into libvips; vendor sharp-libvips THIRD-PARTY-NOTICES and switch this entry to canonical-text (same gap as the sharp-libvips Windows supplement)",
+      "reviewed": "2026-11-04; Linux platform packages of the same releases as their reviewed Windows counterparts"
+    }
+  ],
+  "codexVoiceLibraries": {
+    "glib": {
+      "license": "LGPL-2.1-or-later",
+      "texts": [
+        "licenses/LGPL-2.1.txt"
+      ]
+    },
+    "gst-plugins-base": {
+      "license": "LGPL-2.1-or-later",
+      "texts": [
+        "licenses/LGPL-2.1.txt"
+      ]
+    },
+    "gst-plugins-good": {
+      "license": "LGPL-2.1-or-later",
+      "texts": [
+        "licenses/LGPL-2.1.txt"
+      ]
+    },
+    "gstreamer": {
+      "license": "LGPL-2.1-or-later",
+      "texts": [
+        "licenses/LGPL-2.1.txt"
+      ]
+    },
+    "libffi": {
+      "license": "MIT",
+      "texts": [
+        "licenses/libffi.txt"
+      ]
+    },
+    "opus": {
+      "license": "BSD-3-Clause",
+      "texts": [
+        "licenses/Opus.txt"
+      ]
+    },
+    "pcre2": {
+      "license": "BSD-3-Clause WITH PCRE2-exception",
+      "texts": [
+        "licenses/PCRE2.md",
+        "licenses/sljit.txt"
+      ]
+    },
+    "proxy-libintl": {
+      "license": "LGPL-2.0-or-later",
+      "texts": [
+        "licenses/proxy-libintl.txt"
+      ]
+    },
+    "zlib": {
+      "license": "Zlib",
+      "texts": [
+        "licenses/zlib.txt"
+      ]
+    }
+  },
+  "adaptedSources": [
+    {
+      "name": "Supertonic inference helpers",
+      "version": "1e9799e964ea4c0dad7cde993b65c3c813a7b373",
+      "license": "MIT",
+      "homepage": "https://github.com/supertone-oss-archive/supertonic",
+      "usedIn": [
+        "lib/codevalanche/voice/codevalancheNaturalVoiceRuntime.ts"
+      ],
+      "text": "public/licenses/supertonic-runtime.txt",
+      "reviewed": "2026-10-13, lane N13 (task #169)"
+    }
+  ],
+  "downloadedModels": [
+    {
+      "name": "Supertonic 3 voice model",
+      "version": "aafc6e32416a594460b32413efc49d7fe4ce6d46",
+      "license": "OpenRAIL-M",
+      "homepage": "https://huggingface.co/supertone-oss-archive/supertonic-3",
+      "origin": "resources/voice/natural",
+      "note": "the natural voice, the only voice of the app; shipped inside the installer since 11 Nov 2026 as a copy with 16-bit weights made by scripts/voice/make-natural-voice-bundle.py (older installs downloaded the original from Hugging Face)",
+      "text": "public/licenses/supertonic-model.txt",
+      "reviewed": "2026-11-11, voice bundle (first reviewed 2026-10-19, launch package APP-07)"
+    },
+    {
+      "name": "Silero VAD speech detector model",
+      "version": "sha256:1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+      "license": "MIT",
+      "homepage": "https://github.com/snakers4/silero-vad",
+      "origin": "resources/voice/natural",
+      "note": "vad/silero_vad.onnx, the speech detector that ships in the natural voice's folder",
+      "text": "public/licenses/silero-vad.txt",
+      "reviewed": "2026-11-11, voice bundle"
+    },
+    {
+      "name": "WeSpeaker CAM++ speaker model",
+      "version": "acf623ad8ca746e50baa432255cf8fc57c669c45",
+      "license": "Apache-2.0 AND CC-BY-4.0",
+      "homepage": "https://huggingface.co/Wespeaker/wespeaker-voxceleb-campplus",
+      "origin": "resources/voice/natural",
+      "note": "speaker/campplus.onnx, which tells the voice of the person in a voice conversation from other voices in the room; shipped in the natural voice's folder as a copy with 16-bit weights made by scripts/voice/make-natural-voice-bundle.py (WeSpeaker code Apache-2.0; weights trained on VoxCeleb, CC BY 4.0)",
+      "text": "public/licenses/wespeaker-campplus.txt",
+      "reviewed": "2026-11-11, voice lock"
+    }
+  ]
+}

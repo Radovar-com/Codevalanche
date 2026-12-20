@@ -1,0 +1,11 @@
+[package]
+name = "codevalanche-platform-core"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[features]
+hidden-file-fixture = []
+
+[dependencies]
+codevalanche-fs-journal-platform = { path = "../journal" }

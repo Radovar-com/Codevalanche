@@ -1,0 +1,7 @@
+{
+  // 9 Oct 2026 (owner, T3 comparison): `typecheck` and `typecheck:v2` resolve to the
+  // SAME files and options; only their incremental caches differed, so the second
+  // lane re-checked ~2,450 files from scratch. They now share one cache, and the
+  // lane that runs second reads it and checks only what changed.
+  "extends": "./tsconfig.codevalanche-v2.json"
+}

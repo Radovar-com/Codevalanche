@@ -1,0 +1,359 @@
+{
+  "schema": "codevalanche.scenario-matrix@1",
+  "source": "eng-scenarios-SPEC.md P2 (scenarios), P3 (identities), G3, G4",
+  "levels": {
+    "logic": "Source-level: product modules with some collaborators replaced (module mocks, in-memory stores, hand-built deps). Never closes a route, native or packaged requirement.",
+    "real-route": "The compiled route handlers of this checkout, behind the real session gate and run authorization, over the real durable journal, run owner and native approval bridge. Substituted: the external provider and the Rust shell's lifecycle endpoint (see substitutions).",
+    "native-probe": "The real native authority (the Tauri shell's backend lifecycle control, the native host) answering for real processes.",
+    "packaged": "The installed desktop build (Windows/macOS), launched, quit, updated.",
+    "device": "A physical iOS/Android phone paired to a packaged desktop."
+  },
+  "substitutions": {
+    "real-route": [
+      "providers[\"external-agent\"]: a scripted native harness (tests/scenarios/_harness.mts) that registers its turn through the runtime's abort registrar and asks approvals through the real bridge, as codevalancheDesktopClaudePermissionBridge.ts does",
+      "the Rust shell's backend lifecycle endpoint: a loopback double that verifies the client's HMAC and signs its answers with the shell's protocol (reserveRun, phase, validateExecution, cancelProcess, settleCurrent)"
+    ],
+    "instrument": "holdGrantFulfillment: holds open the promise the REAL executeCodevalancheAgentApiRequest returned for one grant_approval, after its journal write; the decision itself is never replaced"
+  },
+  "scenarios": [
+    {
+      "id": "start-duplicate",
+      "title": "Start (and execute) sent twice: one execution",
+      "invariant": "One admission yields one run.started; a run is entered by the provider once however many /run requests arrive.",
+      "journalAssertions": [
+        "exactly one run.started for the admission request id",
+        "one tool.started for the run",
+        "a retry or a duplicate /run leaves the journal byte-identical"
+      ],
+      "executions": "provider invocations = 1; native reserveRun answered for one operation; validateExecution = 1",
+      "observed": "both concurrent starts: 200 {ok:true} with the same runId; same id with a changed body: 200 {ok:false,error:start_request_conflict}; duplicate /run while executing: 200 {ok:true,state.status:running} without entering the provider; /run after the end: nothing executed, journal unchanged",
+      "requiredLevels": [
+        "real-route"
+      ],
+      "evidence": [
+        {
+          "level": "logic",
+          "test": "tests/adapters/codevalanche-native-run-publication.test.mts",
+          "title": "concurrent native-admission replies produce one durable start and the same result"
+        },
+        {
+          "level": "logic",
+          "test": "tests/codevalanche-agent-run-admission-journal-read.test.mts",
+          "title": "the same start is still answered from the run it already started, and a changed one still conflicts"
+        }
+      ]
+    },
+    {
+      "id": "approval-duplicate",
+      "title": "Approve/reject sent twice or contradicted: one coherent decision, no repeated effect",
+      "invariant": "One durable decision per approval; the waiter is resolved at most once; a later or contradicting answer writes nothing and reaches no agent.",
+      "journalAssertions": [
+        "exactly one approval.granted|approval.rejected for the approval id",
+        "journal byte-identical across refused answers"
+      ],
+      "executions": "provider invocations = 1; decisions received by the agent = 1",
+      "observed": "duplicate or contradicting answer inside the interval: HTTP 409 {ok:false,error:codevalanche_agent_approval_not_pending} (SCN-F1, fixed; was HTTP 200); after delivery: 409 native_approval_expired; after the run ended, an approval it never asked for: 409 {ok:false,error:run_terminal:<run>:run.finished}",
+      "requiredLevels": [
+        "real-route"
+      ],
+      "evidence": [
+        {
+          "level": "logic",
+          "test": "tests/adapters/codevalanche-desktop-native-approval-expired-tr11.test.mts",
+          "title": "Allow landing after Stop keeps the run cancelling"
+        }
+      ]
+    },
+    {
+      "id": "cancel-during-approval",
+      "title": "Stop inside the approval interval (F15): no resume, no false confirmation",
+      "invariant": "A decision journaled but not handed to the agent is reported as decided:true, delivered:false; it is never delivered later; the run is not driven on; Stop wins.",
+      "journalAssertions": [
+        "approval.granted present once (durable decision)",
+        "run ends cancelled",
+        "one tool.started; no event after a retry"
+      ],
+      "executions": "provider invocations = 1; agent received [error:native_approval_cancelled]",
+      "observed": "approve: 409 {ok:false,code:native_approval_not_delivered,decided:true,delivered:false}; retry: 409 native_approval_expired; cancel: 200",
+      "requiredLevels": [
+        "real-route",
+        "native-probe"
+      ],
+      "evidence": [
+        {
+          "level": "native-probe",
+          "status": "blocked",
+          "reason": "That Stop ends the harness CHILD is decided by the backend lifecycle authority inside the Tauri shell (backend_lifecycle_control.rs: cancelProcess/containment). It runs only in the launched desktop shell; the owner has refused application launches for this project (spec constraint 3).",
+          "prerequisite": "Owner authorization to launch the desktop shell from this checkout (or the packaged build), then the same F15 interleaving driven against the real shell with a real native harness child, asserting the child's process tree is gone and cancelProcess answered contained:true.",
+          "owner": "repository owner (launch authorization); native lane (probe)"
+        }
+      ]
+    },
+    {
+      "id": "provider-exit-before-delivery",
+      "title": "The provider ends before the decision is delivered: explicit result",
+      "invariant": "If the agent is gone before the answer, nothing is journaled (TR-11); if it goes inside the interval, the route says not delivered and the run ends with the provider's own failure.",
+      "journalAssertions": [
+        "no approval event when the agent was already gone",
+        "approval.rejected + tool.failed + run failed when it went inside the interval"
+      ],
+      "executions": "provider invocations = 1",
+      "observed": "gone before: 409 native_approval_expired, journal unchanged; gone inside: 409 native_approval_not_delivered, delivered:false",
+      "requiredLevels": [
+        "real-route"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "wrong-principal-workspace-run",
+      "title": "Wrong principal, workspace, run, scope or approval id: refused before mutation",
+      "invariant": "Every protected run route refuses before it writes: the journal is byte-identical, no waiter is resolved, the native shell sees no message.",
+      "journalAssertions": [
+        "journal digest unchanged after every refusal",
+        "no events for a run id nobody started"
+      ],
+      "executions": "provider invocations = 1 (the original turn only)",
+      "observed": "malformed / other-secret / revoked / other-tenant session: 401 on approve, deny, cancel, question, input, run, events, start; removed workspace: 403 codevalanche_agent_run_workspace_not_authorized (start: 403 workspace_root_not_registered); wrong scope: 409 native_approval_expired; a request journaled without a native waiter answered under another scope: 400 {ok:false,error:codevalanche_agent_approval_scope_mismatch}; another run's approval id: 409 {ok:false,error:codevalanche_agent_approval_not_pending} (SCN-F1, fixed; both were HTTP 200); unknown run id: approve/cancel/events 200 {ok:false,error:run_not_found}, /run 404 {ok:false,error:run_not_found} (SCN-F3, fixed; was HTTP 500)",
+      "requiredLevels": [
+        "real-route"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "crash-recovery",
+      "title": "Crash and recovery: rebuilt from the journal, uncertain effects never replayed automatically",
+      "invariant": "After a process loss the run is reconstructed from the journal as interrupted with choices; nothing re-runs by itself; a chosen Continue starts exactly one new run and the lost effect is not repeated.",
+      "journalAssertions": [
+        "run interrupted after reconciliation",
+        "exactly one new run per Continue",
+        "the effect file written once"
+      ],
+      "executions": "harness entered once per chosen Continue; zero automatic re-executions",
+      "observed": "/recover continue: 200 {ok:true,nextRunId}; stale principal: 401 / recovery_attempt_actor_conflict",
+      "requiredLevels": [
+        "logic",
+        "real-route",
+        "packaged"
+      ],
+      "evidence": [
+        {
+          "level": "packaged",
+          "status": "blocked",
+          "reason": "A real crash is the installed desktop process killed with a native run in flight and relaunched. That requires launching the packaged build, which the owner has refused (spec constraint 3). The route-level evidence relaunches a runtime in the same Node process over the surviving journal; it does not kill the sidecar, the shell or the harness child.",
+          "prerequisite": "Owner authorization to launch the installed build; a packaged qualification run that kills the process tree during a native turn (A7 hard window), relaunches, and asserts interrupted + no replay from run-trace.log and the journal.",
+          "owner": "repository owner (launch authorization); release qualification"
+        }
+      ]
+    },
+    {
+      "id": "reconnect-gap",
+      "title": "Reconnect with missed events: recovered without loss or duplication",
+      "invariant": "The authorized events route answers exactly the events after the client's cursor, in journal order; held + page = the whole run; reads never write.",
+      "journalAssertions": [
+        "page seqs = journal seqs > cursor",
+        "no duplicate seq after merge",
+        "journal digest unchanged by reads"
+      ],
+      "executions": "provider invocations = 1",
+      "observed": "afterSeq=N: 200 events with seq > N; at head: []; beyond head: []; afterSeq=-1|abc|1.5|01: 400 after_seq_invalid; projection=control at head: control without state",
+      "requiredLevels": [
+        "real-route"
+      ],
+      "evidence": [
+        {
+          "level": "logic",
+          "test": "tests/codevalanche-studio-run-end-reads-after-cursor.test.mts",
+          "title": "an event the stream never delivered is read from the cursor at the end, not with the whole run"
+        },
+        {
+          "level": "logic",
+          "test": "tests/agents/codevalanche-studio-run-stream-replay-after-cursor.test.mts",
+          "title": "after a lag, the replay at the final answer reads only what came after the cursor"
+        }
+      ]
+    },
+    {
+      "id": "degraded-journal",
+      "title": "Unknown event or degraded journal: explicit degradation, no new authority",
+      "invariant": "An event this build cannot read makes the run read as degraded and refuses every write; a journal that does not verify opens read-only and admits nothing.",
+      "journalAssertions": [
+        "no event appended after the unreadable one",
+        "no approval.granted on the degraded run",
+        "journal digest unchanged by every refused request"
+      ],
+      "executions": "provider invocations = 1; no native admission on the unverified journal",
+      "observed": "approve on a degraded run: 200 {ok:false,error:run_state_degraded:unknown_event_kind:...}; start on an unverified journal: 200 {ok:false,error:backend_admission_journal_unverified}; cancel: 200 {ok:false,error:codevalanche_runtime_truth_not_durable:invalid-for-mutation:...}; events read: 200 with runtimeTruth invalid-for-mutation; /run: 200 {ok:false,error:codevalanche_runtime_truth_not_durable:invalid-for-mutation:...,runtimeTruth:invalid-for-mutation}, no state (SCN-F2, fixed; was {ok:true,state:running} without runtimeTruth); /run finish_run: the owner's own refusal plus runtimeTruth",
+      "requiredLevels": [
+        "real-route"
+      ],
+      "evidence": [
+        {
+          "level": "logic",
+          "test": "tests/codevalanche-agent-replay-forward-compatibility.test.mts",
+          "title": "resuming a log with an unknown kind reads it, and the next WRITE is refused"
+        }
+      ]
+    },
+    {
+      "id": "question-duplicate-late",
+      "title": "Question answered twice, late, or for another request: idempotent and identity-bound",
+      "invariant": "One user_question.answered per question; the provider is resumed once, with the accepted answers; mismatched, invalid, foreign, duplicate and late answers write nothing.",
+      "journalAssertions": [
+        "exactly one user_question.answered",
+        "journal digest unchanged by every refused answer"
+      ],
+      "executions": "provider invocations = 2 (the turn that asked + one resume)",
+      "observed": "other request id: 200 {ok:false,error:ask_user_question_identity_mismatch}; unknown option: ask_user_question_answer_invalid; duplicate: ask_user_question_already_settled; after the end: run_terminal:<run>:run.finished|run.cancelled; other tenant: 401",
+      "requiredLevels": [
+        "real-route"
+      ],
+      "evidence": [
+        {
+          "level": "logic",
+          "test": "tests/codevalanche-desktop-ask-user-question-recovery.test.mts",
+          "title": "AskUserQuestion pauses the exact provider tool and resumes it once with bound answers"
+        },
+        {
+          "level": "logic",
+          "test": "tests/codevalanche-desktop-ask-user-question-recovery.test.mts",
+          "title": "AskUserQuestion answer refuses mismatched request and invalid options without mutating the log"
+        },
+        {
+          "level": "logic",
+          "test": "tests/codevalanche-desktop-ask-user-question-recovery.test.mts",
+          "title": "restart reconciliation preserves a waiting question but never replays a started one-shot resume"
+        }
+      ]
+    },
+    {
+      "id": "remote-readonly",
+      "title": "Remote companion (paired phone is a full remote, #91 owner 11 Oct 2026; the read-only mode is retired): observation and decision, no execution for a revoked phone",
+      "invariant": "A paired phone reads runs and pending decisions and decides through the same chain; every read and write from a revoked phone is refused at the bridge before the desktop is asked.",
+      "journalAssertions": [
+        "journal digest unchanged by the refused writes",
+        "no request reached the sidecar for a refused write"
+      ],
+      "executions": "provider invocations = 1",
+      "observed": "paired phone: GET /mirror/runs and /mirror/runs/:id/events 200, POST approvals/allow-once 200 delivered:true; revoked phone: GET events and POST approvals/allow-once|deny, cancel, question, /companion/runs 401 unauthorized",
+      "requiredLevels": [
+        "real-route",
+        "device"
+      ],
+      "evidence": [
+        {
+          "level": "logic",
+          "test": "desktop/bridge/__tests__/bridge.test.mjs",
+          "title": "#91: a freshly paired phone runs and answers approvals at once — nothing to switch on, nothing to grant"
+        },
+        {
+          "level": "logic",
+          "test": "desktop/bridge/__tests__/bridge.test.mjs",
+          "title": "revoking a device ends the stream it already has open"
+        },
+        {
+          "level": "logic",
+          "test": "desktop/bridge/__tests__/companion-native-approval.test.mjs",
+          "title": "end to end: a paired phone decides at once, and only the rebuilt body reaches Codevalanche"
+        },
+        {
+          "level": "device",
+          "status": "blocked",
+          "reason": "Needs a physical iOS/Android phone running the companion app, paired to a launched packaged desktop. No device is attached to this session and application launches are refused (spec constraint 3).",
+          "prerequisite": "A paired physical device on the same network as an authorized packaged desktop build with exact paired SHAs (G7), then the read, decide and revoked-refusal steps above from the phone's UI.",
+          "owner": "repository owner (device + launch authorization); mobile lane"
+        }
+      ]
+    },
+    {
+      "id": "quit-update",
+      "title": "Quit or update with a run in flight: interrupted, never failed, never replayed",
+      "invariant": "Closing the app or a confirmed update restart leaves a native turn interrupted with its recovery choices; no CLI is blamed; nothing re-runs by itself.",
+      "journalAssertions": [
+        "no run.failed for the closed turn",
+        "approval cards expire with the restart reason"
+      ],
+      "executions": "harness not re-entered after the restart",
+      "observed": "logic level only: interrupted with Continue / Verify / Repeat",
+      "requiredLevels": [
+        "logic",
+        "packaged"
+      ],
+      "evidence": [
+        {
+          "level": "packaged",
+          "status": "blocked",
+          "reason": "Quit and update are shell behaviours of the installed build (CloseRequested, RegisteredAuthorities::shutdown, the updater). They require launching and updating the packaged desktop, which the owner has refused (spec constraint 3).",
+          "prerequisite": "Owner authorization to install and launch two consecutive packaged builds (Windows and macOS), a native run in flight at Quit and at Update, then run-trace.log + journal assertions: interrupted, no run.failed, no replay.",
+          "owner": "repository owner (launch/update authorization); release qualification"
+        }
+      ]
+    },
+    {
+      "id": "long-stream-pages",
+      "title": "Long conversation: protected stream, lag, bounded reconnect and exact event detail",
+      "invariant": "The authenticated stream executes once; reconnect applies every public event contiguously, and never applies past a detail gap until its base64 bytes, SHA-256 and fatal UTF-8 validate.",
+      "journalAssertions": [
+        "stream and reconnect provider invocations = 1",
+        "recovered ledger equals all legacy public event payloads",
+        "all reads and duplicate executions preserve the journal digest"
+      ],
+      "executions": "one provider invocation, including an in-flight uncertain retry and a terminal retry",
+      "observed": "200 SSE agent_event / lagged / final_response; nested page v1 at most 128 events and 256 KiB; an event over 256 KiB through base64 byte-offset chunks; invalid chunks keep receivedSeq at the gap and appliedSeq before it; other tenant 401; foreign journal 409",
+      "requiredLevels": [
+        "real-route"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "journal-old-new-rollback",
+      "title": "Journal across old and new sources: supported round-trip and explicit unsupported downgrade",
+      "invariant": "The pinned installed-source reader/writer and current journal owner preserve signed v2 events, MAC chain, heads, anchors and checkpoints across old-new-old; legacy unsigned v1 remains unverified and unmigrated; unsupported schemas are explicitly refused.",
+      "journalAssertions": [
+        "old-write / new-read / old-read preserves every artifact hash",
+        "new writer refuses the uncertain live lease; an independent new run extends the MAC chain and verifies under the old reader",
+        "legacy v1 and refused signed-v1/future-v3 reads preserve artifact hashes"
+      ],
+      "executions": "journal workers import no provider or execution owner; corpus production uses two explicitly requested protected-route turns",
+      "observed": "source baseline cb2520aa4beb1d369d00bad6cdaba0f8b7a90e00; signed v2 clean with checkpoint reuse; unsigned v1 legacy-unsigned; signed downgrade to v1: codevalanche_agent_event_log_signed_v1_requires_explicit_migration; v3: unsupported_codevalanche_agent_event_log_schema:3; no schema migration implemented or assumed",
+      "requiredLevels": [
+        "logic",
+        "packaged"
+      ],
+      "evidence": [
+        {
+          "level": "packaged",
+          "status": "blocked",
+          "reason": "This exercises exact pinned old and current source journal owners in isolated Node processes with local native containment probes. It does not install, update or roll back two packaged desktop builds on Windows/macOS, so it cannot certify packaged rollback.",
+          "prerequisite": "Two available packaged artifacts with their exact hashes, disposable installation profiles and a qualified Windows/macOS update-and-rollback run preserving the signed journal and verifying no uncertain effect re-executes.",
+          "owner": "release qualification owner; journal owner for supported schema policy"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "SCN-F1",
+      "severity": "low",
+      "summary": "The approve route maps codevalanche_agent_approval_not_pending / _scope_mismatch to HTTP 400 in its catch, but the API runtime answers those as {ok:false} instead of throwing, so the route returns HTTP 200 with ok:false. The 400 branch is unreachable for them.",
+      "impact": "No false confirmation in the Studio (parseCodevalancheAgentProtocolResponse reads ok). The companion bridge relays the status as is; a client keyed on HTTP status alone would read the refusal as success.",
+      "evidence": "tests/scenarios/scenario-approval-refusal-status.test.mts; tests/scenarios/scenario-native-approval-race.test.mts (assertNotPending)",
+      "action": "fixed (9 Oct 2026): the approve route answers a refusal the runtime returns in the body with an error status and the same body: 409 for codevalanche_agent_approval_not_pending and run_terminal:*, 400 for codevalanche_agent_approval_scope_mismatch. Other refusals keep their status. Consumers read the body: Studio (parseCodevalancheAgentProtocolResponse, describeAgentChatAnswerRefusal), terminal session client, companion bridge (relays status and body), Mobile App companionPost (400/409 -> rejected with the body's error)."
+    },
+    {
+      "id": "SCN-F2",
+      "severity": "medium",
+      "summary": "On a journal that no longer verifies (opened invalid-for-mutation), POST /runs/:id/run for a run whose quota checkpoint completed answers 200 {ok:true} with the verified prefix's state (status running) and no runtimeTruth, while GET /events says invalid-for-mutation.",
+      "impact": "Nothing executes and nothing is written, but the answer is not an explicit degradation: a driver of /run sees a run 'running' that finished.",
+      "evidence": "tests/scenarios/scenario-unverified-journal-run.test.mts; tests/scenarios/scenario-degraded-journal.test.mts (diagnostic 'observed execute on a tampered journal')",
+      "action": "fixed (9 Oct 2026), reporting only: on an invalid-for-mutation journal the /run route turns an ok:true answer into {ok:false,error:codevalanche_runtime_truth_not_durable:invalid-for-mutation:...,runtimeTruth} without state, and adds runtimeTruth to a refusal. What /run executes, the quota checkpoint and the transcript projection are unchanged (spec constraint 4). POST /run/stream's final_response is not changed."
+    },
+    {
+      "id": "SCN-F3",
+      "severity": "low",
+      "summary": "POST /runs/:id/run for a run id nobody started answers HTTP 500 codevalanche_desktop_agent_quota_workspace_identity_missing, where approve, cancel and events answer run_not_found. Nothing is executed or written.",
+      "impact": "A client error is reported and logged as a server error with an internal code.",
+      "evidence": "tests/scenarios/scenario-principal-binding.test.mts (diagnostic 'observed execute on an unknown run')",
+      "action": "fixed (9 Oct 2026): POST /runs/:id/run on a run with no journaled events answers 404 {ok:false,runId,error:run_not_found}, as steer and steps do; finish_run and every known run are answered as before."
+    }
+  ]
+}

@@ -1,0 +1,1899 @@
+{
+ "body": [
+  {
+   "input": null,
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": [],
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": "stop",
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": 1,
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {},
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "stop"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": ""
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": "c1"
+   },
+   "valid": true,
+   "command": {
+    "action": "stop",
+    "childId": "c1"
+   }
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": " c1 "
+   },
+   "valid": true,
+   "command": {
+    "action": "stop",
+    "childId": " c1 "
+   }
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "valid": true,
+   "command": {
+    "action": "stop",
+    "childId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": {
+     "repeat": "😀",
+     "times": 256
+    }
+   },
+   "valid": true,
+   "command": {
+    "action": "stop",
+    "childId": {
+     "repeat": "😀",
+     "times": 256
+    }
+   }
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": {
+     "repeat": "😀",
+     "times": 257
+    }
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": 7
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "Stop",
+    "childId": "c1"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "stop",
+    "childId": "c1",
+    "extra": true
+   },
+   "valid": true,
+   "command": {
+    "action": "stop",
+    "childId": "c1"
+   }
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi",
+    "messageId": "m-1_A"
+   },
+   "valid": true,
+   "command": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi",
+    "messageId": "m-1_A"
+   }
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "",
+    "messageId": "m1"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "   ",
+    "messageId": "m1"
+   },
+   "valid": true,
+   "command": {
+    "action": "message",
+    "childId": "c1",
+    "message": "   ",
+    "messageId": "m1"
+   }
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi",
+    "messageId": ""
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi",
+    "messageId": "m 1"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi",
+    "messageId": "m.1"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi",
+    "messageId": "é"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi",
+    "messageId": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+   },
+   "valid": true,
+   "command": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi",
+    "messageId": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+   }
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": "hi",
+    "messageId": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": {
+     "repeat": "y",
+     "times": 100000
+    },
+    "messageId": "m1"
+   },
+   "valid": true,
+   "command": {
+    "action": "message",
+    "childId": "c1",
+    "message": {
+     "repeat": "y",
+     "times": 100000
+    },
+    "messageId": "m1"
+   }
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": {
+     "repeat": "y",
+     "times": 100001
+    },
+    "messageId": "m1"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": {
+     "repeat": "😀",
+     "times": 100000
+    },
+    "messageId": "m1"
+   },
+   "valid": true,
+   "command": {
+    "action": "message",
+    "childId": "c1",
+    "message": {
+     "repeat": "😀",
+     "times": 100000
+    },
+    "messageId": "m1"
+   }
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": {
+     "repeat": "😀",
+     "times": 100001
+    },
+    "messageId": "m1"
+   },
+   "valid": false,
+   "command": null
+  },
+  {
+   "input": {
+    "action": "message",
+    "childId": "c1",
+    "message": 3,
+    "messageId": "m1"
+   },
+   "valid": false,
+   "command": null
+  }
+ ],
+ "control": [
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "stop",
+    "childId": "running"
+   },
+   "result": {
+    "ok": true
+   },
+   "requests": [
+    {
+     "method": "turn/interrupt",
+     "params": {
+      "threadId": "running",
+      "turnId": "turn-child-1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "running",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": true
+   },
+   "requests": [
+    {
+     "method": "turn/steer",
+     "params": {
+      "threadId": "running",
+      "expectedTurnId": "turn-child-1",
+      "input": [
+       {
+        "type": "text",
+        "text": "Please also check the tests.",
+        "text_elements": []
+       }
+      ],
+      "clientUserMessageId": "msg_1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "running",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "message_empty"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "running",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": true
+   },
+   "requests": [
+    {
+     "method": "turn/steer",
+     "params": {
+      "threadId": "running",
+      "expectedTurnId": "turn-child-1",
+      "input": [
+       {
+        "type": "text",
+        "text": "line 1\nline 2",
+        "text_elements": []
+       }
+      ],
+      "clientUserMessageId": "msg_1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "stop",
+    "childId": " running "
+   },
+   "result": {
+    "ok": true
+   },
+   "requests": [
+    {
+     "method": "turn/interrupt",
+     "params": {
+      "threadId": "running",
+      "turnId": "turn-child-1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": " running ",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": true
+   },
+   "requests": [
+    {
+     "method": "turn/steer",
+     "params": {
+      "threadId": "running",
+      "expectedTurnId": "turn-child-1",
+      "input": [
+       {
+        "type": "text",
+        "text": "Please also check the tests.",
+        "text_elements": []
+       }
+      ],
+      "clientUserMessageId": "msg_1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": " running ",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "message_empty"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": " running ",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": true
+   },
+   "requests": [
+    {
+     "method": "turn/steer",
+     "params": {
+      "threadId": "running",
+      "expectedTurnId": "turn-child-1",
+      "input": [
+       {
+        "type": "text",
+        "text": "line 1\nline 2",
+        "text_elements": []
+       }
+      ],
+      "clientUserMessageId": "msg_1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "stop",
+    "childId": "idle"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_not_running"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "idle",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": true
+   },
+   "requests": [
+    {
+     "method": "turn/start",
+     "params": {
+      "threadId": "idle",
+      "input": [
+       {
+        "type": "text",
+        "text": "Please also check the tests.",
+        "text_elements": []
+       }
+      ]
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "idle",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "message_empty"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "idle",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": true
+   },
+   "requests": [
+    {
+     "method": "turn/start",
+     "params": {
+      "threadId": "idle",
+      "input": [
+       {
+        "type": "text",
+        "text": "line 1\nline 2",
+        "text_elements": []
+       }
+      ]
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "stop",
+    "childId": "helper"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "helper",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "helper",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "helper",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "stop",
+    "childId": "nobody"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "nobody",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "nobody",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "nobody",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "stop",
+    "childId": ""
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": false,
+   "command": {
+    "action": "message",
+    "childId": "",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "stop",
+    "childId": "running"
+   },
+   "result": {
+    "ok": false,
+    "error": "turn_rejected"
+   },
+   "requests": [
+    {
+     "method": "turn/interrupt",
+     "params": {
+      "threadId": "running",
+      "turnId": "turn-child-1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "running",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "turn_rejected"
+   },
+   "requests": [
+    {
+     "method": "turn/steer",
+     "params": {
+      "threadId": "running",
+      "expectedTurnId": "turn-child-1",
+      "input": [
+       {
+        "type": "text",
+        "text": "Please also check the tests.",
+        "text_elements": []
+       }
+      ],
+      "clientUserMessageId": "msg_1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "running",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "message_empty"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "running",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "turn_rejected"
+   },
+   "requests": [
+    {
+     "method": "turn/steer",
+     "params": {
+      "threadId": "running",
+      "expectedTurnId": "turn-child-1",
+      "input": [
+       {
+        "type": "text",
+        "text": "line 1\nline 2",
+        "text_elements": []
+       }
+      ],
+      "clientUserMessageId": "msg_1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "stop",
+    "childId": " running "
+   },
+   "result": {
+    "ok": false,
+    "error": "turn_rejected"
+   },
+   "requests": [
+    {
+     "method": "turn/interrupt",
+     "params": {
+      "threadId": "running",
+      "turnId": "turn-child-1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": " running ",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "turn_rejected"
+   },
+   "requests": [
+    {
+     "method": "turn/steer",
+     "params": {
+      "threadId": "running",
+      "expectedTurnId": "turn-child-1",
+      "input": [
+       {
+        "type": "text",
+        "text": "Please also check the tests.",
+        "text_elements": []
+       }
+      ],
+      "clientUserMessageId": "msg_1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": " running ",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "message_empty"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": " running ",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "turn_rejected"
+   },
+   "requests": [
+    {
+     "method": "turn/steer",
+     "params": {
+      "threadId": "running",
+      "expectedTurnId": "turn-child-1",
+      "input": [
+       {
+        "type": "text",
+        "text": "line 1\nline 2",
+        "text_elements": []
+       }
+      ],
+      "clientUserMessageId": "msg_1"
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "stop",
+    "childId": "idle"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_not_running"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "idle",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "turn_rejected"
+   },
+   "requests": [
+    {
+     "method": "turn/start",
+     "params": {
+      "threadId": "idle",
+      "input": [
+       {
+        "type": "text",
+        "text": "Please also check the tests.",
+        "text_elements": []
+       }
+      ]
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "idle",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "message_empty"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "idle",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "turn_rejected"
+   },
+   "requests": [
+    {
+     "method": "turn/start",
+     "params": {
+      "threadId": "idle",
+      "input": [
+       {
+        "type": "text",
+        "text": "line 1\nline 2",
+        "text_elements": []
+       }
+      ]
+     },
+     "timeoutMs": 8000
+    }
+   ]
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "stop",
+    "childId": "helper"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "helper",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "helper",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "helper",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "stop",
+    "childId": "nobody"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "nobody",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "nobody",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "nobody",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "stop",
+    "childId": ""
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "",
+    "message": "Please also check the tests.",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "",
+    "message": "   ",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  },
+  {
+   "children": {
+    "running": {
+     "agent": true,
+     "turn": "turn-child-1"
+    },
+    "idle": {
+     "agent": true,
+     "turn": null
+    },
+    "helper": {
+     "agent": false,
+     "turn": "turn-helper"
+    }
+   },
+   "failing": true,
+   "command": {
+    "action": "message",
+    "childId": "",
+    "message": "line 1\nline 2",
+    "messageId": "msg_1"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "requests": []
+  }
+ ],
+ "notLive": {
+  "ok": false,
+  "error": "run_not_live"
+ }
+}

@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 1,
+  "aprobare": "Maintainer, 11 dec 2026: aprobare unică, ca istoric, pentru commiturile de mai jos (în firul proiectului, 07:38Z: „da aprob tot”). Maintainer, 12 dec 2026, 19:16 Helsinki, PREDARE-4L (17 perechi pe 16 revizii din 1.1.83.2) · „Da, aprob aceste 17 și înregistrarea lor”.",
+  "commituri": [
+    {
+      "rev": "ff397a76079ec9f3cb43db97c508cda3f2987251",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "8f2dfc8f001379586274fc94b4228c9b313d1dad",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "53f58b35cf151b272cfd648f375d108b7fee411b",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "dbe38b13175cf9ea5f8a50b3d0908364e6e2479e",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "1fcf9092c3512c5c0fdee144209694e58a6e411d",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "1bee341bdfa8f1d5071fc1b544e0d59313ac0f19",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "01757df2748571d008c60139c418ff378f65f467",
+      "zone": [
+        "actualizare",
+        "computer-use",
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "46519f673248d5a9aaf3fec3765071fe7860e463",
+      "zone": [
+        "icoane"
+      ]
+    },
+    {
+      "rev": "ba68486ea3ab950d7732c69e4f41b2495cb02e15",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "f56b719d3b7d972518fd1bb228e9963c9f0431b3",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "fa85bc99572707d669787d9c867b0a9134cc03f5",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "52747aba845e4e37ee16924586f49b75b0012913",
+      "zone": [
+        "computer-use"
+      ]
+    },
+    {
+      "rev": "11040f42f1909daccb0cc41606e7a528860f58bf",
+      "zone": [
+        "selector-model"
+      ]
+    },
+    {
+      "rev": "830e490437843b3b17f03df8a4b472efc94f42eb",
+      "zone": [
+        "selector-model",
+        "actualizare",
+        "computer-use",
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "5e0756e0768d5b01407c6d5b3bb54c0af355be6e",
+      "zone": [
+        "selector-model"
+      ]
+    },
+    {
+      "rev": "de95645b9950ea32396b61f5dd5aa79001cc80ad",
+      "zone": [
+        "selector-model",
+        "computer-use"
+      ]
+    },
+    {
+      "rev": "6c3cead25e7092f5f2fcced50c06553cac4b6d19",
+      "zone": [
+        "icoane"
+      ]
+    },
+    {
+      "rev": "b7e8065fcfcf006beebe1c816d202b481767d4e5",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "e762d89eae64fdcb13893401c8c93240a1f58c24",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "c8e6cbe01bca572b329a81d9c5305b1ce04167cf",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "fb424439d99c5059609b21c28f25bf7e34dc0bde",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "944abbd2f4c65a40fd68b3cbed6bc54697266370",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "221dfb16b49795f94ed9af185b96f6c0357adc4c",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "000e0817bd1af9894d21b8e9a3f74055bc455601",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "8e067bd2f745c027c6a321c75b759ca69332e2c9",
+      "zone": [
+        "icoane"
+      ]
+    },
+    {
+      "rev": "b61f68240bfac0e99d8d1c760ed36f66ac36a07d",
+      "zone": [
+        "selector-model"
+      ]
+    },
+    {
+      "rev": "d8566e9508bc35cadf2dd4b94da7264ca33707d4",
+      "zone": [
+        "icoane"
+      ]
+    },
+    {
+      "rev": "7f66182b3c0272b81b154d3a04b897eedafe7759",
+      "zone": [
+        "icoane"
+      ]
+    },
+    {
+      "rev": "850c245ed215b75f63727ed61934f2a1394d468b",
+      "zone": [
+        "design-tokens"
+      ]
+    },
+    {
+      "rev": "7276169430bf6d2ed3cf4809ef7cd54deadb31ff",
+      "zone": [
+        "design-tokens"
+      ]
+    },
+    {
+      "rev": "77398e9a994b6eba97629d52fedc680af0401efe",
+      "zone": [
+        "design-tokens"
+      ]
+    },
+    {
+      "rev": "6ff888d1a627dd6df16c7571a7328da63fc28768",
+      "zone": [
+        "design-tokens"
+      ]
+    },
+    {
+      "rev": "dc066ae269e3477572af627f2fd5d6cad6ebdeff",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "4e4859483174b456b4325f484c4c3b8f90de5d85",
+      "zone": [
+        "actualizare",
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "8b4ced90e696b800f1243186cde0f740a37d24e3",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "89174f35986795c6380537e39002eefa1b6ceb20",
+      "zone": [
+        "actualizare"
+      ]
+    },
+    {
+      "rev": "2b50cb7d91d26ca7a50c36ebce6971d6055dbeb1",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "ba397ba0cfa1e917607b884496a2fe84d7c7310e",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "48dfe8210dee866ef13aa1337e57df602df74d72",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "116eddb645a07b06afea2f50d0ac3934cd90cace",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "22cd7eda0eef2294edb9b84033c3ab7d6fafcbe2",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "642cae6674dfbcf22bfaf7f3c0e071df39b10e8a",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "5a9946f95ad855ded016a5b0a4316b5a904043a5",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "272720e1f53fa194a05fa1dc71a199954899c347",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "74b283261521cbb48980e5e5ff9c7f1618066d7e",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "71b029ccd82c2eae1e1cb69f4dfb135a271ad051",
+      "zone": [
+        "auth-sesiune-csp"
+      ]
+    }
+  ]
+}

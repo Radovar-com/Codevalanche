@@ -1,0 +1,6 @@
+[
+  "lib/codevalanche/workspace/workspaceStackVerification.ts#readPackageJson",
+  "lib/desktop/codevalancheDesktopClaudeAccountProfiles.ts#readClaudeProfileAccountRef",
+  "lib/desktop/codevalancheDesktopCodexCliAppServerContract.ts#readCodevalancheClientVersion",
+  "lib/desktop/codevalancheDesktopPluginImport.ts#importCodevalancheDesktopPluginsFromClaudeCode"
+]

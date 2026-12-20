@@ -1,0 +1,19 @@
+{
+  "text": "Sample pluginMCP server · SamplePlugin description",
+  "rect": {
+    "width": 400,
+    "height": 700
+  },
+  "controls": [
+    {
+      "text": "",
+      "label": "Close details"
+    }
+  ],
+  "style": [
+    "16px",
+    "0px",
+    "rgb(255, 255, 255)",
+    "rgb(12, 21, 24)"
+  ]
+}

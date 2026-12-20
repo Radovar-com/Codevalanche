@@ -1,0 +1,12 @@
+[package]
+name = "fn5-browser-data-tests"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-browser-data = { path = "../../../desktop/native/rust/browser-data" }
+serde_json = { version = "1", features = ["preserve_order"] }
+tempfile = "3"

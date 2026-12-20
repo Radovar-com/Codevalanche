@@ -1,0 +1,10 @@
+{
+ "despre": "Pragurile unei versiuni, măsurate pe aplicația instalată din jurnalele probelor. Pornite de la 1.1.76 final (53 de porniri: prima imagine 259 ms, pagina încărcată 602 ms, sesiunea refăcută 841 ms, 119 MB la 30 s, pachet 363 MB) plus o margine de un sfert la timp și memorie și de o zecime la pachet. Un prag se schimbă doar în jos, sau în sus cu hotărârea proprietarului.",
+ "praguri": {
+  "primaImagineMs": 325,
+  "paginaIncarcataMs": 755,
+  "sesiuneRefacutaMs": 1055,
+  "memorieLa30sMb": 150,
+  "pachetMb": 400
+ }
+}

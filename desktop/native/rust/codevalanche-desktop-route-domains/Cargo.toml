@@ -1,0 +1,23 @@
+[package]
+name = "codevalanche-desktop-route-domains"
+version.workspace = true
+edition.workspace = true
+description = "Codevalanche desktop HTTP route domains: visual frame, health, third-party notices, feature flags and Studio UI state, shared by the native host kernel session and the desktop shell."
+
+[features]
+default = []
+# The native host's number writer. Without it the standard library writer is
+# used, which keeps the desktop shell's lockfile free of ryu-js.
+ryu-js = ["dep:ryu-js"]
+
+[dependencies]
+codevalanche-native-protocol = { path = "../codevalanche-native-protocol" }
+codevalanche-harness-registry = { path = "../codevalanche-harness-registry" }
+codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+serde_json = { workspace = true }
+ryu-js = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The reference the standard library writer is checked against.
+ryu-js = { workspace = true }

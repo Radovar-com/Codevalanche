@@ -1,0 +1,56 @@
+[package]
+name = "astra131-ingress-contracts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+dunce = "1"
+codevalanche-conversations = { path = "../../../desktop/native/rust/codevalanche-conversations" }
+codevalanche-projects = { path = "../../../desktop/native/rust/codevalanche-projects" }
+# `arbitrary_precision` as any crate in the shell build may enable it (FN-4 does):
+# the session and revocation readers must keep their verdicts under it.
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+url = "2"
+
+# Compile the production proxy with the existing GUI-free lifecycle harness.
+astra129-demand = { path = "../astra129-demand", features = ["native-route-test-hooks"] }
+codevalanche-desktop-route-domains = { path = "../../../desktop/native/rust/codevalanche-desktop-route-domains" }
+http = "1"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+codevalanche-workspace-web = { path = "../../../desktop/native/rust/codevalanche-workspace-web" }
+codevalanche-workspace-web-core = { path = "../../../desktop/native/rust/codevalanche-workspace-web-core" }
+
+[[test]]
+name = "fn6-ingress-http"
+path = "../../git/fn6-ingress-http.rs"
+
+[[test]]
+name = "fn4-native-registration"
+path = "../../chat/fn4-native-registration.rs"
+
+[[test]]
+name = "fn4-native-ingress"
+path = "../../chat/fn4-native-ingress.rs"
+
+[[test]]
+name = "fn4-native-default"
+path = "../../chat/fn4-native-default.rs"
+
+[[test]]
+name = "fn7-host-rows-ingress"
+path = "../../settings/fn7-host-rows-ingress.rs"
+
+[lib]
+name = "codevalanche_desktop_shell"
+test = false
+doctest = false
+
+[[test]]
+name = "fn7-auth-ingress"
+path = "../../settings/fn7-auth-ingress.rs"

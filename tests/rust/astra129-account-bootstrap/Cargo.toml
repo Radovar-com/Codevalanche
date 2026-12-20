@@ -1,0 +1,25 @@
+[package]
+name = "astra129-account-bootstrap"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
+astra129-demand = { path = "../astra129-demand" }
+base64 = "0.23.1"
+hmac = "0.12"
+serde_json = "1"
+sha2 = "0.10"
+time = { version = "0.3", features = ["formatting"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"

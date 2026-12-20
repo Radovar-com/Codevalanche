@@ -1,0 +1,7 @@
+{
+  "name": "astra120-express-vite-hmr",
+  "private": true,
+  "type": "module",
+  "dependencies": { "express": "4.21.2", "ws": "8.18.0" },
+  "devDependencies": { "vite": "6.3.5" }
+}

@@ -1,0 +1,27 @@
+{
+  "despre": "Zone din cod păzite de mașină. „inghetat” oprește predarea fără aprobarea scrisă a proprietarului (un rând „zonă: <id>” în APROBARE.md din dosarul predării, cu data și locul unde a spus da). „atentie” doar amintește regula. O zonă intră aici numai când proprietarul a spus-o; nu se adaugă zone din proprie inițiativă.",
+  "zone": [
+    {
+      "id": "selector-model",
+      "nivel": "inghetat",
+      "ce": "selectorul de model din composer",
+      "regula": "Selectorul de model e înghețat (Maintainer, 26 nov 2026); orice schimbare cere da-ul lui explicit.",
+      "cai": [
+        "app/studio/_components/CodevalancheStudioModelPicker*.tsx",
+        "app/studio/_components/codevalancheStudioModelPicker*.ts",
+        "app/studio/_components/codevalancheModelPickerCloseTrace.ts",
+        "app/studio/_components/codevalancheStudioCoordinatorModelPickerFocus.ts",
+        "lib/desktop/codevalancheDesktopModelPicker*.ts"
+      ]
+    },
+    {
+      "id": "container-conversatie",
+      "nivel": "atentie",
+      "ce": "AgentChatContainer, care ține și selectorul de model",
+      "regula": "Reparațiile mici sunt permise; spargerea componentei cere da-ul explicit al lui Maintainer.",
+      "cai": [
+        "app/studio/_components/containers/AgentChatContainer.tsx"
+      ]
+    }
+  ]
+}

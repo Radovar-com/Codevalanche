@@ -1,0 +1,244 @@
+{
+  "result": {
+    "templates": [
+      {
+        "path": ".gitignore",
+        "content": ".creator\n.env*\nnode_modules\ndist\nbuild\n.next\n.venv\n__pycache__\n.DS_Store\n"
+      },
+      {
+        "path": "README.md",
+        "content": "# Plain\n\nGeneral code project created by Codevalanche.\n\n## Purpose\n\nbrief\n\n## Notes\n\n- Add the stack, package manager, build scripts, and tests that fit the requested product.\n- Use reviewed diffs for dependency and configuration changes.\n"
+      },
+      {
+        "path": "docs/codevalanche-intake.md",
+        "content": "# Codevalanche Intake: Plain\n\nThis document captures the creation-time project brief for a general code workspace.\nIt is not Tier 1 and it is not a duplicate implementation spec. Tier 2 source code remains the source of truth.\n\n## Project Brief\n\nbrief\n\n## Template Direction\n\n- Template: `general_code_project`\n- Fidelity mode: `close`\n- Direction: General-purpose codebase. The implementation may be backend, CLI, native, service, library, web, or mixed stack.\n\n## Generation Rules\n\n- Choose the stack and project structure that fit the requested product.\n- Keep changes small, reviewable, and backed by runnable checks when the stack provides them.\n- Add tests or executable verification close to the behavior being changed.\n- Record skipped verification honestly when the requested stack cannot run in the current environment.\n\n## Acceptance Gate\n\n- Source files are inspectable in Studio Code tab.\n- Dependency/config changes are proposed through reviewed diffs.\n- Checks/tests are real for the chosen stack, or explicitly skipped with a reason.\n- Export contains source files plus handoff artifacts.\n"
+      }
+    ],
+    "scratch": {
+      "id": "$SCRATCH",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Plain",
+      "slug": "plain",
+      "templateId": "general_code_project",
+      "fidelityMode": "close",
+      "brief": " brief ",
+      "intakeCreatedAt": "$TIME",
+      "createdAt": "$TIME",
+      "updatedAt": "$TIME",
+      "rootDir": "$ROOT\\storage\\local-dev\\$SCRATCH",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": "src_prompt",
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "lifecycle": "ready",
+      "reservedRole": null
+    },
+    "rename": {
+      "id": "$SCRATCH",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Renamed",
+      "slug": "renamed",
+      "templateId": "general_code_project",
+      "brief": " brief ",
+      "fidelityMode": "close",
+      "intakeCreatedAt": "$TIME",
+      "createdAt": "$TIME",
+      "updatedAt": "$TIME",
+      "rootDir": "$ROOT\\storage\\local-dev\\$SCRATCH",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": "src_prompt",
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "lifecycle": "ready",
+      "reservedRole": null
+    },
+    "preference": {
+      "modelId": "model",
+      "reasoningEffort": "high"
+    },
+    "preferenceRead": {
+      "modelId": "model",
+      "reasoningEffort": "high"
+    },
+    "adopted": {
+      "id": "$ADOPTED",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "External",
+      "slug": "external",
+      "templateId": "general_code_project",
+      "fidelityMode": "close",
+      "brief": null,
+      "intakeCreatedAt": "$TIME",
+      "createdAt": "$TIME",
+      "updatedAt": "$TIME",
+      "rootDir": "$ROOT\\home\\external",
+      "gitInitialized": false,
+      "gitManagement": "external_read_only",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": "src_prompt",
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "lifecycle": "ready",
+      "reservedRole": null
+    },
+    "list": [
+      {
+        "id": "$ADOPTED",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "External",
+        "slug": "external",
+        "templateId": "general_code_project",
+        "fidelityMode": "close",
+        "createdAt": "$TIME",
+        "updatedAt": "$TIME",
+        "gitInitialized": false,
+        "gitManagement": "external_read_only",
+        "latestCommitSha": null,
+        "projectContextId": null,
+        "rootDir": "$ROOT\\home\\external",
+        "reservedRole": null
+      },
+      {
+        "id": "$SCRATCH",
+        "tenantId": "local-dev",
+        "ownerId": "local-user",
+        "name": "Renamed",
+        "slug": "renamed",
+        "templateId": "general_code_project",
+        "fidelityMode": "close",
+        "createdAt": "$TIME",
+        "updatedAt": "$TIME",
+        "gitInitialized": false,
+        "gitManagement": "codevalanche",
+        "latestCommitSha": null,
+        "projectContextId": null,
+        "rootDir": "$ROOT\\storage\\local-dev\\$SCRATCH",
+        "reservedRole": null
+      }
+    ],
+    "reopened": {
+      "id": "$ADOPTED",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "External",
+      "slug": "external",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "close",
+      "intakeCreatedAt": "$TIME",
+      "createdAt": "$TIME",
+      "updatedAt": "$TIME",
+      "rootDir": "$ROOT\\home\\external",
+      "gitInitialized": false,
+      "gitManagement": "external_read_only",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": "src_prompt",
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "lifecycle": "ready",
+      "reservedRole": null
+    },
+    "folders": {
+      "ok": true,
+      "path": "$ROOT\\home",
+      "parentPath": null,
+      "groupLabel": "Folders on this PC",
+      "entries": [
+        {
+          "name": "Repo",
+          "path": "$ROOT\\home\\Repo",
+          "isGitRepository": true
+        },
+        {
+          "name": "external",
+          "path": "$ROOT\\home\\external",
+          "isGitRepository": false
+        },
+        {
+          "name": "Zoo",
+          "path": "$ROOT\\home\\Zoo",
+          "isGitRepository": false
+        }
+      ]
+    },
+    "foldersOutside": {
+      "ok": false,
+      "reason": "outside_allowed_roots",
+      "message": "That folder is outside the places Codevalanche may browse. Use Open folder to pick it."
+    }
+  },
+  "files": {
+    "home/external/keep.txt": {
+      "sha256": "b0dd92279798e9786b644d5bc16fd50748b1c742abe5cc367975e17e6f94c665",
+      "text": "code\r\n"
+    },
+    "storage/local-dev/$SCRATCH/.creator/activity.json": {
+      "sha256": "fd2b157be77bc2d0fa8123aeb6b8f08c644446e00d68fe74865adf9b9fab8df0",
+      "text": "{\n  \"workspaceId\": \"$SCRATCH\",\n  \"entries\": [\n    {\n      \"id\": \"cwae_f6962838-c783-485d-8414-6dbbb64e0e26\",\n      \"workspaceId\": \"$SCRATCH\",\n      \"source\": \"workspace_create\",\n      \"actor\": \"system\",\n      \"summary\": \"Scaffolded general_code_project workspace.\",\n      \"fileChanges\": [\n        {\n          \"path\": \".gitignore\",\n          \"changeType\": \"created\",\n          \"previousLineCount\": 0,\n          \"nextLineCount\": 9,\n          \"lineDelta\": 9\n        },\n        {\n          \"path\": \"README.md\",\n          \"changeType\": \"created\",\n          \"previousLineCount\": 0,\n          \"nextLineCount\": 12,\n          \"lineDelta\": 12\n        },\n        {\n          \"path\": \"docs/codevalanche-intake.md\",\n          \"changeType\": \"created\",\n          \"previousLineCount\": 0,\n          \"nextLineCount\": 28,\n          \"lineDelta\": 28\n        }\n      ],\n      \"turnId\": null,\n      \"createdAt\": \"$TIME\",\n      \"actorUserId\": \"local-user\",\n      \"actorTenantId\": \"local-dev\",\n      \"requestId\": \"legacy:unknown\",\n      \"authProvider\": \"legacy:unknown\",\n      \"entitlementSource\": \"legacy:unknown\"\n    }\n  ]\n}\n"
+    },
+    "storage/local-dev/$SCRATCH/.creator/snapshots/cwsn_1efa4090-1dda-4790-8a80-7ab243dc86ff.json": {
+      "sha256": "4c4ad48050f271b22f5c38560cd1d94a4423dfc89b01611f63fb0b12f3149c3b",
+      "text": "{\n  \"id\": \"cwsn_1efa4090-1dda-4790-8a80-7ab243dc86ff\",\n  \"workspaceId\": \"$SCRATCH\",\n  \"source\": \"workspace_create\",\n  \"actor\": \"system\",\n  \"summary\": \"Scaffolded general_code_project workspace.\",\n  \"changedPaths\": [\n    \".gitignore\",\n    \"README.md\",\n    \"docs/codevalanche-intake.md\"\n  ],\n  \"fileCount\": 3,\n  \"turnId\": null,\n  \"createdAt\": \"$TIME\",\n  \"actorUserId\": \"local-user\",\n  \"actorTenantId\": \"local-dev\",\n  \"requestId\": \"legacy:unknown\",\n  \"authProvider\": \"legacy:unknown\",\n  \"entitlementSource\": \"legacy:unknown\",\n  \"files\": [\n    {\n      \"path\": \".gitignore\",\n      \"changeType\": \"created\",\n      \"previousLineCount\": 0,\n      \"nextLineCount\": 9,\n      \"lineDelta\": 9,\n      \"content\": \".creator\\n.env*\\nnode_modules\\ndist\\nbuild\\n.next\\n.venv\\n__pycache__\\n.DS_Store\\n\"\n    },\n    {\n      \"path\": \"README.md\",\n      \"changeType\": \"created\",\n      \"previousLineCount\": 0,\n      \"nextLineCount\": 12,\n      \"lineDelta\": 12,\n      \"content\": \"# Plain\\n\\nGeneral code project created by Codevalanche.\\n\\n## Purpose\\n\\nbrief\\n\\n## Notes\\n\\n- Add the stack, package manager, build scripts, and tests that fit the requested product.\\n- Use reviewed diffs for dependency and configuration changes.\\n\"\n    },\n    {\n      \"path\": \"docs/codevalanche-intake.md\",\n      \"changeType\": \"created\",\n      \"previousLineCount\": 0,\n      \"nextLineCount\": 28,\n      \"lineDelta\": 28,\n      \"content\": \"# Codevalanche Intake: Plain\\n\\nThis document captures the creation-time project brief for a general code workspace.\\nIt is not Tier 1 and it is not a duplicate implementation spec. Tier 2 source code remains the source of truth.\\n\\n## Project Brief\\n\\nbrief\\n\\n## Template Direction\\n\\n- Template: `general_code_project`\\n- Fidelity mode: `close`\\n- Direction: General-purpose codebase. The implementation may be backend, CLI, native, service, library, web, or mixed stack.\\n\\n## Generation Rules\\n\\n- Choose the stack and project structure that fit the requested product.\\n- Keep changes small, reviewable, and backed by runnable checks when the stack provides them.\\n- Add tests or executable verification close to the behavior being changed.\\n- Record skipped verification honestly when the requested stack cannot run in the current environment.\\n\\n## Acceptance Gate\\n\\n- Source files are inspectable in Studio Code tab.\\n- Dependency/config changes are proposed through reviewed diffs.\\n- Checks/tests are real for the chosen stack, or explicitly skipped with a reason.\\n- Export contains source files plus handoff artifacts.\\n\"\n    }\n  ]\n}\n"
+    },
+    "storage/local-dev/$SCRATCH/.creator/snapshots/index.json": {
+      "sha256": "18605523d1d4ba00c8f789cfd0e363083dc88a8aa1e9553c426d3ad0703ece92",
+      "text": "{\n  \"workspaceId\": \"$SCRATCH\",\n  \"snapshots\": [\n    {\n      \"id\": \"cwsn_1efa4090-1dda-4790-8a80-7ab243dc86ff\",\n      \"workspaceId\": \"$SCRATCH\",\n      \"source\": \"workspace_create\",\n      \"actor\": \"system\",\n      \"summary\": \"Scaffolded general_code_project workspace.\",\n      \"changedPaths\": [\n        \".gitignore\",\n        \"README.md\",\n        \"docs/codevalanche-intake.md\"\n      ],\n      \"fileCount\": 3,\n      \"turnId\": null,\n      \"createdAt\": \"$TIME\",\n      \"detailSha256\": \"cf3176965b337b9fca5c67f4f9e14868a06fbb855956c0b03dfad511d89aba2b\"\n    }\n  ],\n  \"retentionReceipt\": null,\n  \"warnings\": []\n}\n"
+    },
+    "storage/local-dev/$SCRATCH/.creator/studio-preferences.json": {
+      "sha256": "5c459a95fa4c42aae07bee4c94255059d51b84e5db3dcef9f5b3edfc5ffad608",
+      "text": "{\n  \"schemaVersion\": 1,\n  \"workspaceId\": \"$SCRATCH\",\n  \"modelPreference\": {\n    \"modelId\": \"model\",\n    \"reasoningEffort\": \"high\"\n  },\n  \"updatedAt\": \"$TIME\"\n}\n"
+    },
+    "storage/local-dev/$SCRATCH/.creator/workspace.json": {
+      "sha256": "882a327fbbb1ffedc49789282f20eebebbc4102efa5248866df1ced8b1c6c821",
+      "text": "{\n  \"id\": \"$SCRATCH\",\n  \"tenantId\": \"local-dev\",\n  \"ownerId\": \"local-user\",\n  \"name\": \"Renamed\",\n  \"slug\": \"renamed\",\n  \"templateId\": \"general_code_project\",\n  \"brief\": \" brief \",\n  \"fidelityMode\": \"close\",\n  \"intakeCreatedAt\": \"$TIME\",\n  \"createdAt\": \"$TIME\",\n  \"updatedAt\": \"$TIME\",\n  \"rootDir\": \"C:\\\\fixtures\\\\registry\\\\storage\\\\local-dev\\\\$SCRATCH\",\n  \"gitInitialized\": false,\n  \"gitManagement\": \"codevalanche\",\n  \"latestCommitSha\": null,\n  \"projectContextId\": null,\n  \"primarySource\": \"src_prompt\",\n  \"selectedDemoReference\": null,\n  \"imageReference\": null,\n  \"figmaReference\": null,\n  \"specReference\": null,\n  \"startRequestId\": null,\n  \"lifecycle\": \"ready\",\n  \"reservedRole\": null\n}\n"
+    },
+    "storage/local-dev/$SCRATCH/.gitignore": {
+      "sha256": "46df6ce04985342e172d3385a0c62c598e114f927036f1111738a64bb26d796f",
+      "text": ".creator\n.env*\nnode_modules\ndist\nbuild\n.next\n.venv\n__pycache__\n.DS_Store\n"
+    },
+    "storage/local-dev/$SCRATCH/docs/codevalanche-intake.md": {
+      "sha256": "75662b0cb405cd6541aa4f5468bebee6befc516d1bd921a1d4633db6b4eafc54",
+      "text": "# Codevalanche Intake: Plain\n\nThis document captures the creation-time project brief for a general code workspace.\nIt is not Tier 1 and it is not a duplicate implementation spec. Tier 2 source code remains the source of truth.\n\n## Project Brief\n\nbrief\n\n## Template Direction\n\n- Template: `general_code_project`\n- Fidelity mode: `close`\n- Direction: General-purpose codebase. The implementation may be backend, CLI, native, service, library, web, or mixed stack.\n\n## Generation Rules\n\n- Choose the stack and project structure that fit the requested product.\n- Keep changes small, reviewable, and backed by runnable checks when the stack provides them.\n- Add tests or executable verification close to the behavior being changed.\n- Record skipped verification honestly when the requested stack cannot run in the current environment.\n\n## Acceptance Gate\n\n- Source files are inspectable in Studio Code tab.\n- Dependency/config changes are proposed through reviewed diffs.\n- Checks/tests are real for the chosen stack, or explicitly skipped with a reason.\n- Export contains source files plus handoff artifacts.\n"
+    },
+    "storage/local-dev/$SCRATCH/README.md": {
+      "sha256": "8d28b1fc1c4a537fbb11b2eb8eb36c01d679ad76f6f408a43fb307f4ad3a143b",
+      "text": "# Plain\n\nGeneral code project created by Codevalanche.\n\n## Purpose\n\nbrief\n\n## Notes\n\n- Add the stack, package manager, build scripts, and tests that fit the requested product.\n- Use reviewed diffs for dependency and configuration changes.\n"
+    },
+    "storage/local-dev/$ADOPTED/.creator/activity.json": {
+      "sha256": "11f0d9863c1ef7c55c89fd1735c0d0e955e641a7aa15eb4c95fa501d4757ff25",
+      "text": "{\n  \"workspaceId\": \"$ADOPTED\",\n  \"entries\": [\n    {\n      \"id\": \"cwae_9483ad00-7a9e-49c2-902b-a55601344273\",\n      \"workspaceId\": \"$ADOPTED\",\n      \"source\": \"workspace_create\",\n      \"actor\": \"system\",\n      \"summary\": \"Adopted existing local workspace.\",\n      \"fileChanges\": [],\n      \"turnId\": null,\n      \"createdAt\": \"$TIME\",\n      \"actorUserId\": \"local-user\",\n      \"actorTenantId\": \"local-dev\",\n      \"requestId\": \"legacy:unknown\",\n      \"authProvider\": \"legacy:unknown\",\n      \"entitlementSource\": \"legacy:unknown\"\n    }\n  ]\n}\n"
+    },
+    "storage/local-dev/$ADOPTED/.creator/workspace-root.json": {
+      "sha256": "bbe935847d5d5f8a85be882732c2bfd50ec065862a16785fde431960f8705159",
+      "text": "{\n  \"schemaVersion\": 2,\n  \"rootDir\": \"C:\\\\fixtures\\\\registry\\\\home\\\\external\",\n  \"rootIdentity\": {\n    \"schemaVersion\": 1,\n    \"realPath\": \"C:\\\\fixtures\\\\registry\\\\home\\\\external\",\n    \"device\": \"1\",\n    \"inode\": \"101\",\n    \"birthtimeMs\": \"1704067200000\"\n  }\n}\n"
+    },
+    "storage/local-dev/$ADOPTED/.creator/workspace.json": {
+      "sha256": "a11a52e2cc816a7df9592e681cb6d70372a3ea6d686a91d8ddb61ce230e9ad79",
+      "text": "{\n  \"id\": \"$ADOPTED\",\n  \"tenantId\": \"local-dev\",\n  \"ownerId\": \"local-user\",\n  \"name\": \"External\",\n  \"slug\": \"external\",\n  \"templateId\": \"general_code_project\",\n  \"fidelityMode\": \"close\",\n  \"brief\": null,\n  \"intakeCreatedAt\": \"$TIME\",\n  \"createdAt\": \"$TIME\",\n  \"updatedAt\": \"$TIME\",\n  \"rootDir\": \"C:\\\\fixtures\\\\registry\\\\home\\\\external\",\n  \"gitInitialized\": false,\n  \"gitManagement\": \"external_read_only\",\n  \"latestCommitSha\": null,\n  \"projectContextId\": null,\n  \"primarySource\": \"src_prompt\",\n  \"selectedDemoReference\": null,\n  \"imageReference\": null,\n  \"figmaReference\": null,\n  \"specReference\": null,\n  \"startRequestId\": null,\n  \"lifecycle\": \"ready\",\n  \"reservedRole\": null\n}\n"
+    }
+  }
+}

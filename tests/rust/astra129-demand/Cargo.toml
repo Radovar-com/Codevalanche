@@ -1,0 +1,77 @@
+[package]
+name = "astra129-demand"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[workspace]
+
+[features]
+# The shell's `native-route-test-hooks`, for the proxy sources compiled here.
+native-route-test-hooks = []
+browser-ingress-queue-fixture = []
+
+[dependencies]
+codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
+dunce = "1"
+codevalanche-browser-runtime = { path = "../../../desktop/native/rust/browser-runtime" }
+codevalanche-static-pages = { path = "../../../desktop/native/rust/codevalanche-static-pages" }
+codevalanche-workspace-web = { path = "../../../desktop/native/rust/codevalanche-workspace-web" }
+codevalanche-workspace-web-core = { path = "../../../desktop/native/rust/codevalanche-workspace-web-core" }
+codevalanche-conversations = { path = "../../../desktop/native/rust/codevalanche-conversations" }
+codevalanche-projects = { path = "../../../desktop/native/rust/codevalanche-projects" }
+codevalanche-voice = { path = "../../../desktop/native/rust/codevalanche-voice" }
+codevalanche-ai-connections = { path = "../../../desktop/native/rust/codevalanche-ai-connections", features = ["connections"] }
+codevalanche-desktop-domain-api = { path = "../../../desktop/domains/api" }
+codevalanche-desktop-host-domain = { path = "../../../desktop/domains/host" }
+codevalanche-fs-journal = { path = "../../../desktop/native/rust/kernel/codevalanche-fs-journal" }
+codevalanche-agent-runtime = { path = "../../../desktop/native/rust/codevalanche-agent-runtime" }
+codevalanche-desktop-route-domains = { path = "../../../desktop/native/rust/codevalanche-desktop-route-domains" }
+codevalanche-native-host = { path = "../../../desktop/native/rust/codevalanche-native-host" }
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+percent-encoding = "2"
+base64 = "0.23.1"
+bytes = "1"
+hmac = "0.12"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server", "client"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+rand = "0.8"
+sha2 = "0.10"
+time = { version = "0.3", features = ["formatting", "parsing"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros"] }
+url = "2"
+# FN-7 account authority (fn7_host/auth): the governed OIDC transport.
+ureq = { version = "2", default-features = false, features = ["native-tls"] }
+native-tls = "0.2"
+ring = "=0.17.14"
+astra121-pty-tests = { path = "../astra121-pty" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[test]]
+name = "fn2_ingress"
+path = "../../adapters/fn2-ingress.rs"
+
+[[test]]
+name = "fn2_services_scope"
+path = "../../plugins/fn2-services-scope.rs"
+
+[[bin]]
+name = "fn2-browser-host"
+path = "../../adapters/fn2-browser-host.rs"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Pipes", "Win32_System_JobObjects", "Win32_System_Registry", "Win32_System_Threading"] }

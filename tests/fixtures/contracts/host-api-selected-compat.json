@@ -1,0 +1,973 @@
+{
+  "format": "codevalanche.host-api-selected-compat@1",
+  "cases": [
+    {
+      "id": "edit-utf8",
+      "direction": "request",
+      "json": {
+        "type": "textApplyEdits",
+        "subject": "😀a",
+        "edits": [
+          {
+            "start": 4,
+            "end": 5,
+            "expected": "a",
+            "replacement": "Ș"
+          }
+        ]
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "edit-root-extra",
+      "direction": "request",
+      "json": {
+        "type": "textApplyEdits",
+        "subject": "😀a",
+        "edits": [
+          {
+            "start": 4,
+            "end": 5,
+            "expected": "a",
+            "replacement": "Ș"
+          }
+        ],
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "edit-closed-item",
+      "direction": "request",
+      "json": {
+        "type": "textApplyEdits",
+        "subject": "😀a",
+        "edits": [
+          {
+            "start": 4,
+            "end": 5,
+            "expected": "a",
+            "replacement": "Ș",
+            "extra": 1
+          }
+        ]
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "edit-offset-null",
+      "direction": "request",
+      "json": {
+        "type": "textApplyEdits",
+        "subject": "😀a",
+        "edits": [
+          {
+            "start": null,
+            "end": 5,
+            "expected": "a",
+            "replacement": "Ș"
+          }
+        ]
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "edit-offset-negative",
+      "direction": "request",
+      "json": {
+        "type": "textApplyEdits",
+        "subject": "😀a",
+        "edits": [
+          {
+            "start": -1,
+            "end": 5,
+            "expected": "a",
+            "replacement": "Ș"
+          }
+        ]
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "edit-offset-fraction",
+      "direction": "request",
+      "json": {
+        "type": "textApplyEdits",
+        "subject": "😀a",
+        "edits": [
+          {
+            "start": 1.5,
+            "end": 5,
+            "expected": "a",
+            "replacement": "Ș"
+          }
+        ]
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "edit-offset-string",
+      "direction": "request",
+      "json": {
+        "type": "textApplyEdits",
+        "subject": "😀a",
+        "edits": [
+          {
+            "start": "4",
+            "end": 5,
+            "expected": "a",
+            "replacement": "Ș"
+          }
+        ]
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "edit-offset-unsafe",
+      "direction": "request",
+      "json": {
+        "type": "textApplyEdits",
+        "subject": "😀a",
+        "edits": [
+          {
+            "start": 9007199254740992,
+            "end": 5,
+            "expected": "a",
+            "replacement": "Ș"
+          }
+        ]
+      },
+      "serde": "accept",
+      "channel": "reject",
+      "channelOnlyReason": "js-safe-integer"
+    },
+    {
+      "id": "edit-missing-edits",
+      "direction": "request",
+      "json": {
+        "type": "textApplyEdits",
+        "subject": "a"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "grep-defaults",
+      "direction": "request",
+      "json": {
+        "type": "indexGrep",
+        "root": "r",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        }
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "grep-null-limits",
+      "direction": "request",
+      "json": {
+        "type": "indexGrep",
+        "root": "r",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        },
+        "maxMatches": null,
+        "maxMatchesPerFile": null
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "grep-extras",
+      "direction": "request",
+      "json": {
+        "type": "indexGrep",
+        "root": "r",
+        "needle": {
+          "kind": "literal",
+          "text": "a",
+          "extra": 1
+        },
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "grep-null-bool",
+      "direction": "request",
+      "json": {
+        "type": "indexGrep",
+        "root": "r",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        },
+        "wholeWord": null
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "grep-null-array",
+      "direction": "request",
+      "json": {
+        "type": "indexGrep",
+        "root": "r",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        },
+        "include": null
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "grep-unsafe",
+      "direction": "request",
+      "json": {
+        "type": "indexGrep",
+        "root": "r",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        },
+        "maxMatches": 9007199254740992
+      },
+      "serde": "accept",
+      "channel": "reject",
+      "channelOnlyReason": "js-safe-integer"
+    },
+    {
+      "id": "grep-negative",
+      "direction": "request",
+      "json": {
+        "type": "indexGrep",
+        "root": "r",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        },
+        "maxMatches": -1
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "grep-regex-no-flags",
+      "direction": "request",
+      "json": {
+        "type": "indexGrep",
+        "root": "r",
+        "needle": {
+          "kind": "regex",
+          "pattern": "a"
+        }
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "grep-regex",
+      "direction": "request",
+      "json": {
+        "type": "indexGrep",
+        "root": "r",
+        "needle": {
+          "kind": "regex",
+          "pattern": "a",
+          "caseInsensitive": false,
+          "multiLine": false
+        }
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "workspaceRecover-valid",
+      "direction": "request",
+      "json": {
+        "type": "workspaceRecover",
+        "root": "r",
+        "stateDir": "s",
+        "nowMs": -1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "workspaceRecover-extra",
+      "direction": "request",
+      "json": {
+        "type": "workspaceRecover",
+        "root": "r",
+        "stateDir": "s",
+        "nowMs": -1,
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "workspaceRecover-missing",
+      "direction": "request",
+      "json": {
+        "type": "workspaceRecover",
+        "stateDir": "s",
+        "nowMs": -1
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "fsBorrowCommit-valid",
+      "direction": "request",
+      "json": {
+        "type": "fsBorrowCommit",
+        "operationId": "op",
+        "requestSha256": "sha"
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsBorrowCommit-extra",
+      "direction": "request",
+      "json": {
+        "type": "fsBorrowCommit",
+        "operationId": "op",
+        "requestSha256": "sha",
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsBorrowCommit-missing",
+      "direction": "request",
+      "json": {
+        "type": "fsBorrowCommit",
+        "requestSha256": "sha"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "fsWriteAtomic-valid",
+      "direction": "request",
+      "json": {
+        "type": "fsWriteAtomic",
+        "path": "p",
+        "content": "Ș😀",
+        "encoding": "utf8"
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsWriteAtomic-extra",
+      "direction": "request",
+      "json": {
+        "type": "fsWriteAtomic",
+        "path": "p",
+        "content": "Ș😀",
+        "encoding": "utf8",
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsWriteAtomic-missing",
+      "direction": "request",
+      "json": {
+        "type": "fsWriteAtomic",
+        "content": "Ș😀",
+        "encoding": "utf8"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "fsSweepAtomicTemps-valid",
+      "direction": "request",
+      "json": {
+        "type": "fsSweepAtomicTemps",
+        "root": "r",
+        "staleBeforeMs": -1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsSweepAtomicTemps-extra",
+      "direction": "request",
+      "json": {
+        "type": "fsSweepAtomicTemps",
+        "root": "r",
+        "staleBeforeMs": -1,
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsSweepAtomicTemps-missing",
+      "direction": "request",
+      "json": {
+        "type": "fsSweepAtomicTemps",
+        "staleBeforeMs": -1
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "fsLockTryAcquire-valid",
+      "direction": "request",
+      "json": {
+        "type": "fsLockTryAcquire",
+        "path": "p",
+        "staleMs": 10,
+        "nowMs": -1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsLockTryAcquire-extra",
+      "direction": "request",
+      "json": {
+        "type": "fsLockTryAcquire",
+        "path": "p",
+        "staleMs": 10,
+        "nowMs": -1,
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsLockTryAcquire-missing",
+      "direction": "request",
+      "json": {
+        "type": "fsLockTryAcquire",
+        "staleMs": 10,
+        "nowMs": -1
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "fsLockHeartbeat-valid",
+      "direction": "request",
+      "json": {
+        "type": "fsLockHeartbeat",
+        "leaseId": "id",
+        "nowMs": -1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsLockHeartbeat-extra",
+      "direction": "request",
+      "json": {
+        "type": "fsLockHeartbeat",
+        "leaseId": "id",
+        "nowMs": -1,
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsLockHeartbeat-missing",
+      "direction": "request",
+      "json": {
+        "type": "fsLockHeartbeat",
+        "nowMs": -1
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "fsLockRelease-valid",
+      "direction": "request",
+      "json": {
+        "type": "fsLockRelease",
+        "leaseId": "id"
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsLockRelease-extra",
+      "direction": "request",
+      "json": {
+        "type": "fsLockRelease",
+        "leaseId": "id",
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "fsLockRelease-missing",
+      "direction": "request",
+      "json": {
+        "type": "fsLockRelease"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "atomic-null-default",
+      "direction": "request",
+      "json": {
+        "type": "fsWriteAtomic",
+        "path": "p",
+        "content": "Ș😀",
+        "encoding": "utf8",
+        "retainStaging": null
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "atomic-default-false",
+      "direction": "request",
+      "json": {
+        "type": "fsWriteAtomic",
+        "path": "p",
+        "content": "Ș😀",
+        "encoding": "utf8",
+        "retainStaging": false
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "atomic-encoding-stays-string",
+      "direction": "request",
+      "json": {
+        "type": "fsWriteAtomic",
+        "path": "p",
+        "content": "Ș😀",
+        "encoding": "not-an-authorized-encoding"
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "signed-safe-min",
+      "direction": "request",
+      "json": {
+        "type": "workspaceRecover",
+        "root": "r",
+        "stateDir": "s",
+        "nowMs": -9007199254740991
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "signed-unsafe",
+      "direction": "request",
+      "json": {
+        "type": "workspaceRecover",
+        "root": "r",
+        "stateDir": "s",
+        "nowMs": -9007199254740992
+      },
+      "serde": "accept",
+      "channel": "reject",
+      "channelOnlyReason": "js-safe-integer"
+    },
+    {
+      "id": "lock-unsigned-negative",
+      "direction": "request",
+      "json": {
+        "type": "fsLockTryAcquire",
+        "path": "p",
+        "staleMs": -1,
+        "nowMs": -1
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "file-matches-unicode",
+      "direction": "response",
+      "json": {
+        "result": "fileMatches",
+        "files": [
+          {
+            "path": "Ș.ts",
+            "matches": [
+              {
+                "start": 4,
+                "end": 6,
+                "line": 1,
+                "column": 2,
+                "utf16Start": 2,
+                "utf16End": 3,
+                "utf16Column": 3,
+                "text": "Ș"
+              }
+            ],
+            "truncated": false
+          }
+        ],
+        "totalMatches": 1,
+        "truncated": false
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "file-matches-extra",
+      "direction": "response",
+      "json": {
+        "result": "fileMatches",
+        "files": [
+          {
+            "path": "Ș.ts",
+            "matches": [
+              {
+                "start": 4,
+                "end": 6,
+                "line": 1,
+                "column": 2,
+                "utf16Start": 2,
+                "utf16End": 3,
+                "utf16Column": 3,
+                "text": "Ș"
+              }
+            ],
+            "truncated": false
+          }
+        ],
+        "totalMatches": 1,
+        "truncated": false,
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "file-matches-unsafe",
+      "direction": "response",
+      "json": {
+        "result": "fileMatches",
+        "files": [
+          {
+            "path": "Ș.ts",
+            "matches": [
+              {
+                "start": 4,
+                "end": 6,
+                "line": 1,
+                "column": 2,
+                "utf16Start": 2,
+                "utf16End": 3,
+                "utf16Column": 3,
+                "text": "Ș"
+              }
+            ],
+            "truncated": false
+          }
+        ],
+        "totalMatches": 9007199254740992,
+        "truncated": false
+      },
+      "serde": "accept",
+      "channel": "reject",
+      "channelOnlyReason": "js-safe-integer"
+    },
+    {
+      "id": "file-matches-missing-coordinate",
+      "direction": "response",
+      "json": {
+        "result": "fileMatches",
+        "files": [
+          {
+            "path": "Ș.ts",
+            "matches": [
+              {
+                "start": 4,
+                "end": 6,
+                "line": 1,
+                "text": "Ș"
+              }
+            ],
+            "truncated": false
+          }
+        ],
+        "totalMatches": 1,
+        "truncated": false
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "borrowAccepted-valid",
+      "direction": "response",
+      "json": {
+        "result": "borrowAccepted",
+        "operationId": "op",
+        "pid": 1,
+        "birth": "b",
+        "anchorIdentity": "i",
+        "requestSha256": "r",
+        "protocolSha256": "p"
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "borrowAccepted-extra",
+      "direction": "response",
+      "json": {
+        "result": "borrowAccepted",
+        "operationId": "op",
+        "pid": 1,
+        "birth": "b",
+        "anchorIdentity": "i",
+        "requestSha256": "r",
+        "protocolSha256": "p",
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "borrowAccepted-missing",
+      "direction": "response",
+      "json": {
+        "result": "borrowAccepted",
+        "pid": 1,
+        "birth": "b",
+        "anchorIdentity": "i",
+        "requestSha256": "r",
+        "protocolSha256": "p"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "atomicWritten-valid",
+      "direction": "response",
+      "json": {
+        "result": "atomicWritten",
+        "bytes": 6
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "atomicWritten-extra",
+      "direction": "response",
+      "json": {
+        "result": "atomicWritten",
+        "bytes": 6,
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "atomicWritten-missing",
+      "direction": "response",
+      "json": {
+        "result": "atomicWritten"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "atomicStaged-valid",
+      "direction": "response",
+      "json": {
+        "result": "atomicStaged",
+        "bytes": 6
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "atomicStaged-extra",
+      "direction": "response",
+      "json": {
+        "result": "atomicStaged",
+        "bytes": 6,
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "atomicStaged-missing",
+      "direction": "response",
+      "json": {
+        "result": "atomicStaged"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "atomicTempsSwept-valid",
+      "direction": "response",
+      "json": {
+        "result": "atomicTempsSwept",
+        "removedPaths": [
+          "p"
+        ]
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "atomicTempsSwept-extra",
+      "direction": "response",
+      "json": {
+        "result": "atomicTempsSwept",
+        "removedPaths": [
+          "p"
+        ],
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "atomicTempsSwept-missing",
+      "direction": "response",
+      "json": {
+        "result": "atomicTempsSwept"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "lockAcquired-valid",
+      "direction": "response",
+      "json": {
+        "result": "lockAcquired",
+        "leaseId": "id"
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "lockAcquired-extra",
+      "direction": "response",
+      "json": {
+        "result": "lockAcquired",
+        "leaseId": "id",
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "lockAcquired-missing",
+      "direction": "response",
+      "json": {
+        "result": "lockAcquired"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "lockBusy-valid",
+      "direction": "response",
+      "json": {
+        "result": "lockBusy"
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "lockBusy-extra",
+      "direction": "response",
+      "json": {
+        "result": "lockBusy",
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "lockHeartbeat-valid",
+      "direction": "response",
+      "json": {
+        "result": "lockHeartbeat",
+        "leaseId": "id"
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "lockHeartbeat-extra",
+      "direction": "response",
+      "json": {
+        "result": "lockHeartbeat",
+        "leaseId": "id",
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "lockHeartbeat-missing",
+      "direction": "response",
+      "json": {
+        "result": "lockHeartbeat"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "lockReleased-valid",
+      "direction": "response",
+      "json": {
+        "result": "lockReleased",
+        "leaseId": "id"
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "lockReleased-extra",
+      "direction": "response",
+      "json": {
+        "result": "lockReleased",
+        "leaseId": "id",
+        "extra": 1
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "lockReleased-missing",
+      "direction": "response",
+      "json": {
+        "result": "lockReleased"
+      },
+      "serde": "reject",
+      "channel": "reject"
+    }
+  ]
+}

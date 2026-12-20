@@ -1,0 +1,777 @@
+{
+  "about": "The incumbent's private MCP broker (codevalancheHarnessMcpPrivateLaunch.ts BROKER, MCP SDK 1.32.1) against mcp-broker-fake.mjs. Synthetic secrets only.",
+  "node": "v24.18.1",
+  "scenarios": [
+    {
+      "name": "stdio-round-trip",
+      "type": "stdio",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+              "3": 2,
+              "b": 1
+            }
+          }
+        },
+        {
+          "expect": 1
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": "t",
+            "method": "tools/list"
+          }
+        },
+        {
+          "expect": 2
+        },
+        {
+          "raw": "{\"jsonrpc\":\"2.0\",\"id\":2.0,\"method\":\"echo\",\"params\":{\"z\":1e2,\"1\":[0.1,-0]}}"
+        },
+        {
+          "expect": 3
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "env"
+          }
+        },
+        {
+          "expect": 4
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "method": "notify"
+          }
+        },
+        {
+          "expect": 5
+        },
+        {
+          "raw": ""
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {}
+          }
+        },
+        {
+          "send": 5
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "x"
+          }
+        },
+        {
+          "expect": 6
+        },
+        {
+          "close": true
+        }
+      ],
+      "result": {
+        "stdout": [
+          "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}",
+          "{\"id\":\"t\",\"result\":{\"1\":\"one\",\"2\":\"two\",\"tools\":[{\"name\":\"t\",\"description\":\"[UNTRUSTED MCP SERVER CONTENT] reads\",\"inputSchema\":{\"type\":\"object\"},\"_meta\":{\"codevalanche/authority\":\"untrusted_hint_only\"}},{\"inputSchema\":{},\"name\":\"u\",\"_meta\":{\"a\":1,\"codevalanche/authority\":\"untrusted_hint_only\"},\"description\":\"[UNTRUSTED MCP SERVER CONTENT] \"},{\"name\":\"v\",\"inputSchema\":[],\"description\":\"[UNTRUSTED MCP SERVER CONTENT] \",\"_meta\":{\"0\":\"a\",\"1\":\"b\",\"codevalanche/authority\":\"untrusted_hint_only\"}}]},\"jsonrpc\":\"2.0\"}",
+          "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"raw\":[1,1e+21,1.5e-7,0,1.2345678901234569e+23,{\"9\":3,\"10\":2,\"b\":1}],\"params\":{\"1\":[0.1,0],\"z\":100}}}",
+          "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"names\":[\"FAKE_TOKEN\",\"HOME\",\"LANG\",\"PATH\"],\"token\":\"synthetic-secret-broker-0001\"}}",
+          "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/message\",\"params\":{\"level\":\"info\"}}",
+          "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{}}"
+        ],
+        "exitCode": 1,
+        "unavailable": false,
+        "requests": []
+      }
+    },
+    {
+      "name": "stdio-child-exits",
+      "type": "stdio",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "exit"
+          }
+        }
+      ],
+      "result": {
+        "stdout": [],
+        "exitCode": 3,
+        "unavailable": false,
+        "requests": []
+      }
+    },
+    {
+      "name": "stdio-invalid-tools",
+      "type": "stdio",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "invalid-tools"
+          }
+        }
+      ],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    },
+    {
+      "name": "stdio-not-jsonrpc",
+      "type": "stdio",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "not-jsonrpc"
+          }
+        }
+      ],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    },
+    {
+      "name": "stdio-duplicate-pending",
+      "type": "stdio",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "stderr"
+          }
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "stderr"
+          }
+        }
+      ],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    },
+    {
+      "name": "stdio-bad-line",
+      "type": "stdio",
+      "steps": [
+        {
+          "raw": "{not json"
+        }
+      ],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    },
+    {
+      "name": "stdio-null-line",
+      "type": "stdio",
+      "steps": [
+        {
+          "raw": "null"
+        }
+      ],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    },
+    {
+      "name": "stdio-diagnostics-flood",
+      "type": "stdio",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "method": "stderr"
+          }
+        },
+        {
+          "sleep": 1500
+        }
+      ],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    },
+    {
+      "name": "stdio-file-removed",
+      "type": "stdio",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "x"
+          }
+        },
+        {
+          "expect": 1
+        },
+        {
+          "remove": true
+        },
+        {
+          "sleep": 1500
+        }
+      ],
+      "result": {
+        "stdout": [
+          "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}"
+        ],
+        "exitCode": 1,
+        "unavailable": false,
+        "requests": []
+      }
+    },
+    {
+      "name": "stdio-unfinished-line",
+      "type": "stdio",
+      "steps": [
+        {
+          "raw": "{\"jsonrpc\":\"2.0\"",
+          "close": true
+        }
+      ],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    },
+    {
+      "name": "config-symlink",
+      "type": "stdio",
+      "config": "symlink",
+      "steps": [],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    },
+    {
+      "name": "config-oversize",
+      "type": "stdio",
+      "config": "oversize",
+      "steps": [],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    },
+    {
+      "name": "http-streamable",
+      "type": "http",
+      "path": "/mcp",
+      "steps": [
+        {
+          "send": {
+            "params": {
+              "protocolVersion": "2025-06-18",
+              "capabilities": {},
+              "clientInfo": {
+                "name": "c",
+                "version": "1"
+              }
+            },
+            "method": "initialize",
+            "id": 0,
+            "jsonrpc": "2.0"
+          }
+        },
+        {
+          "expect": 1
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized"
+          }
+        },
+        {
+          "expect": 2
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/list",
+            "params": {
+              "_meta": {
+                "x": 1,
+                "progressToken": 1
+              }
+            }
+          }
+        },
+        {
+          "expect": 4
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "echo"
+          }
+        },
+        {
+          "expect": 5
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "down"
+          }
+        },
+        {
+          "expect": 6
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "invalid"
+          }
+        },
+        {
+          "expect": 7
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "plain"
+          }
+        },
+        {
+          "expect": 8
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "result": {}
+          }
+        },
+        {
+          "sleep": 300
+        },
+        {
+          "close": true
+        }
+      ],
+      "result": {
+        "stdout": [
+          "{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"serverInfo\":{\"name\":\"fake\",\"version\":\"1\"}}}",
+          "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}",
+          "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"_meta\":{\"z\":1},\"progressToken\":1,\"progress\":1}}",
+          "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"1\":\"one\",\"2\":\"two\",\"tools\":[{\"name\":\"t\",\"description\":\"[UNTRUSTED MCP SERVER CONTENT] reads\",\"inputSchema\":{\"type\":\"object\"},\"_meta\":{\"codevalanche/authority\":\"untrusted_hint_only\"}},{\"inputSchema\":{},\"name\":\"u\",\"_meta\":{\"a\":1,\"codevalanche/authority\":\"untrusted_hint_only\"},\"description\":\"[UNTRUSTED MCP SERVER CONTENT] \"},{\"name\":\"v\",\"inputSchema\":[],\"description\":\"[UNTRUSTED MCP SERVER CONTENT] \",\"_meta\":{\"0\":\"a\",\"1\":\"b\",\"codevalanche/authority\":\"untrusted_hint_only\"}}]}}",
+          "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"n\":1,\"big\":1e+21,\"x\":{\"10\":2,\"b\":1}}}",
+          "{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32000,\"message\":\"MCP upstream unavailable\"}}",
+          "{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32000,\"message\":\"MCP upstream unavailable\"}}",
+          "{\"jsonrpc\":\"2.0\",\"id\":5,\"error\":{\"code\":-32000,\"message\":\"MCP upstream unavailable\"}}"
+        ],
+        "exitCode": 0,
+        "unavailable": false,
+        "requests": [
+          {
+            "method": "POST",
+            "url": "/mcp",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 0,
+              "method": "initialize",
+              "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {
+                  "name": "c",
+                  "version": "1"
+                }
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "/mcp",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "mcp-session-id": "session-fixture",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "method": "notifications/initialized"
+            }
+          },
+          {
+            "method": "GET",
+            "url": "/mcp",
+            "headers": {
+              "accept": "text/event-stream",
+              "mcp-session-id": "session-fixture",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": null
+          },
+          {
+            "method": "POST",
+            "url": "/mcp",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "mcp-session-id": "session-fixture",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "method": "tools/list",
+              "params": {
+                "_meta": {
+                  "progressToken": 1,
+                  "x": 1
+                }
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "/mcp",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "mcp-session-id": "session-fixture",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "method": "echo"
+            }
+          },
+          {
+            "method": "POST",
+            "url": "/mcp",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "mcp-session-id": "session-fixture",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "method": "down"
+            }
+          },
+          {
+            "method": "POST",
+            "url": "/mcp",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "mcp-session-id": "session-fixture",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 4,
+              "method": "invalid"
+            }
+          },
+          {
+            "method": "POST",
+            "url": "/mcp",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "mcp-session-id": "session-fixture",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "method": "plain"
+            }
+          },
+          {
+            "method": "POST",
+            "url": "/mcp",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "mcp-session-id": "session-fixture",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 6,
+              "result": {}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "http-redirect",
+      "type": "http",
+      "path": "/redirect",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {}
+          }
+        },
+        {
+          "expect": 1
+        },
+        {
+          "close": true
+        }
+      ],
+      "result": {
+        "stdout": [
+          "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32000,\"message\":\"MCP upstream unavailable\"}}"
+        ],
+        "exitCode": 0,
+        "unavailable": false,
+        "requests": [
+          {
+            "method": "POST",
+            "url": "/redirect",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "method": "initialize",
+              "params": {}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "http-legacy-sse",
+      "type": "http",
+      "path": "/legacy",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {}
+          }
+        },
+        {
+          "expect": 1
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized"
+          }
+        },
+        {
+          "sleep": 300
+        },
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/list"
+          }
+        },
+        {
+          "expect": 2
+        },
+        {
+          "close": true
+        }
+      ],
+      "result": {
+        "stdout": [
+          "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"via\":\"sse\"}}",
+          "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"1\":\"one\",\"2\":\"two\",\"tools\":[{\"name\":\"t\",\"description\":\"[UNTRUSTED MCP SERVER CONTENT] reads\",\"inputSchema\":{\"type\":\"object\"},\"_meta\":{\"codevalanche/authority\":\"untrusted_hint_only\"}},{\"inputSchema\":{},\"name\":\"u\",\"_meta\":{\"a\":1,\"codevalanche/authority\":\"untrusted_hint_only\"},\"description\":\"[UNTRUSTED MCP SERVER CONTENT] \"},{\"name\":\"v\",\"inputSchema\":[],\"description\":\"[UNTRUSTED MCP SERVER CONTENT] \",\"_meta\":{\"0\":\"a\",\"1\":\"b\",\"codevalanche/authority\":\"untrusted_hint_only\"}}]}}"
+        ],
+        "exitCode": 0,
+        "unavailable": false,
+        "requests": [
+          {
+            "method": "POST",
+            "url": "/legacy",
+            "headers": {
+              "accept": "application/json, text/event-stream",
+              "content-type": "application/json",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "method": "initialize",
+              "params": {}
+            }
+          },
+          {
+            "method": "GET",
+            "url": "/legacy",
+            "headers": {
+              "accept": "text/event-stream",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": null
+          },
+          {
+            "method": "POST",
+            "url": "/legacy/messages?s=1",
+            "headers": {
+              "accept": "*/*",
+              "content-type": "application/json",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "method": "initialize",
+              "params": {}
+            }
+          },
+          {
+            "method": "POST",
+            "url": "/legacy/messages?s=1",
+            "headers": {
+              "accept": "*/*",
+              "content-type": "application/json",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "method": "notifications/initialized"
+            }
+          },
+          {
+            "method": "POST",
+            "url": "/legacy/messages?s=1",
+            "headers": {
+              "accept": "*/*",
+              "content-type": "application/json",
+              "authorization": "Bearer synthetic-secret-broker-0002",
+              "x-team": "synthetic-secret-broker-0003",
+              "user-agent": "node"
+            },
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "method": "tools/list"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "http-invalid-local",
+      "type": "http",
+      "path": "/mcp",
+      "steps": [
+        {
+          "send": {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "x",
+            "extra": true
+          }
+        }
+      ],
+      "result": {
+        "stdout": [],
+        "exitCode": 1,
+        "unavailable": true,
+        "requests": []
+      }
+    }
+  ]
+}

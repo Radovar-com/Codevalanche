@@ -1,0 +1,583 @@
+{
+ "defaultEnabled": false,
+ "cases": [
+  {
+   "file": "absent",
+   "content": null,
+   "override": null,
+   "enabled": false
+  },
+  {
+   "file": "absent",
+   "content": null,
+   "override": "1",
+   "enabled": true
+  },
+  {
+   "file": "absent",
+   "content": null,
+   "override": " ON ",
+   "enabled": true
+  },
+  {
+   "file": "absent",
+   "content": null,
+   "override": "true",
+   "enabled": true
+  },
+  {
+   "file": "absent",
+   "content": null,
+   "override": "off",
+   "enabled": false
+  },
+  {
+   "file": "absent",
+   "content": null,
+   "override": "0",
+   "enabled": false
+  },
+  {
+   "file": "absent",
+   "content": null,
+   "override": "FALSE",
+   "enabled": false
+  },
+  {
+   "file": "absent",
+   "content": null,
+   "override": "yes",
+   "enabled": false
+  },
+  {
+   "file": "absent",
+   "content": null,
+   "override": "",
+   "enabled": false
+  },
+  {
+   "file": "local-true",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": null,
+   "enabled": false
+  },
+  {
+   "file": "local-true",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "1",
+   "enabled": true
+  },
+  {
+   "file": "local-true",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": " ON ",
+   "enabled": true
+  },
+  {
+   "file": "local-true",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "true",
+   "enabled": true
+  },
+  {
+   "file": "local-true",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "off",
+   "enabled": false
+  },
+  {
+   "file": "local-true",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "0",
+   "enabled": false
+  },
+  {
+   "file": "local-true",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "FALSE",
+   "enabled": false
+  },
+  {
+   "file": "local-true",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "yes",
+   "enabled": false
+  },
+  {
+   "file": "local-true",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "",
+   "enabled": false
+  },
+  {
+   "file": "local-false",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false}}",
+   "override": null,
+   "enabled": false
+  },
+  {
+   "file": "local-false",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false}}",
+   "override": "1",
+   "enabled": true
+  },
+  {
+   "file": "local-false",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false}}",
+   "override": " ON ",
+   "enabled": true
+  },
+  {
+   "file": "local-false",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false}}",
+   "override": "true",
+   "enabled": true
+  },
+  {
+   "file": "local-false",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false}}",
+   "override": "off",
+   "enabled": false
+  },
+  {
+   "file": "local-false",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false}}",
+   "override": "0",
+   "enabled": false
+  },
+  {
+   "file": "local-false",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false}}",
+   "override": "FALSE",
+   "enabled": false
+  },
+  {
+   "file": "local-false",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false}}",
+   "override": "yes",
+   "enabled": false
+  },
+  {
+   "file": "local-false",
+   "content": "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false}}",
+   "override": "",
+   "enabled": false
+  },
+  {
+   "file": "bom-true",
+   "content": "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": null,
+   "enabled": false
+  },
+  {
+   "file": "bom-true",
+   "content": "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "1",
+   "enabled": true
+  },
+  {
+   "file": "bom-true",
+   "content": "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": " ON ",
+   "enabled": true
+  },
+  {
+   "file": "bom-true",
+   "content": "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "true",
+   "enabled": true
+  },
+  {
+   "file": "bom-true",
+   "content": "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "off",
+   "enabled": false
+  },
+  {
+   "file": "bom-true",
+   "content": "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "0",
+   "enabled": false
+  },
+  {
+   "file": "bom-true",
+   "content": "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "FALSE",
+   "enabled": false
+  },
+  {
+   "file": "bom-true",
+   "content": "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "yes",
+   "enabled": false
+  },
+  {
+   "file": "bom-true",
+   "content": "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "",
+   "enabled": false
+  },
+  {
+   "file": "wrong-schema",
+   "content": "{\"schema\":\"other\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": null,
+   "enabled": false
+  },
+  {
+   "file": "wrong-schema",
+   "content": "{\"schema\":\"other\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "1",
+   "enabled": true
+  },
+  {
+   "file": "wrong-schema",
+   "content": "{\"schema\":\"other\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": " ON ",
+   "enabled": true
+  },
+  {
+   "file": "wrong-schema",
+   "content": "{\"schema\":\"other\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "true",
+   "enabled": true
+  },
+  {
+   "file": "wrong-schema",
+   "content": "{\"schema\":\"other\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "off",
+   "enabled": false
+  },
+  {
+   "file": "wrong-schema",
+   "content": "{\"schema\":\"other\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "0",
+   "enabled": false
+  },
+  {
+   "file": "wrong-schema",
+   "content": "{\"schema\":\"other\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "FALSE",
+   "enabled": false
+  },
+  {
+   "file": "wrong-schema",
+   "content": "{\"schema\":\"other\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "yes",
+   "enabled": false
+  },
+  {
+   "file": "wrong-schema",
+   "content": "{\"schema\":\"other\",\"flags\":{\"phoneCompanion\":true}}",
+   "override": "",
+   "enabled": false
+  },
+  {
+   "file": "damaged",
+   "content": "{",
+   "override": null,
+   "enabled": false
+  },
+  {
+   "file": "damaged",
+   "content": "{",
+   "override": "1",
+   "enabled": true
+  },
+  {
+   "file": "damaged",
+   "content": "{",
+   "override": " ON ",
+   "enabled": true
+  },
+  {
+   "file": "damaged",
+   "content": "{",
+   "override": "true",
+   "enabled": true
+  },
+  {
+   "file": "damaged",
+   "content": "{",
+   "override": "off",
+   "enabled": false
+  },
+  {
+   "file": "damaged",
+   "content": "{",
+   "override": "0",
+   "enabled": false
+  },
+  {
+   "file": "damaged",
+   "content": "{",
+   "override": "FALSE",
+   "enabled": false
+  },
+  {
+   "file": "damaged",
+   "content": "{",
+   "override": "yes",
+   "enabled": false
+  },
+  {
+   "file": "damaged",
+   "content": "{",
+   "override": "",
+   "enabled": false
+  }
+ ],
+ "resolver": [
+  {
+   "localChoice": null,
+   "environmentOverride": null,
+   "remotelyDisabled": false,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": null,
+   "remotelyDisabled": false,
+   "defaultEnabled": true,
+   "enabled": true
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": null,
+   "remotelyDisabled": true,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": null,
+   "remotelyDisabled": true,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": true,
+   "remotelyDisabled": false,
+   "defaultEnabled": false,
+   "enabled": true
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": true,
+   "remotelyDisabled": false,
+   "defaultEnabled": true,
+   "enabled": true
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": true,
+   "remotelyDisabled": true,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": true,
+   "remotelyDisabled": true,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": false,
+   "remotelyDisabled": false,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": false,
+   "remotelyDisabled": false,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": false,
+   "remotelyDisabled": true,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": null,
+   "environmentOverride": false,
+   "remotelyDisabled": true,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": null,
+   "remotelyDisabled": false,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": null,
+   "remotelyDisabled": false,
+   "defaultEnabled": true,
+   "enabled": true
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": null,
+   "remotelyDisabled": true,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": null,
+   "remotelyDisabled": true,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": true,
+   "remotelyDisabled": false,
+   "defaultEnabled": false,
+   "enabled": true
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": true,
+   "remotelyDisabled": false,
+   "defaultEnabled": true,
+   "enabled": true
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": true,
+   "remotelyDisabled": true,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": true,
+   "remotelyDisabled": true,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": false,
+   "remotelyDisabled": false,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": false,
+   "remotelyDisabled": false,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": false,
+   "remotelyDisabled": true,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": true,
+   "environmentOverride": false,
+   "remotelyDisabled": true,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": null,
+   "remotelyDisabled": false,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": null,
+   "remotelyDisabled": false,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": null,
+   "remotelyDisabled": true,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": null,
+   "remotelyDisabled": true,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": true,
+   "remotelyDisabled": false,
+   "defaultEnabled": false,
+   "enabled": true
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": true,
+   "remotelyDisabled": false,
+   "defaultEnabled": true,
+   "enabled": true
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": true,
+   "remotelyDisabled": true,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": true,
+   "remotelyDisabled": true,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": false,
+   "remotelyDisabled": false,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": false,
+   "remotelyDisabled": false,
+   "defaultEnabled": true,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": false,
+   "remotelyDisabled": true,
+   "defaultEnabled": false,
+   "enabled": false
+  },
+  {
+   "localChoice": false,
+   "environmentOverride": false,
+   "remotelyDisabled": true,
+   "defaultEnabled": true,
+   "enabled": false
+  }
+ ]
+}

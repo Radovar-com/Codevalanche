@@ -1,0 +1,47 @@
+name: Studio endurance (production Chromium)
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/astra-58/**'
+      - 'tests/agents/astra-58-*'
+      - 'tests/limits/astra-58-*'
+      - 'tests/localization/astra-58-*'
+      - 'tests/shared/astra-58-*'
+      - 'app/studio/_components/CodevalancheStudioAssistantLinkDecor.tsx'
+      - 'lib/agent/codevalancheAgentProtocolStreamClient.ts'
+      - '.github/workflows/astra-58-endurance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  endurance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      ONNXRUNTIME_NODE_INSTALL_CUDA: skip
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24.18.1
+          cache: npm
+      - run: npm install --global npm@11.16.0 --engine-strict
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Native file authorities
+        working-directory: desktop/native/rust
+        run: cargo build --locked --release --features codevalanche-contained-fs/probe-cli -p codevalanche-contained-fs -p codevalanche-native-host
+      - run: npm run verifica:schimbarea -- --suita test:astra-58
+      - run: npm run build
+      - name: Ten real minutes, eight logical hours, 100 messages
+        run: npm run verifica:schimbarea -- --suita test:soak
+      - name: Summarize detached nodes
+        if: ${{ !cancelled() }}
+        run: node scripts/astra-58/analyze-snapshots.mjs test-results/astra-58-short

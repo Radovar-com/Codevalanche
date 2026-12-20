@@ -1,0 +1,29 @@
+[package]
+name = "codevalanche-bridge-tls"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+base64 = "0.23.1"
+pem = { workspace = true }
+rcgen = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+time = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+] }
+
+[lib]
+name = "codevalanche_bridge_tls"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codevalanche-bridge-tls-host"
+path = "src/main.rs"

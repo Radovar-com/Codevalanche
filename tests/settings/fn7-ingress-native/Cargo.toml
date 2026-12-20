@@ -1,0 +1,19 @@
+[package]
+name = "fn7-ingress-contracts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+astra129-demand = { path = "../../rust/astra129-demand" }
+codevalanche-desktop-domain-api = { path = "../../../desktop/domains/api" }
+codevalanche-desktop-host-domain = { path = "../../../desktop/domains/host" }
+dunce = "1"
+http = "1"
+serde_json = "1"
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"

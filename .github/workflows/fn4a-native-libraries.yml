@@ -1,0 +1,44 @@
+name: FN-4a portable native libraries
+
+on:
+  push:
+    branches: [astra/fn4a-voce-import-in-rust]
+    paths:
+      - .github/workflows/fn4a-native-libraries.yml
+      - desktop/native/rust/Cargo.toml
+      - desktop/native/rust/Cargo.lock
+      - desktop/native/rust/codevalanche-conversation-import/**
+      - desktop/native/rust/codevalanche-voice/**
+  pull_request:
+    paths:
+      - .github/workflows/fn4a-native-libraries.yml
+      - desktop/native/rust/codevalanche-conversation-import/**
+      - desktop/native/rust/codevalanche-voice/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fn4a-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  libraries:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../fn4a-native-target
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install Rust 1.97.1
+        run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Compile the two libraries
+        run: cargo +1.97.1 build --locked --manifest-path desktop/native/rust/Cargo.toml --lib -p codevalanche-conversation-import -p codevalanche-voice

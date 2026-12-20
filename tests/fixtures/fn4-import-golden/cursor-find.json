@@ -1,0 +1,23 @@
+{
+  "sourceId": "cursor",
+  "externalId": "x",
+  "title": "Cursor name",
+  "projectDir": null,
+  "createdAt": "1970-01-01T00:00:01.000Z",
+  "updatedAt": "1970-01-01T00:00:02.000Z",
+  "messages": [
+    {
+      "role": "user",
+      "text": "hello",
+      "createdAt": "1970-01-01T00:00:01.000Z",
+      "externalId": "u"
+    },
+    {
+      "role": "assistant",
+      "text": "answer\ud800",
+      "createdAt": "1970-01-01T00:00:02.000Z",
+      "externalId": "a"
+    }
+  ],
+  "sourcePath": "{ROOT}/cursor/globalStorage/state.vscdb"
+}

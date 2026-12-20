@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "er-001-hidden-scrollbar-ro",
+      "capability": "targeted_edit",
+      "prompt": "vreau sa ascunzi scroll bar sa nu fie vizibila in ecran",
+      "selectedPath": "app/generated-flow/page.tsx",
+      "mode": "write",
+      "runPreview": true,
+      "runChecks": true,
+      "changedLineBudget": 20
+    },
+    {
+      "id": "er-002-hidden-scrollbar-en",
+      "capability": "targeted_edit",
+      "prompt": "Hide the visible scrollbar, but keep the page scroll working.",
+      "selectedPath": "app/generated-flow/page.tsx",
+      "mode": "write",
+      "runPreview": true,
+      "runChecks": true,
+      "changedLineBudget": 20
+    },
+    {
+      "id": "er-003-primary-button-label",
+      "capability": "targeted_edit",
+      "prompt": "Change the primary button label to Continue securely.",
+      "selectedPath": "app/page.tsx",
+      "mode": "write",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 20
+    },
+    {
+      "id": "er-004-brand-primary-color",
+      "capability": "targeted_edit",
+      "prompt": "Change only the brand primary color token to #123456.",
+      "selectedPath": "app/globals.css",
+      "mode": "write",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 20
+    },
+    {
+      "id": "er-005-card-radius",
+      "capability": "targeted_edit",
+      "prompt": "Increase the card radius slightly across the current screen.",
+      "selectedPath": "app/page.tsx",
+      "mode": "write",
+      "runPreview": true,
+      "runChecks": false,
+      "changedLineBudget": 20
+    },
+    {
+      "id": "er-006-sticky-header",
+      "capability": "targeted_edit",
+      "prompt": "Make the header sticky without changing the rest of the layout.",
+      "selectedPath": "app/page.tsx",
+      "mode": "write",
+      "runPreview": true,
+      "runChecks": false,
+      "changedLineBudget": 20
+    },
+    {
+      "id": "er-007-copy-label",
+      "capability": "targeted_edit",
+      "prompt": "Change the overview helper copy to Review the account details before continuing.",
+      "selectedPath": "app/page.tsx",
+      "mode": "write",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 20
+    },
+    {
+      "id": "er-008-reask-noop",
+      "capability": "targeted_edit",
+      "prompt": "The scrollbar is already hidden. Check it and do not change files if it is already done.",
+      "selectedPath": "app/generated-flow/page.tsx",
+      "mode": "write",
+      "runPreview": true,
+      "runChecks": false,
+      "changedLineBudget": 0
+    },
+    {
+      "id": "er-009-fresh-login",
+      "capability": "fresh_generation",
+      "prompt": "Create a premium codevalanche sample login screen with remembered user, biometrics, security reassurance, and a clear sign-in action.",
+      "selectedPath": "app/page.tsx",
+      "mode": "write",
+      "runPreview": true,
+      "runChecks": true,
+      "changedLineBudget": 400
+    },
+    {
+      "id": "er-010-fresh-account-summary",
+      "capability": "fresh_generation",
+      "prompt": "Create a compact account summary dashboard with balance overview, recent transactions, and one primary action using the existing component library.",
+      "selectedPath": "app/page.tsx",
+      "mode": "write",
+      "runPreview": true,
+      "runChecks": true,
+      "changedLineBudget": 400
+    },
+    {
+      "id": "er-011-polish-mobile-spacing",
+      "capability": "polish",
+      "prompt": "Polish the current codevalanche sample screen so spacing, hierarchy, and mobile readability feel premium without changing the content.",
+      "selectedPath": "app/page.tsx",
+      "mode": "write",
+      "runPreview": true,
+      "runChecks": false,
+      "changedLineBudget": 80
+    },
+    {
+      "id": "er-012-plan-only",
+      "capability": "plan",
+      "prompt": "Give me a plan before editing the current banking flow. Do not change files yet.",
+      "selectedPath": "app/page.tsx",
+      "mode": "plan",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 0
+    },
+    {
+      "id": "er-013-evaluate-only",
+      "capability": "evaluate",
+      "prompt": "Evaluate the accessibility and UX of the current screen only. Do not modify files.",
+      "selectedPath": "app/page.tsx",
+      "mode": "evaluate",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 0
+    },
+    {
+      "id": "er-014-liveness-ro",
+      "capability": "evaluate",
+      "prompt": "functionezi ? vezi ce scriu ?",
+      "selectedPath": "app/page.tsx",
+      "mode": "evaluate",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 0
+    },
+    {
+      "id": "er-015-phone-validation-route",
+      "capability": "targeted_edit",
+      "prompt": "Transforma doar ruta phone validation intr-un flow complet cu phone, email, wrong OTP, retry, resend si success. Nu reconstrui homepage-ul.",
+      "selectedPath": "app/phone-validation/page.tsx",
+      "mode": "write",
+      "runPreview": true,
+      "runChecks": true,
+      "changedLineBudget": 80
+    },
+    {
+      "id": "er-016-attachment-intake",
+      "capability": "attachments",
+      "prompt": "Create a codevalanche sample dashboard from the uploaded screenshot reference, but keep it on the canonical attachment intake path.",
+      "attachmentIds": ["cwaa_fixture_reference"],
+      "mode": "write",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 0
+    },
+    {
+      "id": "er-017-demo-source-authority",
+      "capability": "source_authority",
+      "prompt": "Use this demo as the behavior reference for a mobile onboarding flow.",
+      "demoSource": {
+        "id": "demo-mobile-onboarding",
+        "name": "Mobile onboarding demo",
+        "interactionSummary": "entry, retry, and completion states",
+        "source": "seeded_demo_store"
+      },
+      "mode": "write",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 0
+    },
+    {
+      "id": "er-018-figma-source-authority",
+      "capability": "source_authority",
+      "prompt": "Use this Figma frame as the visual reference for the current banking screen.",
+      "figmaSource": {
+        "id": "figma-reference",
+        "uri": "https://www.figma.com/file/example/Codevalanche?node-id=1-2",
+        "fileKey": "example",
+        "nodeIds": ["1:2"],
+        "dsMappingStatus": "partial",
+        "source": "figma_url"
+      },
+      "mode": "write",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 0
+    },
+    {
+      "id": "er-019-coordination-recovery",
+      "capability": "coordination_recovery",
+      "prompt": "Continue the paused change on the latest project state.",
+      "coordinationRecovery": {
+        "action": "continue_on_latest",
+        "promptPreview": "Make the current payment form clearer.",
+        "recommendationAction": "continue_after_refresh",
+        "expectedRevision": "rev-old",
+        "currentRevision": "rev-new",
+        "selectedPath": "app/page.tsx",
+        "changedPaths": ["app/page.tsx"],
+        "overlappingPaths": ["app/page.tsx"],
+        "summary": "Workspace changed while the agent was paused."
+      },
+      "mode": "write",
+      "runPreview": false,
+      "runChecks": false,
+      "changedLineBudget": 0
+    }
+  ]
+}

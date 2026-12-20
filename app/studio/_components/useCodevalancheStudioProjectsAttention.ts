@@ -1,0 +1,98 @@
+"use client"
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import { requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { subscribeToCodevalancheSession } from "../../../lib/codevalanche/session/codevalancheSessionStore.ts"
+import { notificationSessionScope } from "../../../lib/desktop/notifications/notificationStateRead.ts"
+import { codevalancheProjectsRoute, ProjectsAttentionDiscoverySchema, type ProjectsAttentionDiscovery } from "../../../lib/projects/codevalancheProjectsAttentionView.ts"
+import { getCodevalancheStudioProjectsAttentionStore } from "./codevalancheStudioProjectsAttentionStore.ts"
+
+type DiscoverySnapshot = Readonly<{ descriptor: ProjectsAttentionDiscovery | null; unavailable: boolean }>
+const pending: DiscoverySnapshot = Object.freeze({ descriptor: null, unavailable: false })
+const unavailable: DiscoverySnapshot = Object.freeze({ descriptor: null, unavailable: true })
+const readPending = () => pending
+const noSession = () => null
+const noSubscription = () => () => {}
+
+type Probe = { controller: AbortController; listeners: Set<() => void>; snapshot: DiscoverySnapshot }
+const probes = new Map<string, Probe>()
+
+async function readDiscovery(workspaceId: string, conversationId: string, signal: AbortSignal): Promise<DiscoverySnapshot> {
+  const query = new URLSearchParams({ attentionDiscovery: "1", conversationId })
+  const route = codevalancheProjectsRoute(workspaceId)
+  const response = await requestCodevalancheRoute(`${route}?${query}`,
+    { cache: "no-store", signal })
+  if (!response.ok) return unavailable
+  const body: unknown = await response.json()
+  if (!body || typeof body !== "object" || !("ok" in body) || body.ok !== true || !("discovery" in body)) return unavailable
+  const parsed = ProjectsAttentionDiscoverySchema.safeParse(body.discovery)
+  if (!parsed.success || parsed.data.workspaceId !== workspaceId || parsed.data.conversationId !== conversationId) return unavailable
+  return { descriptor: parsed.data, unavailable: false }
+}
+
+/** All mounted fallback readers see the same discovery answer. The last reader owns cancellation. */
+function subscribeDiscovery(key: string, scope: string, workspaceId: string, conversationId: string, notify: () => void) {
+  let probe = probes.get(key)
+  if (!probe) {
+    probe = { controller: new AbortController(), listeners: new Set(), snapshot: pending }
+    probes.set(key, probe)
+  }
+  const current = probe
+  const listener = () => notify()
+  const shouldRead = !current.listeners.size || current.snapshot.unavailable
+  current.listeners.add(listener)
+  if (shouldRead) {
+    current.snapshot = pending
+    const signal = current.controller.signal
+    void readDiscovery(workspaceId, conversationId, signal).catch(() => unavailable).then(snapshot => {
+      if (signal.aborted || notificationSessionScope() !== scope) return
+      current.snapshot = snapshot
+      for (const changed of current.listeners) changed()
+    })
+  }
+  return () => {
+    current.listeners.delete(listener)
+    if (!current.listeners.size && probes.get(key) === current) {
+      probes.delete(key)
+      current.controller.abort()
+    }
+  }
+}
+
+export function useCodevalancheStudioProjectsAttentionDiscovery(input: {
+  workspaceId: string; conversationId: string | null; provided?: ProjectsAttentionDiscovery | null; probeEnabled?: boolean
+}) {
+  const { workspaceId, conversationId, provided } = input
+  const validScope = !!(workspaceId && conversationId)
+  const sessionScope = useSyncExternalStore(validScope ? subscribeToCodevalancheSession : noSubscription, notificationSessionScope, noSession)
+  const supplied = sessionScope && provided?.workspaceId === workspaceId && provided.conversationId === conversationId ? provided : null
+  const key = sessionScope && validScope && input.probeEnabled !== false && !supplied
+    ? JSON.stringify([sessionScope, workspaceId, conversationId]) : null
+  const subscribe = useCallback((listener: () => void) =>
+    key && sessionScope && conversationId && notificationSessionScope() === sessionScope
+      ? subscribeDiscovery(key, sessionScope, workspaceId, conversationId, listener) : noSubscription(),
+  [key, sessionScope, workspaceId, conversationId])
+  const result = useSyncExternalStore(subscribe, () => key ? probes.get(key)?.snapshot ?? pending : pending, readPending)
+  return { discovery: supplied ?? result.descriptor, unavailable: result.unavailable, sessionScope }
+}
+
+export function useCodevalancheStudioProjectsAttentionStore(discovery: ProjectsAttentionDiscovery | null) {
+  const sessionScope = useSyncExternalStore(discovery ? subscribeToCodevalancheSession : noSubscription, notificationSessionScope, noSession)
+  return useMemo(() => sessionScope && discovery ? getCodevalancheStudioProjectsAttentionStore(discovery) : null,
+    [sessionScope, discovery?.scopeKey, discovery?.workspaceId, discovery?.conversationId])
+}
+
+export function useCodevalancheStudioProjectsAttention(input: {
+  workspaceId: string; conversationId: string | null; provided?: ProjectsAttentionDiscovery; probeEnabled?: boolean; onMaterialized(): void
+}) {
+  const callback = useRef(input.onMaterialized)
+  callback.current = input.onMaterialized
+  const { discovery } = useCodevalancheStudioProjectsAttentionDiscovery(input)
+  const store = useCodevalancheStudioProjectsAttentionStore(discovery)
+  useEffect(() => {
+    if (!store) return
+    const releaseMaterialized = store.subscribeMaterialization(() => callback.current())
+    const release = store.subscribe(() => {}) // Also discovers the first materialized block when none is mounted.
+    return () => { releaseMaterialized(); release() }
+  }, [store])
+  return discovery
+}

@@ -1,0 +1,382 @@
+[
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx",
+    "by": "Astra 91: Local models rebuilt to the approved mockup; Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (20 commituri, 2026-10-22 … 2026-12-10: 2382f69ef6, 45fba668b9, 8c079c5f66, d2604d2007, 5b76fc4b18, 5dcca2c71d, 83b8bd6dda, 4ab1cfb6d9, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "1e048874b64b20a78b6036875abcc98b5a4312db8ddbe369a61b5181ab8109da"
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiImportedModelRow.tsx",
+    "by": "Astra 91: Local models rebuilt to the approved mockup",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiInstalledModelRow.tsx",
+    "by": "Astra 91: Local models rebuilt to the approved mockup",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx",
+    "by": "Astra 91: Local models rebuilt to the approved mockup",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx",
+    "by": "Astra 91: Local models rebuilt to the approved mockup; Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (13 commituri, 2026-10-22 … 2026-12-06: 6b95bb6496, 7b19338bff, 522c2fdfa0, 96ad9cac6e, 9be8eea60d, b2a91e4464, e24b212ed7, 93ec261f8e, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "222532c3df1a4ee150c6626408d828da86260b9a4bf3a9f923a4c88f099d9f7d"
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiSettingsRows.tsx",
+    "by": "Astra 91: Local models rebuilt to the approved mockup; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-10-27 … 2026-11-26: 522c2fdfa0, 9be8eea60d, 912f7085ca); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "035550fea18a2b39b41dcdfb122c8045d8cdee37ffb58f75b24ffa8e20c895c1"
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx",
+    "by": "Astra 91: Local models rebuilt to the approved mockup; Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; Cod duplicat 1.1.37 (d0c929540, aprobat de owner prin „aprob tot”, 8 nov 2026): o citire de stare care nu răspunde nu mai îngheață progresul descărcării; octeții acelei schimbări fixați la integrarea 1.1.37; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (24 commituri, 2026-10-24 … 2026-12-06: 8c079c5f66, 7a2f2e5fcf, 5b76fc4b18, 7b19338bff, 76b315cb24, 823142de3e, 41e97dab74, c67371b38a, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "9aa19c59fdacccaf0206e0620b8cf40ee85d097a611a973dafa0ae471532d718"
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioModelPicker.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (35 commituri, 2026-10-21 … 2026-12-07: b61f68240b, a472d7fb82, d6354f30e2, 522c2fdfa0, 96ad9cac6e, 5bbd0e2d0f, 83d0e1f7b0, 32f41a5bff, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83 (public export, anonymized text)",
+    "sha256": "08e9a63e91f53e057f92b826adae7fd99d260e8258aa98979a0f10d3550f4c91"
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioProjectOptionsMenu.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (22 commituri, 2026-10-20 … 2026-11-26: 522c2fdfa0, 151e917279, 96ad9cac6e, 231eebe76d, 8f2143a11d, e225ecd5f7, 5ff3203ca8, ec1f042525, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83 (public export, anonymized text)",
+    "sha256": "bbd99c7a92323ce9d6567e90b315b9893239fd660a5c9dbae6915ea59209c1a1"
+  },
+  {
+    "file": "app/studio/_components/ProviderBrandGlyphs.tsx",
+    "by": "Public source edition. Vendor artwork replaced with project-drawn provider initials.",
+    "sha256": "3de29ee97d5bcd1ae37ce163860360d4ce4ecf95dc1188bd0d66b40d11004681"
+  },
+  {
+    "file": "app/studio/_components/codevalancheDesktopSettingsProviderFamilyModel.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": "e943eb5ad4943673ac9d2cdce8b0455bf28e1dbae30f60ddd1408cbfe96c2231"
+  },
+  {
+    "file": "app/studio/_components/codevalancheProviderFamilyHeaderStatus.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioModelPickerCatalog.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-10-21 … 2026-11-24: 9d5ea62cb4, 5ff3203ca8, 0c20d40537); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "1a15b3de762e72fb5efed8caaefe46a2af90224416c69d3547219bef8c5b5961"
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioModelPickerGroups.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (6 commituri, 2026-10-21 … 2026-11-22: 83df2d7e74, 025c74c05f, 5ff3203ca8, 6fd428d059, 4be760e311, b539610213); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83 (public export, anonymized text)",
+    "sha256": "767600cebb4780c504ac8745ac39d348da74425195cf98a068a849c5abf6e255"
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioProviderCatalogRows.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": "c30b504e648d130296f5072407bc0189f223d73ee59c227b1ff219eeb8ef5577"
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioSidebarProjectActions.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (6 commituri, 2026-10-21 … 2026-12-05: 830e490437, 299bf560d8, d2b9b02199, 8f14240b3f, 91ead5f43f, e728d39e23); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "839e96f9d07aea67c6b1e526cccc9fc2be418275f904d271b4f69385b0f42c74"
+  },
+  {
+    "file": "app/studio/_components/containers/codevalancheStudioConversationProjection.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (7 commituri, 2026-10-21 … 2026-12-01: 479b425250, 9a53ce4132, 76b315cb24, b9bdb04c0f, 7072f83a27, d83c6eafee, 0c20d40537); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "469d94ac0ea9b9f056e4a61265a8bf2d74e734f3d0a7e0de24a50401dd5c8e18"
+  },
+  {
+    "file": "app/studio/_components/onboarding/CodevalancheOnboardingGate.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-10-23 … 2026-11-28: 76b315cb24, 93ec261f8e, 661c8fee9b); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "ec476518532bfa329be69fce652dc7f31bd5e81aaadefadd013ec0a096aa7f1d"
+  },
+  {
+    "file": "app/studio/_components/onboarding/useCodevalancheFirstRunComposerBinding.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": "79f79eb4bd374b94f43a47941626aa585dfc1152c8bf5cf94a15fb6eabb10f66"
+  },
+  {
+    "file": "app/studio/_components/previewProjectPath.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/AiProviderApiKeyConnectionRow.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/AiProviderFamiliesSection.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": "610f77b9efe6f5719b752585e7c030fb151bca13402b49d1459e7389104d8037"
+  },
+  {
+    "file": "app/studio/settings/_components/AiProviderModelFavoritesSection.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Your AIs runda 2, 9 nov 2026 (#11): Maintainer a cerut explicit carduri joase, 6 pe rând, deasupra panoului; logica neschimbată; octeții curenți (LF) fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (8 commituri, 2026-10-21 … 2026-11-26: 522c2fdfa0, 96ad9cac6e, 9d5ea62cb4, 025c74c05f, 9be8eea60d, 63711d3da7, 84fbf0b373, 0c20d40537); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "42ccc091e1818607a9a7245a07b685d0ae693b0346ea80a7441340a48d57190e"
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiModelSettings.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (7 commituri, 2026-10-22 … 2026-12-06: 6482ac21b1, 7b19338bff, 9be8eea60d, 549274aaf5, 93ec261f8e, bfa81e93cf, ab75f17623); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "4744aafc20342527c4802b65b67a7035dd9a6d3a94156e005b0f8f5c5aff0a91"
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheFavoriteModelMenu.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (9 commituri, 2026-10-21 … 2026-11-26: 522c2fdfa0, 96ad9cac6e, 9d5ea62cb4, 025c74c05f, 24207c6e33, 63711d3da7, 1946dfe9d2, 93ec261f8e, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "57906c5f56adae80d03591e525e2c8676da2310771771c8740b06995414b4f5f"
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheProviderOfficialAction.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": "3963b51761facfa1ce8551dff329b4627e885059491d8a3045728f4b48f56c1e"
+  },
+  {
+    "file": "app/studio/settings/_components/CodexConnectionRow.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/ProviderSubscriptionShared.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (5 commituri, 2026-10-21 … 2026-11-28: 76b315cb24, 522c2fdfa0, 9be8eea60d, e24b212ed7, 220cb0b660); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "acd30f77a8c274e780b82b50e9b520da60391643acc66d8d32db2e2e07341a7d"
+  },
+  {
+    "file": "app/studio/settings/_components/ProviderUnavailableConnectionRow.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/SettingsProviderCatalogState.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-10-22 … 2026-12-05: 11040f42f1, 52747aba84, d4ae097134); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "16102f1863f6ba3c1177ad45180efe1020d2cf619a8e536512a478973a921783"
+  },
+  {
+    "file": "app/studio/settings/_components/UnsupportedSavedProviders.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-10-21 … 2026-11-26: 522c2fdfa0, 81a62e666f, 220cb0b660); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "a84e3858e31d886a29091da297668d44e75fb7a37a22b5d97d21c4305770c1c4"
+  },
+  {
+    "file": "app/studio/settings/_components/aiProviderConnectionPresentation.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (14 commituri, 2026-10-22 … 2026-12-06: 7a2f2e5fcf, de95645b99, 52747aba84, 830e490437, ab73a56349, 4982a38e59, 0a3c734461, 0b1651c44a, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83 (public export, anonymized text)",
+    "sha256": "5548048edf4d116a9d7ab9f7ee34edc7f23575c1ae61a2cfebdd3d14d326327c"
+  },
+  {
+    "file": "app/studio/settings/_components/codevalancheProviderOfficialActions.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-10-21 … 2026-11-28: 76b315cb24, 220cb0b660); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "48ff1162dba2f4d3a99864d9fc2b4c4f44209f43b526d2094236da4f830df1b7"
+  },
+  {
+    "file": "app/studio/settings/_components/codevalancheProviderSettingsReveal.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-10-21 … 2026-12-02: 1d34fa5aa3, 76b315cb24, 220cb0b660); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "ef4910aeea9eab57b301ba59d00b9ff176aad9687ab45205369035652d04c666"
+  },
+  {
+    "file": "app/studio/settings/_components/providerPeerConnectionIdentity.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/providerPeerConnectionPresentation.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/settingsProviderCatalogView.ts",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/settings/_components/ApiKeysSection.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (6 commituri, 2026-10-22 … 2026-11-26: 522c2fdfa0, 96ad9cac6e, 9be8eea60d, e24b212ed7, ab8b6db5cf, ab75f17623); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "93da7a755e87e582a460d86e75810b571dc034cfe56939ccd5bb35ae99530548"
+  },
+  {
+    "file": "app/studio/settings/_components/AnthropicUnifiedCard.tsx",
+    "by": "Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați",
+    "sha256": null
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioChatProjectContextPicker.tsx",
+    "by": "Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (12 commituri, 2026-11-08 … 2026-12-05: 830e490437, efa4603034, 93e250fae4, 522c2fdfa0, 96ad9cac6e, afe2d5f717, 27f1339669, fe0988f977, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "683bd7ba2d381138b9bb08a0953c63f3500f788e78dec6753187675d115eec8a"
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioModelFavorites.ts",
+    "by": "Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-11-07 … 2026-11-28: 76b315cb24, 9d5ea62cb4, 3e968697aa); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "36732b74ad524fe2e4fcccb90ea72b8fb7f6ed588815fe866cbd885907f176db"
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioProjectPickerModel.ts",
+    "by": "Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-07 … 2026-11-28: 76b315cb24, 74c3a0958e); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "4058d6cfa577269d79504eeb878573feb9b58b2022c2ae157789da66b2f1f905"
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioSidebarProjectExpansion.ts",
+    "by": "Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului",
+    "sha256": "0f11468bf4942ceef91cc3af477d9b577873aabaf49c675b7cb7c58cd7383f09"
+  },
+  {
+    "file": "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
+    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (6 commituri, 2026-11-05 … 2026-11-27: 53c6757905, 522c2fdfa0, 96ad9cac6e, cae5eb97d6, a1ec56a5bc, f2d093ae63); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "e467b9ed353d762db5b4a2ab94bfe3773294d0a8ea0377c2b2952f260ca901a4"
+  },
+  {
+    "file": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx",
+    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (6 commituri, 2026-11-05 … 2026-12-05: 52747aba84, 96ad9cac6e, cae5eb97d6, a1ec56a5bc, e6164d767f, f2d093ae63); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "6723dfe36baee5929f31a25526a7be98ae41b60435fc82528cba3c6438b5a53e"
+  },
+  {
+    "file": "app/studio/_components/useCodevalancheComposerProjectContext.ts",
+    "by": "Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (4 commituri, 2026-10-29 … 2026-11-28: 299bf560d8, afe2d5f717, f9156c26e0, b8701ba369); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "1892a97939d30b05b76934a0f9afab2d5043ae437f6cc1712e0b2dfe9ec56b9e"
+  },
+  {
+    "file": "app/studio/_components/useCodevalancheStudioSidebarProjectExpansion.ts",
+    "by": "Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului",
+    "sha256": "39f8c5a97ea5d8a779484a1b2d9878f4ce3803129224db73dafbd97577ed7ff8"
+  },
+  {
+    "file": "app/studio/_components/codevalancheChatModelEmptyState.ts",
+    "by": "Utilizator nou 1.1.37 (76bfab622, aprobat de owner prin „aprob tot”, 8 nov 2026): Claude apare în „Connect an AI”; octeții acelei schimbări fixați la integrarea 1.1.37",
+    "sha256": "35a610ea31f91fd16c3cb774ae0f08d508934212cf4b494df7f61d6f83b4b43c"
+  },
+  {
+    "file": "app/studio/_components/codevalancheChatModelEmptyStateRoutesRenderer.ts",
+    "by": "Utilizator nou 1.1.37 (76bfab622, aprobat de owner prin „aprob tot”, 8 nov 2026): Claude apare în „Connect an AI”; octeții acelei schimbări fixați la integrarea 1.1.37; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (4 commituri, 2026-11-08 … 2026-11-26: 522c2fdfa0, 96ad9cac6e, c787ddd4ab, 76bfab622a); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "648a5d3478a045e2d5ead7ebb1f20bc30b02d2a675416bd35c5f0d7068fb9fa1"
+  },
+  {
+    "file": "app/studio/_components/onboarding/codevalancheOnboardingActions.ts",
+    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (8 commituri, 2026-11-08 … 2026-12-05: 5e0756e076, 830e490437, afb88462f6, 69a021d07c, 76b315cb24, a5b4306141, e6164d767f, e214138e02); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "2d568cd09cbd9b20a8e43fc6b780105000a60d1624b62e6166f616c4673a1eb4"
+  },
+  {
+    "file": "app/studio/_components/onboarding/CodevalancheOnboardingCanvas.tsx",
+    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-14 … 2026-11-17: cae5eb97d6, a1ec56a5bc); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "887d34e4bee8908ce47d5ff408f54eeea4db58d6c13839a06c2eeada19d34d3e"
+  },
+  {
+    "file": "app/studio/_components/onboarding/CodevalancheOnboardingCard.tsx",
+    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-11-14 … 2026-11-26: 522c2fdfa0, cae5eb97d6, a1ec56a5bc); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "b0d09dc0dae7afc8277e48b2006aa63b591e9d9a2991c33d9ba10208aa317d6d"
+  },
+  {
+    "file": "app/studio/_components/onboarding/CodevalancheOnboardingCheckRow.tsx",
+    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-11-14 … 2026-11-26: 522c2fdfa0, cae5eb97d6, 79616424a4); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "beaab800905b006dd5e9a02ee09d310d23386de0c020574fea81eb786e069b9c"
+  },
+  {
+    "file": "app/studio/_components/onboarding/CodevalancheOnboardingFigures.tsx",
+    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-11-14 … 2026-11-30: 31f53735c9, cae5eb97d6, a1ec56a5bc); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "6bfbb8e285f5795432cd8a550ce00dfe0f1b3a0ffbdd2fef4f5a9ffa0cc3ea2c"
+  },
+  {
+    "file": "app/studio/_components/onboarding/useCodevalancheOnboardingEvidence.ts",
+    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (5 commituri, 2026-11-14 … 2026-12-05: de95645b99, 11040f42f1, 52747aba84, 830e490437, a5b4306141); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "3c888251cec3029b2ddd10d9f24ca6fa2eb11c4abdc7573655a63974ba4ba310"
+  },
+  {
+    "file": "app/studio/_components/StudioProjectContextIndicator.tsx",
+    "by": "O singură scară (owner, 16 nov 2026, cardul „Da, peste tot, și la modele”): doar clasele de măsură ale pastilei (gap 6 → 8, padding 10/2 → 8/0); octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-16 … 2026-11-26: 522c2fdfa0, ec1f042525); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "7b28b9c10b31ba99c0673eec863988856b047802281fe88c45880752a818511b"
+  },
+  {
+    "file": "app/studio/_components/CodevalancheResponseTimelineProviderQuestionRow.tsx",
+    "by": "Cardul de întrebare al agentului, livrat în versiunile de după 14 nov 2026: DECISIONS în bara din stânga și întrebări pas cu pas (382f08a304, 08a273d8a6, 30 nov f34269eb83), pe scara unică (ebfcc7d2de), cele cinci texte în 17 limbi (b588000b49), iconițe centralizate (96ad9cac6e, 1.1.76.1), tipuri extrase din PlatformKernel (bcf5b193ac, 7 dec); octeții livrați în 1.1.83 — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "845e0ec8e2a9d802bcbcde19294279fe881d2623ae38b29aebbf732eff57c0cd"
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioModelPickerAutoToggle.tsx",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (1 commituri, 2026-11-26 … 2026-11-26: 522c2fdfa0); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "fcd965bab5d4344495e4ef967a23390c9aa9eed20861dcb4df08f5ff030d5203"
+  },
+  {
+    "file": "app/studio/_components/ProviderIcon.tsx",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (4 commituri, 2026-11-16 … 2026-11-26: d8f19208ca, 522c2fdfa0, d60182843c, c787ddd4ab); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "f4e19836965dba25d6387aa274e520652ae0f143ce05deedb6a6bfb13c52387c"
+  },
+  {
+    "file": "app/studio/_components/codevalancheProviderSettingsFocus.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (1 commituri, 2026-11-28 … 2026-11-28: 76b315cb24); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "5e8eae37d1cf29d03547dab6d076ec1c50c95e0a087d96f49af6a0ddc6156181"
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioModelPickerGeometry.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-22 … 2026-11-25: a1614b4739, c6bb54d786); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "31b80f37b4ab21aa206ffe70bd9e8243868b5b537055b118b0b57012c73f767d"
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioProjectPins.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-11-28 … 2026-11-28: 5b0145e994, 7e369bce30, 76b315cb24); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "eb6e47c90d8b6f3353e6155acc61514abc7f81c08fc9451cb74e742d1abd88d7"
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioProjectlessTask.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-11-27 … 2026-12-05: 830e490437, 299bf560d8, 1b48166c9b); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "e588cb45bd58654ef1de3dcd31f110d46ded2d2b9a1e6a134e747244f0a03251"
+  },
+  {
+    "file": "app/studio/_components/containers/studioConversationProjectionState.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-16 … 2026-12-01: 77ca64d1b5, 150bfee375); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "7f818eb987dbdc0666ee7d1a5eac6b168d0ccd7b90dc4feeaebe6ba8fdb9da5b"
+  },
+  {
+    "file": "app/studio/_components/onboarding/CodevalancheOnboardingStateBadge.tsx",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-17 … 2026-11-26: 96ad9cac6e, cae5eb97d6); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "a5927c35b927d00bfce64c2896f4c66b483e845841141af9761b1106ced5bd51"
+  },
+  {
+    "file": "app/studio/_components/onboarding/codevalancheOnboardingMobileBridge.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-28 … 2026-12-02: afb88462f6, 76b315cb24); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "d6a24a07b2793b6ba2235a8795340eecc1de4702c8f04b86cf9096f615cce460"
+  },
+  {
+    "file": "app/studio/_components/onboarding/useCodevalancheOnboardingFirstTaskBinding.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-27 … 2026-12-05: 52747aba84, 9cbaacef77); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "22499a8dfce457d30f06387b0bde578880684f8178bc46341385fe185e7fa9f2"
+  },
+  {
+    "file": "app/studio/_components/onboarding/useCodevalancheOnboardingStudioContext.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (6 commituri, 2026-11-28 … 2026-12-05: de95645b99, fb2cbd2d77, 52747aba84, e1088eb6c2, 830e490437, 76b315cb24); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "0b20eb52039c10ee838c4bf83895542bfdded1e6ada9c0481c38fd9ac1888c6e"
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheAppRemovedProjectsSection.tsx",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (1 commituri, 2026-11-26 … 2026-11-26: 522c2fdfa0); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "74a2a02bde39b586c20013b48ba3cf2a1671b6c3c7eee71e903567acfb444146"
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiEngineControls.tsx",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (1 commituri, 2026-12-01 … 2026-12-01: 44b0e0a50e); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "832934aaeca65476b401b8b28b668bf58549034b2e17446cb78db14828358c67"
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiProducerMark.tsx",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (1 commituri, 2026-11-26 … 2026-11-26: 96ad9cac6e); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "4ca6adab848ffaf0cbf4c6e2930ff7990e72357d73752507a5a2081f03ab31a2"
+  },
+  {
+    "file": "app/studio/settings/_components/codevalancheAppRemovedProjectsModel.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (3 commituri, 2026-11-27 … 2026-12-05: 830e490437, e486e77349, c0f253df76); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "dc830693c1558411352ab4599d2af498447a6109ccd632d348e49b4601e077ba"
+  },
+  {
+    "file": "app/studio/settings/_components/codevalancheDesktopLocalAiDiscoverReadme.tsx",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-17 … 2026-11-26: 522c2fdfa0, 9be8eea60d); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "485cd02cd998b22ce60f856283ada22892eabee9d24aa06ad0733aa073356fe0"
+  },
+  {
+    "file": "app/studio/settings/_components/codevalancheDesktopLocalAiRowRuntimeControls.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (2 commituri, 2026-11-28 … 2026-12-02: 1d34fa5aa3, 76b315cb24); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "1ee1d9ed5b767847d9ce3077361f246931f1c33e22e0c1dcd6624b59b7213573"
+  },
+  {
+    "file": "app/studio/settings/_components/codevalancheDesktopProviderRuntimeEvents.ts",
+    "by": "Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (1 commituri, 2026-11-28 … 2026-11-28: 76b315cb24); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
+    "sha256": "337b9f375c8017de061b9ad0ab3e2ed9303e168881372bf71c0732e5657a87e7"
+  }
+]

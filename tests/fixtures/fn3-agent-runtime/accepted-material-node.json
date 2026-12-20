@@ -1,0 +1,2897 @@
+{
+  "source": "actual accepted producer/snapshot/materializer/proof",
+  "cases": [
+    {
+      "mode": "delivered",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\delivered",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke",
+        "materialized",
+        {
+          "evidence": {
+            "kind": "artifact",
+            "content": "{\"format\":\"codevalanche.native_attachments.delivered.v1\",\"count\":2,\"totalBytes\":86,\"files\":[{\"fileName\":\"Report File.txt\",\"mimeType\":\"text/plain\",\"sizeBytes\":16,\"kind\":\"document\"},{\"fileName\":\"image.png\",\"mimeType\":\"image/png\",\"sizeBytes\":70,\"kind\":\"image\"}]}"
+          }
+        },
+        {
+          "persist": "delivered",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "delivered",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\delivered",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": "b87d5d64f521c843e6d8190966827c85ad45af327a2be208123d274ca1521be6",
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [
+        "prepared",
+        "delivered"
+      ],
+      "evidenceOrder": [
+        "prepared",
+        "codevalanche.native_attachments.delivered.v1",
+        "delivered"
+      ],
+      "proofsVerified": true,
+      "files": [
+        {
+          "id": "document",
+          "fileName": "Report File.txt",
+          "mimeType": "text/plain",
+          "sizeBytes": 16,
+          "kind": "document",
+          "absolutePath": "$OWNED\\delivered\\.creator\\chat-attachments\\native\\run-fixture\\document-report-file.txt",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/document-report-file.txt",
+          "bytesBase64": "ZG9jdW1lbnQgYnl0ZXMNCg=="
+        },
+        {
+          "id": "image",
+          "fileName": "image.png",
+          "mimeType": "image/png",
+          "sizeBytes": 70,
+          "kind": "image",
+          "absolutePath": "$OWNED\\delivered\\.creator\\chat-attachments\\native\\run-fixture\\image-image.png",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/image-image.png",
+          "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lcB6WQAAAABJRU5ErkJggg=="
+        }
+      ],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "missing-materialization",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\missing-materialization",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke"
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared"
+      ],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "missing-evidence",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\missing-evidence",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke",
+        "materialized"
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared"
+      ],
+      "proofsVerified": true,
+      "files": [
+        {
+          "id": "document",
+          "fileName": "Report File.txt",
+          "mimeType": "text/plain",
+          "sizeBytes": 16,
+          "kind": "document",
+          "absolutePath": "$OWNED\\missing-evidence\\.creator\\chat-attachments\\native\\run-fixture\\document-report-file.txt",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/document-report-file.txt",
+          "bytesBase64": "ZG9jdW1lbnQgYnl0ZXMNCg=="
+        },
+        {
+          "id": "image",
+          "fileName": "image.png",
+          "mimeType": "image/png",
+          "sizeBytes": 70,
+          "kind": "image",
+          "absolutePath": "$OWNED\\missing-evidence\\.creator\\chat-attachments\\native\\run-fixture\\image-image.png",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/image-image.png",
+          "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lcB6WQAAAABJRU5ErkJggg=="
+        }
+      ],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "mismatch-evidence",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\mismatch-evidence",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke",
+        "materialized",
+        {
+          "evidence": {
+            "kind": "artifact",
+            "content": "{\"format\":\"codevalanche.native_attachments.delivered.v1\",\"count\":2,\"totalBytes\":87,\"files\":[{\"fileName\":\"Report File.txt\",\"mimeType\":\"text/plain\",\"sizeBytes\":16,\"kind\":\"document\"},{\"fileName\":\"image.png\",\"mimeType\":\"image/png\",\"sizeBytes\":70,\"kind\":\"image\"}]}"
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared",
+        "codevalanche.native_attachments.delivered.v1"
+      ],
+      "proofsVerified": true,
+      "files": [
+        {
+          "id": "document",
+          "fileName": "Report File.txt",
+          "mimeType": "text/plain",
+          "sizeBytes": 16,
+          "kind": "document",
+          "absolutePath": "$OWNED\\mismatch-evidence\\.creator\\chat-attachments\\native\\run-fixture\\document-report-file.txt",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/document-report-file.txt",
+          "bytesBase64": "ZG9jdW1lbnQgYnl0ZXMNCg=="
+        },
+        {
+          "id": "image",
+          "fileName": "image.png",
+          "mimeType": "image/png",
+          "sizeBytes": 70,
+          "kind": "image",
+          "absolutePath": "$OWNED\\mismatch-evidence\\.creator\\chat-attachments\\native\\run-fixture\\image-image.png",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/image-image.png",
+          "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lcB6WQAAAABJRU5ErkJggg=="
+        }
+      ],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "reordered-evidence",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\reordered-evidence",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke",
+        "materialized",
+        {
+          "evidence": {
+            "kind": "artifact",
+            "content": "{\"format\":\"codevalanche.native_attachments.delivered.v1\",\"count\":2,\"totalBytes\":86,\"files\":[{\"mimeType\":\"text/plain\",\"fileName\":\"Report File.txt\",\"kind\":\"document\",\"sizeBytes\":16},{\"mimeType\":\"image/png\",\"fileName\":\"image.png\",\"kind\":\"image\",\"sizeBytes\":70}]}"
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared",
+        "codevalanche.native_attachments.delivered.v1"
+      ],
+      "proofsVerified": true,
+      "files": [
+        {
+          "id": "document",
+          "fileName": "Report File.txt",
+          "mimeType": "text/plain",
+          "sizeBytes": 16,
+          "kind": "document",
+          "absolutePath": "$OWNED\\reordered-evidence\\.creator\\chat-attachments\\native\\run-fixture\\document-report-file.txt",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/document-report-file.txt",
+          "bytesBase64": "ZG9jdW1lbnQgYnl0ZXMNCg=="
+        },
+        {
+          "id": "image",
+          "fileName": "image.png",
+          "mimeType": "image/png",
+          "sizeBytes": 70,
+          "kind": "image",
+          "absolutePath": "$OWNED\\reordered-evidence\\.creator\\chat-attachments\\native\\run-fixture\\image-image.png",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/image-image.png",
+          "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lcB6WQAAAABJRU5ErkJggg=="
+        }
+      ],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "delivery-before-materialization",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\delivery-before-materialization",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke",
+        {
+          "evidence": {
+            "kind": "artifact",
+            "content": "{\"format\":\"codevalanche.native_attachments.delivered.v1\",\"count\":2,\"totalBytes\":86,\"files\":[{\"fileName\":\"Report File.txt\",\"mimeType\":\"text/plain\",\"sizeBytes\":16,\"kind\":\"document\"},{\"fileName\":\"image.png\",\"mimeType\":\"image/png\",\"sizeBytes\":70,\"kind\":\"image\"}]}"
+          }
+        },
+        "materialized"
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared",
+        "codevalanche.native_attachments.delivered.v1"
+      ],
+      "proofsVerified": true,
+      "files": [
+        {
+          "id": "document",
+          "fileName": "Report File.txt",
+          "mimeType": "text/plain",
+          "sizeBytes": 16,
+          "kind": "document",
+          "absolutePath": "$OWNED\\delivery-before-materialization\\.creator\\chat-attachments\\native\\run-fixture\\document-report-file.txt",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/document-report-file.txt",
+          "bytesBase64": "ZG9jdW1lbnQgYnl0ZXMNCg=="
+        },
+        {
+          "id": "image",
+          "fileName": "image.png",
+          "mimeType": "image/png",
+          "sizeBytes": 70,
+          "kind": "image",
+          "absolutePath": "$OWNED\\delivery-before-materialization\\.creator\\chat-attachments\\native\\run-fixture\\image-image.png",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/image-image.png",
+          "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lcB6WQAAAABJRU5ErkJggg=="
+        }
+      ],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "duplicate-delivery",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\duplicate-delivery",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke",
+        "materialized",
+        {
+          "evidence": {
+            "kind": "artifact",
+            "content": "{\"format\":\"codevalanche.native_attachments.delivered.v1\",\"count\":2,\"totalBytes\":86,\"files\":[{\"fileName\":\"Report File.txt\",\"mimeType\":\"text/plain\",\"sizeBytes\":16,\"kind\":\"document\"},{\"fileName\":\"image.png\",\"mimeType\":\"image/png\",\"sizeBytes\":70,\"kind\":\"image\"}]}"
+          }
+        },
+        {
+          "evidence": {
+            "kind": "artifact",
+            "content": "{\"format\":\"codevalanche.native_attachments.delivered.v1\",\"count\":2,\"totalBytes\":86,\"files\":[{\"fileName\":\"Report File.txt\",\"mimeType\":\"text/plain\",\"sizeBytes\":16,\"kind\":\"document\"},{\"fileName\":\"image.png\",\"mimeType\":\"image/png\",\"sizeBytes\":70,\"kind\":\"image\"}]}"
+          }
+        },
+        {
+          "persist": "delivered",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "delivered",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\duplicate-delivery",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": "b87d5d64f521c843e6d8190966827c85ad45af327a2be208123d274ca1521be6",
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [
+        "prepared",
+        "delivered"
+      ],
+      "evidenceOrder": [
+        "prepared",
+        "codevalanche.native_attachments.delivered.v1",
+        "codevalanche.native_attachments.delivered.v1",
+        "delivered"
+      ],
+      "proofsVerified": true,
+      "files": [
+        {
+          "id": "document",
+          "fileName": "Report File.txt",
+          "mimeType": "text/plain",
+          "sizeBytes": 16,
+          "kind": "document",
+          "absolutePath": "$OWNED\\duplicate-delivery\\.creator\\chat-attachments\\native\\run-fixture\\document-report-file.txt",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/document-report-file.txt",
+          "bytesBase64": "ZG9jdW1lbnQgYnl0ZXMNCg=="
+        },
+        {
+          "id": "image",
+          "fileName": "image.png",
+          "mimeType": "image/png",
+          "sizeBytes": 70,
+          "kind": "image",
+          "absolutePath": "$OWNED\\duplicate-delivery\\.creator\\chat-attachments\\native\\run-fixture\\image-image.png",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/image-image.png",
+          "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lcB6WQAAAABJRU5ErkJggg=="
+        }
+      ],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "refused",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\refused",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke"
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "fixture_refused",
+          "message": "refused"
+        }
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared"
+      ],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "late-refused",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\late-refused",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke",
+        "materialized",
+        {
+          "evidence": {
+            "kind": "artifact",
+            "content": "{\"format\":\"codevalanche.native_attachments.delivered.v1\",\"count\":2,\"totalBytes\":86,\"files\":[{\"fileName\":\"Report File.txt\",\"mimeType\":\"text/plain\",\"sizeBytes\":16,\"kind\":\"document\"},{\"fileName\":\"image.png\",\"mimeType\":\"image/png\",\"sizeBytes\":70,\"kind\":\"image\"}]}"
+          }
+        },
+        {
+          "persist": "delivered",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "delivered",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\late-refused",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": "b87d5d64f521c843e6d8190966827c85ad45af327a2be208123d274ca1521be6",
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        }
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "fixture_refused",
+          "message": "refused"
+        }
+      },
+      "phases": [
+        "prepared",
+        "delivered"
+      ],
+      "evidenceOrder": [
+        "prepared",
+        "codevalanche.native_attachments.delivered.v1",
+        "delivered"
+      ],
+      "proofsVerified": true,
+      "files": [
+        {
+          "id": "document",
+          "fileName": "Report File.txt",
+          "mimeType": "text/plain",
+          "sizeBytes": 16,
+          "kind": "document",
+          "absolutePath": "$OWNED\\late-refused\\.creator\\chat-attachments\\native\\run-fixture\\document-report-file.txt",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/document-report-file.txt",
+          "bytesBase64": "ZG9jdW1lbnQgYnl0ZXMNCg=="
+        },
+        {
+          "id": "image",
+          "fileName": "image.png",
+          "mimeType": "image/png",
+          "sizeBytes": 70,
+          "kind": "image",
+          "absolutePath": "$OWNED\\late-refused\\.creator\\chat-attachments\\native\\run-fixture\\image-image.png",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/image-image.png",
+          "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lcB6WQAAAABJRU5ErkJggg=="
+        }
+      ],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "prepare-failed",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\prepare-failed",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        }
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "attachment_manifest_prepare_not_durable",
+          "message": "fixture_disk_refused"
+        }
+      },
+      "phases": [],
+      "evidenceOrder": [],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "delivery-persist-failed",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\delivery-persist-failed",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke",
+        "materialized",
+        {
+          "evidence": {
+            "kind": "artifact",
+            "content": "{\"format\":\"codevalanche.native_attachments.delivered.v1\",\"count\":2,\"totalBytes\":86,\"files\":[{\"fileName\":\"Report File.txt\",\"mimeType\":\"text/plain\",\"sizeBytes\":16,\"kind\":\"document\"},{\"fileName\":\"image.png\",\"mimeType\":\"image/png\",\"sizeBytes\":70,\"kind\":\"image\"}]}"
+          }
+        },
+        {
+          "persist": "delivered",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "delivered",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\delivery-persist-failed",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": "b87d5d64f521c843e6d8190966827c85ad45af327a2be208123d274ca1521be6",
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        {
+          "stderr": "attachment_manifest_publication_unknown\n"
+        }
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared",
+        "codevalanche.native_attachments.delivered.v1"
+      ],
+      "proofsVerified": true,
+      "files": [
+        {
+          "id": "document",
+          "fileName": "Report File.txt",
+          "mimeType": "text/plain",
+          "sizeBytes": 16,
+          "kind": "document",
+          "absolutePath": "$OWNED\\delivery-persist-failed\\.creator\\chat-attachments\\native\\run-fixture\\document-report-file.txt",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/document-report-file.txt",
+          "bytesBase64": "ZG9jdW1lbnQgYnl0ZXMNCg=="
+        },
+        {
+          "id": "image",
+          "fileName": "image.png",
+          "mimeType": "image/png",
+          "sizeBytes": 70,
+          "kind": "image",
+          "absolutePath": "$OWNED\\delivery-persist-failed\\.creator\\chat-attachments\\native\\run-fixture\\image-image.png",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/image-image.png",
+          "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lcB6WQAAAABJRU5ErkJggg=="
+        }
+      ],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "wrong-run",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\wrong-run",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke"
+      ],
+      "result": {
+        "thrown": "accepted_attachment_materializer_binding_mismatch"
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared"
+      ],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "wrong-root",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\wrong-root",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke"
+      ],
+      "result": {
+        "thrown": "accepted_attachment_materializer_binding_mismatch"
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared"
+      ],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "wrong-batch",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\wrong-batch",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke"
+      ],
+      "result": {
+        "thrown": "accepted_attachment_materializer_binding_mismatch"
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared"
+      ],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "wrong-order",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\wrong-order",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke"
+      ],
+      "result": {
+        "thrown": "accepted_attachment_materializer_binding_mismatch"
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared"
+      ],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "replaced-bytes",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "document",
+                  "batchId": "batch",
+                  "fileName": "Report File.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 16,
+                  "sha256": "9cd77827c9d25c4fdb80e8a9e3935dccf5b3413aa99574df4f3edbb632ec3f0b"
+                },
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\replaced-bytes",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke"
+      ],
+      "result": {
+        "thrown": "Accepted attachment material changed."
+      },
+      "phases": [
+        "prepared"
+      ],
+      "evidenceOrder": [
+        "prepared"
+      ],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "6038257089b295b6eba6b66199af0518217c1fbb73d63e4e2a7d32f0c6ea1637",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "subset",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "67b81998d8b02271141f295a06da4a979ba3090217b932bacb3bb0c03c34443d",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context",
+        {
+          "persist": "prepared",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "prepared",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "92cb4ec6f93297bc311f4c7f71f85190c18484b503db52c2c87dfb875bcb5e85"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\subset",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "67b81998d8b02271141f295a06da4a979ba3090217b932bacb3bb0c03c34443d",
+            "deliveryEvidenceDigest": null,
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        },
+        "invoke",
+        "materialized",
+        {
+          "evidence": {
+            "kind": "artifact",
+            "content": "{\"format\":\"codevalanche.native_attachments.delivered.v1\",\"count\":1,\"totalBytes\":70,\"files\":[{\"fileName\":\"image.png\",\"mimeType\":\"image/png\",\"sizeBytes\":70,\"kind\":\"image\"}]}"
+          }
+        },
+        {
+          "persist": "delivered",
+          "checkpoint": {
+            "format": "codevalanche.attachment_manifest_checkpoint.v1",
+            "phase": "delivered",
+            "snapshot": {
+              "format": "codevalanche.accepted_attachments.v1",
+              "scope": {
+                "tenantId": "tenant",
+                "userId": "actor",
+                "workspaceId": "workspace",
+                "conversationId": "conversation",
+                "runId": "run-fixture",
+                "messageId": "tool-fixture",
+                "batchId": "batch",
+                "driverId": "future-driver",
+                "modelId": "future-model",
+                "connectionId": "account",
+                "harnessId": "claude-code",
+                "harnessConnectionId": null
+              },
+              "attachments": [
+                {
+                  "id": "image",
+                  "batchId": "batch",
+                  "fileName": "image.png",
+                  "mimeType": "image/png",
+                  "kind": "image",
+                  "sizeBytes": 70,
+                  "sha256": "2fbd2740646927f853bde3e09a360511b13c420d30dfa1f397486f883b880774"
+                }
+              ],
+              "digest": "92cb4ec6f93297bc311f4c7f71f85190c18484b503db52c2c87dfb875bcb5e85"
+            },
+            "actorId": "actor",
+            "workspaceRootRef": "local:$OWNED\\subset",
+            "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+            "nativeInputDigest": "67b81998d8b02271141f295a06da4a979ba3090217b932bacb3bb0c03c34443d",
+            "deliveryEvidenceDigest": "e0fd8807a82c3c8c32e499500e6b1399d262d8e9e4d55aceaf19e4b031772285",
+            "observedAt": "2026-10-29T12:00:00.000Z"
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [
+        "prepared",
+        "delivered"
+      ],
+      "evidenceOrder": [
+        "prepared",
+        "codevalanche.native_attachments.delivered.v1",
+        "delivered"
+      ],
+      "proofsVerified": true,
+      "files": [
+        {
+          "id": "image",
+          "fileName": "image.png",
+          "mimeType": "image/png",
+          "sizeBytes": 70,
+          "kind": "image",
+          "absolutePath": "$OWNED\\subset\\.creator\\chat-attachments\\native\\run-fixture\\image-image.png",
+          "workspaceRelativePath": ".creator/chat-attachments/native/run-fixture/image-image.png",
+          "bytesBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lcB6WQAAAABJRU5ErkJggg=="
+        }
+      ],
+      "holds": [
+        {
+          "id": "document",
+          "hold": null,
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": {
+            "digest": "92cb4ec6f93297bc311f4c7f71f85190c18484b503db52c2c87dfb875bcb5e85",
+            "runId": "run-fixture"
+          },
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "resume-exempt",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "invoke"
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [],
+      "evidenceOrder": [],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": null,
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": null,
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "nonexternal",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "invoke"
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [],
+      "evidenceOrder": [],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": null,
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": null,
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "no-refs",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": []
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "f2ec2c407d78ce1e69e638920e171e789d7e70bd11153d3a03b1f03f8b431e90",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "invoke"
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "answer": "ok"
+        }
+      },
+      "phases": [],
+      "evidenceOrder": [],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": null,
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": null,
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "image-unknown",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context"
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "attachment_image_modality_unknown",
+          "message": "attachment_image_modality_unknown"
+        }
+      },
+      "phases": [],
+      "evidenceOrder": [],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": null,
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": null,
+          "consumedAt": null
+        }
+      ]
+    },
+    {
+      "mode": "image-unsupported",
+      "input": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "canonical": {
+        "prompt": "Read the files",
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "document",
+          "image"
+        ]
+      },
+      "scope": {
+        "tenantId": "tenant",
+        "userId": "actor",
+        "workspaceId": "workspace",
+        "conversationId": "conversation",
+        "runId": "run-fixture",
+        "messageId": "tool-fixture",
+        "batchId": "batch",
+        "driverId": "future-driver",
+        "modelId": "future-model",
+        "connectionId": "account",
+        "harnessId": "claude-code",
+        "harnessConnectionId": null
+      },
+      "nativeInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "requestedInputDigest": "3ca47d565fab4a0f3dba2fb66919da392134700de74c678204d2c75fa6f680ae",
+      "order": [
+        "context"
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "attachment_image_modality_unsupported",
+          "message": "attachment_image_modality_unsupported"
+        }
+      },
+      "phases": [],
+      "evidenceOrder": [],
+      "proofsVerified": true,
+      "files": [],
+      "holds": [
+        {
+          "id": "document",
+          "hold": null,
+          "consumedAt": null
+        },
+        {
+          "id": "image",
+          "hold": null,
+          "consumedAt": null
+        }
+      ]
+    }
+  ],
+  "identities": [
+    {
+      "input": {},
+      "result": {
+        "attachmentBatchId": "",
+        "attachmentIds": []
+      }
+    },
+    {
+      "input": {
+        "attachmentBatchId": " batch ",
+        "attachmentIds": [
+          " a ",
+          "a",
+          "",
+          "b"
+        ]
+      },
+      "result": {
+        "attachmentBatchId": "batch",
+        "attachmentIds": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "input": {
+        "attachmentBatchId": 3
+      },
+      "error": "external_agent_attachment_identity_invalid:attachmentBatchId_must_be_string"
+    },
+    {
+      "input": {
+        "attachmentIds": [
+          5
+        ]
+      },
+      "error": "external_agent_attachment_identity_invalid:attachmentIds_must_be_strings"
+    }
+  ]
+}

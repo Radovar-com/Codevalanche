@@ -1,0 +1,1602 @@
+{
+  "base": 1793232000000,
+  "runId": "run-sse-fixture",
+  "cases": [
+    {
+      "mode": "silence",
+      "scheduled": [
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 1,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "workspace": {
+                "id": "workspace-fixture",
+                "rootRef": "local:/fixture",
+                "conversationId": "conversation-fixture"
+              }
+            }
+          }
+        },
+        {
+          "at": 200,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 2,
+            "ts": "2026-10-29T00:00:00.200Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part2"
+            }
+          }
+        },
+        {
+          "at": 400,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 3,
+            "ts": "2026-10-29T00:00:00.400Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part3"
+            }
+          }
+        }
+      ],
+      "duration": 11000,
+      "frames": [
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":1,\"ts\":\"2026-10-29T00:00:00.000Z\",\"kind\":\"run.started\",\"payloadV\":1,\"payload\":{\"workspace\":{\"id\":\"workspace-fixture\",\"rootRef\":\"local:/fixture\",\"conversationId\":\"conversation-fixture\"}}}\n\n",
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":2,\"ts\":\"2026-10-29T00:00:00.200Z\",\"kind\":\"tool.stdout\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part2\"}}\n\n",
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":3,\"ts\":\"2026-10-29T00:00:00.400Z\",\"kind\":\"tool.stdout\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part3\"}}\n\n",
+        "event: heartbeat\ndata: {\"runId\":\"run-sse-fixture\",\"ts\":\"2026-10-29T00:00:10.450Z\",\"startedAt\":\"2026-10-29T00:00:00.000Z\",\"elapsedMs\":10450,\"headSeq\":3}\n\n"
+      ],
+      "sleeps": [
+        50,
+        100,
+        100,
+        50,
+        100,
+        50,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "result": {
+        "lastObservedSeq": 3,
+        "replayRequired": false,
+        "replayFromSeq": null,
+        "replayThroughSeq": 0
+      }
+    },
+    {
+      "mode": "lag",
+      "scheduled": [
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 1,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "workspace": {
+                "id": "workspace-fixture",
+                "rootRef": "local:/fixture",
+                "conversationId": "conversation-fixture"
+              }
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 2,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part2"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 3,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part3"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 4,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part4"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 5,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part5"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 6,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part6"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 7,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part7"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 8,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part8"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 9,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part9"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 10,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part10"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 11,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part11"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 12,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part12"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 13,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part13"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 14,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part14"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 15,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part15"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 16,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part16"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 17,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part17"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 18,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part18"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 19,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part19"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 20,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part20"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 21,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part21"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 22,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part22"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 23,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part23"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 24,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part24"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 25,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part25"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 26,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part26"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 27,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part27"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 28,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part28"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 29,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part29"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 30,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part30"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 31,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part31"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 32,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part32"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 33,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part33"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 34,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part34"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 35,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part35"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 36,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part36"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 37,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part37"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 38,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part38"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 39,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part39"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 40,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part40"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 41,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part41"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 42,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part42"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 43,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part43"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 44,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part44"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 45,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part45"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 46,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part46"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 47,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part47"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 48,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part48"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 49,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part49"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 50,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part50"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 51,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part51"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 52,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part52"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 53,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part53"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 54,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part54"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 55,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part55"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 56,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part56"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 57,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part57"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 58,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part58"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 59,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part59"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 60,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part60"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 61,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part61"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 62,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part62"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 63,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part63"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 64,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part64"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 65,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part65"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 66,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part66"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 67,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part67"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 68,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part68"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 69,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part69"
+            }
+          }
+        },
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 70,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part70"
+            }
+          }
+        },
+        {
+          "at": 300,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 71,
+            "ts": "2026-10-29T00:00:00.300Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part71"
+            }
+          }
+        }
+      ],
+      "duration": 1000,
+      "frames": [
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":1,\"ts\":\"2026-10-29T00:00:00.000Z\",\"kind\":\"run.started\",\"payloadV\":1,\"payload\":{\"workspace\":{\"id\":\"workspace-fixture\",\"rootRef\":\"local:/fixture\",\"conversationId\":\"conversation-fixture\"}}}\n\n",
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":2,\"ts\":\"2026-10-29T00:00:00.000Z\",\"kind\":\"tool.stdout\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part2\"}}\n\n",
+        "event: lagged\ndata: {\"runId\":\"run-sse-fixture\",\"logId\":\"codevalanche_agent_event_log_v1\",\"fromSeq\":3,\"toSeq\":70,\"count\":68,\"recovery\":\"durable_replay_required\"}\n\n"
+      ],
+      "sleeps": [
+        50,
+        100,
+        100,
+        100,
+        50,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "result": {
+        "lastObservedSeq": 71,
+        "replayRequired": true,
+        "replayFromSeq": 3,
+        "replayThroughSeq": 71
+      }
+    },
+    {
+      "mode": "backpressure",
+      "scheduled": [
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 1,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "workspace": {
+                "id": "workspace-fixture",
+                "rootRef": "local:/fixture",
+                "conversationId": "conversation-fixture"
+              }
+            }
+          }
+        },
+        {
+          "at": 200,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 2,
+            "ts": "2026-10-29T00:00:00.200Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part2"
+            }
+          }
+        },
+        {
+          "at": 400,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 3,
+            "ts": "2026-10-29T00:00:00.400Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part3"
+            }
+          }
+        }
+      ],
+      "duration": 1000,
+      "frames": [
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":1,\"ts\":\"2026-10-29T00:00:00.000Z\",\"kind\":\"run.started\",\"payloadV\":1,\"payload\":{\"workspace\":{\"id\":\"workspace-fixture\",\"rootRef\":\"local:/fixture\",\"conversationId\":\"conversation-fixture\"}}}\n\n",
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":2,\"ts\":\"2026-10-29T00:00:00.200Z\",\"kind\":\"tool.stdout\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part2\"}}\n\n",
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":3,\"ts\":\"2026-10-29T00:00:00.400Z\",\"kind\":\"tool.stdout\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part3\"}}\n\n"
+      ],
+      "sleeps": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        100,
+        100,
+        50,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "result": {
+        "lastObservedSeq": 3,
+        "replayRequired": false,
+        "replayFromSeq": null,
+        "replayThroughSeq": 0
+      }
+    },
+    {
+      "mode": "terminal",
+      "scheduled": [
+        {
+          "at": 0,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 1,
+            "ts": "2026-10-29T00:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "workspace": {
+                "id": "workspace-fixture",
+                "rootRef": "local:/fixture",
+                "conversationId": "conversation-fixture"
+              }
+            }
+          }
+        },
+        {
+          "at": 200,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 2,
+            "ts": "2026-10-29T00:00:00.200Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part2"
+            }
+          }
+        },
+        {
+          "at": 400,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 3,
+            "ts": "2026-10-29T00:00:00.400Z",
+            "kind": "tool.stdout",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part3"
+            }
+          }
+        },
+        {
+          "at": 600,
+          "event": {
+            "v": 1,
+            "runId": "run-sse-fixture",
+            "seq": 4,
+            "ts": "2026-10-29T00:00:00.600Z",
+            "kind": "run.finished",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "part4"
+            }
+          }
+        }
+      ],
+      "duration": 1000,
+      "frames": [
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":1,\"ts\":\"2026-10-29T00:00:00.000Z\",\"kind\":\"run.started\",\"payloadV\":1,\"payload\":{\"workspace\":{\"id\":\"workspace-fixture\",\"rootRef\":\"local:/fixture\",\"conversationId\":\"conversation-fixture\"}}}\n\n",
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":2,\"ts\":\"2026-10-29T00:00:00.200Z\",\"kind\":\"tool.stdout\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part2\"}}\n\n",
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":3,\"ts\":\"2026-10-29T00:00:00.400Z\",\"kind\":\"tool.stdout\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part3\"}}\n\n",
+        "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":4,\"ts\":\"2026-10-29T00:00:00.600Z\",\"kind\":\"run.finished\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part4\"}}\n\n"
+      ],
+      "sleeps": [
+        50,
+        100,
+        100,
+        50,
+        100,
+        50,
+        100,
+        100,
+        50
+      ],
+      "result": {
+        "lastObservedSeq": 4,
+        "replayRequired": false,
+        "replayFromSeq": null,
+        "replayThroughSeq": 0
+      }
+    }
+  ],
+  "observations": [
+    {
+      "mode": "renew",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run-sse-fixture",
+          "seq": 1,
+          "ts": "2026-10-29T00:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "workspace": {
+              "id": "workspace-fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation-fixture"
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run-sse-fixture",
+          "seq": 2,
+          "ts": "2026-10-29T00:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool-fixture",
+            "chunk": "part2"
+          }
+        }
+      ],
+      "text": "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":1,\"ts\":\"2026-10-29T00:00:00.000Z\",\"kind\":\"run.started\",\"payloadV\":1,\"payload\":{\"workspace\":{\"id\":\"workspace-fixture\",\"rootRef\":\"local:/fixture\",\"conversationId\":\"conversation-fixture\"}}}\n\nevent: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":2,\"ts\":\"2026-10-29T00:00:00.000Z\",\"kind\":\"tool.stdout\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part2\"}}\n\nevent: observe_end\ndata: {\"runId\":\"run-sse-fixture\",\"reason\":\"renew\",\"lastObservedSeq\":2}\n\n"
+    },
+    {
+      "mode": "settled",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run-sse-fixture",
+          "seq": 1,
+          "ts": "2026-10-29T00:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "workspace": {
+              "id": "workspace-fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation-fixture"
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run-sse-fixture",
+          "seq": 2,
+          "ts": "2026-10-29T00:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool-fixture",
+            "chunk": "part2"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run-sse-fixture",
+          "seq": 3,
+          "ts": "2026-10-29T00:00:00.000Z",
+          "kind": "run.finished",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool-fixture",
+            "chunk": "part3"
+          }
+        }
+      ],
+      "text": "event: observe_end\ndata: {\"runId\":\"run-sse-fixture\",\"reason\":\"settled\",\"lastObservedSeq\":0}\n\n"
+    },
+    {
+      "mode": "revoked",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run-sse-fixture",
+          "seq": 1,
+          "ts": "2026-10-29T00:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "workspace": {
+              "id": "workspace-fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation-fixture"
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run-sse-fixture",
+          "seq": 2,
+          "ts": "2026-10-29T00:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool-fixture",
+            "chunk": "part2"
+          }
+        }
+      ],
+      "text": "event: error\ndata: {\"message\":\"codevalanche_agent_run_identity_revoked\"}\n\n"
+    },
+    {
+      "mode": "detached",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run-sse-fixture",
+          "seq": 1,
+          "ts": "2026-10-29T00:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "workspace": {
+              "id": "workspace-fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation-fixture"
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run-sse-fixture",
+          "seq": 2,
+          "ts": "2026-10-29T00:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool-fixture",
+            "chunk": "part2"
+          }
+        }
+      ],
+      "text": "event: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":1,\"ts\":\"2026-10-29T00:00:00.000Z\",\"kind\":\"run.started\",\"payloadV\":1,\"payload\":{\"workspace\":{\"id\":\"workspace-fixture\",\"rootRef\":\"local:/fixture\",\"conversationId\":\"conversation-fixture\"}}}\n\nevent: agent_event\ndata: {\"v\":1,\"runId\":\"run-sse-fixture\",\"seq\":2,\"ts\":\"2026-10-29T00:00:00.000Z\",\"kind\":\"tool.stdout\",\"payloadV\":1,\"payload\":{\"toolCallId\":\"tool-fixture\",\"chunk\":\"part2\"}}\n\n"
+    }
+  ]
+}

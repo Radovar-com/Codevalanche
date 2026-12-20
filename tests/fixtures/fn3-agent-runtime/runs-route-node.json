@@ -1,0 +1,2241 @@
+{
+  "now": "2026-10-29T09:00:00.000Z",
+  "runtimeTruth": {
+    "truthMode": "durable",
+    "eventLogRootConfigured": true,
+    "verification": {
+      "mode": "local_hmac_sha256",
+      "verified": true,
+      "state": "clean",
+      "verifiedCount": 0,
+      "totalCount": 0,
+      "reason": null
+    }
+  },
+  "sources": {
+    "app/api/codevalanche-desktop/agent/runs/[runId]/route.ts": "5e8f564f3c092e6c294dab6cbdc7c2507a55249c9efbd07e75c7ddc283886b4a",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/events/route.ts": "a51d6d38bbb1b24e504098984cb5170d4168e5d2487be35b5b3feeaaa57410a1",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/events/detail/route.ts": "fc511d4bac333ea9eeea213aef0b24cf0b81e2629e760efee0f918729f1ae24c",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/steps/route.ts": "762744ced120137fcbd30aa71f82c28fa7711816b23d683aedcbd1774f2be01f",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/input/route.ts": "041adce9cfc072ad448faadf8ec90b9afc41962d49f70b172abc8ec75e571f84",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/cancel/route.ts": "cc5f6e54f62d1a377fc42d811bf5759c333f4098b98c48918ba3700686b5301a",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/question/route.ts": "10e4c0b0b1cf967c3a0e7bb379542c4d7745e47f04ea63aef79cdab8b26028a5",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/recover/route.ts": "0483b8be39c1cac2633fade6c133418ddb5453c980b7d1cd26b2012e01be0398",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/run/route.ts": "cbaf52a72d32d6698e1951a53ff841e9328b06e5615e53a86629263b7aef138d",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/effort/route.ts": "cdf1537712af0db31ac2eae8ee33ebf884f3c81c2d5e457498e058970d7d6232",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/permission-mode/route.ts": "cb894477b7b86bbe9f2472a2b8001a3c97e0fa31e66f61d78310eb9fec5472ad",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/steer/route.ts": "aed7a3cfe6a9580bb894dac7324d0844552405807aca847666c06eb1a7afe47f",
+    "app/api/codevalanche-desktop/agent/runs/[runId]/approve/route.ts": "0f0eeb648012d6ab4f7b7398ee78f67dc8a2d3a57b8b6d53aa5b361521790b3a"
+  },
+  "events": [
+    {
+      "v": 1,
+      "runId": "run_fixture",
+      "seq": 1,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "payload": {
+        "correlationId": "correlation_1",
+        "parentRunId": null,
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": "Read the files",
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_fixture",
+      "seq": 2,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "tool.requested",
+      "payloadV": 1,
+      "payload": {
+        "toolCallId": "tool_fixture",
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "input": {
+          "prompt": "Read the files",
+          "selectedModelId": "opaque-model"
+        },
+        "cancelPolicy": "boundary_only"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "tail": "",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "running",
+          "startedAt": "2026-10-29T09:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": "Read the files",
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [
+            {
+              "toolCallId": "tool_fixture",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "status": "requested",
+              "cancelPolicy": "boundary_only",
+              "input": {
+                "prompt": "Read the files",
+                "selectedModelId": "opaque-model"
+              },
+              "stdout": [],
+              "stderr": []
+            }
+          ],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": null,
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        },
+        "runtimeTruth": {
+          "truthMode": "durable",
+          "eventLogRootConfigured": true,
+          "verification": {
+            "mode": "local_hmac_sha256",
+            "verified": true,
+            "state": "clean",
+            "verifiedCount": 0,
+            "totalCount": 0,
+            "reason": null
+          }
+        },
+        "codevalancheRun": {
+          "projection": {
+            "messages": [],
+            "tools": [
+              {
+                "id": "tool:run_fixture:tool_fixture",
+                "toolCallId": "tool_fixture",
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "status": "pending",
+                "label": "external_agent.run",
+                "detail": null,
+                "input": {
+                  "prompt": "Read the files",
+                  "selectedModelId": "opaque-model"
+                },
+                "error": null
+              }
+            ],
+            "approvals": [],
+            "questions": [],
+            "errors": [],
+            "messageParts": [
+              {
+                "id": "part:run_fixture:1",
+                "runId": "run_fixture",
+                "seq": 1,
+                "kind": "text",
+                "eventKind": "run.started",
+                "title": "Run started",
+                "body": null,
+                "status": "running",
+                "relatedId": "run_fixture",
+                "changedPaths": [],
+                "createdAt": "2026-10-29T09:00:00.000Z",
+                "metadata": {}
+              },
+              {
+                "id": "part:run_fixture:2",
+                "runId": "run_fixture",
+                "seq": 2,
+                "kind": "tool_call",
+                "eventKind": "tool.requested",
+                "title": "external_agent.run",
+                "body": null,
+                "status": "pending",
+                "relatedId": "tool_fixture",
+                "changedPaths": [],
+                "createdAt": "2026-10-29T09:00:00.000Z",
+                "metadata": {
+                  "toolCallId": "tool_fixture",
+                  "capabilityId": "external_agent.run",
+                  "providerId": "external-agent",
+                  "exitCode": null
+                }
+              }
+            ],
+            "droppedEvents": []
+          },
+          "receipts": {
+            "runId": "run_fixture",
+            "generatedAt": "2026-10-29T09:00:00.000Z",
+            "context": {
+              "receiptId": "context:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:fde61513ef500028a8489e67b3fb32ce",
+              "runId": "run_fixture",
+              "kind": "context",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "not_collected"
+              },
+              "source": "not_collected",
+              "workspaceId": "workspace_fixture",
+              "conversationId": "conversation_fixture",
+              "filesUsed": null,
+              "searches": null,
+              "commands": null,
+              "tokenPercent": null,
+              "omittedOrTruncated": null,
+              "pinnedOrRemoved": null
+            },
+            "policy": {
+              "receiptId": "policy:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:23c3d625fa44ce50499e718da831669e",
+              "runId": "run_fixture",
+              "kind": "policy",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "policy_snapshot_not_collected"
+              },
+              "source": "not_collected",
+              "permissionMode": "unknown",
+              "localCloudBoundary": "unknown",
+              "approvals": null,
+              "savedGrantsKnown": false,
+              "oneTimeGrantsKnown": false
+            },
+            "capability": {
+              "receiptId": "capability:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:a524404b161cc61c5ec605fb2f3ee97e",
+              "runId": "run_fixture",
+              "kind": "capability",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "available",
+                "reason": null
+              },
+              "source": "codevalanche_run_context",
+              "capabilitiesKnown": true,
+              "capabilities": [
+                "external_agent.run"
+              ],
+              "offlineCloudStatus": "unknown",
+              "contextWindow": null
+            },
+            "modelRouting": {
+              "receiptId": "model_routing:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:0a5564147809954ae873bb32b70aa5ee",
+              "runId": "run_fixture",
+              "kind": "model_routing",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "unavailable",
+                "reason": "routing_receipt_not_collected"
+              },
+              "source": "not_collected",
+              "selectedModelId": null,
+              "routingReason": null,
+              "fallbackChain": null,
+              "codeLeavesDevice": null
+            },
+            "evidence": {
+              "receiptId": "evidence:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:302dd1261bcc7fb01704ed9023199214",
+              "runId": "run_fixture",
+              "kind": "evidence",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "evidence_index_not_collected"
+              },
+              "source": "not_collected",
+              "evidenceIds": [],
+              "evidenceCount": 0,
+              "codeBearingFields": [
+                "content"
+              ],
+              "redacted": true
+            },
+            "verification": {
+              "receiptId": "verification:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:1458cf8658635faa45e646403d7d0e5a",
+              "runId": "run_fixture",
+              "kind": "verification",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "verification_checks_not_collected"
+              },
+              "source": "not_collected",
+              "checks": []
+            },
+            "diffReview": {
+              "receiptId": "diff_review:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:d0161fe69bb0736f67050312865d0411",
+              "runId": "run_fixture",
+              "kind": "diff_review",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "diff_review_not_collected"
+              },
+              "source": "not_collected",
+              "artifactIds": [],
+              "changedPaths": [],
+              "diffSha256": null,
+              "decision": null,
+              "codeBearingFields": [
+                "diff"
+              ],
+              "redacted": true
+            },
+            "supportBundle": {
+              "receiptId": "support_bundle:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:1bda7b353d91f800f86d45917b0b38ee",
+              "runId": "run_fixture",
+              "kind": "support_bundle",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "support_bundle_not_collected"
+              },
+              "source": "not_collected",
+              "bundleId": "support_bundle:run_fixture",
+              "format": "codevalanche.run_support_bundle.v1",
+              "redactionLevel": "metadata_only",
+              "includedAttachmentKinds": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "tail": "",
+      "method": "GET",
+      "runId": "missing",
+      "query": [],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "missing",
+        "error": "run_not_found"
+      }
+    },
+    {
+      "tail": "events",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "running",
+          "startedAt": "2026-10-29T09:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": "Read the files",
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [
+            {
+              "toolCallId": "tool_fixture",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "status": "requested",
+              "cancelPolicy": "boundary_only",
+              "input": {
+                "prompt": "Read the files",
+                "selectedModelId": "opaque-model"
+              },
+              "stdout": [],
+              "stderr": []
+            }
+          ],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": null,
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        },
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_fixture",
+            "seq": 1,
+            "ts": "2026-10-29T09:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_1",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture",
+                "conversationId": "conversation_fixture"
+              },
+              "goal": "Read the files",
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_fixture",
+            "seq": 2,
+            "ts": "2026-10-29T09:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_fixture",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Read the files",
+                "selectedModelId": "opaque-model"
+              },
+              "cancelPolicy": "boundary_only"
+            }
+          }
+        ],
+        "runtimeTruth": {
+          "truthMode": "durable",
+          "eventLogRootConfigured": true,
+          "verification": {
+            "mode": "local_hmac_sha256",
+            "verified": true,
+            "state": "clean",
+            "verifiedCount": 0,
+            "totalCount": 0,
+            "reason": null
+          }
+        },
+        "codevalancheRun": {
+          "projection": {
+            "messages": [],
+            "tools": [
+              {
+                "id": "tool:run_fixture:tool_fixture",
+                "toolCallId": "tool_fixture",
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "status": "pending",
+                "label": "external_agent.run",
+                "detail": null,
+                "input": {
+                  "prompt": "Read the files",
+                  "selectedModelId": "opaque-model"
+                },
+                "error": null
+              }
+            ],
+            "approvals": [],
+            "questions": [],
+            "errors": [],
+            "messageParts": [
+              {
+                "id": "part:run_fixture:1",
+                "runId": "run_fixture",
+                "seq": 1,
+                "kind": "text",
+                "eventKind": "run.started",
+                "title": "Run started",
+                "body": null,
+                "status": "running",
+                "relatedId": "run_fixture",
+                "changedPaths": [],
+                "createdAt": "2026-10-29T09:00:00.000Z",
+                "metadata": {}
+              },
+              {
+                "id": "part:run_fixture:2",
+                "runId": "run_fixture",
+                "seq": 2,
+                "kind": "tool_call",
+                "eventKind": "tool.requested",
+                "title": "external_agent.run",
+                "body": null,
+                "status": "pending",
+                "relatedId": "tool_fixture",
+                "changedPaths": [],
+                "createdAt": "2026-10-29T09:00:00.000Z",
+                "metadata": {
+                  "toolCallId": "tool_fixture",
+                  "capabilityId": "external_agent.run",
+                  "providerId": "external-agent",
+                  "exitCode": null
+                }
+              }
+            ],
+            "droppedEvents": []
+          },
+          "receipts": {
+            "runId": "run_fixture",
+            "generatedAt": "2026-10-29T09:00:00.000Z",
+            "context": {
+              "receiptId": "context:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:fde61513ef500028a8489e67b3fb32ce",
+              "runId": "run_fixture",
+              "kind": "context",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "not_collected"
+              },
+              "source": "not_collected",
+              "workspaceId": "workspace_fixture",
+              "conversationId": "conversation_fixture",
+              "filesUsed": null,
+              "searches": null,
+              "commands": null,
+              "tokenPercent": null,
+              "omittedOrTruncated": null,
+              "pinnedOrRemoved": null
+            },
+            "policy": {
+              "receiptId": "policy:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:23c3d625fa44ce50499e718da831669e",
+              "runId": "run_fixture",
+              "kind": "policy",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "policy_snapshot_not_collected"
+              },
+              "source": "not_collected",
+              "permissionMode": "unknown",
+              "localCloudBoundary": "unknown",
+              "approvals": null,
+              "savedGrantsKnown": false,
+              "oneTimeGrantsKnown": false
+            },
+            "capability": {
+              "receiptId": "capability:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:a524404b161cc61c5ec605fb2f3ee97e",
+              "runId": "run_fixture",
+              "kind": "capability",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "available",
+                "reason": null
+              },
+              "source": "codevalanche_run_context",
+              "capabilitiesKnown": true,
+              "capabilities": [
+                "external_agent.run"
+              ],
+              "offlineCloudStatus": "unknown",
+              "contextWindow": null
+            },
+            "modelRouting": {
+              "receiptId": "model_routing:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:0a5564147809954ae873bb32b70aa5ee",
+              "runId": "run_fixture",
+              "kind": "model_routing",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "unavailable",
+                "reason": "routing_receipt_not_collected"
+              },
+              "source": "not_collected",
+              "selectedModelId": null,
+              "routingReason": null,
+              "fallbackChain": null,
+              "codeLeavesDevice": null
+            },
+            "evidence": {
+              "receiptId": "evidence:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:302dd1261bcc7fb01704ed9023199214",
+              "runId": "run_fixture",
+              "kind": "evidence",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "evidence_index_not_collected"
+              },
+              "source": "not_collected",
+              "evidenceIds": [],
+              "evidenceCount": 0,
+              "codeBearingFields": [
+                "content"
+              ],
+              "redacted": true
+            },
+            "verification": {
+              "receiptId": "verification:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:1458cf8658635faa45e646403d7d0e5a",
+              "runId": "run_fixture",
+              "kind": "verification",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "verification_checks_not_collected"
+              },
+              "source": "not_collected",
+              "checks": []
+            },
+            "diffReview": {
+              "receiptId": "diff_review:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:d0161fe69bb0736f67050312865d0411",
+              "runId": "run_fixture",
+              "kind": "diff_review",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "diff_review_not_collected"
+              },
+              "source": "not_collected",
+              "artifactIds": [],
+              "changedPaths": [],
+              "diffSha256": null,
+              "decision": null,
+              "codeBearingFields": [
+                "diff"
+              ],
+              "redacted": true
+            },
+            "supportBundle": {
+              "receiptId": "support_bundle:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:1bda7b353d91f800f86d45917b0b38ee",
+              "runId": "run_fixture",
+              "kind": "support_bundle",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "support_bundle_not_collected"
+              },
+              "source": "not_collected",
+              "bundleId": "support_bundle:run_fixture",
+              "format": "codevalanche.run_support_bundle.v1",
+              "redactionLevel": "metadata_only",
+              "includedAttachmentKinds": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "tail": "events",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [
+        [
+          "afterSeq",
+          "2"
+        ],
+        [
+          "projection",
+          "control"
+        ]
+      ],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "control": {
+          "v": 1,
+          "runId": "run_fixture",
+          "status": "running",
+          "revision": {
+            "eventCount": 2,
+            "lastSeq": 2
+          },
+          "attempt": {
+            "retryOfRunId": null,
+            "toolCalls": 1,
+            "unsettledToolCallIds": [
+              "tool_fixture"
+            ]
+          },
+          "pending": {
+            "approvalIds": [],
+            "userQuestion": null,
+            "externalDiffApprovalIds": [],
+            "recovery": null
+          },
+          "cancelRequested": false,
+          "terminal": false,
+          "finishedAt": null,
+          "failedReason": null,
+          "degradedEvents": 0
+        },
+        "events": [],
+        "runtimeTruth": {
+          "truthMode": "durable",
+          "eventLogRootConfigured": true,
+          "verification": {
+            "mode": "local_hmac_sha256",
+            "verified": true,
+            "state": "clean",
+            "verifiedCount": 0,
+            "totalCount": 0,
+            "reason": null
+          }
+        }
+      }
+    },
+    {
+      "tail": "events",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [
+        [
+          "afterSeq",
+          "0"
+        ],
+        [
+          "pageVersion",
+          "1"
+        ],
+        [
+          "pageSize",
+          "1"
+        ]
+      ],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "runtimeTruth": {
+          "truthMode": "durable",
+          "eventLogRootConfigured": true,
+          "verification": {
+            "mode": "local_hmac_sha256",
+            "verified": true,
+            "state": "clean",
+            "verifiedCount": 0,
+            "totalCount": 0,
+            "reason": null
+          }
+        },
+        "page": {
+          "v": 1,
+          "afterSeq": 0,
+          "nextAfterSeq": 1,
+          "headSeq": 2,
+          "complete": false,
+          "events": [
+            {
+              "v": 1,
+              "runId": "run_fixture",
+              "seq": 1,
+              "ts": "2026-10-29T09:00:00.000Z",
+              "kind": "run.started",
+              "payloadV": 1,
+              "payload": {
+                "correlationId": "correlation_1",
+                "parentRunId": null,
+                "actor": {
+                  "id": "fixture-user",
+                  "kind": "local_user"
+                },
+                "workspace": {
+                  "id": "workspace_fixture",
+                  "rootRef": "local:/fixture",
+                  "conversationId": "conversation_fixture"
+                },
+                "goal": "Read the files",
+                "permissionMode": "ask",
+                "permissionSnapshot": [],
+                "fullAccessAuthority": null,
+                "retryOfRunId": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tail": "events",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [
+        [
+          "afterSeq",
+          "bad"
+        ]
+      ],
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "after_seq_invalid"
+      }
+    },
+    {
+      "tail": "events",
+      "method": "GET",
+      "runId": "missing",
+      "query": [],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "missing",
+        "error": "run_not_found"
+      }
+    },
+    {
+      "tail": "events",
+      "method": "GET",
+      "runId": "missing",
+      "query": [
+        [
+          "afterSeq",
+          "2"
+        ],
+        [
+          "projection",
+          "control"
+        ]
+      ],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "missing",
+        "error": "run_not_found"
+      }
+    },
+    {
+      "tail": "events",
+      "method": "GET",
+      "runId": "missing",
+      "query": [
+        [
+          "afterSeq",
+          "0"
+        ],
+        [
+          "pageVersion",
+          "1"
+        ],
+        [
+          "pageSize",
+          "1"
+        ]
+      ],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "missing",
+        "error": "run_not_found"
+      }
+    },
+    {
+      "tail": "events",
+      "method": "GET",
+      "runId": "missing",
+      "query": [
+        [
+          "afterSeq",
+          "bad"
+        ]
+      ],
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "after_seq_invalid"
+      }
+    },
+    {
+      "tail": "events/detail",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [
+        [
+          "pageVersion",
+          "1"
+        ],
+        [
+          "seq",
+          "1"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "detail": {
+          "v": 1,
+          "ref": {
+            "runId": "run_fixture",
+            "seq": 1
+          },
+          "offset": 0,
+          "nextOffset": 440,
+          "totalBytes": 440,
+          "complete": true,
+          "sha256": "1a992c1f4d08fdd143f1046bb42ff5718f822287723a1cc01ddfc3a4b67f212d",
+          "encoding": "base64",
+          "chunk": "eyJ2IjoxLCJydW5JZCI6InJ1bl9maXh0dXJlIiwic2VxIjoxLCJ0cyI6IjIwMjYtMTAtMjlUMDk6MDA6MDAuMDAwWiIsImtpbmQiOiJydW4uc3RhcnRlZCIsInBheWxvYWRWIjoxLCJwYXlsb2FkIjp7ImNvcnJlbGF0aW9uSWQiOiJjb3JyZWxhdGlvbl8xIiwicGFyZW50UnVuSWQiOm51bGwsImFjdG9yIjp7ImlkIjoiZml4dHVyZS11c2VyIiwia2luZCI6ImxvY2FsX3VzZXIifSwid29ya3NwYWNlIjp7ImlkIjoid29ya3NwYWNlX2ZpeHR1cmUiLCJyb290UmVmIjoibG9jYWw6L2ZpeHR1cmUiLCJjb252ZXJzYXRpb25JZCI6ImNvbnZlcnNhdGlvbl9maXh0dXJlIn0sImdvYWwiOiJSZWFkIHRoZSBmaWxlcyIsInBlcm1pc3Npb25Nb2RlIjoiYXNrIiwicGVybWlzc2lvblNuYXBzaG90IjpbXSwiZnVsbEFjY2Vzc0F1dGhvcml0eSI6bnVsbCwicmV0cnlPZlJ1bklkIjpudWxsfX0="
+        }
+      }
+    },
+    {
+      "tail": "events/detail",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [
+        [
+          "pageVersion",
+          "1"
+        ],
+        [
+          "seq",
+          "1"
+        ],
+        [
+          "offset",
+          "0"
+        ],
+        [
+          "journalLogId",
+          "wrong"
+        ]
+      ],
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "detail_identity_mismatch"
+      }
+    },
+    {
+      "tail": "events/detail",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [],
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "page_version_required"
+      }
+    },
+    {
+      "tail": "events/detail",
+      "method": "GET",
+      "runId": "missing",
+      "query": [
+        [
+          "pageVersion",
+          "1"
+        ],
+        [
+          "seq",
+          "1"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "missing",
+        "error": "run_not_found"
+      }
+    },
+    {
+      "tail": "events/detail",
+      "method": "GET",
+      "runId": "missing",
+      "query": [
+        [
+          "pageVersion",
+          "1"
+        ],
+        [
+          "seq",
+          "1"
+        ],
+        [
+          "offset",
+          "0"
+        ],
+        [
+          "journalLogId",
+          "wrong"
+        ]
+      ],
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "missing",
+        "error": "run_not_found"
+      }
+    },
+    {
+      "tail": "events/detail",
+      "method": "GET",
+      "runId": "missing",
+      "query": [],
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "page_version_required"
+      }
+    },
+    {
+      "tail": "steps",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": true,
+        "runId": "run_fixture",
+        "steps": {
+          "format": "codevalanche.agent_run_steps.v1",
+          "runId": "run_fixture",
+          "steps": [],
+          "totalStepCount": 0,
+          "omittedStepCount": 0,
+          "settled": false,
+          "narration": [],
+          "omittedNarrationCount": 0
+        }
+      }
+    },
+    {
+      "tail": "steps",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [
+        [
+          "subagents",
+          "summary"
+        ]
+      ],
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": true,
+        "runId": "run_fixture",
+        "subagents": []
+      }
+    },
+    {
+      "tail": "steps",
+      "method": "GET",
+      "runId": "run_fixture",
+      "query": [
+        [
+          "subagent",
+          "missing"
+        ]
+      ],
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "subagent_not_found"
+      }
+    },
+    {
+      "tail": "steps",
+      "method": "GET",
+      "runId": "missing",
+      "query": [],
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "run_not_found"
+      }
+    },
+    {
+      "tail": "steps",
+      "method": "GET",
+      "runId": "missing",
+      "query": [
+        [
+          "subagents",
+          "summary"
+        ]
+      ],
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "run_not_found"
+      }
+    },
+    {
+      "tail": "steps",
+      "method": "GET",
+      "runId": "missing",
+      "query": [
+        [
+          "subagent",
+          "missing"
+        ]
+      ],
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "run_not_found"
+      }
+    },
+    {
+      "tail": "",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body",
+        "issues": [
+          {
+            "code": "invalid_json",
+            "path": [],
+            "message": "Request body is not valid JSON."
+          }
+        ]
+      }
+    },
+    {
+      "tail": "",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{}",
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "missing_request_id,missing_timestamp,missing_action"
+      }
+    },
+    {
+      "tail": "",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{\"id\":null,\"payload\":{}}",
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": null,
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "missing_request_id,missing_timestamp,missing_action"
+      }
+    },
+    {
+      "tail": "",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{\"id\":\"\",\"timestamp\":\"\",\"payload\":{}}",
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "missing_request_id,missing_timestamp,missing_action"
+      }
+    },
+    {
+      "tail": "",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{\"id\":\"client_read\",\"timestamp\":\"2026-10-29T09:00:00.000Z\",\"payload\":{\"action\":\"get_state\"}}",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "client_read",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "running",
+          "startedAt": "2026-10-29T09:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": "Read the files",
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [
+            {
+              "toolCallId": "tool_fixture",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "status": "requested",
+              "cancelPolicy": "boundary_only",
+              "input": {
+                "prompt": "Read the files",
+                "selectedModelId": "opaque-model"
+              },
+              "stdout": [],
+              "stderr": []
+            }
+          ],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": null,
+          "failedReason": null,
+          "recovery": null,
+          "degradedEvents": []
+        },
+        "runtimeTruth": {
+          "truthMode": "durable",
+          "eventLogRootConfigured": true,
+          "verification": {
+            "mode": "local_hmac_sha256",
+            "verified": true,
+            "state": "clean",
+            "verifiedCount": 0,
+            "totalCount": 0,
+            "reason": null
+          }
+        },
+        "codevalancheRun": {
+          "projection": {
+            "messages": [],
+            "tools": [
+              {
+                "id": "tool:run_fixture:tool_fixture",
+                "toolCallId": "tool_fixture",
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "status": "pending",
+                "label": "external_agent.run",
+                "detail": null,
+                "input": {
+                  "prompt": "Read the files",
+                  "selectedModelId": "opaque-model"
+                },
+                "error": null
+              }
+            ],
+            "approvals": [],
+            "questions": [],
+            "errors": [],
+            "messageParts": [
+              {
+                "id": "part:run_fixture:1",
+                "runId": "run_fixture",
+                "seq": 1,
+                "kind": "text",
+                "eventKind": "run.started",
+                "title": "Run started",
+                "body": null,
+                "status": "running",
+                "relatedId": "run_fixture",
+                "changedPaths": [],
+                "createdAt": "2026-10-29T09:00:00.000Z",
+                "metadata": {}
+              },
+              {
+                "id": "part:run_fixture:2",
+                "runId": "run_fixture",
+                "seq": 2,
+                "kind": "tool_call",
+                "eventKind": "tool.requested",
+                "title": "external_agent.run",
+                "body": null,
+                "status": "pending",
+                "relatedId": "tool_fixture",
+                "changedPaths": [],
+                "createdAt": "2026-10-29T09:00:00.000Z",
+                "metadata": {
+                  "toolCallId": "tool_fixture",
+                  "capabilityId": "external_agent.run",
+                  "providerId": "external-agent",
+                  "exitCode": null
+                }
+              }
+            ],
+            "droppedEvents": []
+          },
+          "receipts": {
+            "runId": "run_fixture",
+            "generatedAt": "2026-10-29T09:00:00.000Z",
+            "context": {
+              "receiptId": "context:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:fde61513ef500028a8489e67b3fb32ce",
+              "runId": "run_fixture",
+              "kind": "context",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "not_collected"
+              },
+              "source": "not_collected",
+              "workspaceId": "workspace_fixture",
+              "conversationId": "conversation_fixture",
+              "filesUsed": null,
+              "searches": null,
+              "commands": null,
+              "tokenPercent": null,
+              "omittedOrTruncated": null,
+              "pinnedOrRemoved": null
+            },
+            "policy": {
+              "receiptId": "policy:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:23c3d625fa44ce50499e718da831669e",
+              "runId": "run_fixture",
+              "kind": "policy",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "policy_snapshot_not_collected"
+              },
+              "source": "not_collected",
+              "permissionMode": "unknown",
+              "localCloudBoundary": "unknown",
+              "approvals": null,
+              "savedGrantsKnown": false,
+              "oneTimeGrantsKnown": false
+            },
+            "capability": {
+              "receiptId": "capability:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:a524404b161cc61c5ec605fb2f3ee97e",
+              "runId": "run_fixture",
+              "kind": "capability",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "available",
+                "reason": null
+              },
+              "source": "codevalanche_run_context",
+              "capabilitiesKnown": true,
+              "capabilities": [
+                "external_agent.run"
+              ],
+              "offlineCloudStatus": "unknown",
+              "contextWindow": null
+            },
+            "modelRouting": {
+              "receiptId": "model_routing:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:0a5564147809954ae873bb32b70aa5ee",
+              "runId": "run_fixture",
+              "kind": "model_routing",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "unavailable",
+                "reason": "routing_receipt_not_collected"
+              },
+              "source": "not_collected",
+              "selectedModelId": null,
+              "routingReason": null,
+              "fallbackChain": null,
+              "codeLeavesDevice": null
+            },
+            "evidence": {
+              "receiptId": "evidence:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:302dd1261bcc7fb01704ed9023199214",
+              "runId": "run_fixture",
+              "kind": "evidence",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "evidence_index_not_collected"
+              },
+              "source": "not_collected",
+              "evidenceIds": [],
+              "evidenceCount": 0,
+              "codeBearingFields": [
+                "content"
+              ],
+              "redacted": true
+            },
+            "verification": {
+              "receiptId": "verification:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:1458cf8658635faa45e646403d7d0e5a",
+              "runId": "run_fixture",
+              "kind": "verification",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "verification_checks_not_collected"
+              },
+              "source": "not_collected",
+              "checks": []
+            },
+            "diffReview": {
+              "receiptId": "diff_review:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:d0161fe69bb0736f67050312865d0411",
+              "runId": "run_fixture",
+              "kind": "diff_review",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "diff_review_not_collected"
+              },
+              "source": "not_collected",
+              "artifactIds": [],
+              "changedPaths": [],
+              "diffSha256": null,
+              "decision": null,
+              "codeBearingFields": [
+                "diff"
+              ],
+              "redacted": true
+            },
+            "supportBundle": {
+              "receiptId": "support_bundle:run_fixture:run_fixture%3A2%3A2026-10-29T09%3A00%3A00.000Z:1bda7b353d91f800f86d45917b0b38ee",
+              "runId": "run_fixture",
+              "kind": "support_bundle",
+              "generatedAt": "2026-10-29T09:00:00.000Z",
+              "availability": {
+                "status": "placeholder",
+                "reason": "support_bundle_not_collected"
+              },
+              "source": "not_collected",
+              "bundleId": "support_bundle:run_fixture",
+              "format": "codevalanche.run_support_bundle.v1",
+              "redactionLevel": "metadata_only",
+              "includedAttachmentKinds": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "tail": "input",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body",
+        "issues": [
+          {
+            "code": "invalid_json",
+            "path": [],
+            "message": "Request body is not valid JSON."
+          }
+        ]
+      }
+    },
+    {
+      "tail": "input",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "input",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "cancel",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body",
+        "issues": [
+          {
+            "code": "invalid_json",
+            "path": [],
+            "message": "Request body is not valid JSON."
+          }
+        ]
+      }
+    },
+    {
+      "tail": "cancel",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "cancel",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "cancel",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{}",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": true,
+        "runId": "run_fixture",
+        "state": {
+          "runId": "run_fixture",
+          "parentRunId": null,
+          "correlationId": "correlation_1",
+          "status": "cancelled",
+          "startedAt": "2026-10-29T09:00:00.000Z",
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": "Read the files",
+          "engine": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "effectivePermissions": [],
+          "toolCalls": [
+            {
+              "toolCallId": "tool_fixture",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "status": "failed",
+              "cancelPolicy": "boundary_only",
+              "input": {
+                "prompt": "Read the files",
+                "selectedModelId": "opaque-model"
+              },
+              "stdout": [],
+              "stderr": [],
+              "error": {
+                "code": "run_cancelled_before_tool_start",
+                "message": "The run was cancelled before this tool started."
+              }
+            }
+          ],
+          "planProposals": [],
+          "evidence": [],
+          "claimWaivers": [],
+          "budget": {
+            "entries": [],
+            "exhausted": false,
+            "blockingReasons": []
+          },
+          "externalDiffDecisions": [],
+          "pendingUserQuestion": null,
+          "pendingApprovalIds": [],
+          "cancelRequested": false,
+          "finishedAt": "2026-10-29T09:00:00.000Z",
+          "failedReason": "run_cancelled_before_tool_start",
+          "recovery": null,
+          "degradedEvents": []
+        },
+        "queuePause": {
+          "attempted": true,
+          "paused": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "tail": "cancel",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{}",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "run_terminal:run_fixture:run.cancelled",
+        "queuePause": {
+          "attempted": true,
+          "paused": true,
+          "error": null
+        }
+      }
+    },
+    {
+      "tail": "question",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body",
+        "issues": [
+          {
+            "code": "invalid_json",
+            "path": [],
+            "message": "Request body is not valid JSON."
+          }
+        ]
+      }
+    },
+    {
+      "tail": "question",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "question",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "question",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{}",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "missing_user_question_request_id,missing_user_question_answers"
+      }
+    },
+    {
+      "tail": "question",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{\"id\":17,\"timestamp\":123,\"requestId\":\"missing\",\"answers\":{}}",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "17",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "run_terminal:run_fixture:run.cancelled"
+      }
+    },
+    {
+      "tail": "recover",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body",
+        "issues": [
+          {
+            "code": "invalid_json",
+            "path": [],
+            "message": "Request body is not valid JSON."
+          }
+        ]
+      }
+    },
+    {
+      "tail": "recover",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "recover",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "run",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body",
+        "issues": [
+          {
+            "code": "invalid_json",
+            "path": [],
+            "message": "Request body is not valid JSON."
+          }
+        ]
+      }
+    },
+    {
+      "tail": "run",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "run",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "Invalid request body"
+      }
+    },
+    {
+      "tail": "effort",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "effort_invalid"
+      }
+    },
+    {
+      "tail": "effort",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "effort_invalid",
+        "runId": "run_fixture",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [],
+            "message": "Invalid input: expected object, received null"
+          }
+        ]
+      }
+    },
+    {
+      "tail": "effort",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "effort_invalid",
+        "runId": "run_fixture",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [],
+            "message": "Invalid input: expected object, received array"
+          }
+        ]
+      }
+    },
+    {
+      "tail": "effort",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{\"effort\":\"low\",\"modelChoice\":{\"modelId\":\"different\"}}",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "runId": "run_fixture",
+        "ok": true,
+        "applied": "next_turn",
+        "reason": "model_changed"
+      }
+    },
+    {
+      "tail": "permission-mode",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "permission_invalid"
+      }
+    },
+    {
+      "tail": "permission-mode",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "permission_invalid",
+        "runId": "run_fixture",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [],
+            "message": "Invalid input: expected object, received null"
+          }
+        ]
+      }
+    },
+    {
+      "tail": "permission-mode",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "permission_invalid",
+        "runId": "run_fixture",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [],
+            "message": "Invalid input: expected object, received array"
+          }
+        ]
+      }
+    },
+    {
+      "tail": "steer",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "steer_message_required"
+      }
+    },
+    {
+      "tail": "steer",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "steer_message_required",
+        "runId": "run_fixture",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [],
+            "message": "Invalid input: expected object, received null"
+          }
+        ]
+      }
+    },
+    {
+      "tail": "steer",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "steer_message_required",
+        "runId": "run_fixture",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [],
+            "message": "Invalid input: expected object, received array"
+          }
+        ]
+      }
+    },
+    {
+      "tail": "approve",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "tail": "approve",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "null",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "tail": "approve",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "[]",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "native_approval_input_invalid"
+      }
+    },
+    {
+      "tail": "approve",
+      "method": "POST",
+      "runId": "run_fixture",
+      "raw": "{\"approvalId\":\"missing\",\"scope\":\"fs.write\",\"grant\":\"auto\"}",
+      "status": 409,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "requestId": "request_fixture",
+        "ok": false,
+        "runId": "run_fixture",
+        "error": "run_terminal:run_fixture:run.cancelled"
+      }
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "evidenceLevel": "existing_synthetic_fixtures",
+  "capturedProviderVersions": [],
+  "sources": {
+    "transport": "tests/_fixtures/acp-protocol/retired-transport-anchors.txt",
+    "runtime": "tests/_fixtures/acp-protocol/retired-runtime-anchors.txt"
+  },
+  "sourceProvenance": {
+    "transport": {
+      "originalPath": "tests/codevalanche-desktop-acp-transport.test.mts",
+      "sha256": "31fc11bbad7e854dc6a6ae94682ff3b15e818e1f7fc11c79efa20b6d2b575378",
+      "kind": "exact_source_excerpts"
+    },
+    "runtime": {
+      "originalPath": "tests/codevalanche-desktop-acp-session-runtime.test.mts",
+      "sha256": "f4c38ebe8e59af9d7d5fdfccff65dface2917a350977ac317f5b7d5c6aa6c6e1",
+      "kind": "exact_source_excerpts"
+    }
+  },
+  "cases": [
+    {
+      "name": "micro-agent initialize defaults",
+      "source": "runtime",
+      "anchor": "protocolVersion: this.options.protocolVersion ?? 1",
+      "method": "initialize",
+      "result": { "protocolVersion": 1, "authMethods": [], "agentCapabilities": { "loadSession": false, "promptCapabilities": { "image": false } } }
+    },
+    {
+      "name": "micro-agent authenticate response",
+      "source": "runtime",
+      "anchor": "if (method === \"authenticate\") {\n      this.respond(frame.id, {})",
+      "method": "authenticate",
+      "result": {}
+    },
+    {
+      "name": "micro-agent session new",
+      "source": "runtime",
+      "anchor": "this.respond(frame.id, { sessionId: this.sessionId, ...this.options.sessionNewExtra })",
+      "method": "session/new",
+      "result": { "sessionId": "sess-rt-1" }
+    },
+    {
+      "name": "session load response",
+      "source": "runtime",
+      "anchor": "agent.respond(frame.id, {})",
+      "method": "session/load",
+      "result": {}
+    },
+    {
+      "name": "prompt completion",
+      "source": "runtime",
+      "anchor": "{ stopReason: \"end_turn\" }",
+      "method": "session/prompt",
+      "result": { "stopReason": "end_turn" }
+    },
+    {
+      "name": "prompt cancellation",
+      "source": "runtime",
+      "anchor": "{ stopReason: \"cancelled\" }",
+      "method": "session/prompt",
+      "result": { "stopReason": "cancelled" }
+    },
+    {
+      "name": "verbatim nested usage",
+      "source": "runtime",
+      "anchor": "const usageFixture = { inputTokens: 41, outputTokens: 7, nested: { cacheReadTokens: 3 } }",
+      "method": "session/prompt",
+      "result": { "stopReason": "end_turn", "usage": { "inputTokens": 41, "outputTokens": 7, "nested": { "cacheReadTokens": 3 } } }
+    },
+    {
+      "name": "reported model identity",
+      "source": "runtime",
+      "anchor": "currentModelId: \"agent-actual-model\"",
+      "method": "session/new",
+      "result": { "sessionId": "sess-rt-1", "models": { "availableModels": [{ "modelId": "agent-actual-model" }], "currentModelId": "agent-actual-model" } }
+    },
+    {
+      "name": "split UTF-8 notification",
+      "source": "transport",
+      "anchor": "update: { sessionUpdate: \"agent_message_chunk\", text: \"Salut ✓\" }",
+      "frame": { "jsonrpc": "2.0", "method": "session/update", "params": { "sessionId": "s", "update": { "sessionUpdate": "agent_message_chunk", "text": "Salut ✓" } } }
+    },
+    {
+      "name": "replayed user message",
+      "source": "runtime",
+      "anchor": "{ sessionUpdate: \"user_message_chunk\", content: { type: \"text\", text: \"replayed-1\" } }",
+      "frame": { "jsonrpc": "2.0", "method": "session/update", "params": { "sessionId": "sess-load-7", "update": { "sessionUpdate": "user_message_chunk", "content": { "type": "text", "text": "replayed-1" } } } }
+    },
+    {
+      "name": "plan update",
+      "source": "runtime",
+      "anchor": "{ sessionUpdate: \"plan\", entries: [] }",
+      "frame": { "jsonrpc": "2.0", "method": "session/update", "params": { "sessionId": "sess-rt-1", "update": { "sessionUpdate": "plan", "entries": [] } } }
+    },
+    {
+      "name": "tool diff artifact",
+      "source": "runtime",
+      "anchor": "{ type: \"diff\", path: \"src/example.ts\", oldText: \"const a = 1\", newText: \"const a = 2\" }",
+      "frame": { "jsonrpc": "2.0", "method": "session/update", "params": { "sessionId": "sess-rt-1", "update": { "sessionUpdate": "tool_call_update", "toolCallId": "tc-diff-1", "status": "completed", "content": [{ "type": "content", "content": { "type": "text", "text": "edited the file" } }, { "type": "diff", "path": "src/example.ts", "oldText": "const a = 1", "newText": "const a = 2" }] } } }
+    },
+    {
+      "name": "permission with provider option IDs",
+      "source": "runtime",
+      "anchor": "{ optionId: \"agent-opaque-11\", name: \"Allow\", kind: \"allow_once\" }",
+      "frame": { "jsonrpc": "2.0", "id": 9001, "method": "session/request_permission", "params": { "sessionId": "sess-rt-1", "toolCall": { "toolCallId": "tc-1" }, "options": [{ "optionId": "agent-opaque-11", "name": "Allow", "kind": "allow_once" }, { "optionId": "agent-opaque-12", "name": "Reject", "kind": "reject_once" }] } }
+    },
+    {
+      "name": "cancel permission option",
+      "source": "runtime",
+      "anchor": "options: [{ optionId: \"opt-reject\", name: \"Reject\", kind: \"reject_once\" }]",
+      "frame": { "jsonrpc": "2.0", "id": 9002, "method": "session/request_permission", "params": { "sessionId": "sess-rt-1", "toolCall": { "toolCallId": "tc-1" }, "options": [{ "optionId": "opt-reject", "name": "Reject", "kind": "reject_once" }] } }
+    },
+    {
+      "name": "unknown response correlation",
+      "source": "transport",
+      "anchor": "{ jsonrpc: \"2.0\", id: \"not-a-number\", result: {} }",
+      "frame": { "jsonrpc": "2.0", "id": "not-a-number", "result": {} }
+    },
+    {
+      "name": "auth required RPC error",
+      "source": "runtime",
+      "anchor": "agent.respondError(frame.id, 401, \"auth required\")",
+      "frame": { "jsonrpc": "2.0", "id": 1, "error": { "code": 401, "message": "auth required" } }
+    },
+    {
+      "name": "unadvertised terminal request",
+      "source": "transport",
+      "anchor": "{ jsonrpc: \"2.0\", id: 31, method: \"terminal/create\", params: {} }",
+      "frame": { "jsonrpc": "2.0", "id": 31, "method": "terminal/create", "params": {} }
+    }
+  ]
+}

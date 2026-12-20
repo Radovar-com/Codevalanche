@@ -1,0 +1,22 @@
+{
+  "id": "H25",
+  "label": "Laptop Intel UMA + NVIDIA 6",
+  "totalRamBytes": 17179869184,
+  "availableRamBytes": 10737418240,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "Intel UHD dedicated reservation",
+      "vramBytes": 134217728,
+      "driverVersion": "synthetic"
+    },
+    {
+      "name": "NVIDIA RTX laptop",
+      "vramBytes": 6442450944,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 5368709120,
+  "shared": false,
+  "backend": "vulkan"
+}

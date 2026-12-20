@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T416 shared worker title",
+      "instructions": "QA_T416_WORKER. Use the normal fixture response."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "Codevalanche: a message from the conversation",
+      "mode": "normal"
+    },
+    {
+      "contains": "QA_DELEGATE_T416",
+      "mode": "delegate"
+    }
+  ]
+}

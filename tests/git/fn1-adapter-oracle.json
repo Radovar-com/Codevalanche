@@ -1,0 +1,454 @@
+{
+  "folders-outside": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "reason": "outside_allowed_roots",
+      "message": "That folder is outside the places Codevalanche may browse. Use Open folder to pick it."
+    },
+    "cacheControl": "no-store"
+  },
+  "files-status-missing": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "path query parameter is required"
+    },
+    "cacheControl": null
+  },
+  "files-status-long": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "path query parameter is too long"
+    },
+    "cacheControl": null
+  },
+  "create-object": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "Invalid workspace request",
+      "issues": [
+        {
+          "expected": "string",
+          "code": "invalid_type",
+          "path": [
+            "name"
+          ],
+          "message": "Invalid input: expected string, received undefined"
+        }
+      ]
+    },
+    "cacheControl": null
+  },
+  "patch-object": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "Invalid workspace update request",
+      "issues": [
+        {
+          "code": "custom",
+          "path": [],
+          "message": "Workspace update must include at least one editable field."
+        }
+      ]
+    },
+    "cacheControl": null
+  },
+  "create-null": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "Invalid workspace request",
+      "issues": [
+        {
+          "expected": "object",
+          "code": "invalid_type",
+          "path": [],
+          "message": "Invalid input: expected object, received null"
+        }
+      ]
+    },
+    "cacheControl": null
+  },
+  "patch-null": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "Invalid request body"
+    },
+    "cacheControl": null
+  },
+  "create-array": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "Invalid workspace request",
+      "issues": [
+        {
+          "expected": "object",
+          "code": "invalid_type",
+          "path": [],
+          "message": "Invalid input: expected object, received array"
+        }
+      ]
+    },
+    "cacheControl": null
+  },
+  "patch-array": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "Invalid request body"
+    },
+    "cacheControl": null
+  },
+  "create-number": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "Invalid workspace request",
+      "issues": [
+        {
+          "expected": "object",
+          "code": "invalid_type",
+          "path": [],
+          "message": "Invalid input: expected object, received number"
+        }
+      ]
+    },
+    "cacheControl": null
+  },
+  "patch-number": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "Invalid request body"
+    },
+    "cacheControl": null
+  },
+  "studio-get": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "workspaceId": "fixture",
+      "composerDrafts": {}
+    },
+    "cacheControl": "no-store, max-age=0"
+  },
+  "studio-patch-invalid": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [
+            "conversationId"
+          ],
+          "message": "Invalid input: expected string, received undefined"
+        },
+        {
+          "code": "invalid_type",
+          "path": [
+            "composerDraft"
+          ],
+          "message": "Invalid input: expected object, received undefined"
+        }
+      ]
+    },
+    "cacheControl": "no-store, max-age=0"
+  },
+  "git-discard_confirmation_required": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "code": "discard_confirmation_required",
+      "error": "codevalanche_workspace_git_discard_confirmation_required: Discarding changes cannot be undone. Confirm the files to discard first."
+    },
+    "cacheControl": null
+  },
+  "git-paths_required": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "code": "paths_required",
+      "error": "codevalanche_workspace_git_paths_required: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-path_invalid": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "code": "path_invalid",
+      "error": "codevalanche_workspace_git_path_invalid: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-repository_not_initialized": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "repository_not_initialized",
+      "error": "codevalanche_workspace_git_repository_not_initialized: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-inside_another_repository": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "inside_another_repository",
+      "error": "fixture"
+    },
+    "cacheControl": null
+  },
+  "git-status_stale": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "status_stale",
+      "error": "codevalanche_workspace_git_status_stale: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-hunk_stale": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "hunk_stale",
+      "error": "codevalanche_workspace_git_hunk_stale: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-hunk_unavailable": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "code": "hunk_unavailable",
+      "error": "codevalanche_workspace_git_hunk_unavailable: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-path_through_link": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "path_through_link",
+      "error": "codevalanche_workspace_git_path_through_link: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-path_check_failed": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "path_check_failed",
+      "error": "codevalanche_workspace_git_path_check_failed: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-git_not_installed": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "code": "git_not_installed",
+      "error": "codevalanche_workspace_git_git_not_installed: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-git_executable_changed": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "code": "git_executable_changed",
+      "error": "codevalanche_workspace_git_git_executable_changed: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-git_inspection_failed": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "code": "git_inspection_failed",
+      "error": "codevalanche_workspace_git_git_inspection_failed: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-git_dubious_ownership": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "code": "git_dubious_ownership",
+      "error": "codevalanche_workspace_git_git_dubious_ownership: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-git_timed_out": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "code": "git_timed_out",
+      "error": "codevalanche_workspace_git_git_timed_out: fixture"
+    },
+    "cacheControl": null
+  },
+  "git-availability-changed": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "git_executable_changed",
+      "error": "codevalanche_workspace_git_git_executable_changed: Git changed while the application was running. Restart Codevalanche to use the updated Git executable."
+    },
+    "cacheControl": null
+  },
+  "git-identity": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "git_identity_missing",
+      "error": "Configure user.name and user.email in Git before committing. No commit was created.",
+      "missingIdentityFields": [
+        "user.name",
+        "user.email"
+      ]
+    },
+    "cacheControl": null
+  },
+  "git-version": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "git_version_unsupported",
+      "error": "Git 2.25.0 or later is required. Installed version: 2.24.0. Update Git and try again.",
+      "installedVersion": "2.24.0",
+      "minimumVersion": "2.25.0"
+    },
+    "cacheControl": null
+  },
+  "git-filter": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "code": "external_filter_blocked",
+      "error": "This repository requires Git filters (lfs). Codevalanche cannot run these filters safely. Use your Git client for this operation.",
+      "detail": "codevalanche_git_external_filter_blocked:filter.lfs.clean,filter.lfs.smudge\nThis repository requires Git filters (lfs). Codevalanche cannot run these filters safely. Use your Git client for this operation."
+    },
+    "cacheControl": null
+  },
+  "end-full": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "outcome": {
+        "state": "stopped",
+        "escalatedToKill": false
+      },
+      "inventoryScope": "worker_and_descendants",
+      "inventoryUnavailableReason": null
+    },
+    "cacheControl": null
+  },
+  "end-worker-only": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "outcome": {
+        "state": "stop_unverified",
+        "reason": "inventory_scope_worker_lease_only",
+        "undetermined": []
+      },
+      "inventoryScope": "worker_lease_only",
+      "inventoryUnavailableReason": null
+    },
+    "cacheControl": null
+  },
+  "end-none": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "outcome": {
+        "state": "stop_unverified",
+        "reason": "inventory_scope_none",
+        "undetermined": []
+      },
+      "inventoryScope": "none",
+      "inventoryUnavailableReason": null
+    },
+    "cacheControl": null
+  },
+  "end-unavailable": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "outcome": {
+        "state": "stop_unverified",
+        "reason": "inventory_scope_unavailable",
+        "undetermined": []
+      },
+      "inventoryScope": null,
+      "inventoryUnavailableReason": "process_table_unavailable"
+    },
+    "cacheControl": null
+  },
+  "end-unavailable-after-full": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "outcome": {
+        "state": "stop_unverified",
+        "reason": "inventory_scope_unavailable",
+        "undetermined": []
+      },
+      "inventoryScope": null,
+      "inventoryUnavailableReason": "process_table_unavailable"
+    },
+    "cacheControl": null
+  },
+  "end-execution-refusal": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "error": "cancel_refused",
+      "inventoryScope": "worker_and_descendants",
+      "inventoryUnavailableReason": null
+    },
+    "cacheControl": null
+  },
+  "end-action-refusal": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "error": "action_not_available:end_run:clean",
+      "inventoryScope": "worker_and_descendants",
+      "inventoryUnavailableReason": null
+    },
+    "cacheControl": null
+  },
+  "end-stop-failed": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "outcome": {
+        "state": "stop_failed",
+        "reason": "still_running_after_kill",
+        "survivors": []
+      },
+      "inventoryScope": "worker_and_descendants",
+      "inventoryUnavailableReason": null
+    },
+    "cacheControl": null
+  },
+  "continue-execution-refusal": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "error": "resume_refused"
+    },
+    "cacheControl": null
+  }
+}

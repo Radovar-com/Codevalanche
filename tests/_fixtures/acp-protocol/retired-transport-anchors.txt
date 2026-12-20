@@ -1,0 +1,13 @@
+Exact synthetic fixture excerpts retained when their unused ACP owner was retired.
+Original source: tests/codevalanche-desktop-acp-transport.test.mts
+Original source SHA-256: 31fc11bbad7e854dc6a6ae94682ff3b15e818e1f7fc11c79efa20b6d2b575378
+These excerpts preserve provenance for the unchanged protocol corpus; they are not executable tests.
+
+Case: split UTF-8 notification
+update: { sessionUpdate: "agent_message_chunk", text: "Salut ✓" }
+
+Case: unknown response correlation
+{ jsonrpc: "2.0", id: "not-a-number", result: {} }
+
+Case: unadvertised terminal request
+{ jsonrpc: "2.0", id: 31, method: "terminal/create", params: {} }

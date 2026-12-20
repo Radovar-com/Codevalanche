@@ -1,0 +1,68 @@
+{
+  "format": "creator-runtime-pack/v1",
+  "packId": "whisper-cpp-x64",
+  "engine": "whisper.cpp",
+  "engineVersion": "v1.9.2",
+  "packRevision": 1,
+  "os": [
+    "windows"
+  ],
+  "arch": [
+    "x64"
+  ],
+  "accelerators": [
+    "cpu"
+  ],
+  "artifactFormats": [
+    "ggml-whisper"
+  ],
+  "operations": [
+    "transcribe"
+  ],
+  "protocolVersions": [
+    1
+  ],
+  "entrypoint": "whisper-cli.exe",
+  "payload": [
+    {
+      "file": "whisper-cli.exe",
+      "sizeBytes": 479232,
+      "sha256": "95e3c0b0e778ad9499eb0125f97c1dcf437dd9eb4ea77050b043574f93c2631d"
+    },
+    {
+      "file": "whisper-server.exe",
+      "sizeBytes": 725504,
+      "sha256": "9e581a4a2b7bd5aec0993f5794fea3d65af2d7f5921cf51c2a4e4b5a3a464d89"
+    },
+    {
+      "file": "whisper.dll",
+      "sizeBytes": 1368064,
+      "sha256": "792fc523c7ad16e6b9c348e30ad5e5f591165cbcf6a80ca8d0db02a38ce3eea2"
+    },
+    {
+      "file": "ggml.dll",
+      "sizeBytes": 67584,
+      "sha256": "894c6237ee7849843213906a2b6a0b371aaa6234048d465f206d910ae846fafb"
+    },
+    {
+      "file": "ggml-base.dll",
+      "sizeBytes": 666624,
+      "sha256": "1482359d921b4c1b183d49db1d770f9b5e90d86a618b8b648d4845c2471ad6b0"
+    },
+    {
+      "file": "ggml-cpu-x64.dll",
+      "sizeBytes": 794112,
+      "sha256": "af0f1c2f28ff9e3f472481dd969907bda85fa39d4fde17617d4bb0b389301b60"
+    },
+    {
+      "file": "SDL2.dll",
+      "sizeBytes": 2500096,
+      "sha256": "de23db1694a3c7a4a735e7ecd3d214b2023cc2267922c6c35d30c7fc7370d677"
+    },
+    {
+      "file": "ggml-tiny.bin",
+      "sizeBytes": 77691713,
+      "sha256": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "now": "2026-09-25T08:00:00.000Z",
+  "target": {"workspaceId": "cws_alpha", "repositoryPath": "C:/fixture/repo", "number": 7, "tenantId": "local-dev"},
+  "settings": {"watchAndFixPullRequests": true, "autoMergeWhenReady": true, "pullRequestMergeMethod": "squash", "watchInstructions": "  Run the full test suite before pushing.\nKeep both sides of conflicts.  "},
+  "memory": {"lastFixKey": null, "mergeAttempted": false},
+  "detail": {
+    "number": 7, "title": "Add the thing", "state": "open", "draft": false,
+    "url": "https://github.com/acme/widget/pull/7", "authorLogin": "agent",
+    "headRefName": "agent/thing", "baseRefName": "main", "createdAtIso": "2026-09-05T00:00:00Z", "updatedAtIso": "2026-09-05T01:00:00Z",
+    "labels": [], "body": "", "mergeability": "mergeable", "reviewDecision": "none", "additions": 1, "deletions": 0, "changedFiles": 1, "commitCount": 1,
+    "checks": {"rollup": "failing", "total": 2, "passing": 0, "failing": 2, "pending": 0, "skipped": 0, "checks": [
+      {"name": "unit", "state": "failure", "bucket": "failing", "detailsUrl": "https://github.com/acme/widget/actions/runs/1", "startedAtIso": null, "completedAtIso": null, "workflowName": "ci"},
+      {"name": "lint", "state": "failure", "bucket": "failing", "detailsUrl": null, "startedAtIso": null, "completedAtIso": null, "workflowName": null}
+    ]}
+  },
+  "kept": {"tenantId": "local-dev", "workspaceId": "cws_alpha", "number": 7, "conversationId": "conversation-pr-7", "startedAt": "2026-09-24T10:00:00.000Z", "lastFixKey": null, "mergeAttempted": false}
+}

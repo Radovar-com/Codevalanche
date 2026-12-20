@@ -1,0 +1,6 @@
+{
+ "purpose":"PUBLIC FIXTURE: fake host token only. Derived per-pairing relay room id = base64url(SHA-256(UTF8(label + hostToken))), no padding, 43 chars.",
+ "label":"Codevalanche companion relay room v2 ",
+ "hostToken":"VECTOR-host-token-not-a-real-secret-0123456",
+ "roomId":"AoZGul47YgF415nPqWlM9qZGnOI1qSVawHiak3xKrfA"
+}

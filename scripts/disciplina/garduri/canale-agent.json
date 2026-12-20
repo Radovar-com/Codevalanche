@@ -1,0 +1,260 @@
+{
+ "schema": "codevalanche.disciplina-canale-agent@2",
+ "inventar": {
+  "desktop/native/rust/codevalanche-agent-durable-writer/src/compaction_wake.rs|std::sync::mpsc::sync_channel|4c16b2488e9556ed096a": {
+   "plafon": 1,
+   "suprasarcina": "arunca-nou",
+   "motiv": "Semnalul de compactare al jurnalului: try_send; un semnal în așteptare ține locul oricâtor (compaction_wake.rs)."
+  },
+  "desktop/native/rust/codevalanche-agent-durable-writer/src/worker.rs|std::sync::mpsc::sync_channel|f9c6a355acd9f68fb3d8": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul unic al scriitorului durabil (pornire, Append, Drain, Exclusive): un mesaj pe canal."
+  },
+  "desktop/native/rust/codevalanche-agent-durable-writer/src/worker.rs|std::sync::mpsc::sync_channel|76fecdaf4ba2a19c7c36": {
+   "plafon": 256,
+   "suprasarcina": "refuza",
+   "motiv": "Comenzile scriitorului durabil: try_send, plin = Admission::Backpressure; plafonul MAX_EVENTS și MAX_BYTES în worker.rs."
+  },
+  "desktop/native/rust/codevalanche-agent-durable-writer/src/worker.rs|std::sync::mpsc::sync_channel|bad54bb4fd73b06d0383": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul unic al scriitorului durabil (pornire, Append, Drain, Exclusive): un mesaj pe canal."
+  },
+  "desktop/native/rust/codevalanche-agent-durable-writer/src/worker.rs|std::sync::mpsc::sync_channel|89cf3aecc9600d470fef": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul unic al scriitorului durabil (pornire, Append, Drain, Exclusive): un mesaj pe canal."
+  },
+  "desktop/native/rust/codevalanche-agent-durable-writer/src/worker.rs|std::sync::mpsc::sync_channel|9544dd0fd2b22a01bff5": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul unic al scriitorului durabil (pornire, Append, Drain, Exclusive): un mesaj pe canal."
+  },
+  "desktop/native/rust/codevalanche-agent-process/src/lib.rs|std::sync::mpsc::sync_channel|163466b9cb2cc4fdbedb": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Confirmarea pornirii / răspunsul unei cereri de procese ale turei: un singur mesaj."
+  },
+  "desktop/native/rust/codevalanche-agent-process/src/lib.rs|std::sync::mpsc::sync_channel|f87cd32068ee854d4466": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Confirmarea pornirii / răspunsul unei cereri de procese ale turei: un singur mesaj."
+  },
+  "desktop/native/rust/codevalanche-agent-process/src/lib.rs|std::sync::mpsc::sync_channel|5f5bf24187cb7ea50149": {
+   "plafon": 64,
+   "suprasarcina": "asteapta",
+   "motiv": "Evenimentele procesului de agent citite de pe socket: cititorul așteaptă loc (presiune înapoi spre releu)."
+  },
+  "desktop/native/rust/codevalanche-agent-process/src/main.rs|std::sync::mpsc::sync_channel|a92cc33de8a2f263dc89": {
+   "plafon": 2,
+   "suprasarcina": "arunca-nou",
+   "motiv": "Pierderea proprietarului: două surse (socket, stdin) trimit câte un semnal o singură dată (owner_loss_channel)."
+  },
+  "desktop/native/rust/codevalanche-agent-process/src/main.rs|std::sync::mpsc::sync_channel|41b8db557a9719791b8c": {
+   "plafon": 64,
+   "suprasarcina": "asteapta",
+   "motiv": "Ieșirea copilului (stdout/stderr) spre socket: cititorii pipe așteaptă loc; bucla principală golește la 2 ms."
+  },
+  "desktop/native/rust/codevalanche-agent-process/src/main.rs|std::sync::mpsc::sync_channel|0fcde060f4a89316fdad": {
+   "plafon": 4096,
+   "suprasarcina": "refuza",
+   "motiv": "Intrarea pentru CLI: try_send fără a opri cititorul; peste STDIN_QUEUE_FRAMES cadre sau STDIN_HELD_MAX octeți releul se încheie (queue_child_input)."
+  },
+  "desktop/native/rust/codevalanche-agent-process/src/main.rs|std::sync::mpsc::sync_channel|cb2933ecb3321aba07e4": {
+   "plafon": 64,
+   "suprasarcina": "asteapta",
+   "motiv": "Răspunsurile la cererile de procese ale turei: firul care răspunde așteaptă loc; flush le golește înaintea ieșirii (S37-01)."
+  },
+  "desktop/native/rust/codevalanche-agent-process/src/main.rs|std::sync::mpsc::sync_channel|4be0b01da3fb01d7be56": {
+   "plafon": 1,
+   "suprasarcina": "arunca-nou",
+   "motiv": "Stop pentru copilul direct: semnal try_send; un Stop în așteptare ține locul altora (signal)."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/acp.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/acp_connection.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/claude.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/claude_delete_guard.rs|std::sync::mpsc::sync_channel|eb7eb087fc484d8298ed": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul gărzii de ștergere Claude: un singur mesaj."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/claude_live_controls.rs|std::sync::mpsc::sync_channel|8a0f7354b3ec75fd16f8": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "LiveControls::interrupt creează sync_channel(1) pentru un singur răspuns Claude. Receptorul este abandonat imediat."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/codex.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/controls.rs|std::sync::mpsc::sync_channel|beb0807bbe16f3f77ea0": {
+   "plafon": 1,
+   "suprasarcina": "refuza",
+   "motiv": "Cutia de comenzi a actorului: try_send, plin = refuz către apelant; capacitatea dată la spawn, minimum 1 (control_channel)."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/controls.rs|std::sync::mpsc::sync_channel|cc75ac95a2df342602fc": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul unei comenzi de control a actorului: un singur ControlReply."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/deepseek.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/gemini.rs|std::sync::mpsc::sync_channel|12d0b60c9b42e54e3d46": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/muse.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/muse.rs|std::collections::VecDeque::new|38d8e8d3cfcd8dba3744": {
+   "plafon": 64,
+   "suprasarcina": "arunca-vechi",
+   "motiv": "Coada stderr a actorului: păstrează ultimele STDERR_TAIL_LINES linii, pop_front peste plafon."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/opencode.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/pi.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/pi.rs|std::collections::VecDeque::new|38d8e8d3cfcd8dba3744": {
+   "plafon": 64,
+   "suprasarcina": "arunca-vechi",
+   "motiv": "Coada stderr a actorului: păstrează ultimele STDERR_TAIL_LINES linii, pop_front peste plafon."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/queued_sink.rs|std::collections::VecDeque::new|5f3a1d30202fb31af253": {
+   "plafon": 4096,
+   "suprasarcina": "asteapta",
+   "motiv": "Evenimentele care așteaptă jurnalul: cititorul așteaptă loc la QUEUE_CEILING, blocajul fără progres se oprește la 30 s (queued_sink.rs)."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/zcode.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/zcode.rs|std::collections::VecDeque::new|38d8e8d3cfcd8dba3744": {
+   "plafon": 64,
+   "suprasarcina": "arunca-vechi",
+   "motiv": "Coada stderr a actorului: păstrează ultimele STDERR_TAIL_LINES linii, pop_front peste plafon."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/execution.rs|std::sync::mpsc::sync_channel|9c21bbd652c8b3746e9f": {
+   "plafon": 64,
+   "suprasarcina": "asteapta",
+   "motiv": "Fluxul SSE așteaptă la HIGH_WATER_MARK ori 8 MiB până la loc, detașare sau anulare. Verificarea este comună în sse/pressure.rs."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/prompt_queue_tick.rs|std::sync::mpsc::sync_channel|40e50c727a13c48640bf": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul unei treziri a cozii de mesaje: un singur mesaj."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/opencode/http.rs|std::sync::mpsc::sync_channel|e19467b54a3a78cf6ce0": {
+   "plafon": 32,
+   "suprasarcina": "asteapta",
+   "motiv": "Răspunsurile HTTP OpenCode așteaptă loc la REPLY_CAPACITY sau 8 MiB până la consum, închidere sau anulare."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/claude_repository_trust.rs|std::sync::mpsc::sync_channel|f82e9986e27c5bcb4149": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul cardului de încredere în depozit: scos din registru apoi trimis o dată (deliver_harness_question)."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/execution_effect_heartbeat.rs|std::sync::mpsc::sync_channel|85928b64aa87e85a84e7": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Oprirea bătăii de inimă a efectului: un singur semnal la final."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/native_plans_context_pack.rs|std::collections::VecDeque::new|55f0a8d18fad5dabcaea": {
+   "plafon": 3,
+   "suprasarcina": "arunca-vechi",
+   "motiv": "excerpts reține ultimele trei fragmente marcate. La trei, tail.pop_front() precedă fiecare tail.push_back()."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/tool_approvals.rs|std::sync::mpsc::sync_channel|d6ee220199e105dcc280": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Decizia de aprobare a unei unelte: un singur răspuns per aprobare."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/sse/native.rs|std::sync::mpsc::sync_channel|1ca6ed8b331ce2455043": {
+   "plafon": 64,
+   "suprasarcina": "asteapta",
+   "motiv": "Fluxul SSE așteaptă la HIGH_WATER_MARK ori 8 MiB până la loc, detașare sau anulare. Verificarea este comună în sse/pressure.rs."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/workspace/queue_tick.rs|std::sync::mpsc::sync_channel|14663c789652c4f3dc91": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Finalizările joburilor selectate: fiecare job raportează o dată, capacitatea = numărul de joburi, deci nimeni nu așteaptă."
+  },
+  "desktop/native/rust/codevalanche-codex-adapter/src/session.rs|std::collections::VecDeque::new|3522c40d7c3abef53b45": {
+   "plafon": 65536,
+   "suprasarcina": "refuza",
+   "motiv": "Evenimentele Codex necitite au cel mult EVENT_QUEUE_CEILING intrări și EVENT_QUEUE_BYTES octeți contabilizați. admit_events refuză integral lotul în exces prin invalid_output."
+  },
+  "desktop/native/rust/codevalanche-agent-process/src/lib.rs|std::collections::VecDeque::new|e13c78850d97eeeecc7f": {
+   "plafon": 4096,
+   "suprasarcina": "refuza",
+   "motiv": "În așteptarea numărătorii CLI, turn_answer oprește preluarea la HELD_OUTPUT_FRAMES sau 8 MiB și lasă datele în ordine pentru cititor. Dacă numărătoarea întârzie, întoarce rezultat necunoscut."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/acp_setup/probe.rs|std::sync::mpsc::sync_channel|0920241775f7af99eafc": {
+   "plafon": 32,
+   "suprasarcina": "asteapta",
+   "motiv": "Blocuri stdout de 8 KiB la verificarea ACP, inclusiv filtrul de autentificare cu 32 KiB de linie în așteptare. Închiderea eliberează cititorul înainte de join."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/acp_setup/probe.rs|std::sync::mpsc::sync_channel|6224e7e74e2c6a763320": {
+   "plafon": 8,
+   "suprasarcina": "asteapta",
+   "motiv": "Adrese extrase de pe cele două pipe-uri ACP, validate la 16 KiB înainte de normalizare. Închiderea eliberează ambii cititori."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/acp_setup/user_antigravity.rs|std::sync::mpsc::sync_channel|cf8ae164591e8f372f9c": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Versiunea Antigravity din cel mult 4096 de octeți."
+  },
+  "desktop/native/rust/codevalanche-deepseek-launcher/src/native/mod.rs|std::sync::mpsc::sync_channel|e64b7092ce7b8e29a000": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspuns unic la întrebarea de permisiune DeepSeek."
+  },
+  "desktop/native/rust/codevalanche-deepseek-launcher/src/native/mod.rs|std::sync::mpsc::sync_channel|45944cdb94477b7773e0": {
+   "plafon": 64,
+   "suprasarcina": "asteapta",
+   "motiv": "Ieșirea ACP DeepSeek așteaptă la OUTPUT_FRAMES bucăți de 64 KiB. Stop golește canalul înainte de join."
+  },
+  "desktop/native/rust/codevalanche-deepseek-launcher/src/native/mod.rs|std::sync::mpsc::sync_channel|f2ac715f496ba97383f4": {
+   "plafon": 32,
+   "suprasarcina": "refuza",
+   "motiv": "Intrarea ACP DeepSeek folosește try_send la INPUT_FRAMES sau 16 MiB. Anularea nu așteaptă coada."
+  },
+  "desktop/src-tauri/src/native_route_extensions/acp_connections.rs|std::sync::mpsc::sync_channel|5d35d7218b28be084488": {
+   "plafon": 8,
+   "suprasarcina": "asteapta",
+   "motiv": "Mesajele de autentificare ACP sunt citite în ordine până la rezultat sau abandon. Limite de 64 KiB pentru adresă și 8192 unități pentru instrucțiuni."
+  },
+  "desktop/src-tauri/src/proxy/bodies.rs|tokio::sync::mpsc::channel|6a497d0dbe2705fa1d70": {
+   "plafon": 8,
+   "suprasarcina": "asteapta",
+   "motiv": "Corpul HTTP nativ livrează bucăți de 64 KiB prin blocking_send pe fir dedicat până la închiderea clientului."
+  }
+ }
+}

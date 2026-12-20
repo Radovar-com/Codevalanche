@@ -1,0 +1,23 @@
+[package]
+name = "codevalanche-platform-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[[test]]
+name = "platform"
+path = "../astra81_platform.rs"
+
+[dependencies]
+codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_SystemInformation", "Win32_System_Power", "Win32_UI_Input_KeyboardAndMouse"] }

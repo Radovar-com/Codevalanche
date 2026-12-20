@@ -1,0 +1,5 @@
+{
+ "despre": "Buclele de importuri la rulare (un modul ajunge înapoi la el însuși). Plafonul poate doar să scadă; o buclă care nu e pe listă oprește. Ținta atinsă pe 28 nov 2026: 0. Orice buclă nouă oprește.",
+ "maxim": 0,
+ "permise": []
+}

@@ -1,0 +1,1889 @@
+{
+  "source": "lib/desktop/codevalancheDesktopBackgroundRunResumer.ts",
+  "maxRunsPerBeat": 3,
+  "classification": {
+    "runs": [
+      {
+        "runId": "run_parked_a",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_parked_a",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_1",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture/a",
+                "conversationId": "conversation_run_parked_a"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_a",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_a",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_a",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_a",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_a",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_a",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "codevalancheSubscriptionQuota": {
+                  "format": "codevalanche-agent-subscription-quota/v1",
+                  "details": {
+                    "provider": "anthropic-cli",
+                    "modelId": "claude:fixture",
+                    "authRoute": "claude_subscription",
+                    "resetAt": "2026-10-28T18:00:00.000Z",
+                    "rateLimitType": "five_hour",
+                    "observedAt": "2026-10-28T13:00:00.000Z",
+                    "promptAccepted": false,
+                    "partialOutput": false,
+                    "exactContinuationHandle": null,
+                    "continuity": null
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_plain_running",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_plain_running",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_2",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture/b",
+                "conversationId": "conversation_run_plain_running"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_plain_running",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_plain_running",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_parked_legacy_format",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_parked_legacy_format",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_3",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture/c",
+                "conversationId": "conversation_run_parked_legacy_format"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_legacy_format",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_legacy_format",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_legacy_format",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_legacy_format",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_legacy_format",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_legacy_format",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "codevalancheSubscriptionQuota": {
+                  "format": "creator-agent-subscription-quota/v1",
+                  "details": {
+                    "provider": "anthropic-cli",
+                    "modelId": "claude:fixture",
+                    "authRoute": "claude_subscription",
+                    "resetAt": "2026-10-28T18:00:00.000Z",
+                    "rateLimitType": "five_hour",
+                    "observedAt": "2026-10-28T13:00:00.000Z",
+                    "promptAccepted": false,
+                    "partialOutput": false,
+                    "exactContinuationHandle": null,
+                    "continuity": null
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_quota_missing_route",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_quota_missing_route",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_4",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture/d",
+                "conversationId": "conversation_run_quota_missing_route"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_missing_route",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_missing_route",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_missing_route",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_missing_route",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_missing_route",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_missing_route",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "codevalancheSubscriptionQuota": {
+                  "format": "codevalanche-agent-subscription-quota/v1",
+                  "details": {
+                    "provider": "anthropic-cli",
+                    "modelId": "claude:fixture"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_quota_unknown_format",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_quota_unknown_format",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_5",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture/e",
+                "conversationId": "conversation_run_quota_unknown_format"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_unknown_format",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_unknown_format",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_unknown_format",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_unknown_format",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_unknown_format",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_unknown_format",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "codevalancheSubscriptionQuota": {
+                  "format": "codevalanche-agent-subscription-quota/v2",
+                  "details": {
+                    "provider": "anthropic-cli",
+                    "modelId": "claude:fixture",
+                    "authRoute": "claude_subscription",
+                    "resetAt": "2026-10-28T18:00:00.000Z",
+                    "rateLimitType": "five_hour",
+                    "observedAt": "2026-10-28T13:00:00.000Z",
+                    "promptAccepted": false,
+                    "partialOutput": false,
+                    "exactContinuationHandle": null,
+                    "continuity": null
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_quota_finished",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_quota_finished",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_6",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture/f",
+                "conversationId": "conversation_run_quota_finished"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_finished",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_finished",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_finished",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_finished",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_finished",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_finished",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "codevalancheSubscriptionQuota": {
+                  "format": "codevalanche-agent-subscription-quota/v1",
+                  "details": {
+                    "provider": "anthropic-cli",
+                    "modelId": "claude:fixture",
+                    "authRoute": "claude_subscription",
+                    "resetAt": "2026-10-28T18:00:00.000Z",
+                    "rateLimitType": "five_hour",
+                    "observedAt": "2026-10-28T13:00:00.000Z",
+                    "promptAccepted": false,
+                    "partialOutput": false,
+                    "exactContinuationHandle": null,
+                    "continuity": null
+                  }
+                }
+              }
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_finished",
+            "seq": 5,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.finished",
+            "payloadV": 1,
+            "payload": {
+              "reason": "completed"
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_parked_non_local",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_parked_non_local",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_7",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "cloud:workspace-g",
+                "conversationId": "conversation_run_parked_non_local"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_non_local",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_non_local",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_non_local",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_non_local",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_non_local",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_non_local",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "codevalancheSubscriptionQuota": {
+                  "format": "codevalanche-agent-subscription-quota/v1",
+                  "details": {
+                    "provider": "anthropic-cli",
+                    "modelId": "claude:fixture",
+                    "authRoute": "claude_subscription",
+                    "resetAt": "2026-10-28T18:00:00.000Z",
+                    "rateLimitType": "five_hour",
+                    "observedAt": "2026-10-28T13:00:00.000Z",
+                    "promptAccepted": false,
+                    "partialOutput": false,
+                    "exactContinuationHandle": null,
+                    "continuity": null
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_parked_blank_local",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_parked_blank_local",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_8",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:   ",
+                "conversationId": "conversation_run_parked_blank_local"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_blank_local",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_blank_local",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_blank_local",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_blank_local",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_blank_local",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_blank_local",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "codevalancheSubscriptionQuota": {
+                  "format": "codevalanche-agent-subscription-quota/v1",
+                  "details": {
+                    "provider": "anthropic-cli",
+                    "modelId": "claude:fixture",
+                    "authRoute": "claude_subscription",
+                    "resetAt": "2026-10-28T18:00:00.000Z",
+                    "rateLimitType": "five_hour",
+                    "observedAt": "2026-10-28T13:00:00.000Z",
+                    "promptAccepted": false,
+                    "partialOutput": false,
+                    "exactContinuationHandle": null,
+                    "continuity": null
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_plain_answer",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_plain_answer",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_9",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture/i",
+                "conversationId": "conversation_run_plain_answer"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_plain_answer",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_plain_answer",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_plain_answer",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_plain_answer",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_plain_answer",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_plain_answer",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "assistantMessage": "done"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_parked_padded_root",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_parked_padded_root",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_10",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:  /fixture/j  ",
+                "conversationId": "conversation_run_parked_padded_root"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_padded_root",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_padded_root",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_padded_root",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_padded_root",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_parked_padded_root",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_parked_padded_root",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "codevalancheSubscriptionQuota": {
+                  "format": "codevalanche-agent-subscription-quota/v1",
+                  "details": {
+                    "provider": "anthropic-cli",
+                    "modelId": "claude:fixture",
+                    "authRoute": "claude_subscription",
+                    "resetAt": "2026-10-28T18:00:00.000Z",
+                    "rateLimitType": "five_hour",
+                    "observedAt": "2026-10-28T13:00:00.000Z",
+                    "promptAccepted": false,
+                    "partialOutput": false,
+                    "exactContinuationHandle": null,
+                    "continuity": null
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_quota_cancelled",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_quota_cancelled",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_11",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture/k",
+                "conversationId": "conversation_run_quota_cancelled"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_cancelled",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_cancelled",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_cancelled",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_cancelled",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_cancelled",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_cancelled",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": {
+                "codevalancheSubscriptionQuota": {
+                  "format": "codevalanche-agent-subscription-quota/v1",
+                  "details": {
+                    "provider": "anthropic-cli",
+                    "modelId": "claude:fixture",
+                    "authRoute": "claude_subscription",
+                    "resetAt": "2026-10-28T18:00:00.000Z",
+                    "rateLimitType": "five_hour",
+                    "observedAt": "2026-10-28T13:00:00.000Z",
+                    "promptAccepted": false,
+                    "partialOutput": false,
+                    "exactContinuationHandle": null,
+                    "continuity": null
+                  }
+                }
+              }
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_cancelled",
+            "seq": 5,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.cancel.requested",
+            "payloadV": 1,
+            "payload": {
+              "reason": "user"
+            }
+          }
+        ]
+      },
+      {
+        "runId": "run_quota_array_output",
+        "events": [
+          {
+            "v": 1,
+            "runId": "run_quota_array_output",
+            "seq": 1,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "run.started",
+            "payloadV": 1,
+            "payload": {
+              "correlationId": "correlation_12",
+              "parentRunId": null,
+              "actor": {
+                "id": "fixture-user",
+                "kind": "local_user"
+              },
+              "workspace": {
+                "id": "workspace_fixture",
+                "rootRef": "local:/fixture/l",
+                "conversationId": "conversation_run_quota_array_output"
+              },
+              "goal": null,
+              "permissionMode": "ask",
+              "permissionSnapshot": [],
+              "fullAccessAuthority": null,
+              "retryOfRunId": null
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_array_output",
+            "seq": 2,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.requested",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_array_output",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "input": {
+                "prompt": "Original request"
+              },
+              "cancelPolicy": "best_effort"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_array_output",
+            "seq": 3,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.started",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_array_output",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent"
+            }
+          },
+          {
+            "v": 1,
+            "runId": "run_quota_array_output",
+            "seq": 4,
+            "ts": "2026-10-28T13:00:00.000Z",
+            "kind": "tool.resolved",
+            "payloadV": 1,
+            "payload": {
+              "toolCallId": "tool_run_quota_array_output",
+              "capabilityId": "external_agent.run",
+              "providerId": "external-agent",
+              "output": [
+                {
+                  "codevalancheSubscriptionQuota": {
+                    "format": "codevalanche-agent-subscription-quota/v1",
+                    "details": {
+                      "provider": "anthropic-cli",
+                      "modelId": "claude:fixture",
+                      "authRoute": "claude_subscription",
+                      "resetAt": "2026-10-28T18:00:00.000Z",
+                      "rateLimitType": "five_hour",
+                      "observedAt": "2026-10-28T13:00:00.000Z",
+                      "promptAccepted": false,
+                      "partialOutput": false,
+                      "exactContinuationHandle": null,
+                      "continuity": null
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "runId": "run_parked_a",
+        "reason": "subscription_quota_pause",
+        "workspaceRoot": "/fixture/a"
+      },
+      {
+        "runId": "run_parked_legacy_format",
+        "reason": "subscription_quota_pause",
+        "workspaceRoot": "/fixture/c"
+      },
+      {
+        "runId": "run_parked_non_local",
+        "reason": "subscription_quota_pause",
+        "workspaceRoot": null
+      },
+      {
+        "runId": "run_parked_blank_local",
+        "reason": "subscription_quota_pause",
+        "workspaceRoot": null
+      },
+      {
+        "runId": "run_parked_padded_root",
+        "reason": "subscription_quota_pause",
+        "workspaceRoot": "/fixture/j"
+      }
+    ]
+  },
+  "policy": [
+    {
+      "name": "cap_three_provider_attempts_declines_do_not_count",
+      "tenant": "match",
+      "beats": [
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "r1",
+                "workspaceRoot": "/fixture/r1"
+              },
+              {
+                "runId": "r2",
+                "workspaceRoot": "/fixture/r2"
+              },
+              {
+                "runId": "r3",
+                "workspaceRoot": "/fixture/r3"
+              },
+              {
+                "runId": "r4",
+                "workspaceRoot": "/fixture/r4"
+              },
+              {
+                "runId": "r5",
+                "workspaceRoot": "/fixture/r5"
+              },
+              {
+                "runId": "r6",
+                "workspaceRoot": "/fixture/r6"
+              }
+            ],
+            "outcomes": {
+              "r1": "declined",
+              "r2": "declined",
+              "r3": "settled_ok",
+              "r4": "failed",
+              "r5": "settled_ok",
+              "r6": "settled_ok"
+            }
+          },
+          "asked": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "events": [
+            {
+              "type": "run_declined",
+              "runId": "r1",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            },
+            {
+              "type": "run_declined",
+              "runId": "r2",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            },
+            {
+              "type": "run_resumed",
+              "runId": "r3"
+            },
+            {
+              "type": "run_failed",
+              "runId": "r4",
+              "detail": "provider_failed"
+            },
+            {
+              "type": "run_resumed",
+              "runId": "r5"
+            }
+          ],
+          "report": {
+            "scanned": 0,
+            "candidates": 6,
+            "skippedActive": 0,
+            "skippedForeignTenant": 0,
+            "attempts": [
+              {
+                "runId": "r1",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              },
+              {
+                "runId": "r2",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              },
+              {
+                "runId": "r3",
+                "reason": "subscription_quota_pause",
+                "resumed": true,
+                "status": "running",
+                "error": null,
+                "pending": false
+              },
+              {
+                "runId": "r4",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "provider_failed",
+                "pending": false
+              },
+              {
+                "runId": "r5",
+                "reason": "subscription_quota_pause",
+                "resumed": true,
+                "status": "running",
+                "error": null,
+                "pending": false
+              }
+            ],
+            "deferred": 1,
+            "refusal": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "foreign_and_missing_root_before_the_cap",
+      "tenant": "match",
+      "beats": [
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "r1",
+                "workspaceRoot": null
+              },
+              {
+                "runId": "r2",
+                "workspaceRoot": "/fixture/r2"
+              },
+              {
+                "runId": "r3",
+                "workspaceRoot": "/fixture/r3"
+              },
+              {
+                "runId": "r4",
+                "workspaceRoot": "/fixture/r4"
+              },
+              {
+                "runId": "r5",
+                "workspaceRoot": "/fixture/r5"
+              }
+            ],
+            "foreign": {
+              "r2": "workspace_not_authorized"
+            },
+            "ownershipThrows": [
+              "r3"
+            ],
+            "outcomes": {
+              "r4": "settled_ok",
+              "r5": "declined"
+            }
+          },
+          "asked": [
+            "r4",
+            "r5"
+          ],
+          "events": [
+            {
+              "type": "run_skipped_foreign_tenant",
+              "runId": "r1",
+              "detail": "workspace_root_missing"
+            },
+            {
+              "type": "run_skipped_foreign_tenant",
+              "runId": "r2",
+              "detail": "workspace_not_authorized"
+            },
+            {
+              "type": "run_skipped_foreign_tenant",
+              "runId": "r3",
+              "detail": "ownership_lookup_failed"
+            },
+            {
+              "type": "run_resumed",
+              "runId": "r4"
+            },
+            {
+              "type": "run_declined",
+              "runId": "r5",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            }
+          ],
+          "report": {
+            "scanned": 0,
+            "candidates": 5,
+            "skippedActive": 0,
+            "skippedForeignTenant": 3,
+            "attempts": [
+              {
+                "runId": "r4",
+                "reason": "subscription_quota_pause",
+                "resumed": true,
+                "status": "running",
+                "error": null,
+                "pending": false
+              },
+              {
+                "runId": "r5",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              }
+            ],
+            "deferred": 0,
+            "refusal": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "active_runs_are_skipped",
+      "tenant": "match",
+      "beats": [
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "r1",
+                "workspaceRoot": "/fixture/r1"
+              },
+              {
+                "runId": "r2",
+                "workspaceRoot": "/fixture/r2"
+              },
+              {
+                "runId": "r3",
+                "workspaceRoot": "/fixture/r3"
+              }
+            ],
+            "active": [
+              "r2"
+            ],
+            "outcomes": {
+              "r1": "declined",
+              "r3": "settled_ok"
+            }
+          },
+          "asked": [
+            "r1",
+            "r3"
+          ],
+          "events": [
+            {
+              "type": "run_declined",
+              "runId": "r1",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            },
+            {
+              "type": "run_resumed",
+              "runId": "r3"
+            }
+          ],
+          "report": {
+            "scanned": 0,
+            "candidates": 3,
+            "skippedActive": 1,
+            "skippedForeignTenant": 0,
+            "attempts": [
+              {
+                "runId": "r1",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              },
+              {
+                "runId": "r3",
+                "reason": "subscription_quota_pause",
+                "resumed": true,
+                "status": "running",
+                "error": null,
+                "pending": false
+              }
+            ],
+            "deferred": 0,
+            "refusal": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "detached_claims_hold_flights_and_rotate_the_cursor",
+      "tenant": "match",
+      "beats": [
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "a",
+                "workspaceRoot": "/fixture/a"
+              },
+              {
+                "runId": "b",
+                "workspaceRoot": "/fixture/b"
+              },
+              {
+                "runId": "c",
+                "workspaceRoot": "/fixture/c"
+              },
+              {
+                "runId": "d",
+                "workspaceRoot": "/fixture/d"
+              },
+              {
+                "runId": "e",
+                "workspaceRoot": "/fixture/e"
+              }
+            ],
+            "outcomes": {
+              "a": "claimed",
+              "b": "declined",
+              "c": "claimed",
+              "d": "claimed",
+              "e": "claimed"
+            }
+          },
+          "asked": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "events": [
+            {
+              "type": "run_declined",
+              "runId": "b",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            }
+          ],
+          "report": {
+            "scanned": 0,
+            "candidates": 5,
+            "skippedActive": 0,
+            "skippedForeignTenant": 0,
+            "attempts": [
+              {
+                "runId": "a",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": null,
+                "pending": true
+              },
+              {
+                "runId": "b",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              },
+              {
+                "runId": "c",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": null,
+                "pending": true
+              },
+              {
+                "runId": "d",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": null,
+                "pending": true
+              }
+            ],
+            "deferred": 1,
+            "refusal": null
+          }
+        },
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "a",
+                "workspaceRoot": "/fixture/a"
+              },
+              {
+                "runId": "b",
+                "workspaceRoot": "/fixture/b"
+              },
+              {
+                "runId": "c",
+                "workspaceRoot": "/fixture/c"
+              },
+              {
+                "runId": "d",
+                "workspaceRoot": "/fixture/d"
+              },
+              {
+                "runId": "e",
+                "workspaceRoot": "/fixture/e"
+              }
+            ],
+            "outcomes": {
+              "e": "claimed",
+              "b": "declined"
+            }
+          },
+          "asked": [],
+          "events": [],
+          "report": {
+            "scanned": 0,
+            "candidates": 5,
+            "skippedActive": 3,
+            "skippedForeignTenant": 0,
+            "attempts": [],
+            "deferred": 2,
+            "refusal": null
+          }
+        },
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "a",
+                "workspaceRoot": "/fixture/a"
+              },
+              {
+                "runId": "b",
+                "workspaceRoot": "/fixture/b"
+              },
+              {
+                "runId": "c",
+                "workspaceRoot": "/fixture/c"
+              },
+              {
+                "runId": "d",
+                "workspaceRoot": "/fixture/d"
+              },
+              {
+                "runId": "e",
+                "workspaceRoot": "/fixture/e"
+              }
+            ],
+            "land": [
+              "a",
+              "c"
+            ],
+            "outcomes": {
+              "e": "claimed",
+              "a": "declined",
+              "b": "claimed",
+              "c": "settled_ok"
+            }
+          },
+          "asked": [
+            "e",
+            "a",
+            "b"
+          ],
+          "events": [
+            {
+              "type": "run_declined",
+              "runId": "a",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            }
+          ],
+          "report": {
+            "scanned": 0,
+            "candidates": 5,
+            "skippedActive": 1,
+            "skippedForeignTenant": 0,
+            "attempts": [
+              {
+                "runId": "e",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": null,
+                "pending": true
+              },
+              {
+                "runId": "a",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              },
+              {
+                "runId": "b",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": null,
+                "pending": true
+              }
+            ],
+            "deferred": 1,
+            "refusal": null
+          }
+        },
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "a",
+                "workspaceRoot": "/fixture/a"
+              },
+              {
+                "runId": "b",
+                "workspaceRoot": "/fixture/b"
+              },
+              {
+                "runId": "c",
+                "workspaceRoot": "/fixture/c"
+              },
+              {
+                "runId": "d",
+                "workspaceRoot": "/fixture/d"
+              },
+              {
+                "runId": "e",
+                "workspaceRoot": "/fixture/e"
+              }
+            ],
+            "land": [
+              "b",
+              "d",
+              "e"
+            ],
+            "outcomes": {
+              "a": "declined",
+              "b": "declined",
+              "c": "declined",
+              "d": "declined",
+              "e": "declined"
+            }
+          },
+          "asked": [
+            "c",
+            "d",
+            "e",
+            "a",
+            "b"
+          ],
+          "events": [
+            {
+              "type": "run_declined",
+              "runId": "c",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            },
+            {
+              "type": "run_declined",
+              "runId": "d",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            },
+            {
+              "type": "run_declined",
+              "runId": "e",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            },
+            {
+              "type": "run_declined",
+              "runId": "a",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            },
+            {
+              "type": "run_declined",
+              "runId": "b",
+              "detail": "workspace_subscription_quota_readiness_reset_not_reached"
+            }
+          ],
+          "report": {
+            "scanned": 0,
+            "candidates": 5,
+            "skippedActive": 0,
+            "skippedForeignTenant": 0,
+            "attempts": [
+              {
+                "runId": "c",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              },
+              {
+                "runId": "d",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              },
+              {
+                "runId": "e",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              },
+              {
+                "runId": "a",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              },
+              {
+                "runId": "b",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "workspace_subscription_quota_readiness_reset_not_reached",
+                "pending": false
+              }
+            ],
+            "deferred": 0,
+            "refusal": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a_throwing_resume_does_not_end_the_sweep",
+      "tenant": "match",
+      "beats": [
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "r1",
+                "workspaceRoot": "/fixture/r1"
+              },
+              {
+                "runId": "r2",
+                "workspaceRoot": "/fixture/r2"
+              },
+              {
+                "runId": "r3",
+                "workspaceRoot": "/fixture/r3"
+              }
+            ],
+            "outcomes": {
+              "r1": "throw",
+              "r2": "declined_flag",
+              "r3": "settled_ok"
+            }
+          },
+          "asked": [
+            "r1",
+            "r2",
+            "r3"
+          ],
+          "events": [
+            {
+              "type": "run_failed",
+              "runId": "r1",
+              "detail": "executor_threw"
+            },
+            {
+              "type": "run_declined",
+              "runId": "r2",
+              "detail": "subscription_quota_resume_in_progress"
+            },
+            {
+              "type": "run_resumed",
+              "runId": "r3"
+            }
+          ],
+          "report": {
+            "scanned": 0,
+            "candidates": 3,
+            "skippedActive": 0,
+            "skippedForeignTenant": 0,
+            "attempts": [
+              {
+                "runId": "r1",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "executor_threw",
+                "pending": false
+              },
+              {
+                "runId": "r2",
+                "reason": "subscription_quota_pause",
+                "resumed": false,
+                "status": null,
+                "error": "subscription_quota_resume_in_progress",
+                "pending": false
+              },
+              {
+                "runId": "r3",
+                "reason": "subscription_quota_pause",
+                "resumed": true,
+                "status": "running",
+                "error": null,
+                "pending": false
+              }
+            ],
+            "deferred": 0,
+            "refusal": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "nothing_parked",
+      "tenant": "match",
+      "beats": [
+        {
+          "beat": {
+            "candidates": []
+          },
+          "asked": [],
+          "events": [],
+          "report": {
+            "scanned": 0,
+            "candidates": 0,
+            "skippedActive": 0,
+            "skippedForeignTenant": 0,
+            "attempts": [],
+            "deferred": 0,
+            "refusal": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "no_session",
+      "tenant": "missing",
+      "beats": [
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "r1",
+                "workspaceRoot": "/fixture/r1"
+              }
+            ],
+            "outcomes": {
+              "r1": "settled_ok"
+            }
+          },
+          "asked": [],
+          "events": [],
+          "report": {
+            "scanned": 0,
+            "candidates": 0,
+            "skippedActive": 0,
+            "skippedForeignTenant": 0,
+            "attempts": [],
+            "deferred": 0,
+            "refusal": "tenant_session_missing"
+          }
+        }
+      ]
+    },
+    {
+      "name": "other_tenant_session",
+      "tenant": "mismatch",
+      "beats": [
+        {
+          "beat": {
+            "candidates": [
+              {
+                "runId": "r1",
+                "workspaceRoot": "/fixture/r1"
+              }
+            ],
+            "outcomes": {
+              "r1": "settled_ok"
+            }
+          },
+          "asked": [],
+          "events": [],
+          "report": {
+            "scanned": 0,
+            "candidates": 0,
+            "skippedActive": 0,
+            "skippedForeignTenant": 0,
+            "attempts": [],
+            "deferred": 0,
+            "refusal": "tenant_session_mismatch"
+          }
+        }
+      ]
+    }
+  ]
+}

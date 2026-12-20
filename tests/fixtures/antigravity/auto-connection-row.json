@@ -1,0 +1,320 @@
+{
+  "requestId": "a9e1a9e1-7a5c-4c0d-8e6f-00000000a9e1",
+  "agentId": "dedicated:antigravity",
+  "label": "Antigravity",
+  "registryRevision": null,
+  "requestFingerprint": "1e95a51cc1dc47a452593bbedf9d1a2af3b0a10f0c5bf9d82c8c5f4e8f86e8b5",
+  "schemaVersion": 1,
+  "connectionId": "cvconn_a9e1a9e1-0000-4000-8000-00000000a9e1",
+  "revision": 4,
+  "enabledForNewRuns": true,
+  "state": "initialized",
+  "detached": false,
+  "launch": {
+    "command": "C:\\Users\\person\\AppData\\Local\\agy\\bin\\agy.exe",
+    "args": [
+      "acp"
+    ],
+    "environment": {},
+    "dedicatedAgent": "antigravity",
+    "credentialConnectionId": null
+  },
+  "installation": {
+    "schemaVersion": 1,
+    "command": "C:\\Users\\person\\AppData\\Local\\agy\\bin\\agy.exe",
+    "args": [
+      "acp"
+    ],
+    "agentId": "antigravity",
+    "version": "1.5.13",
+    "distribution": "user",
+    "source": "user",
+    "integrity": "user_install"
+  },
+  "probe": {
+    "protocolVersion": 1,
+    "agentInfo": {
+      "name": "Antigravity ACP Server",
+      "version": "1.5.13"
+    },
+    "agentCapabilities": {
+      "loadSession": true,
+      "load_session": true,
+      "promptCapabilities": {
+        "image": true,
+        "audio": false,
+        "embeddedContext": true
+      },
+      "sessionCapabilities": {
+        "resume": {},
+        "close": {},
+        "load": {},
+        "list": {},
+        "additionalDirectories": {}
+      },
+      "session_capabilities": {
+        "resume": {},
+        "close": {},
+        "load": {},
+        "list": {},
+        "additionalDirectories": {}
+      },
+      "auth": {
+        "logout": {}
+      },
+      "_meta": {
+        "antigravity": {
+          "tier": true,
+          "systemPrompt": {
+            "append": true
+          }
+        }
+      }
+    },
+    "authMethods": [
+      {
+        "id": "oauth-personal",
+        "name": "Log in with Google"
+      },
+      {
+        "id": "oauth-business",
+        "name": "Log in with Gemini Enterprise"
+      },
+      {
+        "id": "gemini-api-key",
+        "name": "Gemini API key"
+      },
+      {
+        "id": "agent-platform",
+        "name": "Gemini Enterprise Agent Platform"
+      }
+    ],
+    "observedAt": 1795208069618,
+    "sessionCreated": true,
+    "authenticatedMethodId": "oauth-personal",
+    "models": {
+      "availableModels": [
+        {
+          "modelId": "gemini-4-neon-high",
+          "name": "Gemini 4 Neon (High)"
+        },
+        {
+          "modelId": "gemini-4-neon-xhigh",
+          "name": "Gemini 4 Neon (XHigh)"
+        },
+        {
+          "modelId": "gemini-4-neon-medium",
+          "name": "Gemini 4 Neon (Medium)"
+        },
+        {
+          "modelId": "gemini-4-neon-low",
+          "name": "Gemini 4 Neon (Low)"
+        },
+        {
+          "modelId": "gemini-4-argon-medium",
+          "name": "Gemini 4 Argon (Medium)"
+        },
+        {
+          "modelId": "gemini-4-argon-high",
+          "name": "Gemini 4 Argon (High)"
+        },
+        {
+          "modelId": "gemini-4-argon-low",
+          "name": "Gemini 4 Argon (Low)"
+        },
+        {
+          "modelId": "gemini-4-hydrogen-high",
+          "name": "Gemini 4 Hydrogen (High)"
+        },
+        {
+          "modelId": "gemini-4-hydrogen-xhigh",
+          "name": "Gemini 4 Hydrogen (XHigh)"
+        },
+        {
+          "modelId": "gemini-4-hydrogen-medium",
+          "name": "Gemini 4 Hydrogen (Medium)"
+        },
+        {
+          "modelId": "gemini-4-hydrogen-low",
+          "name": "Gemini 4 Hydrogen (Low)"
+        },
+        {
+          "modelId": "gemini-pro-orchestrator-neon",
+          "name": "Orchestrator (Neon)"
+        },
+        {
+          "modelId": "gemini-pro-orchestrator-g1-pro",
+          "name": "Orchestrator (Argon)"
+        },
+        {
+          "modelId": "gemini-3.8-flash-high",
+          "name": "Gemini 3.8 Flash (High)"
+        },
+        {
+          "modelId": "gemini-3.8-flash-medium",
+          "name": "Gemini 3.8 Flash (Medium)"
+        },
+        {
+          "modelId": "gemini-3.8-flash-low",
+          "name": "Gemini 3.8 Flash (Low)"
+        },
+        {
+          "modelId": "claude-opus-5-5-low",
+          "name": "Claude Opus 5.5 (Low)"
+        },
+        {
+          "modelId": "claude-opus-5-5-medium",
+          "name": "Claude Opus 5.5 (Medium)"
+        },
+        {
+          "modelId": "claude-opus-5-5-high",
+          "name": "Claude Opus 5.5 (High)"
+        },
+        {
+          "modelId": "claude-sonnet-5-5-low",
+          "name": "Claude Sonnet 5.5 (Low)"
+        },
+        {
+          "modelId": "claude-sonnet-5-5-medium",
+          "name": "Claude Sonnet 5.5 (Medium)"
+        },
+        {
+          "modelId": "claude-sonnet-5-5-high",
+          "name": "Claude Sonnet 5.5 (High)"
+        },
+        {
+          "modelId": "gpt-oss-120b-medium",
+          "name": "GPT-OSS 120B (Medium)"
+        }
+      ],
+      "currentModelId": "gemini-4-neon-high"
+    },
+    "modes": {
+      "currentModeId": "default",
+      "availableModes": [
+        {
+          "id": "default",
+          "name": "Default",
+          "description": "Ask before edits and commands, per your permission settings."
+        },
+        {
+          "id": "accept-edits",
+          "name": "Accept edits",
+          "description": "Approve file edits in the workspace without asking."
+        },
+        {
+          "id": "auto",
+          "name": "Auto",
+          "description": "Approve edits and safe commands; ask before irreversible actions."
+        },
+        {
+          "id": "plan",
+          "name": "Plan",
+          "description": "Plan carefully before executing a task."
+        }
+      ]
+    },
+    "configOptions": [
+      {
+        "id": "model",
+        "name": "Model",
+        "category": "model",
+        "type": "select",
+        "currentValue": "gemini-4-neon",
+        "options": [
+          {
+            "value": "gemini-4-neon",
+            "name": "Gemini 4 Neon"
+          },
+          {
+            "value": "gemini-4-argon",
+            "name": "Gemini 4 Argon"
+          },
+          {
+            "value": "gemini-4-hydrogen",
+            "name": "Gemini 4 Hydrogen"
+          },
+          {
+            "value": "gemini-pro-orchestrator-neon",
+            "name": "Orchestrator (Neon)"
+          },
+          {
+            "value": "gemini-pro-orchestrator-g1-pro",
+            "name": "Orchestrator (Argon)"
+          },
+          {
+            "value": "gemini-3.8-flash",
+            "name": "Gemini 3.8 Flash"
+          },
+          {
+            "value": "claude-opus-5-5",
+            "name": "Claude Opus 5.5"
+          },
+          {
+            "value": "claude-sonnet-5-5",
+            "name": "Claude Sonnet 5.5"
+          },
+          {
+            "value": "gpt-oss-120b-medium",
+            "name": "GPT-OSS 120B (Medium)"
+          }
+        ]
+      },
+      {
+        "id": "thought_level",
+        "name": "Thinking Level",
+        "category": "thought_level",
+        "type": "select",
+        "currentValue": "high",
+        "options": [
+          {
+            "value": "low",
+            "name": "Low"
+          },
+          {
+            "value": "medium",
+            "name": "Medium"
+          },
+          {
+            "value": "high",
+            "name": "High"
+          },
+          {
+            "value": "xhigh",
+            "name": "Extra"
+          }
+        ]
+      },
+      {
+        "id": "mode",
+        "name": "Mode",
+        "category": "mode",
+        "type": "select",
+        "currentValue": "default",
+        "options": [
+          {
+            "value": "default",
+            "name": "Default",
+            "description": "Ask before edits and commands, per your permission settings."
+          },
+          {
+            "value": "accept-edits",
+            "name": "Accept edits",
+            "description": "Approve file edits in the workspace without asking."
+          },
+          {
+            "value": "auto",
+            "name": "Auto",
+            "description": "Approve edits and safe commands; ask before irreversible actions."
+          },
+          {
+            "value": "plan",
+            "name": "Plan",
+            "description": "Plan carefully before executing a task."
+          }
+        ]
+      }
+    ]
+  },
+  "error": null
+}

@@ -1,0 +1,12 @@
+{
+  "asCodevalancheDesktopAutomationDeliveryClientError": "033a3298426f708a55e3cefaf2e5b6a89219770e38b098ec3f181ba5b5e7afee",
+  "resolveCodevalancheDesktopAutomationDeliveryStateRoot": "3002614d4c632702a6b6b41fa0ae11743643bd36f0bbcc75aec4e096f40cd8d6",
+  "resolveCodevalancheDesktopAutomationDeliveryHost": "f5634678ce0920313399dd9c92d357edd10b17c9efd24f0ef29caa0fca4e0679",
+  "resolveCodevalancheDesktopAutomationDeliveryRuntimeHost": "9fde6c7a41e04c921ca2744a85f7623ea1bcd8da06adf75e1aa01ec1ed61e9ce",
+  "buildCodevalancheDesktopAutomationDeliveryAuthorityProjection": "f574ed699a261694b92fab0f50763eb61587c34ff6de775480862b549364d909",
+  "runDeliveryRequest": "9e156b0d1200421c1ffb70b25431834e45a3d82a41a2550d867c94c517415564",
+  "buildScheduleProjection": "ecd1ee6b1b91fd272463549cba419df59efeb2da2ad353094dcaeb8ed7c2f509",
+  "codevalancheDesktopAutomationWorkspaceRootDigest": "88ed95eaf6253e582f1d52cf1374e5d5bf066f5a3dcd4ab2998eef44ba5dcbbc",
+  "normalizeWorkspaceRoot": "828b561d16e66ee6c02ec166ab8068ea07357c14d795c2dfa2a9775c19d6fed6",
+  "sha256": "8b13e06ef76bedd1576cf25f774f14c0fd0166a2bae620cc80cdbb2a8f88a47d"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "H17",
+  "label": "Intel Arc 8 GiB",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 25769803776,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "Intel Arc synthetic 8",
+      "vramBytes": 8589934592,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 7730941132,
+  "shared": false,
+  "backend": "vulkan"
+}

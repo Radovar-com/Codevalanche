@@ -1,0 +1,23 @@
+{
+  "text": "Restore captured files?Sample · snapshot-1Replace these files with their captured snapshot versions. A file captured as absent will be removed. Other project files are preserved.sample.tsCancelRestore snapshot",
+  "rect": {
+    "width": 512,
+    "height": 268
+  },
+  "controls": [
+    {
+      "text": "Cancel",
+      "label": null
+    },
+    {
+      "text": "Restore snapshot",
+      "label": "Restore snapshot"
+    }
+  ],
+  "style": [
+    "24px",
+    "14px",
+    "rgb(255, 255, 255)",
+    "rgb(12, 21, 24)"
+  ]
+}

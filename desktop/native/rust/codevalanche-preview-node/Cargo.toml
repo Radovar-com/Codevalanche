@@ -1,0 +1,16 @@
+[package]
+name = "codevalanche-preview-node"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+codevalanche-process-supervisor = { path = "../process-supervisor" }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[[example]]
+name = "fn6a-preview-node-probe"
+path = "../../../../tests/git/fn6a-preview-node-probe.rs"

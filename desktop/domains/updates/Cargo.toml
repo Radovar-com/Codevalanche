@@ -1,0 +1,30 @@
+[package]
+workspace = "../../native/rust"
+name = "creator-native-updates"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+
+[features]
+test-support = []
+
+[dependencies]
+codevalanche-platform-core = { path = "../../native/rust/codevalanche-platform/core" }
+codevalanche-fs-journal = { path = "../../native/rust/kernel/codevalanche-fs-journal" }
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+ed25519-dalek = { version = "2", features = ["pkcs8", "pem"] }
+native-tls = "0.2"
+ryu-js = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+ureq = { version = "2", default-features = false, features = ["native-tls"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+creator-native-updates = { path = ".", features = ["test-support"] }

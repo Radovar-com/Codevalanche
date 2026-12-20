@@ -1,0 +1,5 @@
+[
+  "app/studio/_components/codevalancheStudioCoordinatorWorkedLineModel.ts#formatCodevalancheMissionDuration",
+  "app/studio/_components/codevalancheStudioProjectTabCardModel.ts#formatCodevalancheStudioDuration",
+  "app/studio/settings/_components/anthropicUsageCardModel.ts#formatProviderRateLimitDuration"
+]

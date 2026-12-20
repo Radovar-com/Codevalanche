@@ -1,0 +1,56 @@
+{
+ "budgetInput": {
+  "ok": true,
+  "workspaces": [
+   {
+    "id": "w"
+   }
+  ],
+  "conversations": [
+   {
+    "id": "c",
+    "messages": [
+     {
+      "id": "a",
+      "createdAt": "2026-01-01T00:00:00.000Z"
+     },
+     {
+      "id": "b",
+      "createdAt": "not a date"
+     },
+     {
+      "id": "c",
+      "createdAt": "2026-01-02T00:00:00.000Z"
+     }
+    ]
+   }
+  ],
+  "defaults": {
+   "workspaceRoot": null,
+   "modelId": null
+  }
+ },
+ "budgetMessageIds": [
+  "a",
+  "b",
+  "c"
+ ],
+ "routeInput": [
+  {
+   "id": "valid",
+   "createdAt": "2026-01-02T00:00:00.000Z"
+  },
+  {
+   "id": "invalid",
+   "createdAt": "garbage"
+  }
+ ],
+ "routeSortIds": [
+  "valid",
+  "invalid"
+ ],
+ "routeIds": [
+  "valid",
+  "invalid"
+ ]
+}

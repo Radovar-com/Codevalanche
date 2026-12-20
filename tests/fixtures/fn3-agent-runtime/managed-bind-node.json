@@ -1,0 +1,684 @@
+{
+ "setup": [
+  {
+   "operation": "snapshot",
+   "incarnationId": "$inc",
+   "storeEpoch": "epoch_alpha",
+   "storeRevision": 1,
+   "legacyDefaults": {
+    "anthropic": "cvconn_00000001-0000-4000-8000-000000000001",
+    "openai": "cvconn_00000002-0000-4000-8000-000000000002"
+   },
+   "connections": [
+    {
+     "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+     "providerId": "anthropic",
+     "credentialValue": "synthetic-key-anthropic",
+     "runConfig": {},
+     "activation": {
+      "activationId": "act_1",
+      "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "cred_1",
+       "version": "v1"
+      },
+      "storeEpoch": "epoch_alpha",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "enabledForNewRuns": true
+     }
+    },
+    {
+     "connectionId": "cvconn_00000002-0000-4000-8000-000000000002",
+     "providerId": "openai",
+     "credentialValue": "synthetic-key-openai",
+     "runConfig": {},
+     "activation": {
+      "activationId": "act_2",
+      "connectionId": "cvconn_00000002-0000-4000-8000-000000000002",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "cred_2",
+       "version": "v1"
+      },
+      "storeEpoch": "epoch_alpha",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "enabledForNewRuns": true
+     }
+    },
+    {
+     "connectionId": "cvconn_00000003-0000-4000-8000-000000000003",
+     "providerId": "deepseek",
+     "credentialValue": "synthetic-key-deepseek",
+     "runConfig": {},
+     "activation": {
+      "activationId": "act_3",
+      "connectionId": "cvconn_00000003-0000-4000-8000-000000000003",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "cred_3",
+       "version": "v1"
+      },
+      "storeEpoch": "epoch_alpha",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "enabledForNewRuns": true
+     }
+    },
+    {
+     "connectionId": "cvconn_00000004-0000-4000-8000-000000000004",
+     "providerId": "grok",
+     "credentialValue": null,
+     "runConfig": {},
+     "activation": {
+      "activationId": "act_4",
+      "connectionId": "cvconn_00000004-0000-4000-8000-000000000004",
+      "configRevision": 1,
+      "credentialRef": null,
+      "storeEpoch": "epoch_alpha",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "enabledForNewRuns": true
+     }
+    },
+    {
+     "connectionId": "cvconn_00000005-0000-4000-8000-000000000005",
+     "providerId": "anthropic",
+     "credentialValue": "synthetic-key-second",
+     "runConfig": {},
+     "activation": {
+      "activationId": "act_5",
+      "connectionId": "cvconn_00000005-0000-4000-8000-000000000005",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "cred_5",
+       "version": "v1"
+      },
+      "storeEpoch": "epoch_alpha",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "enabledForNewRuns": false
+     }
+    }
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "name": "managed anthropic",
+   "providerId": "anthropic",
+   "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "managed anthropic with a delta",
+   "providerId": "anthropic",
+   "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"GEMINI_API_KEY\",\"openai_api_key\"],\"original\":{\"GEMINI_API_KEY\":null},\"extra\":\"kept\"}"
+   }
+  },
+  {
+   "name": "managed anthropic with a broken delta",
+   "providerId": "anthropic",
+   "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "not json"
+   }
+  },
+  {
+   "name": "managed openai",
+   "providerId": "openai",
+   "connectionId": "cvconn_00000002-0000-4000-8000-000000000002",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "managed openai with a delta",
+   "providerId": "openai",
+   "connectionId": "cvconn_00000002-0000-4000-8000-000000000002",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"GEMINI_API_KEY\",\"openai_api_key\"],\"original\":{\"GEMINI_API_KEY\":null},\"extra\":\"kept\"}"
+   }
+  },
+  {
+   "name": "managed deepseek",
+   "providerId": "deepseek",
+   "connectionId": "cvconn_00000003-0000-4000-8000-000000000003",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "disabled connection",
+   "providerId": "anthropic",
+   "connectionId": "cvconn_00000005-0000-4000-8000-000000000005",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "no credential",
+   "providerId": "grok",
+   "connectionId": "cvconn_00000004-0000-4000-8000-000000000004",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "unknown id",
+   "providerId": "anthropic",
+   "connectionId": "cvconn_00000009-0000-4000-8000-000000000009",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "provider mismatch",
+   "providerId": "openai",
+   "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "legacy default (no id)",
+   "providerId": "anthropic",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "legacy default (alias)",
+   "providerId": "openai",
+   "connectionId": "542beec81be2ea5dcbec7f7e8fdb3a69",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "legacy default (secret ref)",
+   "providerId": "openai",
+   "connectionId": "codevalanche-secret://openai",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "legacy default (short ref)",
+   "providerId": "deepseek",
+   "connectionId": "secret://deepseek",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "ambient provider",
+   "providerId": "gemini",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "ambient provider with an id",
+   "providerId": "gemini",
+   "connectionId": "d13a5ea86b1e61280dd42a69cfbf2c1f",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "foreign id",
+   "providerId": "anthropic",
+   "connectionId": "plain-connection",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "cloud without an id",
+   "providerId": "openai-compatible-cloud",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "cloud with an unmanaged id",
+   "providerId": "openai-compatible-cloud",
+   "connectionId": "c0aeda03cc1cfd302a6993d3b99caa40",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "not a credential provider (id)",
+   "providerId": "codex",
+   "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  },
+  {
+   "name": "not a credential provider",
+   "providerId": "codex",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   }
+  }
+ ],
+ "rows": [
+  {
+   "name": "managed anthropic",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"ANTHROPIC_API_KEY\"],\"original\":{}}",
+    "ANTHROPIC_API_KEY": "synthetic-key-anthropic"
+   },
+   "lease": {
+    "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+    "providerId": "anthropic"
+   }
+  },
+  {
+   "name": "managed anthropic with a delta",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"GEMINI_API_KEY\",\"openai_api_key\",\"ANTHROPIC_API_KEY\"],\"original\":{\"GEMINI_API_KEY\":null},\"extra\":\"kept\"}",
+    "ANTHROPIC_API_KEY": "synthetic-key-anthropic"
+   },
+   "lease": {
+    "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+    "providerId": "anthropic"
+   }
+  },
+  {
+   "name": "managed anthropic with a broken delta",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"ANTHROPIC_API_KEY\"],\"original\":{}}",
+    "ANTHROPIC_API_KEY": "synthetic-key-anthropic"
+   },
+   "lease": {
+    "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+    "providerId": "anthropic"
+   }
+  },
+  {
+   "name": "managed openai",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"OPENAI_API_KEY\"],\"original\":{}}",
+    "OPENAI_API_KEY": "synthetic-key-openai"
+   },
+   "lease": {
+    "connectionId": "cvconn_00000002-0000-4000-8000-000000000002",
+    "providerId": "openai"
+   }
+  },
+  {
+   "name": "managed openai with a delta",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"GEMINI_API_KEY\",\"openai_api_key\",\"OPENAI_API_KEY\"],\"original\":{\"GEMINI_API_KEY\":null},\"extra\":\"kept\"}",
+    "OPENAI_API_KEY": "synthetic-key-openai"
+   },
+   "lease": {
+    "connectionId": "cvconn_00000002-0000-4000-8000-000000000002",
+    "providerId": "openai"
+   }
+  },
+  {
+   "name": "managed deepseek",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"DEEPSEEK_API_KEY\"],\"original\":{}}",
+    "DEEPSEEK_API_KEY": "synthetic-key-deepseek"
+   },
+   "lease": {
+    "connectionId": "cvconn_00000003-0000-4000-8000-000000000003",
+    "providerId": "deepseek"
+   }
+  },
+  {
+   "name": "disabled connection",
+   "error": "connection_disabled"
+  },
+  {
+   "name": "no credential",
+   "error": "connection_credential_missing"
+  },
+  {
+   "name": "unknown id",
+   "error": "connection_instance_missing"
+  },
+  {
+   "name": "provider mismatch",
+   "error": "connection_provider_mismatch"
+  },
+  {
+   "name": "legacy default (no id)",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"ANTHROPIC_API_KEY\"],\"original\":{}}",
+    "ANTHROPIC_API_KEY": "synthetic-key-anthropic"
+   },
+   "lease": {
+    "connectionId": "cvconn_00000001-0000-4000-8000-000000000001",
+    "providerId": "anthropic"
+   }
+  },
+  {
+   "name": "legacy default (alias)",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"OPENAI_API_KEY\"],\"original\":{}}",
+    "OPENAI_API_KEY": "synthetic-key-openai"
+   },
+   "lease": {
+    "connectionId": "cvconn_00000002-0000-4000-8000-000000000002",
+    "providerId": "openai"
+   }
+  },
+  {
+   "name": "legacy default (secret ref)",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "UNRELATED": "kept",
+    "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"OPENAI_API_KEY\"],\"original\":{}}",
+    "OPENAI_API_KEY": "synthetic-key-openai"
+   },
+   "lease": {
+    "connectionId": "cvconn_00000002-0000-4000-8000-000000000002",
+    "providerId": "openai"
+   }
+  },
+  {
+   "name": "legacy default (short ref)",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   },
+   "lease": null
+  },
+  {
+   "name": "ambient provider",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   },
+   "lease": null
+  },
+  {
+   "name": "ambient provider with an id",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   },
+   "lease": null
+  },
+  {
+   "name": "foreign id",
+   "error": "connection_instance_unknown"
+  },
+  {
+   "name": "cloud without an id",
+   "error": "connection_instance_unknown"
+  },
+  {
+   "name": "cloud with an unmanaged id",
+   "error": "connection_instance_unknown"
+  },
+  {
+   "name": "not a credential provider (id)",
+   "error": "connection_provider_mismatch"
+  },
+  {
+   "name": "not a credential provider",
+   "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/synthetic",
+    "ANTHROPIC_API_KEY": "ambient-anthropic",
+    "openai_api_key": "ambient-openai",
+    "DEEPSEEK_API_KEY": "ambient-deepseek",
+    "GEMINI_API_KEY": "ambient-gemini",
+    "ANTHROPIC_OAUTH_TOKEN": "ambient-oauth",
+    "ANTHROPIC_AUTH_TOKEN": "ambient-token",
+    "UNRELATED": "kept"
+   },
+   "lease": null
+  }
+ ],
+ "fingerprints": {
+  "codexApiKey": "e724d4b7108214780b16ea756ea68ea8da6246912ba97bd5b0218d84f6049f0e",
+  "codexGateway": "6bdfa54f2c6d3c6074887f32061d5e5206daaf30321d7846a1a7eb4864fe93e0",
+  "claudeApiKey": "68aa6e0ce025e7cb60eccd895a4a0b065a804e03f00d92d5f5f712a82176e22b",
+  "claudeGateway": "92c161409fff88baa5c4abbde9146e937183d4fd8537cac8bb542b8896c520af",
+  "claudeUnmanaged": "856a2c157b0496803be384e77140eb2b8a54e3b1e06e601f6c04c204817ea391"
+ },
+ "sentences": {
+  "connection_new_run_unavailable": "This connection cannot start a new task. Open AI Connections to check or enable it, then try again.",
+  "connection_run_lease_stale": "The AI app's account changed or is no longer available. Check the account under AI Providers, then try again.",
+  "connection_binding_unavailable": "The AI app's account changed or is no longer available. Check the account under AI Providers, then try again.",
+  "managed_connection_new_run_unavailable": "This connection cannot start a new task. Open AI Connections to check or enable it, then try again.",
+  "claude_cli_credential_rotated": "The AI app's account changed or is no longer available. Check the account under AI Providers, then try again.",
+  "claude_cli_credential_rotated_run_failure": "The Anthropic credential selected for this run changed while it was active, so the run was stopped. Retry with the current credential."
+ },
+ "leases": {
+  "anthropic": "cvconn_00000001-0000-4000-8000-000000000001",
+  "openai": "cvconn_00000002-0000-4000-8000-000000000002"
+ }
+}

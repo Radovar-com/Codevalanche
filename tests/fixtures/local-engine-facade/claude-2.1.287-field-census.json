@@ -1,0 +1,16 @@
+{
+  "version": "2.1.287",
+  "fields": [
+    "model",
+    "messages",
+    "system",
+    "tools",
+    "metadata",
+    "max_tokens",
+    "thinking",
+    "context_management",
+    "safeguards",
+    "output_config",
+    "stream"
+  ]
+}

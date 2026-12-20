@@ -1,0 +1,71 @@
+{
+  "format": "codevalanche-engine-control-catalog/v1",
+  "entries": [
+    {
+      "id": "codevalanche-local-deepseek-r1-14b",
+      "tag": "deepseek-r1:14b",
+      "modelId": "creator-local:deepseek-r1:14b",
+      "label": "DeepSeek R1 Distill Qwen 14B",
+      "repo": "bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF",
+      "file": "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "sizeBytes": 8988110240,
+      "sha256": "0b319bd0572f2730bfe11cc751defe82045fad5085b4e60591ac2cd2d9633181",
+      "downloadUrl": "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF/resolve/9f5d77d401799416e0702290a691038b44012e0c/DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf",
+      "architectureRunnable": true,
+      "chatTemplate": {
+        "ggufSha256": "0b319bd0572f2730bfe11cc751defe82045fad5085b4e60591ac2cd2d9633181",
+        "file": "llama-cpp-deepseek-r1.jinja",
+        "sha256": "0d11fd8d7cf3f212733d73dfe09ead89a14a18816661dc30ea1fb3147428fba1"
+      }
+    },
+    {
+      "id": "codevalanche-local-gemma4-26b-a4b",
+      "tag": "gemma4:26b-a4b",
+      "modelId": "creator-local:gemma4:26b-a4b",
+      "label": "Gemma 4 26B-A4B",
+      "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+      "file": "gemma-4-26B_q4_0-it.gguf",
+      "quant": "Q4_0",
+      "sizeBytes": 14439363584,
+      "sha256": "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d",
+      "downloadUrl": "https://huggingface.co/google/gemma-4-26B-A4B-it-qat-q4_0-gguf/resolve/d1c082be9cf3c8a514acf63b8761f4b41935842e/gemma-4-26B_q4_0-it.gguf",
+      "architectureRunnable": true,
+      "chatTemplate": null,
+      "visionAdapter": {
+        "file": "gemma-4-26B-it-mmproj.gguf",
+        "sizeBytes": 1194828160,
+        "sha256": "a359953a076b877db30c31dbbb4c6d93b4a6e017ee5db5784247e4d4c0dd4f3b",
+        "downloadUrl": "https://huggingface.co/google/gemma-4-26B-A4B-it-qat-q4_0-gguf/resolve/d1c082be9cf3c8a514acf63b8761f4b41935842e/gemma-4-26B-it-mmproj.gguf"
+      }
+    },
+    {
+      "id": "codevalanche-local-lfm2-5-24b-a2b",
+      "tag": "lfm2.5:24b-a2b",
+      "modelId": "creator-local:lfm2.5:24b-a2b",
+      "label": "LFM2.5 24B-A2B",
+      "repo": "LiquidAI/LFM2.5-24B-A2B-GGUF",
+      "file": "LFM2.5-24B-A2B-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "sizeBytes": 14526258464,
+      "sha256": "d3334405b96228eb9908cdebb5c6194908f2da64282bda852afc3a3910c64e7d",
+      "downloadUrl": "https://huggingface.co/LiquidAI/LFM2.5-24B-A2B-GGUF/resolve/0912d33141f77e10705345a6732bfd83f0252fdc/LFM2.5-24B-A2B-Q4_K_M.gguf",
+      "architectureRunnable": true,
+      "chatTemplate": null
+    },
+    {
+      "id": "codevalanche-local-qwen3-8-27b",
+      "tag": "qwen3.8:27b",
+      "modelId": "creator-local:qwen3.8:27b",
+      "label": "Qwen3.8 27B",
+      "repo": "unsloth/Qwen3.8-27B-GGUF",
+      "file": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "sizeBytes": 16464440224,
+      "sha256": "322e194ff79741c7baa497c240f677f54b201b0efab44ca8e50f122b39123482",
+      "downloadUrl": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/313447f257f7ebde0b968e4778feef774546ed81/Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "architectureRunnable": true,
+      "chatTemplate": null
+    }
+  ]
+}

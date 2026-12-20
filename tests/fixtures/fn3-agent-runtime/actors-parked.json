@@ -1,0 +1,29 @@
+{
+  "source": "lib/desktop/claudeCliParkedWorkLedger.ts",
+  "result": {
+    "dropped": 1
+  },
+  "record": {
+    "v": 1,
+    "state": "dropped",
+    "sessionId": "fixture-session",
+    "runId": "fixture-run",
+    "workspaceId": "fixture-workspace",
+    "conversationId": "fixture-conversation",
+    "taskCount": 2,
+    "ownerPid": 1,
+    "ownerToken": "foreign-owner",
+    "parkedAt": "2026-10-29T00:00:00.000Z",
+    "droppedAt": "<clock>"
+  },
+  "trace": [
+    {
+      "runId": "fixture-run",
+      "step": "child.background_work_dropped",
+      "details": {
+        "taskCount": 2,
+        "reason": "process_ended"
+      }
+    }
+  ]
+}

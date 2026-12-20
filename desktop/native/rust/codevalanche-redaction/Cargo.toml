@@ -1,0 +1,9 @@
+[package]
+name = "codevalanche-redaction"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "The one list of vendor secret-token shapes every Codevalanche redactor masks."
+
+[dependencies]
+regex.workspace = true

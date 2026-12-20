@@ -1,0 +1,591 @@
+{
+  "nowIso": "2026-11-03T08:00:00.000Z",
+  "workspaces": [
+    {
+      "id": "cws_a",
+      "name": "Alpha",
+      "rootDir": "/fixture/alpha"
+    },
+    {
+      "id": "cws_b",
+      "name": "Beta",
+      "rootDir": "/fixture/beta"
+    }
+  ],
+  "conversations": {
+    "cws_a": [
+      {
+        "id": "old_1",
+        "title": "Conversation old_1",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-10-04T08:00:00.000Z|1|cwa_old_1",
+        "lastActivityId": "cwa_old_1",
+        "readAt": "2026-10-04T08:00:00.000Z",
+        "createdAt": "2026-10-03T08:00:00.000Z",
+        "updatedAt": "2026-10-04T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      },
+      {
+        "id": "old_2",
+        "title": "Conversation old_2",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-10-22T08:00:00.000Z|1|cwa_old_2",
+        "lastActivityId": "cwa_old_2",
+        "readAt": "2026-10-22T08:00:00.000Z",
+        "createdAt": "2026-10-21T08:00:00.000Z",
+        "updatedAt": "2026-10-22T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      },
+      {
+        "id": "fresh",
+        "title": "Conversation fresh",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-11-01T08:00:00.000Z|1|cwa_fresh",
+        "lastActivityId": "cwa_fresh",
+        "readAt": "2026-11-01T08:00:00.000Z",
+        "createdAt": "2026-10-31T08:00:00.000Z",
+        "updatedAt": "2026-11-01T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      },
+      {
+        "id": "pinned",
+        "title": "Conversation pinned",
+        "pinned": true,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-09-24T08:00:00.000Z|1|cwa_pinned",
+        "lastActivityId": "cwa_pinned",
+        "readAt": "2026-09-24T08:00:00.000Z",
+        "createdAt": "2026-09-23T08:00:00.000Z",
+        "updatedAt": "2026-09-24T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      },
+      {
+        "id": "unread",
+        "title": "Conversation unread",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-09-24T08:00:00.000Z|1|cwa_unread",
+        "lastActivityId": "cwa_unread",
+        "readAt": null,
+        "createdAt": "2026-09-23T08:00:00.000Z",
+        "updatedAt": "2026-09-24T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      },
+      {
+        "id": "owned",
+        "title": "Conversation owned",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-09-24T08:00:00.000Z|1|cwa_owned",
+        "lastActivityId": "cwa_owned",
+        "readAt": "2026-09-24T08:00:00.000Z",
+        "createdAt": "2026-09-23T08:00:00.000Z",
+        "updatedAt": "2026-09-24T08:00:00.000Z",
+        "automationProvenance": {
+          "automationId": "atm_1",
+          "kind": "standalone"
+        },
+        "projectlessTask": false
+      },
+      {
+        "id": "refuses",
+        "title": "Conversation refuses",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-10-09T08:00:00.000Z|1|cwa_refuses",
+        "lastActivityId": "cwa_refuses",
+        "readAt": "2026-10-09T08:00:00.000Z",
+        "createdAt": "2026-10-08T08:00:00.000Z",
+        "updatedAt": "2026-10-09T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      }
+    ],
+    "cws_b": [
+      {
+        "id": "beta_old",
+        "title": "Conversation beta_old",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-10-25T08:00:00.000Z|1|cwa_beta_old",
+        "lastActivityId": "cwa_beta_old",
+        "readAt": "2026-10-25T08:00:00.000Z",
+        "createdAt": "2026-10-24T08:00:00.000Z",
+        "updatedAt": "2026-10-25T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      },
+      {
+        "id": "active",
+        "title": "Conversation active",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-09-14T08:00:00.000Z|1|cwa_active",
+        "lastActivityId": "cwa_active",
+        "readAt": "2026-09-14T08:00:00.000Z",
+        "createdAt": "2026-09-13T08:00:00.000Z",
+        "updatedAt": "2026-09-14T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      },
+      {
+        "id": "queued",
+        "title": "Conversation queued",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-09-14T08:00:00.000Z|1|cwa_queued",
+        "lastActivityId": "cwa_queued",
+        "readAt": "2026-09-14T08:00:00.000Z",
+        "createdAt": "2026-09-13T08:00:00.000Z",
+        "updatedAt": "2026-09-14T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      },
+      {
+        "id": "pending",
+        "title": "Conversation pending",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastActivityOrder": "2026-09-14T08:00:00.000Z|1|cwa_pending",
+        "lastActivityId": "cwa_pending",
+        "readAt": "2026-09-14T08:00:00.000Z",
+        "createdAt": "2026-09-13T08:00:00.000Z",
+        "updatedAt": "2026-09-14T08:00:00.000Z",
+        "automationProvenance": null,
+        "projectlessTask": false
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "enabled",
+      "settings": {
+        "autoArchiveInactiveConversations": true,
+        "archiveAfterDays": 7
+      },
+      "archived": [
+        {
+          "workspaceId": "cws_a",
+          "workspaceName": "Alpha",
+          "workspaceRootDir": "/fixture/alpha",
+          "conversationId": "old_1",
+          "title": "Conversation old_1",
+          "projectless": false,
+          "lastActivityAt": "2026-10-04T08:00:00.000Z",
+          "inactiveDays": 30,
+          "expectedUpdatedAt": "2026-10-04T08:00:00.000Z"
+        },
+        {
+          "workspaceId": "cws_a",
+          "workspaceName": "Alpha",
+          "workspaceRootDir": "/fixture/alpha",
+          "conversationId": "old_2",
+          "title": "Conversation old_2",
+          "projectless": false,
+          "lastActivityAt": "2026-10-22T08:00:00.000Z",
+          "inactiveDays": 12,
+          "expectedUpdatedAt": "2026-10-22T08:00:00.000Z"
+        },
+        {
+          "workspaceId": "cws_b",
+          "workspaceName": "Beta",
+          "workspaceRootDir": "/fixture/beta",
+          "conversationId": "beta_old",
+          "title": "Conversation beta_old",
+          "projectless": false,
+          "lastActivityAt": "2026-10-25T08:00:00.000Z",
+          "inactiveDays": 9,
+          "expectedUpdatedAt": "2026-10-25T08:00:00.000Z"
+        }
+      ],
+      "result": {
+        "plan": {
+          "evaluatedAt": "2026-11-03T08:00:00.000Z",
+          "thresholdDays": 7,
+          "eligible": [
+            {
+              "workspaceId": "cws_a",
+              "workspaceName": "Alpha",
+              "workspaceRootDir": "/fixture/alpha",
+              "conversationId": "old_1",
+              "title": "Conversation old_1",
+              "projectless": false,
+              "lastActivityAt": "2026-10-04T08:00:00.000Z",
+              "inactiveDays": 30,
+              "expectedUpdatedAt": "2026-10-04T08:00:00.000Z"
+            },
+            {
+              "workspaceId": "cws_a",
+              "workspaceName": "Alpha",
+              "workspaceRootDir": "/fixture/alpha",
+              "conversationId": "old_2",
+              "title": "Conversation old_2",
+              "projectless": false,
+              "lastActivityAt": "2026-10-22T08:00:00.000Z",
+              "inactiveDays": 12,
+              "expectedUpdatedAt": "2026-10-22T08:00:00.000Z"
+            },
+            {
+              "workspaceId": "cws_a",
+              "workspaceName": "Alpha",
+              "workspaceRootDir": "/fixture/alpha",
+              "conversationId": "refuses",
+              "title": "Conversation refuses",
+              "projectless": false,
+              "lastActivityAt": "2026-10-09T08:00:00.000Z",
+              "inactiveDays": 25,
+              "expectedUpdatedAt": "2026-10-09T08:00:00.000Z"
+            },
+            {
+              "workspaceId": "cws_b",
+              "workspaceName": "Beta",
+              "workspaceRootDir": "/fixture/beta",
+              "conversationId": "beta_old",
+              "title": "Conversation beta_old",
+              "projectless": false,
+              "lastActivityAt": "2026-10-25T08:00:00.000Z",
+              "inactiveDays": 9,
+              "expectedUpdatedAt": "2026-10-25T08:00:00.000Z"
+            }
+          ],
+          "skipped": [
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "fresh",
+              "title": "Conversation fresh",
+              "reason": "not_inactive_long_enough"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "pinned",
+              "title": "Conversation pinned",
+              "reason": "pinned"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "unread",
+              "title": "Conversation unread",
+              "reason": "unread"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "owned",
+              "title": "Conversation owned",
+              "reason": "automation_owned"
+            },
+            {
+              "workspaceId": "cws_b",
+              "conversationId": "active",
+              "title": "Conversation active",
+              "reason": "active_run"
+            },
+            {
+              "workspaceId": "cws_b",
+              "conversationId": "queued",
+              "title": "Conversation queued",
+              "reason": "queued_prompts"
+            },
+            {
+              "workspaceId": "cws_b",
+              "conversationId": "pending",
+              "title": "Conversation pending",
+              "reason": "pending_decision"
+            }
+          ],
+          "eligibleCount": 4
+        },
+        "unevaluatedWorkspaceIds": [],
+        "summary": {
+          "archivedCount": 3,
+          "failedCount": 1,
+          "thresholdDays": 7,
+          "projectCount": 2,
+          "reversible": true,
+          "undo": [
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "old_1"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "old_2"
+            },
+            {
+              "workspaceId": "cws_b",
+              "conversationId": "beta_old"
+            }
+          ],
+          "failures": [
+            {
+              "conversationId": "refuses",
+              "title": "Conversation refuses",
+              "error": "Conversation changed since this retention action was planned: it holds queued prompts."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "disabled",
+      "settings": {
+        "autoArchiveInactiveConversations": false,
+        "archiveAfterDays": 7
+      },
+      "archived": [],
+      "result": {
+        "plan": {
+          "evaluatedAt": "2026-11-03T08:00:00.000Z",
+          "thresholdDays": 7,
+          "eligible": [],
+          "skipped": [],
+          "eligibleCount": 0
+        },
+        "unevaluatedWorkspaceIds": [],
+        "summary": {
+          "archivedCount": 0,
+          "failedCount": 0,
+          "thresholdDays": 7,
+          "projectCount": 0,
+          "reversible": false,
+          "undo": [],
+          "failures": []
+        }
+      }
+    },
+    {
+      "name": "fourteen days",
+      "settings": {
+        "autoArchiveInactiveConversations": true,
+        "archiveAfterDays": 14
+      },
+      "archived": [
+        {
+          "workspaceId": "cws_a",
+          "workspaceName": "Alpha",
+          "workspaceRootDir": "/fixture/alpha",
+          "conversationId": "old_1",
+          "title": "Conversation old_1",
+          "projectless": false,
+          "lastActivityAt": "2026-10-04T08:00:00.000Z",
+          "inactiveDays": 30,
+          "expectedUpdatedAt": "2026-10-04T08:00:00.000Z"
+        }
+      ],
+      "result": {
+        "plan": {
+          "evaluatedAt": "2026-11-03T08:00:00.000Z",
+          "thresholdDays": 14,
+          "eligible": [
+            {
+              "workspaceId": "cws_a",
+              "workspaceName": "Alpha",
+              "workspaceRootDir": "/fixture/alpha",
+              "conversationId": "old_1",
+              "title": "Conversation old_1",
+              "projectless": false,
+              "lastActivityAt": "2026-10-04T08:00:00.000Z",
+              "inactiveDays": 30,
+              "expectedUpdatedAt": "2026-10-04T08:00:00.000Z"
+            },
+            {
+              "workspaceId": "cws_a",
+              "workspaceName": "Alpha",
+              "workspaceRootDir": "/fixture/alpha",
+              "conversationId": "refuses",
+              "title": "Conversation refuses",
+              "projectless": false,
+              "lastActivityAt": "2026-10-09T08:00:00.000Z",
+              "inactiveDays": 25,
+              "expectedUpdatedAt": "2026-10-09T08:00:00.000Z"
+            }
+          ],
+          "skipped": [
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "old_2",
+              "title": "Conversation old_2",
+              "reason": "not_inactive_long_enough"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "fresh",
+              "title": "Conversation fresh",
+              "reason": "not_inactive_long_enough"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "pinned",
+              "title": "Conversation pinned",
+              "reason": "pinned"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "unread",
+              "title": "Conversation unread",
+              "reason": "unread"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "owned",
+              "title": "Conversation owned",
+              "reason": "automation_owned"
+            },
+            {
+              "workspaceId": "cws_b",
+              "conversationId": "beta_old",
+              "title": "Conversation beta_old",
+              "reason": "not_inactive_long_enough"
+            },
+            {
+              "workspaceId": "cws_b",
+              "conversationId": "active",
+              "title": "Conversation active",
+              "reason": "active_run"
+            },
+            {
+              "workspaceId": "cws_b",
+              "conversationId": "queued",
+              "title": "Conversation queued",
+              "reason": "queued_prompts"
+            },
+            {
+              "workspaceId": "cws_b",
+              "conversationId": "pending",
+              "title": "Conversation pending",
+              "reason": "pending_decision"
+            }
+          ],
+          "eligibleCount": 2
+        },
+        "unevaluatedWorkspaceIds": [],
+        "summary": {
+          "archivedCount": 1,
+          "failedCount": 1,
+          "thresholdDays": 14,
+          "projectCount": 1,
+          "reversible": true,
+          "undo": [
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "old_1"
+            }
+          ],
+          "failures": [
+            {
+              "conversationId": "refuses",
+              "title": "Conversation refuses",
+              "error": "Conversation changed since this retention action was planned: it holds queued prompts."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a project unevaluated",
+      "settings": {
+        "autoArchiveInactiveConversations": true,
+        "archiveAfterDays": 7
+      },
+      "archived": [],
+      "result": {
+        "plan": {
+          "evaluatedAt": "2026-11-03T08:00:00.000Z",
+          "thresholdDays": 7,
+          "eligible": [
+            {
+              "workspaceId": "cws_a",
+              "workspaceName": "Alpha",
+              "workspaceRootDir": "/fixture/alpha",
+              "conversationId": "old_1",
+              "title": "Conversation old_1",
+              "projectless": false,
+              "lastActivityAt": "2026-10-04T08:00:00.000Z",
+              "inactiveDays": 30,
+              "expectedUpdatedAt": "2026-10-04T08:00:00.000Z"
+            },
+            {
+              "workspaceId": "cws_a",
+              "workspaceName": "Alpha",
+              "workspaceRootDir": "/fixture/alpha",
+              "conversationId": "old_2",
+              "title": "Conversation old_2",
+              "projectless": false,
+              "lastActivityAt": "2026-10-22T08:00:00.000Z",
+              "inactiveDays": 12,
+              "expectedUpdatedAt": "2026-10-22T08:00:00.000Z"
+            },
+            {
+              "workspaceId": "cws_a",
+              "workspaceName": "Alpha",
+              "workspaceRootDir": "/fixture/alpha",
+              "conversationId": "refuses",
+              "title": "Conversation refuses",
+              "projectless": false,
+              "lastActivityAt": "2026-10-09T08:00:00.000Z",
+              "inactiveDays": 25,
+              "expectedUpdatedAt": "2026-10-09T08:00:00.000Z"
+            }
+          ],
+          "skipped": [
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "fresh",
+              "title": "Conversation fresh",
+              "reason": "not_inactive_long_enough"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "pinned",
+              "title": "Conversation pinned",
+              "reason": "pinned"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "unread",
+              "title": "Conversation unread",
+              "reason": "unread"
+            },
+            {
+              "workspaceId": "cws_a",
+              "conversationId": "owned",
+              "title": "Conversation owned",
+              "reason": "automation_owned"
+            }
+          ],
+          "eligibleCount": 3
+        },
+        "unevaluatedWorkspaceIds": [
+          "cws_b"
+        ],
+        "summary": {
+          "archivedCount": 0,
+          "failedCount": 0,
+          "thresholdDays": 7,
+          "projectCount": 0,
+          "reversible": false,
+          "undo": [],
+          "failures": []
+        }
+      }
+    }
+  ]
+}

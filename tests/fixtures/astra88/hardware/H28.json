@@ -1,0 +1,17 @@
+{
+  "id": "H28",
+  "label": "AMD 16 occupied: 256 MiB free",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 21474836480,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "AMD RX occupied",
+      "vramBytes": 17179869184,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 268435456,
+  "shared": false,
+  "backend": "vulkan"
+}

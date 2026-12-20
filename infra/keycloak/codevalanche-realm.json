@@ -1,0 +1,100 @@
+{
+  "realm": "creator",
+  "enabled": true,
+  "displayName": "Codevalanche",
+  "loginTheme": "codevalanche",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 8,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "sslRequired": "external",
+  "passwordPolicy": "length(12) and notUsername(undefined) and notEmail(undefined) and passwordHistory(3) and passwordBlacklist(codevalanche-common-passwords.txt)",
+  "smtpServer": {
+    "host": "${CODEVALANCHE_DEV_SMTP_HOST:127.0.0.1}",
+    "port": "${CODEVALANCHE_DEV_SMTP_PORT:1025}",
+    "from": "no-reply@codevalanche.localhost",
+    "fromDisplayName": "Codevalanche (dev)"
+  },
+  "clients": [
+    {
+      "clientId": "creator-desktop",
+      "name": "Codevalanche desktop app",
+      "description": "Codevalanche desktop app public native client (RFC 8252 loopback + PKCE).",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "http://127.0.0.1/codevalanche/oidc/callback",
+        "http://127.0.0.1/codevalanche/oidc/callback/*"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1/codevalanche/oidc/callback"
+      },
+      "defaultClientScopes": ["profile", "email"],
+      "optionalClientScopes": ["offline_access"]
+    },
+    {
+      "clientId": "creator-ios",
+      "name": "Codevalanche iOS",
+      "description": "Codevalanche iOS public native client (custom URI callback + PKCE).",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "codevalanchemobile://auth/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "codevalanchemobile://auth/callback"
+      },
+      "defaultClientScopes": ["profile", "email"],
+      "optionalClientScopes": ["offline_access"]
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": "${CODEVALANCHE_DEV_GOOGLE_IDP_ENABLED:false}",
+      "trustEmail": true,
+      "storeToken": false,
+      "config": {
+        "clientId": "${CODEVALANCHE_DEV_GOOGLE_IDP_CLIENT_ID:}",
+        "clientSecret": "${CODEVALANCHE_DEV_GOOGLE_IDP_CLIENT_SECRET:}",
+        "defaultScope": "openid profile email"
+      }
+    },
+    {
+      "alias": "github",
+      "displayName": "GitHub",
+      "providerId": "github",
+      "enabled": "${CODEVALANCHE_DEV_GITHUB_IDP_ENABLED:false}",
+      "trustEmail": false,
+      "storeToken": false,
+      "config": {
+        "clientId": "${CODEVALANCHE_DEV_GITHUB_IDP_CLIENT_ID:}",
+        "clientSecret": "${CODEVALANCHE_DEV_GITHUB_IDP_CLIENT_SECRET:}",
+        "defaultScope": "read:user user:email"
+      }
+    }
+  ]
+}

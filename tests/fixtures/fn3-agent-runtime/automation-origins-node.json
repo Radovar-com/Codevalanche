@@ -1,0 +1,1401 @@
+{
+ "cases": [
+  {
+   "name": "absent",
+   "source": null,
+   "ok": true,
+   "runs": []
+  },
+  {
+   "name": "empty",
+   "source": "",
+   "ok": true,
+   "runs": []
+  },
+  {
+   "name": "blank",
+   "source": "  \n",
+   "ok": true,
+   "runs": []
+  },
+  {
+   "name": "not_json",
+   "source": "{",
+   "ok": false
+  },
+  {
+   "name": "object_not_array",
+   "source": "{\"runs\":[]}",
+   "ok": true,
+   "runs": []
+  },
+  {
+   "name": "number",
+   "source": "7",
+   "ok": true,
+   "runs": []
+  },
+  {
+   "name": "minimal_running",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "finished",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"success\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"finishedAt\":\"2026-10-29T08:05:00.000Z\"}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": "2026-10-29T08:05:00.000Z"
+    }
+   ]
+  },
+  {
+   "name": "finished_empty_string",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"finishedAt\":\"\"}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": ""
+    }
+   ]
+  },
+  {
+   "name": "extra_keys_stripped",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"unknownKey\":{\"deep\":true}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "missing_findings",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"changedPaths\":[]}]",
+   "ok": false
+  },
+  {
+   "name": "bad_outcome",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"exploded\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": false
+  },
+  {
+   "name": "bad_trigger_fired",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"cron\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": false
+  },
+  {
+   "name": "bad_mode",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"cloud\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": false
+  },
+  {
+   "name": "empty_run_id",
+   "source": "[{\"runId\":\"\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": false
+  },
+  {
+   "name": "empty_started_at",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": false
+  },
+  {
+   "name": "finished_at_number",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"finishedAt\":5}]",
+   "ok": false
+  },
+  {
+   "name": "changed_paths_number",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[1]}]",
+   "ok": false
+  },
+  {
+   "name": "finding_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[{\"id\":\"f\",\"title\":\"t\",\"severity\":\"high\",\"path\":\"a\",\"detail\":\"b\"}],\"changedPaths\":[]}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "finding_bad_severity",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[{\"id\":\"f\",\"title\":\"t\",\"severity\":\"critical\"}],\"changedPaths\":[]}]",
+   "ok": false
+  },
+  {
+   "name": "finding_empty_title",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[{\"id\":\"f\",\"title\":\"\",\"severity\":\"low\"}],\"changedPaths\":[]}]",
+   "ok": false
+  },
+  {
+   "name": "skip_reason_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"skipped\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"skipReason\":\"app_closed\"}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "skip_reason_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"skipReason\":\"tired\"}]",
+   "ok": false
+  },
+  {
+   "name": "error_2000",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"error\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "error_2001",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"error\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}]",
+   "ok": false
+  },
+  {
+   "name": "error_astral_1001",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"error\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "attempt_zero",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"attempt\":0}]",
+   "ok": false
+  },
+  {
+   "name": "attempt_fraction",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"attempt\":1.5}]",
+   "ok": false
+  },
+  {
+   "name": "attempt_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"attempt\":3}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "interrupted_string",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"interruptedByRestart\":\"yes\"}]",
+   "ok": false
+  },
+  {
+   "name": "delivery_resolution_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"deliveryResolution\":\"source_failed\"}]",
+   "ok": false
+  },
+  {
+   "name": "definition_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "definition_revision_zero",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":0,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_missing_digest",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_kind_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"kind\":\"other\"}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_kind_retention",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"kind\":\"thread_retention\"}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "definition_connection_null",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"connectionId\":null}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "definition_connection_empty",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"connectionId\":\"\"}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_schedule_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"schedule\",\"preset\":\"weekly\",\"time\":\"9:30\",\"weekday\":7},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "definition_schedule_time_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"schedule\",\"preset\":\"daily\",\"time\":\"24:00\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_schedule_time_regex",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"schedule\",\"preset\":\"daily\",\"time\":\"9:3\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_schedule_minute_60",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"schedule\",\"preset\":\"daily\",\"time\":\"10:60\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_schedule_weekday_0",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"schedule\",\"preset\":\"daily\",\"weekday\":0},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_schedule_preset_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"schedule\",\"preset\":\"monthly\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_trigger_unknown",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"webhook\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_retry_missing",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_retry_strategy_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"linear\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_retry_cancel_string",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000,\"retryCanceled\":\"no\"}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_misfire_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"misfirePolicy\":\"always\"}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_permission_codex",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"codex\",\"value\":\"workspace-write\",\"native\":{\"permissions\":\"workspace-write\"}}}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "definition_permission_null",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":null}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "definition_permission_mismatch",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"codex\",\"value\":\"a\",\"native\":{\"permissions\":\"b\"}}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_permission_untrimmed",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"claude-code\",\"value\":\" a\",\"native\":{\"permissionMode\":\" a\"}}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_permission_zcode_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"zcode\",\"value\":\"turbo\",\"native\":{\"mode\":\"turbo\"}}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_permission_zcode_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"zcode\",\"value\":\"yolo\",\"native\":{\"mode\":\"yolo\"}}}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "definition_permission_gemini_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"gemini-cli\",\"value\":\"auto_edit\",\"native\":{\"approvalMode\":\"auto_edit\"}}}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "definition_permission_gemini_flag",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"gemini-cli\",\"value\":\"-y\",\"native\":{\"approvalMode\":\"-y\"}}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_permission_default",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"gemini-cli\",\"value\":\"codevalanche:harness-default\",\"native\":{\"approvalMode\":\"codevalanche:harness-default\"}}}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "definition_permission_other_contract",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"grok\",\"value\":\"x\",\"native\":{\"mode\":\"x\"}}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_permission_long",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":{\"contractId\":\"codex\",\"value\":\"ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp\",\"native\":{\"permissions\":\"ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp\"}}}}]",
+   "ok": false
+  },
+  {
+   "name": "definition_permission_array",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"definition\":{\"automationId\":\"auto-1\",\"revision\":1,\"digest\":\"d\",\"name\":\"Nightly\",\"instructions\":\"Do it\",\"modelId\":\"opaque/model\",\"runMode\":\"local\",\"trigger\":{\"type\":\"manual\"},\"retryPolicy\":{\"strategy\":\"none\",\"maxAttempts\":1,\"baseDelayMs\":1000,\"maxDelayMs\":1000},\"nativePermission\":[]}}]",
+   "ok": false
+  },
+  {
+   "name": "retention_receipt_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"retentionUndoReceipt\":{\"expiresAt\":\"2026-10-30T00:00:00+02:00\",\"archived\":[{\"threadId\":\"t\",\"updatedAt\":\"2026-10-29T00:00:00Z\"}]}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "retention_receipt_bad_date",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"retentionUndoReceipt\":{\"expiresAt\":\"tomorrow\",\"archived\":[]}}]",
+   "ok": false
+  },
+  {
+   "name": "retention_receipt_date_only",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"retentionUndoReceipt\":{\"expiresAt\":\"2026-10-30\",\"archived\":[]}}]",
+   "ok": false
+  },
+  {
+   "name": "retention_receipt_fraction",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"retentionUndoReceipt\":{\"expiresAt\":\"2026-10-30T00:00:00.123456789Z\",\"archived\":[]}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "retention_receipt_no_seconds",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"retentionUndoReceipt\":{\"expiresAt\":\"2026-10-30T00:00Z\",\"archived\":[]}}]",
+   "ok": false
+  },
+  {
+   "name": "native_authority_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"nativeAuthority\":{\"authorityId\":\"a\"},\"nativeDelivery\":{\"deliveryId\":\"d\"},\"nativeRoot\":{\"rootOccurrenceId\":\"r\"},\"nativeProjections\":[{\"projectionId\":\"p\"}]}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "native_authority_long",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"nativeAuthority\":{\"authorityId\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}]",
+   "ok": false
+  },
+  {
+   "name": "native_root_512",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"nativeRoot\":{\"rootOccurrenceId\":\"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\"}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "native_projections_65",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"nativeProjections\":[{\"projectionId\":\"p0\"},{\"projectionId\":\"p1\"},{\"projectionId\":\"p2\"},{\"projectionId\":\"p3\"},{\"projectionId\":\"p4\"},{\"projectionId\":\"p5\"},{\"projectionId\":\"p6\"},{\"projectionId\":\"p7\"},{\"projectionId\":\"p8\"},{\"projectionId\":\"p9\"},{\"projectionId\":\"p10\"},{\"projectionId\":\"p11\"},{\"projectionId\":\"p12\"},{\"projectionId\":\"p13\"},{\"projectionId\":\"p14\"},{\"projectionId\":\"p15\"},{\"projectionId\":\"p16\"},{\"projectionId\":\"p17\"},{\"projectionId\":\"p18\"},{\"projectionId\":\"p19\"},{\"projectionId\":\"p20\"},{\"projectionId\":\"p21\"},{\"projectionId\":\"p22\"},{\"projectionId\":\"p23\"},{\"projectionId\":\"p24\"},{\"projectionId\":\"p25\"},{\"projectionId\":\"p26\"},{\"projectionId\":\"p27\"},{\"projectionId\":\"p28\"},{\"projectionId\":\"p29\"},{\"projectionId\":\"p30\"},{\"projectionId\":\"p31\"},{\"projectionId\":\"p32\"},{\"projectionId\":\"p33\"},{\"projectionId\":\"p34\"},{\"projectionId\":\"p35\"},{\"projectionId\":\"p36\"},{\"projectionId\":\"p37\"},{\"projectionId\":\"p38\"},{\"projectionId\":\"p39\"},{\"projectionId\":\"p40\"},{\"projectionId\":\"p41\"},{\"projectionId\":\"p42\"},{\"projectionId\":\"p43\"},{\"projectionId\":\"p44\"},{\"projectionId\":\"p45\"},{\"projectionId\":\"p46\"},{\"projectionId\":\"p47\"},{\"projectionId\":\"p48\"},{\"projectionId\":\"p49\"},{\"projectionId\":\"p50\"},{\"projectionId\":\"p51\"},{\"projectionId\":\"p52\"},{\"projectionId\":\"p53\"},{\"projectionId\":\"p54\"},{\"projectionId\":\"p55\"},{\"projectionId\":\"p56\"},{\"projectionId\":\"p57\"},{\"projectionId\":\"p58\"},{\"projectionId\":\"p59\"},{\"projectionId\":\"p60\"},{\"projectionId\":\"p61\"},{\"projectionId\":\"p62\"},{\"projectionId\":\"p63\"},{\"projectionId\":\"p64\"}]}]",
+   "ok": false
+  },
+  {
+   "name": "resolved_model_empty",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"resolvedModelId\":\"\"}]",
+   "ok": false
+  },
+  {
+   "name": "routing_ok",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"modelRouting\":{\"reason\":\"user_selected\",\"policy\":\"balanced\",\"explanation\":\"picked\",\"manifestVersion\":0,\"attempts\":[{\"modelId\":\"m\",\"outcome\":\"rate_limit\"}],\"executedModelId\":\"m\"}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "routing_reason_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"modelRouting\":{\"reason\":\"vibes\",\"policy\":\"balanced\",\"explanation\":\"picked\",\"manifestVersion\":0}}]",
+   "ok": false
+  },
+  {
+   "name": "routing_policy_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"modelRouting\":{\"reason\":\"user_selected\",\"policy\":\"cheap\",\"explanation\":\"picked\",\"manifestVersion\":0}}]",
+   "ok": false
+  },
+  {
+   "name": "routing_manifest_negative",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"modelRouting\":{\"reason\":\"user_selected\",\"policy\":\"balanced\",\"explanation\":\"picked\",\"manifestVersion\":-1}}]",
+   "ok": false
+  },
+  {
+   "name": "routing_attempts_7",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"modelRouting\":{\"reason\":\"user_selected\",\"policy\":\"balanced\",\"explanation\":\"picked\",\"manifestVersion\":0,\"attempts\":[{\"modelId\":\"m\",\"outcome\":\"success\"},{\"modelId\":\"m\",\"outcome\":\"success\"},{\"modelId\":\"m\",\"outcome\":\"success\"},{\"modelId\":\"m\",\"outcome\":\"success\"},{\"modelId\":\"m\",\"outcome\":\"success\"},{\"modelId\":\"m\",\"outcome\":\"success\"},{\"modelId\":\"m\",\"outcome\":\"success\"}]}}]",
+   "ok": false
+  },
+  {
+   "name": "routing_attempt_outcome_bad",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"modelRouting\":{\"reason\":\"user_selected\",\"policy\":\"balanced\",\"explanation\":\"picked\",\"manifestVersion\":0,\"attempts\":[{\"modelId\":\"m\",\"outcome\":\"meh\"}]}}]",
+   "ok": false
+  },
+  {
+   "name": "routing_fallback_empty_item",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"modelRouting\":{\"reason\":\"user_selected\",\"policy\":\"balanced\",\"explanation\":\"picked\",\"manifestVersion\":0,\"fallbackChain\":[\"\"]}}]",
+   "ok": false
+  },
+  {
+   "name": "routing_legacy_reason",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"modelRouting\":{\"reason\":\"no_enabled_candidates_default\",\"policy\":\"balanced\",\"explanation\":\"picked\",\"manifestVersion\":0}}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "arun-1",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "one_bad_row_poisons_all",
+   "source": "[{\"runId\":\"good\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"bad\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"nope\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": false
+  },
+  {
+   "name": "null_entry",
+   "source": "[{\"runId\":\"arun-1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},null]",
+   "ok": false
+  },
+  {
+   "name": "order_and_case",
+   "source": "[{\"runId\":\"a\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"b\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T09:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[],\"finishedAt\":\"2026-10-29T09:01:00.000Z\"},{\"runId\":\"c\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29t08:30:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"d\",\"automationId\":\"auto-2\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:30:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"e\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"zeta\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"f\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"Zeta\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"g\",\"automationId\":\"auto-3\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:30:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "f",
+     "automationId": "auto-1",
+     "startedAt": "Zeta",
+     "finishedAt": null
+    },
+    {
+     "runId": "e",
+     "automationId": "auto-1",
+     "startedAt": "zeta",
+     "finishedAt": null
+    },
+    {
+     "runId": "b",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T09:00:00.000Z",
+     "finishedAt": "2026-10-29T09:01:00.000Z"
+    },
+    {
+     "runId": "d",
+     "automationId": "auto-2",
+     "startedAt": "2026-10-29T08:30:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "g",
+     "automationId": "auto-3",
+     "startedAt": "2026-10-29T08:30:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "c",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29t08:30:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "a",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "duplicate_run_ids",
+   "source": "[{\"runId\":\"x\",\"automationId\":\"first\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"x\",\"automationId\":\"second\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T07:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "x",
+     "automationId": "first",
+     "startedAt": "2026-10-29T08:00:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "x",
+     "automationId": "second",
+     "startedAt": "2026-10-29T07:00:00.000Z",
+     "finishedAt": null
+    }
+   ]
+  },
+  {
+   "name": "limit_120",
+   "source": "[{\"runId\":\"r0\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r1\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:01:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r2\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:02:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r3\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:03:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r4\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:04:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r5\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:05:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r6\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:06:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r7\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:07:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r8\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:08:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r9\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:09:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r10\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:10:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r11\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:11:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r12\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:12:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r13\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:13:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r14\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:14:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r15\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:15:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r16\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:16:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r17\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:17:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r18\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:18:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r19\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:19:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r20\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:20:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r21\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:21:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r22\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:22:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r23\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:23:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r24\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:24:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r25\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:25:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r26\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:26:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r27\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:27:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r28\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:28:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r29\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:29:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r30\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:30:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r31\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:31:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r32\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:32:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r33\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:33:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r34\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:34:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r35\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:35:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r36\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:36:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r37\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:37:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r38\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:38:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r39\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:39:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r40\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:40:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r41\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:41:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r42\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:42:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r43\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:43:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r44\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:44:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r45\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:45:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r46\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:46:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r47\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:47:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r48\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:48:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r49\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:49:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r50\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:50:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r51\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:51:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r52\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:52:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r53\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:53:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r54\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:54:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r55\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:55:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r56\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:56:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r57\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:57:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r58\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:58:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r59\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:59:00.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r60\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r61\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:01:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r62\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:02:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r63\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:03:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r64\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:04:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r65\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:05:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r66\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:06:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r67\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:07:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r68\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:08:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r69\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:09:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r70\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:10:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r71\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:11:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r72\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:12:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r73\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:13:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r74\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:14:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r75\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:15:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r76\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:16:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r77\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:17:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r78\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:18:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r79\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:19:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r80\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:20:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r81\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:21:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r82\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:22:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r83\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:23:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r84\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:24:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r85\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:25:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r86\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:26:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r87\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:27:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r88\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:28:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r89\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:29:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r90\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:30:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r91\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:31:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r92\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:32:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r93\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:33:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r94\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:34:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r95\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:35:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r96\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:36:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r97\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:37:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r98\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:38:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r99\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:39:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r100\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:40:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r101\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:41:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r102\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:42:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r103\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:43:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r104\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:44:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r105\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:45:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r106\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:46:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r107\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:47:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r108\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:48:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r109\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:49:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r110\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:50:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r111\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:51:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r112\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:52:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r113\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:53:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r114\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:54:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r115\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:55:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r116\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:56:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r117\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:57:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r118\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:58:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r119\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:59:01.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r120\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:00:02.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r121\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:01:02.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r122\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:02:02.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r123\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:03:02.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]},{\"runId\":\"r124\",\"automationId\":\"auto-1\",\"triggerFired\":\"manual\",\"startedAt\":\"2026-10-29T08:04:02.000Z\",\"outcome\":\"running\",\"mode\":\"local\",\"findings\":[],\"changedPaths\":[]}]",
+   "ok": true,
+   "runs": [
+    {
+     "runId": "r119",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:59:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r59",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:59:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r118",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:58:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r58",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:58:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r117",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:57:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r57",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:57:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r116",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:56:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r56",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:56:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r115",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:55:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r55",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:55:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r114",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:54:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r54",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:54:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r113",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:53:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r53",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:53:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r112",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:52:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r52",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:52:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r111",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:51:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r51",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:51:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r110",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:50:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r50",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:50:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r109",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:49:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r49",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:49:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r108",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:48:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r48",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:48:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r107",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:47:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r47",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:47:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r106",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:46:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r46",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:46:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r105",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:45:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r45",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:45:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r104",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:44:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r44",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:44:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r103",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:43:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r43",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:43:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r102",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:42:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r42",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:42:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r101",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:41:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r41",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:41:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r100",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:40:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r40",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:40:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r99",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:39:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r39",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:39:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r98",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:38:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r38",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:38:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r97",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:37:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r37",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:37:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r96",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:36:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r36",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:36:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r95",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:35:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r35",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:35:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r94",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:34:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r34",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:34:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r93",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:33:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r33",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:33:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r92",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:32:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r32",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:32:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r91",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:31:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r31",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:31:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r90",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:30:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r30",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:30:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r89",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:29:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r29",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:29:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r88",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:28:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r28",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:28:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r87",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:27:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r27",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:27:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r86",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:26:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r26",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:26:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r85",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:25:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r25",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:25:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r84",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:24:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r24",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:24:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r83",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:23:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r23",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:23:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r82",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:22:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r22",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:22:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r81",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:21:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r21",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:21:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r80",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:20:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r20",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:20:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r79",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:19:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r19",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:19:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r78",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:18:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r18",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:18:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r77",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:17:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r17",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:17:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r76",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:16:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r16",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:16:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r75",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:15:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r15",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:15:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r74",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:14:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r14",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:14:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r73",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:13:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r13",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:13:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r72",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:12:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r12",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:12:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r71",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:11:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r11",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:11:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r70",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:10:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r10",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:10:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r69",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:09:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r9",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:09:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r68",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:08:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r8",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:08:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r67",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:07:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r7",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:07:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r66",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:06:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r6",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:06:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r65",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:05:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r5",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:05:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r124",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:04:02.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r64",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:04:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r4",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:04:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r123",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:03:02.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r63",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:03:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r3",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:03:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r122",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:02:02.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r62",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:02:01.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r2",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:02:00.000Z",
+     "finishedAt": null
+    },
+    {
+     "runId": "r121",
+     "automationId": "auto-1",
+     "startedAt": "2026-10-29T08:01:02.000Z",
+     "finishedAt": null
+    }
+   ]
+  }
+ ]
+}

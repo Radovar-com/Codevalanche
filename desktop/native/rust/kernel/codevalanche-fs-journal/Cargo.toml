@@ -1,0 +1,19 @@
+[package]
+name = "codevalanche-fs-journal"
+version = "0.1.0"
+edition = "2021"
+description = "Codevalanche durable-write kernel: atomic file replacement, a CRC-framed transaction journal, content-addressed undo, cross-process locking, and restart recovery."
+
+[dependencies]
+codevalanche-fs-journal-platform = { path = "../../codevalanche-platform/journal" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+cap-std = { workspace = true }
+cap-fs-ext = { workspace = true }
+codevalanche-text-core = { path = "../codevalanche-text-core" }
+codevalanche-sha256 = { path = "../../downloader/codevalanche-sha256" }
+codevalanche-process-birth = { path = "../../codevalanche-process-birth" }
+
+[lib]
+path = "src/lib.rs"
+

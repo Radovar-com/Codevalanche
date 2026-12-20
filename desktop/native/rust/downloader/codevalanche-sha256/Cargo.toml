@@ -1,0 +1,10 @@
+[package]
+name = "codevalanche-sha256"
+version.workspace = true
+edition.workspace = true
+
+## ZERO dependencies, on purpose: this crate IS the integrity primitive. A
+## supply-chain dependency here would be a dependency the integrity guarantee
+## rests on. The implementation is graded against published FIPS 180-4 vectors
+## and, from the TypeScript side, against node:crypto over random bytes.
+[dependencies]

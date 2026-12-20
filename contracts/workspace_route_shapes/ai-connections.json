@@ -1,0 +1,135 @@
+{
+  "GET /api/codevalanche-desktop/connectors": {
+    "body": {
+      "available": [
+        {
+          "id": "string",
+          "name": "string"
+        }
+      ],
+      "connectors": [
+        "empty"
+      ],
+      "ok": "boolean",
+      "pendingConnectorIds": [
+        "empty"
+      ],
+      "storeAvailable": "boolean"
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/plugins": {
+    "body": {
+      "catalog": [
+        {
+          "availability": "string",
+          "connect": {
+            "reason": "string",
+            "state": "string"
+          },
+          "descriptionKey": "string",
+          "iconId": "string",
+          "id": "string",
+          "installCommand": "null",
+          "installKind": "string",
+          "installUrl": "string",
+          "kind": "string",
+          "matchedEntryIds": [
+            "empty"
+          ],
+          "name": "string",
+          "sourceLabel": "string",
+          "sourceUrl": "string",
+          "sources": [
+            "string"
+          ],
+          "verifiedAt": "string"
+        }
+      ],
+      "connectors": {
+        "items": [
+          "empty"
+        ],
+        "pendingConnectorIds": [
+          "empty"
+        ],
+        "storeAvailable": "boolean"
+      },
+      "launch": {
+        "claudeCode": {
+          "codexConfigOverrides": [
+            "empty"
+          ],
+          "enabledEntryIds": [
+            "empty"
+          ],
+          "harness": "string",
+          "harnessManagedEntryIds": [
+            "empty"
+          ],
+          "mcpServers": {},
+          "pluginDirs": [
+            "empty"
+          ],
+          "strictMcp": "boolean"
+        },
+        "codex": {
+          "codexConfigOverrides": [
+            "empty"
+          ],
+          "enabledEntryIds": [
+            "empty"
+          ],
+          "harness": "string",
+          "harnessManagedEntryIds": [
+            "empty"
+          ],
+          "mcpServers": {},
+          "pluginDirs": [
+            "empty"
+          ],
+          "strictMcp": "boolean"
+        }
+      },
+      "ok": "boolean",
+      "platform": "string",
+      "registry": {
+        "claudeMcpAuthority": "boolean",
+        "entries": [
+          {
+            "addedAt": "string",
+            "builtinToolNames": [
+              "string"
+            ],
+            "catalogId": "string",
+            "description": "string",
+            "effectiveEnabled": "boolean",
+            "enabled": "boolean",
+            "harnessManaged": "boolean",
+            "harnesses": [
+              "string"
+            ],
+            "iconId": "string",
+            "id": "string",
+            "kind": "string",
+            "mcp": "null",
+            "name": "string",
+            "nativeKey": "null",
+            "origin": "string",
+            "pluginDir": "null",
+            "sourceLabel": "string",
+            "startupProblem": "null",
+            "updatedAt": "string",
+            "workspaceOverride": "null"
+          }
+        ],
+        "imports": {
+          "claudeCode": "null",
+          "codex": "null"
+        }
+      },
+      "workspaceId": "null"
+    },
+    "status": 200
+  }
+}

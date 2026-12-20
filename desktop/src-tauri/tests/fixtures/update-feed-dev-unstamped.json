@@ -1,0 +1,17 @@
+{
+  "appName": "Codevalanche",
+  "version": "0.3.0",
+  "commit": "5f6a1b2c3d4e5f60718293a4b5c6d7e8f9012345",
+  "channel": "dev",
+  "generatedAt": "2026-09-03T00:00:00.000Z",
+  "updateSource": "public-github-releases",
+  "releasesUrl": "https://github.com/Radovar-com/codevalanche-desktop-releases/releases",
+  "autoUpdateReady": true,
+  "rolloutStage": "general",
+  "installer": {
+    "url": "https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v0.3.0/Codevalanche-Desktop-Setup-0.3.0-dev.exe",
+    "fileName": "Codevalanche-Desktop-Setup-0.3.0-dev.exe",
+    "sizeBytes": 4096,
+    "sha512": "QXIZu4v+KANevwJOWsSAhSBnC0aXhcFNDDKrhlj7xhH7xykqrri0nZ0TKPQ12ejVbwrQyR7MdB/zfZznTa8i5Q=="
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T410 result worker",
+      "instructions": "QA_T410_QUESTION. Hold the result until the QA question is answered."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "Codevalanche: a message from the conversation",
+      "mode": "normal"
+    },
+    {
+      "contains": "QA_DELEGATE_T410",
+      "mode": "delegate"
+    },
+    {
+      "contains": "QA_T410_QUESTION",
+      "mode": "question"
+    }
+  ]
+}

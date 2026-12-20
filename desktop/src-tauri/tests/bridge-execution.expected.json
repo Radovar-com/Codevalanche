@@ -1,0 +1,850 @@
+{
+  "methodNames": [
+    "accountAuth.cancel",
+    "accountAuth.getState",
+    "accountAuth.listAccounts",
+    "accountAuth.onState",
+    "accountAuth.signOut",
+    "accountAuth.skip",
+    "accountAuth.start",
+    "accountAuth.switchAccount",
+    "appIcon.get",
+    "appIcon.set",
+    "appIcon.setBadge",
+    "attachmentSelection.pick",
+    "boot.reportMilestone",
+    "cliUpdates.getState",
+    "cliUpdates.install",
+    "cliUpdates.onProgress",
+    "cliUpdates.update",
+    "computerUseOpenPermissionSettings",
+    "computerUsePip",
+    "computerUseRevokeRule",
+    "computerUseStatus",
+    "computerUseStop",
+    "computerUseUpsertRule",
+    "createWorkspaceFolder",
+    "getBuildInfo",
+    "hostLoad.onSnapshot",
+    "hostLoad.snapshot",
+    "hostLoad.unwatch",
+    "hostLoad.watch",
+    "listWorkspaceEditors",
+    "menuKeymap.get",
+    "menuKeymap.set",
+    "mobileBridge.disable",
+    "mobileBridge.enable",
+    "mobileBridge.getState",
+    "mobileBridge.listDevices",
+    "mobileBridge.openPairing",
+    "mobileBridge.readAudit",
+    "mobileBridge.renameDevice",
+    "mobileBridge.revokeAllDevices",
+    "mobileBridge.revokeDevice",
+    "notifications.publish",
+    "onMenuAction",
+    "openExternal",
+    "openWorkspaceInEditor",
+    "pickGithubImportFolder",
+    "pickWorkspaceFolder",
+    "power.getStatus",
+    "power.onEvent",
+    "power.openWindowsPowerSettings",
+    "power.publishActivity",
+    "pty.close",
+    "pty.interrupt",
+    "pty.list",
+    "pty.plan",
+    "pty.replay",
+    "pty.resize",
+    "pty.start",
+    "pty.subscribe",
+    "pty.write",
+    "revealWorkspace",
+    "safeReset.apply",
+    "safeReset.preview",
+    "secrets.connectionActivate",
+    "secrets.connectionCreate",
+    "secrets.connectionDelete",
+    "secrets.connectionDiscard",
+    "secrets.connectionPrepare",
+    "secrets.connectionsList",
+    "secrets.delete",
+    "secrets.list",
+    "secrets.set",
+    "sidecar.getState",
+    "sidecar.onEvent",
+    "updates.getState",
+    "updates.installAndRestart",
+    "updates.installOnQuit",
+    "updates.observeRestart",
+    "updates.onEvent",
+    "updates.openStagedInstaller",
+    "userBrowser.agent",
+    "userBrowser.closeTab",
+    "userBrowser.createTab",
+    "userBrowser.evalScript",
+    "userBrowser.navigateTab",
+    "userBrowser.onUserBrowserEvent",
+    "userBrowser.setTabBounds",
+    "userBrowser.setTabVisibility",
+    "userBrowser.traverseHistory",
+    "voiceSynthesis.listVoices",
+    "voiceSynthesis.speak",
+    "windowMaterial.set"
+  ],
+  "methods": {
+    "pickWorkspaceFolder": {
+      "command": "pick_workspace_folder",
+      "args": {
+        "request": null
+      }
+    },
+    "pickGithubImportFolder": {
+      "command": "pick_github_import_folder",
+      "args": {
+        "request": null
+      }
+    },
+    "createWorkspaceFolder": {
+      "command": "create_workspace_folder",
+      "args": {
+        "request": null
+      }
+    },
+    "attachmentSelection.pick": {
+      "command": "attachment_selection_pick",
+      "args": {
+        "request": {
+          "kind": "files"
+        }
+      }
+    },
+    "listWorkspaceEditors": {
+      "command": "list_workspace_editors",
+      "args": null
+    },
+    "openWorkspaceInEditor": {
+      "command": "open_workspace_in_editor",
+      "args": {
+        "path": "C:\\work\\repo",
+        "editor": "vscode"
+      }
+    },
+    "revealWorkspace": {
+      "command": "reveal_workspace",
+      "args": {
+        "path": "C:\\work\\repo"
+      }
+    },
+    "computerUsePip": {
+      "command": "computer_use_pip",
+      "args": {
+        "request": {
+          "workspaceId": "ws-1",
+          "action": "open",
+          "url": "https://example.com/",
+          "sessionId": "sess-1",
+          "updatedAt": 1700000000000
+        }
+      }
+    },
+    "computerUseStatus": {
+      "command": "computer_use_status",
+      "args": null
+    },
+    "computerUseOpenPermissionSettings": {
+      "command": "computer_use_open_permission_settings",
+      "args": {
+        "request": {
+          "permission": "screen_recording"
+        }
+      }
+    },
+    "computerUseUpsertRule": {
+      "command": "computer_use_upsert_rule",
+      "args": {
+        "request": {
+          "appId": "app-1",
+          "decision": "deny"
+        }
+      }
+    },
+    "computerUseRevokeRule": {
+      "command": "computer_use_revoke_rule",
+      "args": {
+        "request": {
+          "grantId": "grant-1"
+        }
+      }
+    },
+    "computerUseStop": {
+      "command": "computer_use_stop",
+      "args": null
+    },
+    "hostLoad.watch": {
+      "command": "host_load_watch",
+      "args": {
+        "request": {
+          "watcherId": "watcher-1"
+        }
+      }
+    },
+    "hostLoad.unwatch": {
+      "command": "host_load_unwatch",
+      "args": {
+        "request": {
+          "watcherId": "watcher-1"
+        }
+      }
+    },
+    "hostLoad.snapshot": {
+      "command": "host_load_snapshot",
+      "args": {
+        "request": null
+      }
+    },
+    "getBuildInfo": {
+      "command": "get_build_info",
+      "args": {
+        "request": null
+      }
+    },
+    "voiceSynthesis.listVoices": {
+      "command": "voice_synthesis_list_voices",
+      "args": null
+    },
+    "voiceSynthesis.speak": {
+      "command": "voice_synthesis_speak",
+      "args": {
+        "request": {
+          "text": "Salut.",
+          "voiceId": "voice-1",
+          "rate": 1
+        }
+      }
+    },
+    "openExternal": {
+      "command": "open_external",
+      "args": {
+        "targetUrl": "https://example.com/"
+      }
+    },
+    "notifications.publish": {
+      "command": "notifications_publish",
+      "args": {
+        "request": {
+          "event": "finished",
+          "workspaceId": "ws-1"
+        }
+      }
+    },
+    "secrets.set": {
+      "command": "secrets_set",
+      "args": {
+        "request": {
+          "providerId": "anthropic",
+          "value": "sk-secret"
+        }
+      }
+    },
+    "secrets.delete": {
+      "command": "secrets_delete",
+      "args": {
+        "request": "anthropic"
+      }
+    },
+    "secrets.list": {
+      "command": "secrets_list",
+      "args": {
+        "request": null
+      }
+    },
+    "secrets.connectionsList": {
+      "command": "secrets_connections_list",
+      "args": {
+        "request": null
+      }
+    },
+    "secrets.connectionCreate": {
+      "command": "secrets_connection_create",
+      "args": {
+        "request": {
+          "requestId": "123e4567-e89b-42d3-a456-426614174001",
+          "providerId": "openai",
+          "label": "A"
+        }
+      }
+    },
+    "secrets.connectionPrepare": {
+      "command": "secrets_connection_prepare",
+      "args": {
+        "request": {
+          "connectionId": "cvconn_123e4567-e89b-42d3-a456-426614174000",
+          "expectedRevision": 2,
+          "expectedActivationId": "activation_previous",
+          "patch": {
+            "label": "B",
+            "enabledForNewRuns": true
+          },
+          "secret": {
+            "operation": "set",
+            "value": "synthetic-test-key"
+          }
+        }
+      }
+    },
+    "secrets.connectionActivate": {
+      "command": "secrets_connection_activate",
+      "args": {
+        "request": {
+          "connectionId": "cvconn_123e4567-e89b-42d3-a456-426614174000",
+          "mutationId": "mutation_one",
+          "expectedRevision": 2,
+          "expectedActivationId": "activation_previous"
+        }
+      }
+    },
+    "secrets.connectionDelete": {
+      "command": "secrets_connection_delete",
+      "args": {
+        "request": {
+          "requestId": "123e4567-e89b-42d3-a456-426614174002",
+          "connectionId": "cvconn_123e4567-e89b-42d3-a456-426614174000",
+          "expectedRevision": 3,
+          "expectedActivationId": "activation_current"
+        }
+      }
+    },
+    "secrets.connectionDiscard": {
+      "command": "secrets_connection_discard",
+      "args": {
+        "request": {
+          "connectionId": "cvconn_123e4567-e89b-42d3-a456-426614174000",
+          "mutationId": "mutation_two"
+        }
+      }
+    },
+    "windowMaterial.set": {
+      "command": "window_material_set",
+      "args": {
+        "request": {
+          "material": "translucent",
+          "backgroundColor": "#0b1020"
+        }
+      }
+    },
+    "appIcon.get": {
+      "command": "app_icon_get",
+      "args": {
+        "request": null
+      }
+    },
+    "appIcon.set": {
+      "command": "app_icon_set",
+      "args": {
+        "request": {
+          "iconId": "aurora"
+        }
+      }
+    },
+    "appIcon.setBadge": {
+      "command": "app_icon_set_badge",
+      "args": {
+        "request": {
+          "count": 2
+        }
+      }
+    },
+    "boot.reportMilestone": {
+      "command": "boot_report_milestone",
+      "args": {
+        "event": "session.restored",
+        "extra": {
+          "guest": true
+        }
+      }
+    },
+    "menuKeymap.get": {
+      "command": "menu_keymap_get",
+      "args": null
+    },
+    "menuKeymap.set": {
+      "command": "menu_keymap_set",
+      "args": {
+        "overrides": {
+          "menu-find": null
+        },
+        "keymap": {
+          "menu-find": {
+            "chord": null,
+            "condition": null
+          }
+        }
+      }
+    },
+    "sidecar.getState": {
+      "command": "sidecar_get_state",
+      "args": {
+        "request": null
+      }
+    },
+    "safeReset.preview": {
+      "command": "safe_reset_preview",
+      "args": {
+        "request": {
+          "selectedProjectPaths": [
+            "C:\\work\\a",
+            "C:\\work\\b"
+          ]
+        }
+      }
+    },
+    "safeReset.apply": {
+      "command": "safe_reset_apply",
+      "args": {
+        "request": {
+          "selectedProjectPaths": [
+            "C:\\work\\a"
+          ],
+          "confirmedPlanId": "plan-1"
+        }
+      }
+    },
+    "cliUpdates.update": {
+      "command": "cli_updates_update",
+      "args": {
+        "request": {
+          "cliId": "codex"
+        }
+      }
+    },
+    "cliUpdates.install": {
+      "command": "cli_updates_install",
+      "args": {
+        "request": {
+          "cliId": "gemini"
+        }
+      }
+    },
+    "cliUpdates.getState": {
+      "command": "cli_updates_get_state",
+      "args": {
+        "request": {
+          "cliId": "codex"
+        }
+      }
+    },
+    "power.getStatus": {
+      "command": "power_get_status",
+      "args": {
+        "request": null
+      }
+    },
+    "power.publishActivity": {
+      "command": "power_publish_activity",
+      "args": {
+        "request": {
+          "claims": [
+            {
+              "kind": "run",
+              "id": "r1"
+            }
+          ]
+        }
+      }
+    },
+    "power.openWindowsPowerSettings": {
+      "command": "power_open_windows_power_settings",
+      "args": {
+        "request": null
+      }
+    },
+    "mobileBridge.enable": {
+      "command": "mobile_bridge_enable",
+      "args": {
+        "request": null
+      }
+    },
+    "mobileBridge.disable": {
+      "command": "mobile_bridge_disable",
+      "args": {
+        "request": null
+      }
+    },
+    "mobileBridge.getState": {
+      "command": "mobile_bridge_get_state",
+      "args": {
+        "request": null
+      }
+    },
+    "mobileBridge.openPairing": {
+      "command": "mobile_bridge_open_pairing",
+      "args": {
+        "request": null
+      }
+    },
+    "mobileBridge.listDevices": {
+      "command": "mobile_bridge_list_devices",
+      "args": {
+        "request": null
+      }
+    },
+    "mobileBridge.revokeDevice": {
+      "command": "mobile_bridge_revoke_device",
+      "args": {
+        "request": {
+          "deviceId": "device-1"
+        }
+      }
+    },
+    "mobileBridge.readAudit": {
+      "command": "mobile_bridge_read_audit",
+      "args": {
+        "request": {
+          "limit": 50
+        }
+      }
+    },
+    "mobileBridge.renameDevice": {
+      "command": "mobile_bridge_rename_device",
+      "args": {
+        "request": {
+          "deviceId": "device-1",
+          "name": "Kitchen iPad"
+        }
+      }
+    },
+    "mobileBridge.revokeAllDevices": {
+      "command": "mobile_bridge_revoke_all_devices",
+      "args": {
+        "request": null
+      }
+    },
+    "userBrowser.createTab": {
+      "command": "user_browser_create_tab",
+      "args": {
+        "request": {
+          "workspaceId": "ws-1",
+          "tabId": "tab-1",
+          "url": "about:blank",
+          "bounds": {
+            "x": 10,
+            "y": 20,
+            "width": 800,
+            "height": 600
+          },
+          "visible": true
+        }
+      }
+    },
+    "userBrowser.navigateTab": {
+      "command": "user_browser_navigate_tab",
+      "args": {
+        "request": {
+          "tabId": "tab-1",
+          "url": "https://example.com/"
+        }
+      }
+    },
+    "userBrowser.traverseHistory": {
+      "command": "user_browser_traverse_history",
+      "args": {
+        "request": {
+          "tabId": "tab-1",
+          "direction": "back"
+        }
+      }
+    },
+    "userBrowser.setTabBounds": {
+      "command": "user_browser_set_tab_bounds",
+      "args": {
+        "request": {
+          "tabId": "tab-1",
+          "bounds": {
+            "x": 12,
+            "y": 24,
+            "width": 640,
+            "height": 480
+          }
+        }
+      }
+    },
+    "userBrowser.setTabVisibility": {
+      "command": "user_browser_set_tab_visibility",
+      "args": {
+        "request": {
+          "tabId": "tab-1",
+          "visible": false
+        }
+      }
+    },
+    "userBrowser.closeTab": {
+      "command": "user_browser_close_tab",
+      "args": {
+        "request": {
+          "tabId": "tab-1"
+        }
+      }
+    },
+    "userBrowser.evalScript": {
+      "command": "user_browser_eval_script",
+      "args": {
+        "request": {
+          "tabId": "tab-1",
+          "script": "window.__codevalancheInspector.post({ type: \"ready\" })"
+        }
+      }
+    },
+    "accountAuth.start": {
+      "command": "account_auth_start",
+      "args": {
+        "request": "interactive"
+      }
+    },
+    "accountAuth.cancel": {
+      "command": "account_auth_cancel",
+      "args": {
+        "request": null
+      }
+    },
+    "accountAuth.skip": {
+      "command": "account_auth_skip",
+      "args": {
+        "request": null
+      }
+    },
+    "accountAuth.getState": {
+      "command": "account_auth_get_state",
+      "args": {
+        "request": null
+      }
+    },
+    "accountAuth.signOut": {
+      "command": "account_auth_sign_out",
+      "args": {
+        "request": null
+      }
+    },
+    "accountAuth.listAccounts": {
+      "command": "account_auth_list_accounts",
+      "args": {
+        "request": null
+      }
+    },
+    "accountAuth.switchAccount": {
+      "command": "account_auth_switch_account",
+      "args": {
+        "request": {
+          "accountRef": "acct-2"
+        }
+      }
+    },
+    "updates.getState": {
+      "command": "updates_get_state",
+      "args": {
+        "request": null
+      }
+    },
+    "updates.openStagedInstaller": {
+      "command": "updates_open_staged_installer",
+      "args": {
+        "request": {
+          "version": "0.1.40"
+        }
+      }
+    },
+    "updates.observeRestart": {
+      "command": "updates_observe_restart",
+      "args": {
+        "request": {
+          "operation": "observe",
+          "version": "0.1.40",
+          "rollback": true
+        }
+      }
+    },
+    "updates.installAndRestart": {
+      "command": "updates_install_and_restart",
+      "args": {
+        "request": {
+          "version": "0.1.40",
+          "acknowledgement": "ack-1"
+        }
+      }
+    },
+    "updates.installOnQuit": {
+      "command": "updates_install_on_quit",
+      "args": {
+        "request": {
+          "version": "0.1.40",
+          "quitConfirmed": true
+        }
+      }
+    },
+    "pty.plan": {
+      "command": "pty_plan",
+      "args": {
+        "request": {
+          "workspaceRoot": "C:\\work\\repo"
+        }
+      }
+    },
+    "pty.start": {
+      "command": "pty_start",
+      "args": {
+        "request": {
+          "workspaceRoot": "C:\\work\\repo",
+          "cols": 80,
+          "rows": 24
+        }
+      }
+    },
+    "pty.write": {
+      "command": "pty_write",
+      "args": {
+        "request": {
+          "sessionId": "sess-1",
+          "data": "echo hello\r"
+        }
+      }
+    },
+    "pty.resize": {
+      "command": "pty_resize",
+      "args": {
+        "request": {
+          "sessionId": "sess-1",
+          "cols": 120,
+          "rows": 40
+        }
+      }
+    },
+    "pty.interrupt": {
+      "command": "pty_interrupt",
+      "args": {
+        "request": {
+          "sessionId": "sess-1"
+        }
+      }
+    },
+    "pty.close": {
+      "command": "pty_close",
+      "args": {
+        "request": {
+          "sessionId": "sess-1"
+        }
+      }
+    },
+    "pty.list": {
+      "command": "pty_list",
+      "args": {
+        "request": null
+      }
+    },
+    "pty.replay": {
+      "command": "pty_replay",
+      "args": {
+        "request": {
+          "sessionId": "sess-1",
+          "fromOffset": 4096
+        }
+      }
+    }
+  },
+  "subscriptions": {
+    "onMenuAction": {
+      "channel": "codevalanche-desktop:menu-action",
+      "unsubscribeIsFunction": true,
+      "callbackReceived": "[\"new-chat\"]"
+    },
+    "sidecar.onEvent": {
+      "channel": "codevalanche-desktop:sidecar-event",
+      "unsubscribeIsFunction": true,
+      "callbackReceived": "[{\"status\":\"healthy\"}]"
+    },
+    "cliUpdates.onProgress": {
+      "channel": "codevalanche-desktop:cli-update-event",
+      "unsubscribeIsFunction": true,
+      "callbackReceived": "[{\"cliId\":\"codex\",\"phase\":\"download\"}]"
+    },
+    "power.onEvent": {
+      "channel": "codevalanche-desktop:power-event",
+      "unsubscribeIsFunction": true,
+      "callbackReceived": "[{\"kind\":\"suspend\"}]"
+    },
+    "userBrowser.onUserBrowserEvent": {
+      "channel": "codevalanche-desktop:user-browser-event",
+      "unsubscribeIsFunction": true,
+      "callbackReceived": "[{\"type\":\"loadFinished\",\"tabId\":\"tab-1\",\"url\":\"https://example.com/\"}]",
+      "invalidCallbackReceived": false
+    },
+    "accountAuth.onState": {
+      "channel": "codevalanche-desktop:account-auth-event",
+      "unsubscribeIsFunction": true,
+      "callbackReceived": "[{\"signedIn\":true}]"
+    },
+    "updates.onEvent": {
+      "channel": "codevalanche-desktop:update-event",
+      "unsubscribeIsFunction": true,
+      "callbackReceived": "[{\"status\":\"available\"}]"
+    },
+    "pty.subscribe": {
+      "channel": "codevalanche-desktop:pty-event",
+      "unsubscribeIsFunction": true,
+      "callbackReceived": "[{\"sessionId\":\"sess-1\",\"chunk\":\"hi\"}]"
+    },
+    "hostLoad.onSnapshot": {
+      "channel": "codevalanche-desktop:host-load",
+      "unsubscribeIsFunction": true,
+      "callbackReceived": "[{\"v\":1,\"hostName\":\"pc\"}]"
+    }
+  },
+  "capabilities": [
+    "accountAuth",
+    "appIcon",
+    "attachmentPicker",
+    "bootMilestones",
+    "cliUpdates",
+    "computerUsePip",
+    "developerTools",
+    "interactiveTerminal",
+    "localGithubImportPicker",
+    "localModels",
+    "localSidecar",
+    "localTerminal",
+    "localWorkspace",
+    "localWorkspaceCodevalanche",
+    "localWorkspacePicker",
+    "menuKeymap",
+    "mobileBridge",
+    "nativeNotifications",
+    "safeReset",
+    "secureSecrets",
+    "windowControls",
+    "windowMaterial"
+  ],
+  "capabilityValues": {
+    "accountAuth": true,
+    "localSidecar": true,
+    "localWorkspace": true,
+    "localWorkspacePicker": true,
+    "attachmentPicker": true,
+    "localGithubImportPicker": true,
+    "localWorkspaceCodevalanche": true,
+    "localTerminal": true,
+    "interactiveTerminal": true,
+    "localModels": true,
+    "mobileBridge": false,
+    "safeReset": true,
+    "cliUpdates": true,
+    "secureSecrets": true,
+    "windowMaterial": false,
+    "appIcon": true,
+    "bootMilestones": true,
+    "menuKeymap": true,
+    "computerUsePip": true,
+    "nativeNotifications": true,
+    "windowControls": true,
+    "developerTools": true
+  }
+}

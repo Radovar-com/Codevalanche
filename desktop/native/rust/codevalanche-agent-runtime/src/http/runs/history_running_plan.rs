@@ -1,0 +1,118 @@
+//! `parseCodevalancheAgentPlanEnvelope` for the running list, and the plan's
+//! progress on a live row (split out of history_running.rs).
+use super::{bounded, iso, js_trim, projection_text, record, text};
+use serde_json::{json, Map, Value};
+
+const PLAN_KINDS: [&str; 12] = [
+    "read", "edit", "write", "run", "check", "stop", "search", "fetch", "web_search", "tool",
+    "thinking", "compact",
+];
+
+pub(super) struct Plan {
+    /// id, presented title, state ("pending" | "in_progress" | "done").
+    pub(super) steps: Vec<(String, String, &'static str)>,
+    pub(super) current: Option<String>,
+    pub(super) activity: Value,
+}
+
+/// `parseCodevalancheAgentPlanEnvelope`, with the presentation's redaction.
+pub(super) fn plan_envelope(wire: &Value) -> Option<Plan> {
+    let p = record(wire)?;
+    if p["format"] != "codevalanche.agent_plan.v1"
+        || !matches!(text(&p["source"]), "claude_cli" | "codex_app_server" | "acp_agent")
+    {
+        return None;
+    }
+    bounded(&p["planId"], 200)?;
+    let raw_steps = p["steps"].as_array()?;
+    if raw_steps.len() > 60 {
+        return None;
+    }
+    let mut steps: Vec<(String, String, &'static str)> = vec![];
+    for step in raw_steps {
+        if !step.is_object() {
+            return None;
+        }
+        let id = js_trim(bounded(&step["id"], 160)?).to_owned();
+        let title = js_trim(bounded(&step["title"], 200)?);
+        let state = match text(&step["state"]) {
+            "pending" => "pending",
+            "in_progress" => "in_progress",
+            "done" => "done",
+            _ => return None,
+        };
+        if steps.iter().any(|(seen, ..)| seen == &id) {
+            return None;
+        }
+        steps.push((id, projection_text(title), state));
+    }
+    let current = &p["currentStepId"];
+    let current = if current.is_null() {
+        None
+    } else {
+        let id = js_trim(bounded(current, 160)?).to_owned();
+        if !steps.iter().any(|(seen, ..)| seen == &id) {
+            return None;
+        }
+        Some(id)
+    };
+    let raw = &p["activity"];
+    let activity = if raw.is_null() {
+        Value::Null
+    } else {
+        let a = raw.as_object()?;
+        let kind = a.get("kind").and_then(Value::as_str)?;
+        if !PLAN_KINDS.contains(&kind) {
+            return None;
+        }
+        let mut out = Map::new();
+        out.insert("kind".into(), json!(kind));
+        for (key, max) in [("target", 200), ("toolName", 80)] {
+            match a.get(key) {
+                None => {}
+                Some(v) => {
+                    let s = bounded(v, max)?;
+                    out.insert(key.into(), json!(projection_text(js_trim(s))));
+                }
+            }
+        }
+        Value::Object(out)
+    };
+    if !iso(&p["updatedAt"]) {
+        return None;
+    }
+    Some(Plan {
+        steps,
+        current,
+        activity,
+    })
+}
+
+/// `planStepsDone` / `planStepsTotal` right after `currentStepTitle`, only
+/// when the run published a plan with steps.
+pub(super) fn with_progress(plan: Option<&Plan>, row: Value) -> Value {
+    let Some(plan) = plan.filter(|p| !p.steps.is_empty()) else { return row };
+    let Value::Object(fields) = row else { return row };
+    let mut out = Map::new();
+    for (key, value) in fields {
+        let after = key == "currentStepTitle";
+        out.insert(key, value);
+        if after {
+            out.insert("planStepsDone".into(), json!(plan.steps.iter().filter(|s| s.2 == "done").count()));
+            out.insert("planStepsTotal".into(), json!(plan.steps.len()));
+        }
+    }
+    Value::Object(out)
+}
+
+/// f64 (21 Nov 2026): the run's task list -- the last plan it
+/// published with steps (Claude Code's TodoWrite, Codex's plan item) -- as
+/// `{id, title, state}` rows. Null when the run published none.
+pub(super) fn tasks(plan: Option<&Plan>) -> Value {
+    match plan.filter(|p| !p.steps.is_empty()) {
+        Some(plan) => Value::Array(
+            plan.steps.iter().map(|(id, title, state)| json!({"id": id, "title": title, "state": state})).collect(),
+        ),
+        None => Value::Null,
+    }
+}

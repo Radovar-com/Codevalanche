@@ -1,0 +1,75 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Codevalanche",
+  "mainBinaryName": "Codevalanche",
+  "version": "1.1.87",
+  "identifier": "com.codevalanche.desktop.shell",
+  "build": {
+    "frontendDist": "shell-assets"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'",
+      "dangerousDisableAssetCspModification": true
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "Codevalanche",
+    "copyright": "Copyright (c) 2026 Codevalanche",
+    "category": "DeveloperTool",
+    "shortDescription": "Codevalanche",
+    "icon": [
+      "app-icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "allowDowngrades": false,
+      "nsis": {
+        "template": "installer-template.nsi",
+        "installerHooks": "installer-hooks.nsh",
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Arabic",
+          "German",
+          "Spanish",
+          "French",
+          "Hindi",
+          "Indonesian",
+          "Italian",
+          "Japanese",
+          "Korean",
+          "PortugueseBR",
+          "Romanian",
+          "Russian",
+          "Turkish",
+          "Vietnamese",
+          "SimpChinese",
+          "TradChinese"
+        ],
+        "displayLanguageSelector": false,
+        "installerIcon": "app-icons/icon.ico",
+        "headerImage": "installer-assets/installerHeader.bmp",
+        "sidebarImage": "installer-assets/installerHero.bmp",
+        "startMenuFolder": "Codevalanche",
+        "compression": "lzma",
+        "minimumWebview2Version": "110.0.1587.0",
+        "customLanguageFiles": {
+          "Romanian": "installer-tauri-languages/Romanian.nsh",
+          "Hindi": "installer-tauri-languages/Hindi.nsh",
+          "Indonesian": "installer-tauri-languages/Indonesian.nsh",
+          "German": "installer-tauri-languages/German.nsh"
+        }
+      }
+    }
+  }
+}

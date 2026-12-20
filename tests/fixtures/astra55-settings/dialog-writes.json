@@ -1,0 +1,652 @@
+[
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "notifications",
+    "saved": {
+      "enabled": true,
+      "approvalRequests": "always",
+      "agentFinished": "unfocused",
+      "failures": "always",
+      "systemNotifications": true,
+      "phoneNotifications": true,
+      "phoneNotificationsDefaultMigration": "20261011-on",
+      "sound": false,
+      "hideSensitiveDetails": true
+    },
+    "invalidated": 1,
+    "refreshed": 0,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "composer",
+    "saved": {
+      "nextMessageSuggestion": null,
+      "conversationTitleInstructions": "",
+      "followUpBehavior": "steer",
+      "autoContinueNonCriticalQuestions": false,
+      "autoContinueWaitMinutes": 5,
+      "runMaxSteps": null,
+      "runMaxTokens": null
+    },
+    "invalidated": 1,
+    "refreshed": 0,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "localization",
+    "saved": {
+      "uiLocale": "system",
+      "timeFormat": "system"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "power",
+    "saved": {
+      "keepAwakeDuringActiveTasks": false
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "quickAsk",
+    "saved": {
+      "enabled": true,
+      "shortcut": "Ctrl+Alt+Space"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "companion",
+    "saved": {
+      "enabled": true,
+      "petId": "crownling",
+      "sounds": false,
+      "customSprite": null,
+      "scores": [],
+      "position": {
+        "mode": "composer-edge"
+      }
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "computerUse",
+    "saved": {
+      "enabled": false
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "browser",
+    "saved": {
+      "webLinkDestination": "in_app",
+      "localLinkDestination": "in_app",
+      "showFullUrl": false,
+      "annotationScreenshots": "always",
+      "downloadDirectory": "",
+      "askWhereToSaveDownloads": false,
+      "openWebsites": "allow",
+      "downloads": "block",
+      "siteOverrides": []
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "voice",
+    "saved": {
+      "route": "local",
+      "cloudFallback": false,
+      "dictationLanguage": "auto",
+      "readRepliesAloud": true,
+      "voiceURI": null,
+      "speakingRate": 1,
+      "stopWhenInterrupted": true,
+      "turnEndSilenceMs": 700,
+      "turnEndSilenceDefaultMigration": "20261023-700"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "archive",
+    "saved": {
+      "autoArchiveInactiveConversations": false,
+      "archiveAfterDays": 7
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": true
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "updates",
+    "saved": {
+      "automaticDownload": true,
+      "automaticDownloadMigration": "default-on-2026-10-10"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "terminal",
+    "saved": {
+      "integratedShell": "auto",
+      "cursorStyle": "block",
+      "cursorBlink": true,
+      "copyOnSelect": false,
+      "scrollbackLines": 10000
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "diff",
+    "saved": {
+      "ignoreWhitespaceByDefault": false
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "git",
+    "saved": {
+      "branchPrefix": "",
+      "pullRequestMergeMethod": "merge",
+      "forcePushWithLease": false,
+      "createDraftPullRequests": false,
+      "watchAndFixPullRequests": false,
+      "autoMergeWhenReady": false,
+      "watchInstructions": "",
+      "commitInstructions": "",
+      "pullRequestInstructions": ""
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "profile-before-handle-and-voice",
+    "group": "profile",
+    "saved": {
+      "fullName": "Ada Lovelace",
+      "handle": "",
+      "avatarInitials": "AL",
+      "avatarImageDataUrl": "",
+      "avatarColorToken": "",
+      "avatarUsesInitials": false,
+      "accountProfiles": {
+        "local-dev/user-ada": {
+          "displayName": "Ada Lovelace",
+          "preferredName": "Ada",
+          "handle": "@ada",
+          "avatarInitials": "AL",
+          "avatarImageDataUrl": "",
+          "avatarColorToken": "--codevalanche-teal",
+          "avatarUsesInitials": true
+        }
+      },
+      "guestAdoptionPolicy": "ask"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": true
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "notifications",
+    "saved": {
+      "enabled": true,
+      "approvalRequests": "always",
+      "agentFinished": "unfocused",
+      "failures": "always",
+      "systemNotifications": true,
+      "phoneNotifications": true,
+      "phoneNotificationsDefaultMigration": "20261011-on",
+      "sound": false,
+      "hideSensitiveDetails": true
+    },
+    "invalidated": 1,
+    "refreshed": 0,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "composer",
+    "saved": {
+      "nextMessageSuggestion": null,
+      "conversationTitleInstructions": "",
+      "followUpBehavior": "steer",
+      "autoContinueNonCriticalQuestions": false,
+      "autoContinueWaitMinutes": 5,
+      "runMaxSteps": null,
+      "runMaxTokens": null
+    },
+    "invalidated": 1,
+    "refreshed": 0,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "localization",
+    "saved": {
+      "uiLocale": "system",
+      "timeFormat": "system"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "power",
+    "saved": {
+      "keepAwakeDuringActiveTasks": false
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "quickAsk",
+    "saved": {
+      "enabled": true,
+      "shortcut": "Ctrl+Alt+Space"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "companion",
+    "saved": {
+      "enabled": true,
+      "petId": "crownling",
+      "sounds": false,
+      "customSprite": null,
+      "scores": [],
+      "position": {
+        "mode": "composer-edge"
+      }
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "computerUse",
+    "saved": {
+      "enabled": false
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "browser",
+    "saved": {
+      "webLinkDestination": "in_app",
+      "localLinkDestination": "in_app",
+      "showFullUrl": false,
+      "annotationScreenshots": "always",
+      "downloadDirectory": "",
+      "askWhereToSaveDownloads": false,
+      "openWebsites": "allow",
+      "downloads": "block",
+      "siteOverrides": []
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "voice",
+    "saved": {
+      "route": "local",
+      "cloudFallback": false,
+      "dictationLanguage": "auto",
+      "readRepliesAloud": true,
+      "voiceURI": null,
+      "speakingRate": 1,
+      "stopWhenInterrupted": true,
+      "turnEndSilenceMs": 700,
+      "turnEndSilenceDefaultMigration": "20261023-700"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "archive",
+    "saved": {
+      "autoArchiveInactiveConversations": false,
+      "archiveAfterDays": 7
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": true
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "updates",
+    "saved": {
+      "automaticDownload": true,
+      "automaticDownloadMigration": "default-on-2026-10-10"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "terminal",
+    "saved": {
+      "integratedShell": "auto",
+      "cursorStyle": "block",
+      "cursorBlink": true,
+      "copyOnSelect": false,
+      "scrollbackLines": 10000
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "diff",
+    "saved": {
+      "ignoreWhitespaceByDefault": false
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "git",
+    "saved": {
+      "branchPrefix": "",
+      "pullRequestMergeMethod": "merge",
+      "forcePushWithLease": false,
+      "createDraftPullRequests": false,
+      "watchAndFixPullRequests": false,
+      "autoMergeWhenReady": false,
+      "watchInstructions": "",
+      "commitInstructions": "",
+      "pullRequestInstructions": ""
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "subscription-provider-alias",
+    "group": "profile",
+    "saved": {
+      "fullName": "Bea",
+      "handle": "",
+      "avatarInitials": "",
+      "avatarImageDataUrl": "",
+      "avatarColorToken": "",
+      "avatarUsesInitials": false,
+      "accountProfiles": {},
+      "guestAdoptionPolicy": "ask"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": true
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "notifications",
+    "saved": {
+      "enabled": true,
+      "approvalRequests": "always",
+      "agentFinished": "unfocused",
+      "failures": "always",
+      "systemNotifications": true,
+      "phoneNotifications": true,
+      "phoneNotificationsDefaultMigration": "20261011-on",
+      "sound": false,
+      "hideSensitiveDetails": true
+    },
+    "invalidated": 1,
+    "refreshed": 0,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "composer",
+    "saved": {
+      "nextMessageSuggestion": null,
+      "conversationTitleInstructions": "",
+      "followUpBehavior": "steer",
+      "autoContinueNonCriticalQuestions": false,
+      "autoContinueWaitMinutes": 5,
+      "runMaxSteps": null,
+      "runMaxTokens": null
+    },
+    "invalidated": 1,
+    "refreshed": 0,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "localization",
+    "saved": {
+      "uiLocale": "system",
+      "timeFormat": "system"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "power",
+    "saved": {
+      "keepAwakeDuringActiveTasks": false
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "quickAsk",
+    "saved": {
+      "enabled": true,
+      "shortcut": "Ctrl+Alt+Space"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "companion",
+    "saved": {
+      "enabled": true,
+      "petId": "crownling",
+      "sounds": false,
+      "customSprite": null,
+      "scores": [],
+      "position": {
+        "mode": "composer-edge"
+      }
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "computerUse",
+    "saved": {
+      "enabled": false
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "browser",
+    "saved": {
+      "webLinkDestination": "in_app",
+      "localLinkDestination": "in_app",
+      "showFullUrl": false,
+      "annotationScreenshots": "always",
+      "downloadDirectory": "",
+      "askWhereToSaveDownloads": false,
+      "openWebsites": "allow",
+      "downloads": "block",
+      "siteOverrides": []
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "voice",
+    "saved": {
+      "route": "groq",
+      "cloudFallback": false,
+      "dictationLanguage": "ro",
+      "readRepliesAloud": false,
+      "voiceURI": "fixture-voice",
+      "speakingRate": 1.25,
+      "stopWhenInterrupted": false,
+      "turnEndSilenceMs": 1500,
+      "turnEndSilenceDefaultMigration": "20261023-700"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "archive",
+    "saved": {
+      "autoArchiveInactiveConversations": false,
+      "archiveAfterDays": 7
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": true
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "updates",
+    "saved": {
+      "automaticDownload": true,
+      "automaticDownloadMigration": "default-on-2026-10-10"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "terminal",
+    "saved": {
+      "integratedShell": "auto",
+      "cursorStyle": "block",
+      "cursorBlink": true,
+      "copyOnSelect": false,
+      "scrollbackLines": 10000
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "diff",
+    "saved": {
+      "ignoreWhitespaceByDefault": false
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "git",
+    "saved": {
+      "branchPrefix": "",
+      "pullRequestMergeMethod": "merge",
+      "forcePushWithLease": false,
+      "createDraftPullRequests": false,
+      "watchAndFixPullRequests": false,
+      "autoMergeWhenReady": false,
+      "watchInstructions": "",
+      "commitInstructions": "",
+      "pullRequestInstructions": ""
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": null
+  },
+  {
+    "name": "voice-and-account-profile",
+    "group": "profile",
+    "saved": {
+      "fullName": "Cora",
+      "handle": "",
+      "avatarInitials": "",
+      "avatarImageDataUrl": "",
+      "avatarColorToken": "",
+      "avatarUsesInitials": false,
+      "accountProfiles": {
+        "[\"tenant-1\",\"user-1\"]": {
+          "displayName": "Cora",
+          "preferredName": "C",
+          "handle": "@cora",
+          "avatarInitials": "C",
+          "avatarImageDataUrl": "",
+          "avatarColorToken": "--codevalanche-cyan",
+          "avatarUsesInitials": true
+        }
+      },
+      "guestAdoptionPolicy": "ask"
+    },
+    "invalidated": 1,
+    "refreshed": 1,
+    "result": true
+  }
+]

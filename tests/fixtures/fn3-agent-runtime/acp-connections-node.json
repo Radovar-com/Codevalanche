@@ -1,0 +1,6399 @@
+{
+  "store": [
+    {
+      "name": "empty",
+      "text": "{\"schemaVersion\":1,\"entries\":[]}",
+      "list": [],
+      "error": null
+    },
+    {
+      "name": "one",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}],\"extra\":{\"kept\":true}}",
+      "list": [
+        {
+          "requestId": "00000000-0000-4000-9000-000000000001",
+          "agentId": "manual:agent",
+          "label": "Agent",
+          "registryRevision": null,
+          "requestFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schemaVersion": 1,
+          "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+          "revision": 1,
+          "enabledForNewRuns": true,
+          "state": "initialized",
+          "detached": false,
+          "launch": {
+            "command": "/opt/agent",
+            "args": [
+              "--acp"
+            ],
+            "environment": {
+              "MODE": "x"
+            },
+            "credentialConnectionId": null
+          },
+          "installation": null,
+          "probe": {
+            "protocolVersion": 1,
+            "agentInfo": {
+              "name": "x",
+              "version": "1"
+            },
+            "agentCapabilities": {
+              "loadSession": true
+            },
+            "authMethods": [],
+            "observedAt": 1,
+            "sessionCreated": true
+          },
+          "error": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "several",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null},{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000002\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"revision\":1,\"enabledForNewRuns\":false,\"state\":\"initialized\",\"detached\":true,\"launch\":null,\"installation\":null,\"probe\":null,\"error\":null},{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000003\",\"agentId\":\"dedicated:grok-build\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/grok\",\"args\":[],\"environment\":{},\"credentialConnectionId\":null,\"dedicatedAgent\":\"grok-build\"},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": [
+        {
+          "requestId": "00000000-0000-4000-9000-000000000001",
+          "agentId": "manual:agent",
+          "label": "Agent",
+          "registryRevision": null,
+          "requestFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schemaVersion": 1,
+          "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+          "revision": 1,
+          "enabledForNewRuns": true,
+          "state": "initialized",
+          "detached": false,
+          "launch": {
+            "command": "/opt/agent",
+            "args": [
+              "--acp"
+            ],
+            "environment": {
+              "MODE": "x"
+            },
+            "credentialConnectionId": null
+          },
+          "installation": null,
+          "probe": {
+            "protocolVersion": 1,
+            "agentInfo": {
+              "name": "x",
+              "version": "1"
+            },
+            "agentCapabilities": {
+              "loadSession": true
+            },
+            "authMethods": [],
+            "observedAt": 1,
+            "sessionCreated": true
+          },
+          "error": null
+        },
+        {
+          "requestId": "00000000-0000-4000-9000-000000000003",
+          "agentId": "dedicated:grok-build",
+          "label": "Agent",
+          "registryRevision": null,
+          "requestFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schemaVersion": 1,
+          "connectionId": "cvconn_00000000-0000-4000-8000-000000000003",
+          "revision": 1,
+          "enabledForNewRuns": true,
+          "state": "initialized",
+          "detached": false,
+          "launch": {
+            "command": "/opt/grok",
+            "args": [],
+            "environment": {},
+            "credentialConnectionId": null,
+            "dedicatedAgent": "grok-build"
+          },
+          "installation": null,
+          "probe": {
+            "protocolVersion": 1,
+            "agentInfo": {
+              "name": "x",
+              "version": "1"
+            },
+            "agentCapabilities": {
+              "loadSession": true
+            },
+            "authMethods": [],
+            "observedAt": 1,
+            "sessionCreated": true
+          },
+          "error": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "passthrough_entry",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/a\",\"args\":[],\"environment\":{},\"credentialConnectionId\":null,\"future\":1},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null,\"futureField\":[1,2]}]}",
+      "list": [
+        {
+          "requestId": "00000000-0000-4000-9000-000000000001",
+          "agentId": "manual:agent",
+          "label": "Agent",
+          "registryRevision": null,
+          "requestFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schemaVersion": 1,
+          "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+          "revision": 1,
+          "enabledForNewRuns": true,
+          "state": "initialized",
+          "detached": false,
+          "launch": {
+            "command": "/opt/a",
+            "args": [],
+            "environment": {},
+            "credentialConnectionId": null,
+            "future": 1
+          },
+          "installation": null,
+          "probe": {
+            "protocolVersion": 1,
+            "agentInfo": {
+              "name": "x",
+              "version": "1"
+            },
+            "agentCapabilities": {
+              "loadSession": true
+            },
+            "authMethods": [],
+            "observedAt": 1,
+            "sessionCreated": true
+          },
+          "error": null,
+          "futureField": [
+            1,
+            2
+          ]
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "detached_default",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": [
+        {
+          "requestId": "00000000-0000-4000-9000-000000000001",
+          "agentId": "manual:agent",
+          "label": "Agent",
+          "registryRevision": null,
+          "requestFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schemaVersion": 1,
+          "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+          "revision": 1,
+          "enabledForNewRuns": true,
+          "state": "initialized",
+          "detached": false,
+          "launch": {
+            "command": "/opt/agent",
+            "args": [
+              "--acp"
+            ],
+            "environment": {
+              "MODE": "x"
+            },
+            "credentialConnectionId": null
+          },
+          "installation": null,
+          "probe": {
+            "protocolVersion": 1,
+            "agentInfo": {
+              "name": "x",
+              "version": "1"
+            },
+            "agentCapabilities": {
+              "loadSession": true
+            },
+            "authMethods": [],
+            "observedAt": 1,
+            "sessionCreated": true
+          },
+          "error": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "duplicate_connection",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null},{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000009\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "duplicate_request",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null},{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "wrong_schema",
+      "text": "{\"schemaVersion\":2,\"entries\":[]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "bad_agent",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"other:x\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "bad_state",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"ready\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "bad_revision",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":0,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "bad_connection_id",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_nope\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "relative_command",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"agent\",\"args\":[],\"environment\":{},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "credential_arg",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/a\",\"args\":[\"--api-key=abc\"],\"environment\":{},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "credential_value_arg",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/a\",\"args\":[\"x\",\"sk-abcdefghijklmnop\"],\"environment\":{},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "secret_env_name",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/a\",\"args\":[],\"environment\":{\"MY_TOKEN\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "missing_credential_field",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/a\",\"args\":[],\"environment\":{}},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "bad_provider",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/a\",\"args\":[],\"environment\":{},\"credentialConnectionId\":\"cvconn_00000000-0000-4000-8000-000000000007\",\"credentialProviderId\":\"nope\"},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "probe_bad_version",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":2,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "probe_no_capabilities",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "probe_bad_auth_method",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[{\"id\":1,\"name\":null}],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "probe_auth_type",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[{\"id\":\"a\",\"name\":null,\"type\":\"agent\"},{\"id\":\"b\",\"name\":\"B\",\"type\":null},{\"id\":\"c\",\"name\":\"C\"}],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": [
+        {
+          "requestId": "00000000-0000-4000-9000-000000000001",
+          "agentId": "manual:agent",
+          "label": "Agent",
+          "registryRevision": null,
+          "requestFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schemaVersion": 1,
+          "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+          "revision": 1,
+          "enabledForNewRuns": true,
+          "state": "initialized",
+          "detached": false,
+          "launch": {
+            "command": "/opt/agent",
+            "args": [
+              "--acp"
+            ],
+            "environment": {
+              "MODE": "x"
+            },
+            "credentialConnectionId": null
+          },
+          "installation": null,
+          "probe": {
+            "protocolVersion": 1,
+            "agentInfo": {
+              "name": "x",
+              "version": "1"
+            },
+            "agentCapabilities": {
+              "loadSession": true
+            },
+            "authMethods": [
+              {
+                "id": "a",
+                "name": null,
+                "type": "agent"
+              },
+              {
+                "id": "b",
+                "name": "B",
+                "type": null
+              },
+              {
+                "id": "c",
+                "name": "C"
+              }
+            ],
+            "observedAt": 1,
+            "sessionCreated": true
+          },
+          "error": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "bad_error_code",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"failed\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":\"Bad Code\"}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "failed_ok",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"  Agent  \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"failed\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":\"acp_initialize_failed\"}]}",
+      "list": [
+        {
+          "requestId": "00000000-0000-4000-9000-000000000001",
+          "agentId": "manual:agent",
+          "label": "Agent",
+          "registryRevision": null,
+          "requestFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "schemaVersion": 1,
+          "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+          "revision": 1,
+          "enabledForNewRuns": true,
+          "state": "failed",
+          "detached": false,
+          "launch": {
+            "command": "/opt/agent",
+            "args": [
+              "--acp"
+            ],
+            "environment": {
+              "MODE": "x"
+            },
+            "credentialConnectionId": null
+          },
+          "installation": null,
+          "probe": {
+            "protocolVersion": 1,
+            "agentInfo": {
+              "name": "x",
+              "version": "1"
+            },
+            "agentCapabilities": {
+              "loadSession": true
+            },
+            "authMethods": [],
+            "observedAt": 1,
+            "sessionCreated": true
+          },
+          "error": "acp_initialize_failed"
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "empty_label",
+      "text": "{\"schemaVersion\":1,\"entries\":[{\"schemaVersion\":1,\"requestId\":\"00000000-0000-4000-9000-000000000001\",\"agentId\":\"manual:agent\",\"label\":\"   \",\"registryRevision\":null,\"requestFingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"revision\":1,\"enabledForNewRuns\":true,\"state\":\"initialized\",\"detached\":false,\"launch\":{\"command\":\"/opt/agent\",\"args\":[\"--acp\"],\"environment\":{\"MODE\":\"x\"},\"credentialConnectionId\":null},\"installation\":null,\"probe\":{\"protocolVersion\":1,\"agentInfo\":{\"name\":\"x\",\"version\":\"1\"},\"agentCapabilities\":{\"loadSession\":true},\"authMethods\":[],\"observedAt\":1,\"sessionCreated\":true},\"error\":null}]}",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "not_json",
+      "text": "{",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "array",
+      "text": "[]",
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "symlink",
+      "text": null,
+      "list": null,
+      "error": "acp_configuration_unavailable"
+    },
+    {
+      "name": "missing_file",
+      "text": null,
+      "list": [],
+      "error": null
+    }
+  ],
+  "authentication": [
+    {
+      "agent": "registry:sigit",
+      "reported": [],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [
+        "sigit"
+      ],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:sigit",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "sigit"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "registry:other",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "manual:x",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": true,
+        "-|grok": false,
+        "login|-": true,
+        "login|grok": false,
+        "grok.com|-": true,
+        "grok.com|grok": false,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": false,
+        "sigit|-": true,
+        "sigit|grok": false,
+        "none|-": true,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [
+        "grok.com"
+      ],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": true,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [
+        "grok.com"
+      ],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": true,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": true,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": true,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "grok.com"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [
+        "login"
+      ],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [
+        "login"
+      ],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [
+        "opencode:oauth:openai:0",
+        "opencode:oauth:github-copilot:31"
+      ],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": true,
+        "-|grok": true,
+        "login|-": true,
+        "login|grok": true,
+        "grok.com|-": true,
+        "grok.com|grok": true,
+        "xai.api_key|-": true,
+        "xai.api_key|grok": true,
+        "sigit|-": true,
+        "sigit|grok": true,
+        "none|-": true,
+        "none|grok": true,
+        "opencode:oauth:openai:0|-": true,
+        "opencode:oauth:openai:0|grok": true,
+        "opencode:oauth:github-copilot:31|-": true,
+        "opencode:oauth:github-copilot:31|grok": true
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "login",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "login"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "login",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "grok.com"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "grok.com",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "xai.api_key",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "xai.api_key"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:openai:0",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:github-copilot:31"
+        },
+        {
+          "id": "opencode:oauth:openai:32",
+          "type": "oauth"
+        },
+        {
+          "id": "opencode:oauth:other:1"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "sigit",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "none",
+          "type": "agent"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "none",
+          "type": "terminal"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "reported": [
+        {
+          "id": "none"
+        },
+        {
+          "id": "x"
+        }
+      ],
+      "allowed": [],
+      "listless": [],
+      "permitted": {
+        "-|-": false,
+        "-|grok": false,
+        "login|-": false,
+        "login|grok": false,
+        "grok.com|-": false,
+        "grok.com|grok": false,
+        "xai.api_key|-": false,
+        "xai.api_key|grok": false,
+        "sigit|-": false,
+        "sigit|grok": false,
+        "none|-": false,
+        "none|grok": false,
+        "opencode:oauth:openai:0|-": false,
+        "opencode:oauth:openai:0|grok": false,
+        "opencode:oauth:github-copilot:31|-": false,
+        "opencode:oauth:github-copilot:31|grok": false
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "agent": "dedicated:grok-build",
+      "name": "grok_ok",
+      "installation": {
+        "agentId": "grok-build",
+        "version": "1.0.62",
+        "source": "https://registry.npmjs.org/@xai-official/grok-win32-x64/-/grok-win32-x64-1.0.62.tgz",
+        "publisherManifest": "https://registry.npmjs.org/@xai-official%2Fgrok-win32-x64/1.0.62",
+        "checksum": {
+          "algorithm": "sha512",
+          "hex": "cb4dd1815c20d77ae35cf4cf56ba0398028ff47fa024afb6302f3126034a470f5a577c12e1e10ca961f7914cb1c81c3ddf39403ef0d60a048d9838358f577663"
+        },
+        "integrity": "verified_publisher_checksum"
+      },
+      "allowed": true
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "name": "grok_wrong_version",
+      "installation": {
+        "agentId": "grok-build",
+        "version": "9",
+        "source": "https://registry.npmjs.org/@xai-official/grok-win32-x64/-/grok-win32-x64-1.0.62.tgz",
+        "publisherManifest": "https://registry.npmjs.org/@xai-official%2Fgrok-win32-x64/1.0.62",
+        "checksum": {
+          "algorithm": "sha512",
+          "hex": "cb4dd1815c20d77ae35cf4cf56ba0398028ff47fa024afb6302f3126034a470f5a577c12e1e10ca961f7914cb1c81c3ddf39403ef0d60a048d9838358f577663"
+        },
+        "integrity": "verified_publisher_checksum"
+      },
+      "allowed": false
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "name": "grok_no_integrity",
+      "installation": {
+        "agentId": "grok-build",
+        "version": "1.0.62",
+        "source": "https://registry.npmjs.org/@xai-official/grok-win32-x64/-/grok-win32-x64-1.0.62.tgz",
+        "publisherManifest": "https://registry.npmjs.org/@xai-official%2Fgrok-win32-x64/1.0.62",
+        "checksum": {
+          "algorithm": "sha512",
+          "hex": "cb4dd1815c20d77ae35cf4cf56ba0398028ff47fa024afb6302f3126034a470f5a577c12e1e10ca961f7914cb1c81c3ddf39403ef0d60a048d9838358f577663"
+        },
+        "integrity": "package_manager_source"
+      },
+      "allowed": false
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "name": "grok_wrong_hex",
+      "installation": {
+        "agentId": "grok-build",
+        "version": "1.0.62",
+        "source": "https://registry.npmjs.org/@xai-official/grok-win32-x64/-/grok-win32-x64-1.0.62.tgz",
+        "publisherManifest": "https://registry.npmjs.org/@xai-official%2Fgrok-win32-x64/1.0.62",
+        "checksum": {
+          "algorithm": "sha512",
+          "hex": "0"
+        },
+        "integrity": "verified_publisher_checksum"
+      },
+      "allowed": false
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "name": "grok_null",
+      "installation": null,
+      "allowed": false
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "name": "kimi_ok",
+      "installation": {
+        "agentId": "kimi-code",
+        "version": "2.3.0",
+        "source": "https://github.com/MoonshotAI/kimi-code/releases/download/%40moonshot-ai/kimi-code%402.3.0/kimi-code-win32-x64.zip",
+        "publisherManifest": "https://github.com/MoonshotAI/kimi-code/releases/download/%40moonshot-ai/kimi-code%402.3.0/kimi-code-win32-x64.zip.sha256",
+        "checksum": {
+          "algorithm": "sha256",
+          "hex": "12ea32ea0cc0f878628c6dc64d007df5ec4f24abb5563136946007e4b7b02dff"
+        },
+        "integrity": "verified_publisher_checksum"
+      },
+      "allowed": true
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "name": "kimi_as_grok",
+      "installation": {
+        "agentId": "grok-build",
+        "version": "1.0.62",
+        "source": "https://registry.npmjs.org/@xai-official/grok-win32-x64/-/grok-win32-x64-1.0.62.tgz",
+        "publisherManifest": "https://registry.npmjs.org/@xai-official%2Fgrok-win32-x64/1.0.62",
+        "checksum": {
+          "algorithm": "sha512",
+          "hex": "cb4dd1815c20d77ae35cf4cf56ba0398028ff47fa024afb6302f3126034a470f5a577c12e1e10ca961f7914cb1c81c3ddf39403ef0d60a048d9838358f577663"
+        },
+        "integrity": "verified_publisher_checksum"
+      },
+      "allowed": false
+    },
+    {
+      "agent": "dedicated:pi",
+      "name": "pi_ok",
+      "installation": {
+        "agentId": "pi",
+        "version": "1.3.0",
+        "source": "@earendil-works/pi-coding-agent@1.3.0",
+        "distribution": "npx",
+        "installScripts": "disabled"
+      },
+      "allowed": true
+    },
+    {
+      "agent": "dedicated:pi",
+      "name": "pi_scripts",
+      "installation": {
+        "agentId": "pi",
+        "version": "1.3.0",
+        "source": "@earendil-works/pi-coding-agent@1.3.0",
+        "distribution": "npx",
+        "installScripts": "package_manager"
+      },
+      "allowed": false
+    },
+    {
+      "agent": "dedicated:unknown",
+      "name": "unknown_agent",
+      "installation": {
+        "agentId": "grok-build",
+        "version": "1.0.62",
+        "source": "https://registry.npmjs.org/@xai-official/grok-win32-x64/-/grok-win32-x64-1.0.62.tgz",
+        "publisherManifest": "https://registry.npmjs.org/@xai-official%2Fgrok-win32-x64/1.0.62",
+        "checksum": {
+          "algorithm": "sha512",
+          "hex": "cb4dd1815c20d77ae35cf4cf56ba0398028ff47fa024afb6302f3126034a470f5a577c12e1e10ca961f7914cb1c81c3ddf39403ef0d60a048d9838358f577663"
+        },
+        "integrity": "verified_publisher_checksum"
+      },
+      "allowed": false
+    },
+    {
+      "agent": "registry:a",
+      "name": "registry_binary",
+      "installation": {
+        "integrity": "verified_publisher_checksum"
+      },
+      "allowed": true
+    },
+    {
+      "agent": "registry:a",
+      "name": "registry_npx",
+      "installation": {
+        "distribution": "npx"
+      },
+      "allowed": true
+    },
+    {
+      "agent": "registry:a",
+      "name": "registry_uvx",
+      "installation": {
+        "distribution": "uvx"
+      },
+      "allowed": true
+    },
+    {
+      "agent": "registry:a",
+      "name": "registry_none",
+      "installation": null,
+      "allowed": false
+    },
+    {
+      "agent": "registry:a",
+      "name": "registry_package_source",
+      "installation": {
+        "integrity": "package_manager_source"
+      },
+      "allowed": false
+    },
+    {
+      "agent": "manual:a",
+      "name": "manual_none",
+      "installation": null,
+      "allowed": true
+    }
+  ],
+  "options": [
+    {
+      "name": "legacy_modes",
+      "agentId": "manual:a",
+      "state": "initialized",
+      "probe": {
+        "modes": {
+          "currentModeId": "ask",
+          "availableModes": [
+            {
+              "id": "ask",
+              "name": "Ask"
+            },
+            {
+              "id": "code",
+              "name": "Code"
+            },
+            {
+              "id": "ask",
+              "name": "Again"
+            },
+            {
+              "id": "",
+              "name": "Empty"
+            },
+            {
+              "id": "x",
+              "name": " padded "
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": true,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "legacy_modes",
+      "agentId": "dedicated:pi",
+      "state": "initialized",
+      "probe": {
+        "modes": {
+          "currentModeId": "ask",
+          "availableModes": [
+            {
+              "id": "ask",
+              "name": "Ask"
+            },
+            {
+              "id": "code",
+              "name": "Code"
+            },
+            {
+              "id": "ask",
+              "name": "Again"
+            },
+            {
+              "id": "",
+              "name": "Empty"
+            },
+            {
+              "id": "x",
+              "name": " padded "
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "legacy_modes",
+      "agentId": "dedicated:opencode",
+      "state": "initialized",
+      "probe": {
+        "modes": {
+          "currentModeId": "ask",
+          "availableModes": [
+            {
+              "id": "ask",
+              "name": "Ask"
+            },
+            {
+              "id": "code",
+              "name": "Code"
+            },
+            {
+              "id": "ask",
+              "name": "Again"
+            },
+            {
+              "id": "",
+              "name": "Empty"
+            },
+            {
+              "id": "x",
+              "name": " padded "
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "modern_modes",
+      "agentId": "manual:a",
+      "state": "initialized",
+      "probe": {
+        "configOptions": [
+          {
+            "id": "m",
+            "category": "mode",
+            "type": "select",
+            "currentValue": "a",
+            "options": [
+              {
+                "value": "a",
+                "name": "A"
+              },
+              {
+                "group": "g",
+                "options": [
+                  {
+                    "value": "b",
+                    "name": "B"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": true,
+        "b": true,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "modern_modes",
+      "agentId": "dedicated:pi",
+      "state": "initialized",
+      "probe": {
+        "configOptions": [
+          {
+            "id": "m",
+            "category": "mode",
+            "type": "select",
+            "currentValue": "a",
+            "options": [
+              {
+                "value": "a",
+                "name": "A"
+              },
+              {
+                "group": "g",
+                "options": [
+                  {
+                    "value": "b",
+                    "name": "B"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "modern_modes",
+      "agentId": "dedicated:opencode",
+      "state": "initialized",
+      "probe": {
+        "configOptions": [
+          {
+            "id": "m",
+            "category": "mode",
+            "type": "select",
+            "currentValue": "a",
+            "options": [
+              {
+                "value": "a",
+                "name": "A"
+              },
+              {
+                "group": "g",
+                "options": [
+                  {
+                    "value": "b",
+                    "name": "B"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "modern_wins_over_legacy",
+      "agentId": "manual:a",
+      "state": "initialized",
+      "probe": {
+        "configOptions": [
+          {
+            "id": "m",
+            "category": "mode",
+            "type": "select",
+            "options": [
+              {
+                "value": "a",
+                "name": "A"
+              }
+            ]
+          }
+        ],
+        "modes": {
+          "availableModes": [
+            {
+              "id": "legacy",
+              "name": "L"
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": true,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "modern_wins_over_legacy",
+      "agentId": "dedicated:pi",
+      "state": "initialized",
+      "probe": {
+        "configOptions": [
+          {
+            "id": "m",
+            "category": "mode",
+            "type": "select",
+            "options": [
+              {
+                "value": "a",
+                "name": "A"
+              }
+            ]
+          }
+        ],
+        "modes": {
+          "availableModes": [
+            {
+              "id": "legacy",
+              "name": "L"
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "modern_wins_over_legacy",
+      "agentId": "dedicated:opencode",
+      "state": "initialized",
+      "probe": {
+        "configOptions": [
+          {
+            "id": "m",
+            "category": "mode",
+            "type": "select",
+            "options": [
+              {
+                "value": "a",
+                "name": "A"
+              }
+            ]
+          }
+        ],
+        "modes": {
+          "availableModes": [
+            {
+              "id": "legacy",
+              "name": "L"
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "modern_not_select",
+      "agentId": "manual:a",
+      "state": "initialized",
+      "probe": {
+        "configOptions": [
+          {
+            "id": "m",
+            "category": "mode",
+            "type": "boolean",
+            "options": [
+              {
+                "value": "a",
+                "name": "A"
+              }
+            ]
+          }
+        ]
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "modern_not_select",
+      "agentId": "dedicated:pi",
+      "state": "initialized",
+      "probe": {
+        "configOptions": [
+          {
+            "id": "m",
+            "category": "mode",
+            "type": "boolean",
+            "options": [
+              {
+                "value": "a",
+                "name": "A"
+              }
+            ]
+          }
+        ]
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "modern_not_select",
+      "agentId": "dedicated:opencode",
+      "state": "initialized",
+      "probe": {
+        "configOptions": [
+          {
+            "id": "m",
+            "category": "mode",
+            "type": "boolean",
+            "options": [
+              {
+                "value": "a",
+                "name": "A"
+              }
+            ]
+          }
+        ]
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "no_modes",
+      "agentId": "manual:a",
+      "state": "initialized",
+      "probe": {},
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "no_modes",
+      "agentId": "dedicated:pi",
+      "state": "initialized",
+      "probe": {},
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "no_modes",
+      "agentId": "dedicated:opencode",
+      "state": "initialized",
+      "probe": {},
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "not_initialized",
+      "agentId": "manual:a",
+      "state": "failed",
+      "probe": {
+        "modes": {
+          "availableModes": [
+            {
+              "id": "ask",
+              "name": "Ask"
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "not_initialized",
+      "agentId": "dedicated:pi",
+      "state": "failed",
+      "probe": {
+        "modes": {
+          "availableModes": [
+            {
+              "id": "ask",
+              "name": "Ask"
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "not_initialized",
+      "agentId": "dedicated:opencode",
+      "state": "failed",
+      "probe": {
+        "modes": {
+          "availableModes": [
+            {
+              "id": "ask",
+              "name": "Ask"
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "session_not_created",
+      "agentId": "manual:a",
+      "state": "initialized",
+      "probe": {
+        "sessionCreated": false,
+        "modes": {
+          "availableModes": [
+            {
+              "id": "ask",
+              "name": "Ask"
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "session_not_created",
+      "agentId": "dedicated:pi",
+      "state": "initialized",
+      "probe": {
+        "sessionCreated": false,
+        "modes": {
+          "availableModes": [
+            {
+              "id": "ask",
+              "name": "Ask"
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    },
+    {
+      "name": "session_not_created",
+      "agentId": "dedicated:opencode",
+      "state": "initialized",
+      "probe": {
+        "sessionCreated": false,
+        "modes": {
+          "availableModes": [
+            {
+              "id": "ask",
+              "name": "Ask"
+            }
+          ]
+        }
+      },
+      "results": {
+        "none": true,
+        "ask": false,
+        "a": false,
+        "b": false,
+        "legacy": false,
+        "other": false,
+        "number": false
+      }
+    }
+  ],
+  "environment": [
+    {
+      "kind": "generic",
+      "name": "none",
+      "overrides": {},
+      "env": {
+        "PATH": "/usr/bin",
+        "LANG": "C",
+        "AZURE_REGION": "west",
+        "DATABASE_URL": "postgres://x",
+        "HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "USERPROFILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "APPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/appdata",
+        "LOCALAPPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/localappdata",
+        "XDG_CONFIG_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/config",
+        "XDG_DATA_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/data",
+        "XDG_CACHE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cache",
+        "XDG_STATE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/state",
+        "TEMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "TMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp"
+      }
+    },
+    {
+      "kind": "generic",
+      "name": "mode",
+      "overrides": {
+        "MODE": "fast",
+        "PATH": "/custom"
+      },
+      "env": {
+        "LANG": "C",
+        "AZURE_REGION": "west",
+        "DATABASE_URL": "postgres://x",
+        "MODE": "fast",
+        "PATH": "/custom",
+        "HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "USERPROFILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "APPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/appdata",
+        "LOCALAPPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/localappdata",
+        "XDG_CONFIG_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/config",
+        "XDG_DATA_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/data",
+        "XDG_CACHE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cache",
+        "XDG_STATE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/state",
+        "TEMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "TMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp"
+      }
+    },
+    {
+      "kind": "generic",
+      "name": "forbidden",
+      "overrides": {
+        "CLAUDE_CONFIG_DIR": "/x"
+      },
+      "error": "acp_environment_override_forbidden"
+    },
+    {
+      "kind": "generic",
+      "name": "profile",
+      "overrides": {
+        "HOME": "/x"
+      },
+      "error": "acp_environment_override_forbidden"
+    },
+    {
+      "kind": "generic",
+      "name": "own",
+      "overrides": {
+        "CODEVALANCHE_X": "1"
+      },
+      "error": "acp_environment_override_forbidden"
+    },
+    {
+      "kind": "generic",
+      "name": "node_options",
+      "overrides": {
+        "NODE_OPTIONS": "x"
+      },
+      "error": "acp_environment_override_forbidden"
+    },
+    {
+      "kind": "generic",
+      "name": "bad_name",
+      "overrides": {
+        "1X": "x"
+      },
+      "error": "acp_environment_override_forbidden"
+    },
+    {
+      "kind": "generic",
+      "name": "nul",
+      "overrides": {
+        "X": "a\u0000b"
+      },
+      "error": "acp_environment_override_forbidden"
+    },
+    {
+      "kind": "dedicated",
+      "agent": "cursor",
+      "native": null,
+      "env": {
+        "PATH": "/usr/bin",
+        "LANG": "C",
+        "GITHUB_TOKEN": "ghp_secret",
+        "AWS_ACCESS_KEY_ID": "a",
+        "NPM_TOKEN": "n",
+        "MY_API_KEY": "k",
+        "AZURE_CLIENT_SECRET": "z",
+        "AZURE_REGION": "west",
+        "DATABASE_URL": "postgres://x",
+        "HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "USERPROFILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "APPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/appdata",
+        "LOCALAPPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/localappdata",
+        "XDG_CONFIG_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/config",
+        "XDG_DATA_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/data",
+        "XDG_CACHE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cache",
+        "XDG_STATE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/state",
+        "TEMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "TMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "NODE_COMPILE_CACHE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/node-compile-cache",
+        "CURSOR_CONFIG_DIR": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cursor-config",
+        "CURSOR_DATA_DIR": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cursor-data",
+        "AGENT_CLI_CREDENTIAL_STORE": "file"
+      }
+    },
+    {
+      "kind": "dedicated",
+      "agent": "grok-build",
+      "native": null,
+      "env": {
+        "PATH": "/usr/bin",
+        "LANG": "C",
+        "GITHUB_TOKEN": "ghp_secret",
+        "AWS_ACCESS_KEY_ID": "a",
+        "NPM_TOKEN": "n",
+        "MY_API_KEY": "k",
+        "AZURE_CLIENT_SECRET": "z",
+        "AZURE_REGION": "west",
+        "DATABASE_URL": "postgres://x",
+        "HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "USERPROFILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "APPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/appdata",
+        "LOCALAPPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/localappdata",
+        "XDG_CONFIG_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/config",
+        "XDG_DATA_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/data",
+        "XDG_CACHE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cache",
+        "XDG_STATE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/state",
+        "TEMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "TMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "NODE_COMPILE_CACHE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/node-compile-cache",
+        "GROK_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/grok",
+        "GROK_LOG_FILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/grok/agent.log",
+        "GROK_DISABLE_AUTOUPDATER": "1"
+      }
+    },
+    {
+      "kind": "dedicated",
+      "agent": "pi",
+      "native": null,
+      "env": {
+        "PATH": "/usr/bin",
+        "LANG": "C",
+        "GITHUB_TOKEN": "ghp_secret",
+        "AWS_ACCESS_KEY_ID": "a",
+        "NPM_TOKEN": "n",
+        "MY_API_KEY": "k",
+        "AZURE_CLIENT_SECRET": "z",
+        "AZURE_REGION": "west",
+        "DATABASE_URL": "postgres://x",
+        "HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "USERPROFILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "APPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/appdata",
+        "LOCALAPPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/localappdata",
+        "XDG_CONFIG_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/config",
+        "XDG_DATA_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/data",
+        "XDG_CACHE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cache",
+        "XDG_STATE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/state",
+        "TEMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "TMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "NODE_COMPILE_CACHE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/node-compile-cache",
+        "PI_CODING_AGENT_DIR": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/pi",
+        "PI_SKIP_VERSION_CHECK": "1",
+        "PI_TELEMETRY": "0"
+      }
+    },
+    {
+      "kind": "dedicated",
+      "agent": "muse",
+      "native": null,
+      "env": {
+        "PATH": "/usr/bin",
+        "LANG": "C",
+        "GITHUB_TOKEN": "ghp_secret",
+        "AWS_ACCESS_KEY_ID": "a",
+        "NPM_TOKEN": "n",
+        "MY_API_KEY": "k",
+        "AZURE_CLIENT_SECRET": "z",
+        "AZURE_REGION": "west",
+        "DATABASE_URL": "postgres://x",
+        "HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "USERPROFILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "APPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/appdata",
+        "LOCALAPPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/localappdata",
+        "XDG_CONFIG_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/config",
+        "XDG_DATA_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/data",
+        "XDG_CACHE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cache",
+        "XDG_STATE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/state",
+        "TEMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "TMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "NODE_COMPILE_CACHE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/node-compile-cache",
+        "TBH_CREDENTIAL_BACKEND": "file",
+        "TBH_DISABLE_TELEMETRY": "1",
+        "MUSE_EXPERIMENTAL_SDK_ENABLED": "on"
+      }
+    },
+    {
+      "kind": "dedicated",
+      "agent": "kimi-code",
+      "native": null,
+      "env": {
+        "PATH": "/usr/bin",
+        "LANG": "C",
+        "GITHUB_TOKEN": "ghp_secret",
+        "AWS_ACCESS_KEY_ID": "a",
+        "NPM_TOKEN": "n",
+        "MY_API_KEY": "k",
+        "AZURE_CLIENT_SECRET": "z",
+        "AZURE_REGION": "west",
+        "DATABASE_URL": "postgres://x",
+        "HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "USERPROFILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "APPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/appdata",
+        "LOCALAPPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/localappdata",
+        "XDG_CONFIG_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/config",
+        "XDG_DATA_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/data",
+        "XDG_CACHE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cache",
+        "XDG_STATE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/state",
+        "TEMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "TMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "NODE_COMPILE_CACHE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/node-compile-cache",
+        "KIMI_CODE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/kimi"
+      }
+    },
+    {
+      "kind": "dedicated",
+      "agent": "opencode",
+      "native": "openai",
+      "env": {
+        "PATH": "/usr/bin",
+        "LANG": "C",
+        "GITHUB_TOKEN": "ghp_secret",
+        "AWS_ACCESS_KEY_ID": "a",
+        "NPM_TOKEN": "n",
+        "MY_API_KEY": "k",
+        "AZURE_CLIENT_SECRET": "z",
+        "AZURE_REGION": "west",
+        "DATABASE_URL": "postgres://x",
+        "HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "USERPROFILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "APPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/appdata",
+        "LOCALAPPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/localappdata",
+        "XDG_CONFIG_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/config",
+        "XDG_DATA_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/data",
+        "XDG_CACHE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cache",
+        "XDG_STATE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/state",
+        "TEMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "TMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "NODE_COMPILE_CACHE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/node-compile-cache",
+        "OPENCODE_TEST_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "OPENCODE_CONFIG_DIR": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/opencode-config",
+        "OPENCODE_TEST_MANAGED_CONFIG_DIR": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/managed",
+        "OPENCODE_PURE": "true",
+        "OPENCODE_DISABLE_AUTOUPDATE": "true",
+        "OPENCODE_DISABLE_MODELS_FETCH": "true",
+        "OPENCODE_DISABLE_PROJECT_CONFIG": "true",
+        "OPENCODE_DISABLE_CLAUDE_CODE": "true",
+        "OPENCODE_DISABLE_LSP_DOWNLOAD": "true",
+        "OPENCODE_DISABLE_EXTERNAL_SKILLS": "true",
+        "OPENCODE_CONFIG_CONTENT": "{\"enabled_providers\":[\"openai\"],\"autoupdate\":false,\"share\":\"disabled\",\"plugin\":[],\"permission\":{\"*\":\"ask\"}}"
+      }
+    },
+    {
+      "kind": "dedicated",
+      "agent": "opencode",
+      "native": "github-copilot",
+      "env": {
+        "PATH": "/usr/bin",
+        "LANG": "C",
+        "GITHUB_TOKEN": "ghp_secret",
+        "AWS_ACCESS_KEY_ID": "a",
+        "NPM_TOKEN": "n",
+        "MY_API_KEY": "k",
+        "AZURE_CLIENT_SECRET": "z",
+        "AZURE_REGION": "west",
+        "DATABASE_URL": "postgres://x",
+        "HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "USERPROFILE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "APPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/appdata",
+        "LOCALAPPDATA": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/localappdata",
+        "XDG_CONFIG_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/config",
+        "XDG_DATA_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/data",
+        "XDG_CACHE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/cache",
+        "XDG_STATE_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/state",
+        "TEMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "TMP": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/tmp",
+        "NODE_COMPILE_CACHE": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/node-compile-cache",
+        "OPENCODE_TEST_HOME": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001",
+        "OPENCODE_CONFIG_DIR": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/opencode-config",
+        "OPENCODE_TEST_MANAGED_CONFIG_DIR": "/profile/acp-homes/cvconn_00000000-0000-4000-8000-000000000001/managed",
+        "OPENCODE_PURE": "true",
+        "OPENCODE_DISABLE_AUTOUPDATE": "true",
+        "OPENCODE_DISABLE_MODELS_FETCH": "true",
+        "OPENCODE_DISABLE_PROJECT_CONFIG": "true",
+        "OPENCODE_DISABLE_CLAUDE_CODE": "true",
+        "OPENCODE_DISABLE_LSP_DOWNLOAD": "true",
+        "OPENCODE_DISABLE_EXTERNAL_SKILLS": "true",
+        "OPENCODE_CONFIG_CONTENT": "{\"enabled_providers\":[\"github-copilot\"],\"autoupdate\":false,\"share\":\"disabled\",\"plugin\":[],\"permission\":{\"*\":\"ask\"}}"
+      }
+    },
+    {
+      "kind": "dedicated",
+      "agent": "opencode",
+      "native": "other",
+      "error": "dedicated_agent_provider_binding_changed"
+    },
+    {
+      "kind": "dedicated",
+      "agent": "opencode",
+      "native": null,
+      "error": "dedicated_agent_provider_binding_changed"
+    },
+    {
+      "kind": "dedicated",
+      "agent": "nope",
+      "native": null,
+      "error": "dedicated_agent_not_qualified"
+    }
+  ],
+  "choices": [
+    {
+      "name": "default",
+      "value": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "harnessId": "acp"
+      },
+      "kind": "resolved",
+      "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "harnessId": "acp"
+      }
+    },
+    {
+      "name": "default_options",
+      "value": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "harnessId": "acp",
+        "options": {
+          "modeId": "ask"
+        }
+      },
+      "kind": "resolved",
+      "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "harnessId": "acp",
+        "options": {
+          "modeId": "ask"
+        }
+      }
+    },
+    {
+      "name": "default_extra_field",
+      "value": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "harnessId": "acp",
+        "model": "x"
+      },
+      "kind": "invalid",
+      "choice": null
+    },
+    {
+      "name": "default_other_driver",
+      "value": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "codex",
+        "harnessId": "codex"
+      },
+      "kind": "resolved",
+      "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "codex",
+        "harnessId": "codex"
+      }
+    },
+    {
+      "name": "default_mismatched_harness_connection",
+      "value": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "harnessId": "acp",
+        "harnessConnectionId": "cvconn_00000000-0000-4000-8000-000000000002"
+      },
+      "kind": "invalid",
+      "choice": null
+    },
+    {
+      "name": "default_bad_revision",
+      "value": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "harnessId": "acp",
+        "configurationRevision": 0
+      },
+      "kind": "invalid",
+      "choice": null
+    },
+    {
+      "name": "exact",
+      "value": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "m1",
+        "harnessId": "acp"
+      },
+      "kind": "resolved",
+      "choice": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "m1",
+        "harnessId": "acp"
+      }
+    },
+    {
+      "name": "exact_no_harness",
+      "value": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "m1"
+      },
+      "kind": "resolved",
+      "choice": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "m1"
+      }
+    },
+    {
+      "name": "exact_options",
+      "value": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "m1",
+        "harnessId": "acp",
+        "options": {
+          "modeId": "ask"
+        }
+      },
+      "kind": "resolved",
+      "choice": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "m1",
+        "harnessId": "acp",
+        "options": {
+          "modeId": "ask"
+        }
+      }
+    },
+    {
+      "name": "exact_auto",
+      "value": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "Auto",
+        "harnessId": "acp"
+      },
+      "kind": "invalid",
+      "choice": null
+    },
+    {
+      "name": "exact_default_sentinel",
+      "value": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "codevalanche-harness-default",
+        "harnessId": "acp"
+      },
+      "kind": "legacy_unresolved",
+      "choice": null
+    },
+    {
+      "name": "exact_other_harness",
+      "value": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "m",
+        "harnessId": "codex"
+      },
+      "kind": "resolved",
+      "choice": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "m",
+        "harnessId": "codex"
+      }
+    },
+    {
+      "name": "exact_extra",
+      "value": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "m",
+        "harnessId": "acp",
+        "extra": 1
+      },
+      "kind": "invalid",
+      "choice": null
+    },
+    {
+      "name": "exact_empty_model",
+      "value": {
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "driverId": "acp",
+        "modelId": "",
+        "harnessId": "acp"
+      },
+      "kind": "invalid",
+      "choice": null
+    },
+    {
+      "name": "null",
+      "value": null,
+      "kind": "invalid",
+      "choice": null
+    },
+    {
+      "name": "string",
+      "value": "x",
+      "kind": "invalid",
+      "choice": null
+    }
+  ],
+  "verify": [
+    {
+      "name": "binary_ok",
+      "layout": {
+        "agent.bin": "bytes"
+      },
+      "template": {
+        "command": "$DIR/agent.bin",
+        "args": [],
+        "installation": {
+          "command": "$DIR/agent.bin",
+          "executableSha256": "277089d91c0bdf4f2e6862ba7e4a07605119431f5d13f726dd352b06f1b206a9"
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "binary_changed",
+      "layout": {
+        "agent.bin": "other"
+      },
+      "template": {
+        "command": "$DIR/agent.bin",
+        "args": [],
+        "installation": {
+          "command": "$DIR/agent.bin",
+          "executableSha256": "277089d91c0bdf4f2e6862ba7e4a07605119431f5d13f726dd352b06f1b206a9"
+        }
+      },
+      "error": "acp_installation_changed"
+    },
+    {
+      "name": "binary_command_differs",
+      "layout": {
+        "agent.bin": "bytes"
+      },
+      "template": {
+        "command": "$DIR/agent.bin",
+        "args": [],
+        "installation": {
+          "command": "$DIR/elsewhere",
+          "executableSha256": "277089d91c0bdf4f2e6862ba7e4a07605119431f5d13f726dd352b06f1b206a9"
+        }
+      },
+      "error": "acp_installation_changed"
+    },
+    {
+      "name": "binary_no_hash",
+      "layout": {
+        "agent.bin": "bytes"
+      },
+      "template": {
+        "command": "$DIR/agent.bin",
+        "args": [],
+        "installation": {
+          "command": "$DIR/agent.bin"
+        }
+      },
+      "error": "acp_installation_changed"
+    },
+    {
+      "name": "binary_bad_hash",
+      "layout": {
+        "agent.bin": "bytes"
+      },
+      "template": {
+        "command": "$DIR/agent.bin",
+        "args": [],
+        "installation": {
+          "command": "$DIR/agent.bin",
+          "executableSha256": "ABC"
+        }
+      },
+      "error": "acp_installation_changed"
+    },
+    {
+      "name": "binary_null_installation",
+      "layout": {
+        "agent.bin": "bytes"
+      },
+      "template": {
+        "command": "$DIR/agent.bin",
+        "args": [],
+        "installation": null
+      },
+      "error": "acp_installation_changed"
+    },
+    {
+      "name": "binary_missing",
+      "layout": {},
+      "template": {
+        "command": "$DIR/gone.bin",
+        "args": [],
+        "installation": {
+          "command": "$DIR/gone.bin",
+          "executableSha256": "277089d91c0bdf4f2e6862ba7e4a07605119431f5d13f726dd352b06f1b206a9"
+        }
+      },
+      "error": "acp_installation_changed"
+    },
+    {
+      "name": "npx_ok",
+      "layout": {
+        "node_modules/x/cli.js": "script"
+      },
+      "template": {
+        "command": "/tmp/claude-0/node24/node-v24.18.1-linux-x64/bin/node",
+        "args": [
+          "$DIR/node_modules/x/cli.js",
+          "--mode"
+        ],
+        "installation": {
+          "distribution": "npx",
+          "command": "/tmp/claude-0/node24/node-v24.18.1-linux-x64/bin/node",
+          "args": [
+            "$DIR/node_modules/x/cli.js",
+            "--mode"
+          ],
+          "executableSha256": "21a0270b7f66a1e4c25933f13a1e5a1bbb4757578072930c8189131f9c6aaae1"
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "npx_script_differs",
+      "layout": {
+        "node_modules/x/cli.js": "script"
+      },
+      "template": {
+        "command": "/tmp/claude-0/node24/node-v24.18.1-linux-x64/bin/node",
+        "args": [
+          "$DIR/node_modules/x/cli.js"
+        ],
+        "installation": {
+          "distribution": "npx",
+          "command": "/tmp/claude-0/node24/node-v24.18.1-linux-x64/bin/node",
+          "args": [
+            "$DIR/node_modules/x/other.js"
+          ],
+          "executableSha256": "21a0270b7f66a1e4c25933f13a1e5a1bbb4757578072930c8189131f9c6aaae1"
+        }
+      },
+      "error": "acp_installation_changed"
+    },
+    {
+      "name": "npx_no_args",
+      "layout": {
+        "node_modules/x/cli.js": "script"
+      },
+      "template": {
+        "command": "/tmp/claude-0/node24/node-v24.18.1-linux-x64/bin/node",
+        "args": [],
+        "installation": {
+          "distribution": "npx",
+          "command": "/tmp/claude-0/node24/node-v24.18.1-linux-x64/bin/node",
+          "args": [],
+          "executableSha256": "21a0270b7f66a1e4c25933f13a1e5a1bbb4757578072930c8189131f9c6aaae1"
+        }
+      },
+      "error": "acp_installation_changed"
+    },
+    {
+      "name": "uvx_ok",
+      "layout": {
+        "bin/tool": "tool"
+      },
+      "template": {
+        "command": "$DIR/bin/tool",
+        "args": [
+          "--acp"
+        ],
+        "installation": {
+          "distribution": "uvx",
+          "command": "$DIR/bin/tool",
+          "executableSha256": "7c9bbe5ec9b3fb774e8fa0f54247e93c34ddf8e5d16fe3073420de0ae81a262d"
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "outside_root",
+      "layout": {},
+      "template": {
+        "command": "/tmp/acp-oracle-cIc4tx/verify-210ndO/outside.bin",
+        "args": [],
+        "installation": {
+          "command": "/tmp/acp-oracle-cIc4tx/verify-210ndO/outside.bin",
+          "executableSha256": "277089d91c0bdf4f2e6862ba7e4a07605119431f5d13f726dd352b06f1b206a9"
+        }
+      },
+      "error": "acp_installation_changed"
+    },
+    {
+      "name": "symlink",
+      "layout": {
+        "real.bin": "bytes"
+      },
+      "symlink": "link.bin",
+      "template": {
+        "command": "$DIR/link.bin",
+        "args": [],
+        "installation": {
+          "command": "$DIR/link.bin",
+          "executableSha256": "277089d91c0bdf4f2e6862ba7e4a07605119431f5d13f726dd352b06f1b206a9"
+        }
+      },
+      "error": "acp_installation_changed"
+    }
+  ],
+  "sessions": [
+    {
+      "scope": {
+        "workspaceId": "ws1",
+        "conversationId": "c1",
+        "workspaceRoot": "/work/a/../b",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "actor": {
+          "id": "u1",
+          "kind": "local_user"
+        },
+        "accountId": null
+      },
+      "binding": "e842f12c4f37a3df0675f655aae8e418962ee42c6ca0a3cc7f41e989c533f3fa"
+    },
+    {
+      "scope": {
+        "workspaceId": "ws1",
+        "conversationId": "c1",
+        "workspaceRoot": "/work/b",
+        "connectionId": "cvconn_00000000-0000-4000-8000-000000000001",
+        "actor": {
+          "id": "u1",
+          "kind": "local_user"
+        },
+        "accountId": "acct"
+      },
+      "binding": "fffaf2d7df69081398d9e46fb4db6b7fd848f514c5d32fb2a9ccdfc58f7b2168"
+    }
+  ],
+  "routes": [
+    {
+      "agent": "registry:sigit",
+      "route": {
+        "driverId": "acp",
+        "harnessId": "acp",
+        "protocol": "acp"
+      }
+    },
+    {
+      "agent": "registry:crow-cli",
+      "route": {
+        "driverId": "acp",
+        "harnessId": "acp",
+        "protocol": "acp"
+      }
+    },
+    {
+      "agent": "registry:other",
+      "route": {
+        "driverId": "acp",
+        "harnessId": "acp",
+        "protocol": "acp"
+      }
+    },
+    {
+      "agent": "manual:x",
+      "route": {
+        "driverId": "acp",
+        "harnessId": "acp",
+        "protocol": "acp"
+      }
+    },
+    {
+      "agent": "dedicated:grok-build",
+      "route": {
+        "driverId": "acp",
+        "harnessId": "acp",
+        "protocol": "acp"
+      }
+    },
+    {
+      "agent": "dedicated:kimi-code",
+      "route": {
+        "driverId": "acp",
+        "harnessId": "acp",
+        "protocol": "acp"
+      }
+    },
+    {
+      "agent": "dedicated:opencode",
+      "route": {
+        "driverId": "opencode",
+        "harnessId": "opencode",
+        "protocol": "opencode_http"
+      }
+    },
+    {
+      "agent": "dedicated:pi",
+      "route": {
+        "driverId": "pi",
+        "harnessId": "pi",
+        "protocol": "pi_rpc"
+      }
+    },
+    {
+      "agent": "dedicated:muse",
+      "route": {
+        "driverId": "muse",
+        "harnessId": "muse",
+        "protocol": "muse_msp"
+      }
+    },
+    {
+      "agent": "dedicated:cursor",
+      "route": {
+        "driverId": "acp",
+        "harnessId": "acp",
+        "protocol": "acp"
+      }
+    }
+  ],
+  "ids": {
+    "connection": "cvconn_00000000-0000-4000-8000-000000000001"
+  }
+}

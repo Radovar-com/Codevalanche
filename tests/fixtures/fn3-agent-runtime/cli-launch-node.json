@@ -1,0 +1,124 @@
+{
+  "runs": [
+    {
+      "name": "path_first_wins",
+      "path": [
+        "first",
+        "second"
+      ],
+      "expected": {
+        "command": "first/gemini",
+        "resolvedOnDisk": true
+      }
+    },
+    {
+      "name": "path_skips_a_directory_without_it",
+      "path": [
+        "empty",
+        "second"
+      ],
+      "expected": {
+        "command": "second/gemini",
+        "resolvedOnDisk": true
+      }
+    },
+    {
+      "name": "path_only_second",
+      "path": [
+        "only-second"
+      ],
+      "expected": {
+        "command": "only-second/gemini",
+        "resolvedOnDisk": true
+      }
+    },
+    {
+      "name": "path_has_none",
+      "path": [
+        "empty"
+      ],
+      "expected": {
+        "command": "gemini",
+        "resolvedOnDisk": false
+      }
+    },
+    {
+      "name": "path_skips_a_directory_entry_of_that_name",
+      "path": [
+        "a-directory-named-gemini",
+        "second"
+      ],
+      "expected": {
+        "command": "second/gemini",
+        "resolvedOnDisk": true
+      }
+    },
+    {
+      "name": "override_absolute_existing",
+      "path": [
+        "first"
+      ],
+      "override": "<root>/own/gemini-custom",
+      "expected": {
+        "command": "own/gemini-custom",
+        "resolvedOnDisk": true
+      }
+    },
+    {
+      "name": "override_absolute_missing",
+      "path": [
+        "first"
+      ],
+      "override": "<root>/own/not-there",
+      "expected": {
+        "command": "own/not-there",
+        "resolvedOnDisk": false
+      }
+    },
+    {
+      "name": "override_relative_found_on_path",
+      "path": [
+        "first",
+        "second"
+      ],
+      "override": "gemini",
+      "expected": {
+        "command": "first/gemini",
+        "resolvedOnDisk": true
+      }
+    },
+    {
+      "name": "override_relative_missing",
+      "path": [
+        "first"
+      ],
+      "override": "no-such-cli",
+      "expected": {
+        "command": "no-such-cli",
+        "resolvedOnDisk": false
+      }
+    },
+    {
+      "name": "override_with_spaces_is_trimmed",
+      "path": [
+        "first"
+      ],
+      "override": "  <root>/own/gemini-custom  ",
+      "expected": {
+        "command": "own/gemini-custom",
+        "resolvedOnDisk": true
+      }
+    },
+    {
+      "name": "override_blank_is_ignored",
+      "path": [
+        "second"
+      ],
+      "override": "   ",
+      "expected": {
+        "command": "second/gemini",
+        "resolvedOnDisk": true
+      }
+    }
+  ]
+}

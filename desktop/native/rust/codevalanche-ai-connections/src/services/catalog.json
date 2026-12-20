@@ -1,0 +1,447 @@
+[
+  {
+    "id": "github",
+    "kind": "mcp",
+    "name": "GitHub",
+    "descriptionKey": "settings.plugins.catalog.github",
+    "iconId": "github",
+    "sourceLabel": "github.com",
+    "sourceUrl": "https://github.com/github/github-mcp-server",
+    "aliases": [
+      "github",
+      "github-mcp-server"
+    ],
+    "install": {
+      "kind": "mcp-http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "auth": "oauth"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md",
+      "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp-in-your-ide/set-up-the-github-mcp-server"
+    ]
+  },
+  {
+    "id": "figma",
+    "kind": "mcp",
+    "name": "Figma",
+    "descriptionKey": "settings.plugins.catalog.figma",
+    "iconId": "figma",
+    "sourceLabel": "figma.com",
+    "sourceUrl": "https://developers.figma.com/docs/figma-mcp-server/",
+    "aliases": [
+      "figma",
+      "figma-mcp",
+      "figma-remote-mcp"
+    ],
+    "install": {
+      "kind": "mcp-http",
+      "url": "https://mcp.figma.com/mcp",
+      "auth": "oauth"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://help.figma.com/hc/en-us/articles/35281350665623-Figma-MCP-collection-How-to-set-up-the-Figma-remote-MCP-server",
+      "https://developers.figma.com/docs/figma-mcp-server/"
+    ]
+  },
+  {
+    "id": "google-drive",
+    "kind": "mcp",
+    "name": "Google Drive",
+    "descriptionKey": "settings.plugins.catalog.googleDrive",
+    "iconId": "google-drive",
+    "sourceLabel": "developers.google.com",
+    "sourceUrl": "https://developers.google.com/workspace/guides/configure-mcp-servers",
+    "aliases": [
+      "google-drive",
+      "gdrive",
+      "drive"
+    ],
+    "install": {
+      "kind": "mcp-http",
+      "url": "https://drivemcp.googleapis.com/mcp/v1",
+      "auth": "oauth-client"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://developers.google.com/workspace/guides/configure-mcp-servers"
+    ]
+  },
+  {
+    "id": "gmail",
+    "kind": "mcp",
+    "name": "Gmail",
+    "descriptionKey": "settings.plugins.catalog.gmail",
+    "iconId": "gmail",
+    "sourceLabel": "developers.google.com",
+    "sourceUrl": "https://developers.google.com/workspace/guides/configure-mcp-servers",
+    "aliases": [
+      "gmail"
+    ],
+    "install": {
+      "kind": "mcp-http",
+      "url": "https://gmailmcp.googleapis.com/mcp/v1",
+      "auth": "oauth-client"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://developers.google.com/workspace/guides/configure-mcp-servers"
+    ]
+  },
+  {
+    "id": "vercel",
+    "kind": "mcp",
+    "name": "Vercel",
+    "descriptionKey": "settings.plugins.catalog.vercel",
+    "iconId": "vercel",
+    "sourceLabel": "vercel.com",
+    "sourceUrl": "https://vercel.com/docs/agent-resources/vercel-mcp",
+    "aliases": [
+      "vercel"
+    ],
+    "install": {
+      "kind": "mcp-http",
+      "url": "https://mcp.vercel.com",
+      "auth": "oauth"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://vercel.com/docs/agent-resources/vercel-mcp",
+      "https://vercel.com/changelog/vercels-mcp"
+    ]
+  },
+  {
+    "id": "lovable",
+    "kind": "mcp",
+    "name": "Lovable",
+    "descriptionKey": "settings.plugins.catalog.lovable",
+    "iconId": "lovable",
+    "sourceLabel": "lovable.dev",
+    "sourceUrl": "https://docs.lovable.dev/integrations/lovable-mcp-server",
+    "aliases": [
+      "lovable"
+    ],
+    "install": {
+      "kind": "mcp-http",
+      "url": "https://mcp.lovable.dev",
+      "auth": "oauth"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://docs.lovable.dev/integrations/lovable-mcp-server",
+      "https://lovable.dev/mcp"
+    ]
+  },
+  {
+    "id": "data-analytics",
+    "kind": "plugin",
+    "name": "Data Analytics",
+    "descriptionKey": "settings.plugins.catalog.dataAnalytics",
+    "iconId": "data-analytics",
+    "sourceLabel": "Codex",
+    "sourceUrl": "https://developers.openai.com/codex/plugins",
+    "aliases": ["data-analytics","data-analytics@openai-curated-remote"],
+    "install": {
+      "kind": "codex-plugin",
+      "plugin": "data-analytics",
+      "marketplace": "openai-curated-remote",
+      "requiresDiscovery": true
+    },
+    "windows": "supported",
+    "verifiedAt": "",
+    "sources": []
+  },
+  {
+    "id": "code-review",
+    "kind": "plugin",
+    "name": "Code Review",
+    "descriptionKey": "settings.plugins.catalog.codeReview",
+    "iconId": "code-review",
+    "sourceLabel": "claude-plugins-official",
+    "sourceUrl": "https://github.com/anthropics/claude-plugins-official",
+    "aliases": [
+      "code-review",
+      "code-review@claude-plugins-official"
+    ],
+    "install": {
+      "kind": "claude-plugin",
+      "marketplace": "claude-plugins-official",
+      "marketplaceRepo": "https://github.com/anthropics/claude-plugins-official",
+      "plugin": "code-review"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://github.com/anthropics/claude-plugins-official/blob/main/.claude-plugin/marketplace.json"
+    ]
+  },
+  {
+    "id": "frontend-design",
+    "kind": "plugin",
+    "name": "Frontend Design",
+    "descriptionKey": "settings.plugins.catalog.frontendDesign",
+    "iconId": "frontend-design",
+    "sourceLabel": "claude-plugins-official",
+    "sourceUrl": "https://github.com/anthropics/claude-plugins-official",
+    "aliases": [
+      "frontend-design",
+      "frontend-design@claude-plugins-official"
+    ],
+    "install": {
+      "kind": "claude-plugin",
+      "marketplace": "claude-plugins-official",
+      "marketplaceRepo": "https://github.com/anthropics/claude-plugins-official",
+      "plugin": "frontend-design"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://github.com/anthropics/claude-plugins-official/blob/main/.claude-plugin/marketplace.json"
+    ]
+  },
+  {
+    "id": "deep-research",
+    "kind": "plugin",
+    "name": "Deep Research",
+    "descriptionKey": "settings.plugins.catalog.deepResearch",
+    "iconId": "deep-research",
+    "sourceLabel": "Codex",
+    "sourceUrl": "https://developers.openai.com/codex/plugins",
+    "aliases": ["deep-research","deep-research@openai-curated-remote"],
+    "install": {
+      "kind": "codex-plugin",
+      "plugin": "deep-research",
+      "marketplace": "openai-curated-remote",
+      "requiresDiscovery": true
+    },
+    "windows": "supported",
+    "verifiedAt": "",
+    "sources": []
+  },
+  {
+    "id": "documents",
+    "kind": "plugin",
+    "name": "Documents",
+    "descriptionKey": "settings.plugins.catalog.documents",
+    "iconId": "documents",
+    "sourceLabel": "anthropics/skills",
+    "sourceUrl": "https://github.com/anthropics/skills",
+    "aliases": [
+      "docx",
+      "documents",
+      "documents@openai-primary-runtime",
+      "document-skills"
+    ],
+    "install": {
+      "kind": "claude-plugin",
+      "marketplace": "anthropic-agent-skills",
+      "marketplaceRepo": "https://github.com/anthropics/skills",
+      "plugin": "document-skills"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://github.com/anthropics/skills",
+      "https://developers.openai.com/codex/plugins"
+    ]
+  },
+  {
+    "id": "spreadsheets",
+    "kind": "plugin",
+    "name": "Spreadsheets",
+    "descriptionKey": "settings.plugins.catalog.spreadsheets",
+    "iconId": "spreadsheets",
+    "sourceLabel": "anthropics/skills",
+    "sourceUrl": "https://github.com/anthropics/skills",
+    "aliases": [
+      "xlsx",
+      "spreadsheets",
+      "spreadsheets@openai-primary-runtime"
+    ],
+    "install": {
+      "kind": "claude-plugin",
+      "marketplace": "anthropic-agent-skills",
+      "marketplaceRepo": "https://github.com/anthropics/skills",
+      "plugin": "document-skills"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://github.com/anthropics/skills",
+      "https://developers.openai.com/codex/plugins"
+    ]
+  },
+  {
+    "id": "presentations",
+    "kind": "plugin",
+    "name": "Presentations",
+    "descriptionKey": "settings.plugins.catalog.presentations",
+    "iconId": "presentations",
+    "sourceLabel": "anthropics/skills",
+    "sourceUrl": "https://github.com/anthropics/skills",
+    "aliases": [
+      "pptx",
+      "presentations",
+      "presentations@openai-primary-runtime"
+    ],
+    "install": {
+      "kind": "claude-plugin",
+      "marketplace": "anthropic-agent-skills",
+      "marketplaceRepo": "https://github.com/anthropics/skills",
+      "plugin": "document-skills"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://github.com/anthropics/skills",
+      "https://developers.openai.com/codex/plugins"
+    ]
+  },
+  {
+    "id": "pdf",
+    "kind": "plugin",
+    "name": "PDF",
+    "descriptionKey": "settings.plugins.catalog.pdf",
+    "iconId": "pdf",
+    "sourceLabel": "anthropics/skills",
+    "sourceUrl": "https://github.com/anthropics/skills",
+    "aliases": [
+      "pdf",
+      "pdf@openai-primary-runtime"
+    ],
+    "install": {
+      "kind": "claude-plugin",
+      "marketplace": "anthropic-agent-skills",
+      "marketplaceRepo": "https://github.com/anthropics/skills",
+      "plugin": "document-skills"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://github.com/anthropics/skills",
+      "https://developers.openai.com/codex/plugins"
+    ]
+  },
+  {
+    "id": "template-creator",
+    "kind": "plugin",
+    "name": "Template Creator",
+    "descriptionKey": "settings.plugins.catalog.templateCreator",
+    "iconId": "template-creator",
+    "sourceLabel": "Codex",
+    "sourceUrl": "https://developers.openai.com/codex/plugins",
+    "aliases": [
+      "template-creator",
+      "template-creator@openai-primary-runtime",
+      "template-creator@openai-curated-remote"
+    ],
+    "install": {
+      "kind": "codex-plugin",
+      "plugin": "template-creator",
+      "marketplace": "openai-primary-runtime"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://developers.openai.com/codex/plugins"
+    ]
+  },
+  {
+    "id": "sites",
+    "kind": "plugin",
+    "name": "Sites",
+    "descriptionKey": "settings.plugins.catalog.sites",
+    "iconId": "sites",
+    "sourceLabel": "Codex",
+    "sourceUrl": "https://developers.openai.com/codex/plugins",
+    "aliases": [
+      "sites",
+      "sites@openai-bundled",
+      "sites@openai-curated-remote"
+    ],
+    "install": {
+      "kind": "codex-plugin",
+      "plugin": "sites",
+      "marketplace": "openai-bundled"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://developers.openai.com/codex/plugins"
+    ]
+  },
+  {
+    "id": "visualize",
+    "kind": "plugin",
+    "name": "Visualize",
+    "descriptionKey": "settings.plugins.catalog.visualize",
+    "iconId": "visualize",
+    "sourceLabel": "Codex",
+    "sourceUrl": "https://developers.openai.com/codex/plugins",
+    "aliases": [
+      "visualize",
+      "visualize@openai-bundled",
+      "visualize@openai-curated-remote"
+    ],
+    "install": {
+      "kind": "codex-plugin",
+      "plugin": "visualize",
+      "marketplace": "openai-bundled"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": [
+      "https://developers.openai.com/codex/plugins"
+    ]
+  },
+  {
+    "id": "computer-use",
+    "kind": "builtin",
+    "name": "Computer Use",
+    "descriptionKey": "settings.plugins.catalog.computerUse",
+    "iconId": "computer-use",
+    "sourceLabel": "Codevalanche",
+    "sourceUrl": "",
+    "aliases": [
+      "computer-use",
+      "computer-use@openai-bundled",
+      "unified-computer-use@openai-bundled"
+    ],
+    "install": {
+      "kind": "builtin",
+      "entryId": "builtin:computer-use"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": []
+  },
+  {
+    "id": "browser",
+    "kind": "builtin",
+    "name": "Browser",
+    "descriptionKey": "settings.plugins.catalog.browser",
+    "iconId": "browser",
+    "sourceLabel": "Codevalanche",
+    "sourceUrl": "",
+    "aliases": [
+      "browser",
+      "browser@openai-bundled",
+      "chrome@openai-bundled"
+    ],
+    "install": {
+      "kind": "builtin",
+      "entryId": "builtin:browser"
+    },
+    "windows": "supported",
+    "verifiedAt": "2026-09-05",
+    "sources": []
+  }
+]

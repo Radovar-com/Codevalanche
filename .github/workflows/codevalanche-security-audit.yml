@@ -1,0 +1,109 @@
+name: Codevalanche security audit
+
+# W7-CI. Known-vulnerability audit of every lockfile the product ships from:
+#   - npm audit over package-lock.json. The GATE is production dependencies at high/critical;
+#     the full report remains on the runner.
+#   - cargo-audit (RustSec advisory database) over every committed Cargo.lock of the Rust
+#     fleet, discovered with git ls-files so a new workspace can never be skipped. Fixture
+#     lockfiles under tests/ are not product code and are not audited.
+#
+# Read-only: no install of the product, no build, no secret, no publish. It runs on lockfile
+# changes, weekly (new advisories appear without any change here), and by hand.
+
+on:
+  pull_request:
+    paths:
+      - package-lock.json
+      - package.json
+      - "**/Cargo.lock"
+      - "**/Cargo.toml"
+      - .github/workflows/codevalanche-security-audit.yml
+  push:
+    branches: [main]
+    paths:
+      - package-lock.json
+      - package.json
+      - "**/Cargo.lock"
+      - "**/Cargo.toml"
+  schedule:
+    # 04:15 UTC every Monday.
+    - cron: "15 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codevalanche-security-audit-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  npm-audit:
+    name: npm-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Node 24.18.1
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24.18.1
+
+      - name: Full npm audit report (informational)
+        shell: bash
+        run: |
+          mkdir -p audit-report
+          npm audit --package-lock-only --json > audit-report/npm-audit-full.json || true
+          npm audit --package-lock-only || true
+
+      - name: Gate on production high/critical advisories
+        shell: bash
+        run: npm audit --package-lock-only --omit=dev --audit-level=high
+
+
+  cargo-audit:
+    name: cargo-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain and cargo-audit
+        shell: bash
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal
+          rustup default 1.97.1
+          cargo install cargo-audit --locked --version 0.23.0
+
+      - name: Audit every committed Cargo.lock
+        shell: bash
+        run: |
+          set -u
+          mkdir -p audit-report
+          failed=0
+          count=0
+          while IFS= read -r lock; do
+            [ -z "$lock" ] && continue
+            count=$((count + 1))
+            name=$(echo "$lock" | tr '/' '_')
+            echo "::group::cargo audit $lock"
+            cargo audit --file "$lock" --json > "audit-report/${name}.json" || true
+            if ! cargo audit --file "$lock"; then
+              echo "::error file=$lock::cargo-audit found vulnerable crates in $lock"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done < <(git ls-files -- '*Cargo.lock' | grep -v '^tests/')
+          if [ "$count" -eq 0 ]; then
+            echo "::error::no Cargo.lock found; the audit would be vacuous"
+            exit 1
+          fi
+          echo "audited $count lockfile(s)"
+          exit $failed

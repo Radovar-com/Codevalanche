@@ -1,0 +1,21 @@
+[package]
+workspace = "../../native/rust"
+name = "codevalanche-computer-use-domain"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+regress = { version = "0.10.4", features = ["utf16"] }
+unicode-normalization = "0.1"
+codevalanche-computer-use-host = { path = "../../native/rust/computer-use/codevalanche-computer-use-host" }
+codevalanche-computer-use-protocol = { path = "../../native/rust/computer-use/codevalanche-computer-use-protocol" }
+
+
+# Tests read the wire as the desktop app does: other crates there turn on
+# serde_json's arbitrary_precision for the whole binary.
+[dev-dependencies]
+serde_json = { version = "1", features = ["arbitrary_precision"] }

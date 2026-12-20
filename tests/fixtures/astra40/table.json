@@ -1,0 +1,19 @@
+{
+  "text": "TableItemValueSample42Close",
+  "rect": {
+    "width": 960,
+    "height": 100
+  },
+  "controls": [
+    {
+      "text": "Close",
+      "label": "Close"
+    }
+  ],
+  "style": [
+    "44px 12px 12px",
+    "14px",
+    "rgb(255, 255, 255)",
+    "rgb(12, 21, 24)"
+  ]
+}

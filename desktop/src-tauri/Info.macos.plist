@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Merged into the generated Info.plist by the Tauri macOS bundler
+  (bundle.macOS.infoPlist). Keys the bundler already writes - CFBundleName,
+  CFBundleIdentifier, CFBundleShortVersionString, LSMinimumSystemVersion - are
+  NOT repeated here; minimumSystemVersion in tauri.macos.conf.json is the single
+  source for the OS floor.
+
+  NSMicrophoneUsageDescription is not decoration. macOS terminates a process that
+  touches an audio input device without this key present - it is not a denied
+  prompt, it is an immediate crash - so dictation would kill the app on its first
+  use. Windows has no equivalent, which is why nothing on this side of the port
+  ever needed it.
+
+  The wording deliberately does NOT promise that audio stays on the Mac.
+  lib/codevalanche/voice/codevalancheVoiceOpenAiCompatibleTranscriber.ts ships
+  Groq and OpenAI transcription targets alongside the local whisper.cpp sidecar,
+  so "never uploaded" would have been a false statement inside the signed bundle.
+
+  NSCameraUsageDescription is deliberately absent: the webview permission table
+  denies Camera and CameraAndMicrophone outright
+  (desktop/src-tauri-macos-staging/src/permission.rs), so the product never
+  reaches AVCaptureDevice for video and must not advertise that it might.
+
+  NSLocalNetworkUsageDescription is deliberately absent. Apple TN3179
+  (Understanding local network privacy) gates OUTGOING connections to local
+  network addresses and Bonjour/mDNS, not listening on or accepting TCP. The
+  only part of the app that ever accepted LAN connections, the mobile bridge,
+  was removed on 8 Nov 2026. If a future change adds discovery, or has the app
+  connect out to a local network address, that change adds this key with a
+  truthful string in the same commit.
+
+  These strings are shown by macOS itself from the app bundle, so they cannot be
+  served from lib/localization/bundles. Translating them is a real task with a
+  real mechanism (Contents/Resources/<lang>.lproj/InfoPlist.strings) - see the
+  follow-up in RECEIPT-macos-health.md. English-only until then.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Codevalanche uses the microphone while you are dictating, to turn what you say into text for the agent. Where that audio is transcribed depends on the transcription engine you selected in Settings.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.developer-tools</string>
+</dict>
+</plist>

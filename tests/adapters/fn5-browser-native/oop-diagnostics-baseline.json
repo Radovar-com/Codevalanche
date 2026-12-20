@@ -1,0 +1,25 @@
+{
+  "captured": true,
+  "slowDelayMs": 700,
+  "minimumIdleMs": 1000,
+  "sourceObservedIdleMs": 1328,
+  "actualOopTargets": 1,
+  "main": {
+    "console": [
+      "main TOKEN=[REDACTED]",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    ],
+    "network": [
+      "GET <origin>/failed?kind=%5BREDACTED%5D&key=%5BREDACTED%5D net::ERR_EMPTY_RESPONSE"
+    ]
+  },
+  "afterPopup": {
+    "console": [
+      "main TOKEN=[REDACTED]",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    ],
+    "network": [
+      "GET <origin>/failed?kind=%5BREDACTED%5D&key=%5BREDACTED%5D net::ERR_EMPTY_RESPONSE"
+    ]
+  }
+}

@@ -1,0 +1,1283 @@
+{
+  "sources": {
+    "lib/desktop/codevalancheDesktopInterruptedRunChoice.ts": "c88c031a397b13ef10ad43ec2587c81d42809f53621ab9bb3c9612b1b83a0fe9",
+    "lib/agent/codevalancheAgentInterruptedRunRecovery.ts": "b2ea7a5a6b8e11aac4a234e111b24f6e3f3ced01eecc6215d29376e004f02cb0",
+    "lib/desktop/codevalancheDesktopRecoveryAttempts.ts": "87bf28335394e2d2b7e25a15754431055e39a0c6d3ca49097b1298a610f00e77",
+    "lib/agent/codevalancheAgentProtocolClient.ts": "e69e3a14f309a213cc4d66a2dc3fab237ba1ebced376fe74a601ad91db2062af"
+  },
+  "prompt": "Append the line OK-FINAL to acceptance/t5-1.md, then reply with the single word FINAL.",
+  "selectedModelId": "deepseek:deepseek-flash",
+  "nativePermission": {
+    "contractId": "claude-code",
+    "value": "auto",
+    "native": {
+      "permissionMode": "auto"
+    }
+  },
+  "planLines": [
+    "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"claude_cli\",\"planId\":\"claude_todo_plan\",\"steps\":[],\"currentStepId\":null,\"activity\":{\"kind\":\"edit\",\"target\":\"acceptance/t5-1.md\"},\"updatedAt\":\"2026-09-23T16:08:54.564Z\"}\n",
+    "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"claude_cli\",\"planId\":\"claude_todo_plan\",\"steps\":[],\"currentStepId\":null,\"activity\":null,\"updatedAt\":\"2026-09-23T16:08:54.564Z\"}\n",
+    "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"claude_cli\",\"planId\":\"claude_todo_plan\",\"steps\":[],\"currentStepId\":null,\"activity\":{\"kind\":\"run\",\"target\":\"node -e \\\"setTimeout(()=>{},120000)\\\"\"},\"updatedAt\":\"2026-09-23T16:08:54.564Z\"}\n"
+  ],
+  "restartAt": "2026-09-23T16:10:30.000Z",
+  "modelChoice": {
+    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+    "driverId": "deepseek",
+    "modelId": "deepseek-flash",
+    "harnessId": "<harness>"
+  },
+  "scenarios": [
+    {
+      "label": "continue",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "continue"
+        },
+        {
+          "decision": "continue"
+        }
+      ],
+      "results": [
+        {
+          "decision": "continue",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state",
+            "nextRunId"
+          ],
+          "requestId": "req_0",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": "<next1>",
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "continue",
+              "handoffRunId": "<next1>"
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-continue:<old>:<attempt>",
+                "acceptedPrompt": "Continue where you left off. My earlier instructions still apply.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/input",
+              "body": {
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "toolCallId": "external_<next1>",
+                "toolInput": {
+                  "workspaceRoot": "<root>",
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  },
+                  "mode": "write",
+                  "nativePermission": {
+                    "contractId": "claude-code",
+                    "value": "auto",
+                    "native": {
+                      "permissionMode": "auto"
+                    }
+                  },
+                  "prompt": "Continue where you left off. My earlier instructions still apply.",
+                  "displayPrompt": "Continue where you left off. My earlier instructions still apply.",
+                  "submittedAt": "2026-09-23T16:10:30.000Z"
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/run",
+              "body": {}
+            }
+          ],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        },
+        {
+          "decision": "continue",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state",
+            "nextRunId"
+          ],
+          "requestId": "req_1",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": "<next1>",
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "continue",
+              "handoffRunId": "<next1>"
+            }
+          },
+          "calls": [],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "repeat",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "repeat"
+        }
+      ],
+      "results": [
+        {
+          "decision": "repeat",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state",
+            "nextRunId"
+          ],
+          "requestId": "req_0",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": "<next1>",
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "repeat",
+              "handoffRunId": "<next1>"
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-repeat:<old>:<attempt>",
+                "acceptedPrompt": "Append the line OK-FINAL to acceptance/t5-1.md, then reply with the single word FINAL.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/input",
+              "body": {
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "toolCallId": "external_<next1>",
+                "toolInput": {
+                  "workspaceRoot": "<root>",
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  },
+                  "mode": "write",
+                  "nativePermission": {
+                    "contractId": "claude-code",
+                    "value": "auto",
+                    "native": {
+                      "permissionMode": "auto"
+                    }
+                  },
+                  "prompt": "Append the line OK-FINAL to acceptance/t5-1.md, then reply with the single word FINAL.",
+                  "displayPrompt": "Append the line OK-FINAL to acceptance/t5-1.md, then reply with the single word FINAL.",
+                  "submittedAt": "2026-09-23T16:10:30.000Z"
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/run",
+              "body": {}
+            }
+          ],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "verify_agent",
+      "harnessId": "gemini-cli",
+      "publishSteps": false,
+      "steps": [
+        {
+          "decision": "verify"
+        }
+      ],
+      "results": [
+        {
+          "decision": "verify",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state",
+            "nextRunId"
+          ],
+          "requestId": "req_0",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": "<next1>",
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "verify",
+              "handoffRunId": "<next1>"
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-verify:<old>:<attempt>",
+                "acceptedPrompt": "Check whether your last step finished.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "gemini-cli"
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/input",
+              "body": {
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "toolCallId": "external_<next1>",
+                "toolInput": {
+                  "workspaceRoot": "<root>",
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "gemini-cli"
+                  },
+                  "mode": "write",
+                  "nativePermission": {
+                    "contractId": "claude-code",
+                    "value": "auto",
+                    "native": {
+                      "permissionMode": "auto"
+                    }
+                  },
+                  "prompt": "Check whether your last step finished.",
+                  "displayPrompt": "Check whether your last step finished.",
+                  "submittedAt": "2026-09-23T16:10:30.000Z"
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/run",
+              "body": {}
+            }
+          ],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "verify_record",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "verify"
+        }
+      ],
+      "results": [
+        {
+          "decision": "verify",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state"
+          ],
+          "requestId": "req_0",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": null,
+          "state": {
+            "status": "interrupted",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "confirmed_failed",
+              "lastDecision": "verify",
+              "finding": {
+                "stepTrail": true,
+                "lastStepKind": "run",
+                "lastStepTarget": "node -e \"setTimeout(()=>{},120000)\"",
+                "lastStepToolName": null,
+                "lastStepFinished": false
+              }
+            }
+          },
+          "calls": [],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": []
+        }
+      ]
+    },
+    {
+      "label": "stop",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "stop"
+        }
+      ],
+      "results": [
+        {
+          "decision": "stop",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state"
+          ],
+          "requestId": "req_0:stop",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": null,
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "stop"
+            }
+          },
+          "calls": [],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": []
+        }
+      ]
+    },
+    {
+      "label": "invalid",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "later"
+        }
+      ],
+      "results": [
+        {
+          "decision": "later",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "error"
+          ],
+          "requestId": "req_0",
+          "ok": false,
+          "runId": "<old>",
+          "error": "invalid_recovery_decision",
+          "code": null,
+          "nextRunId": null,
+          "state": null,
+          "calls": [],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": []
+        }
+      ]
+    },
+    {
+      "label": "refused_then_continue",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "continue",
+          "refuseStart": true
+        },
+        {
+          "decision": "continue"
+        }
+      ],
+      "results": [
+        {
+          "decision": "continue",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "error",
+            "state"
+          ],
+          "requestId": "req_0",
+          "ok": false,
+          "runId": "<old>",
+          "error": "recovery_choice_did_not_start",
+          "code": null,
+          "nextRunId": null,
+          "state": {
+            "status": "interrupted",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": null
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-continue:<old>:<attempt>",
+                "acceptedPrompt": "Continue where you left off. My earlier instructions still apply.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  }
+                }
+              }
+            }
+          ],
+          "aborted": [],
+          "attempt": {
+            "format": "codevalanche.recovery.attempt.v1",
+            "workspaceId": "<workspace>",
+            "oldRunId": "<old>",
+            "actorId": "local-user",
+            "attemptKey": "<attempt>",
+            "decision": "continue",
+            "displayPrompt": "Continue where you left off. My earlier instructions still apply.",
+            "requestedAt": "2026-09-23T16:10:30.000Z",
+            "phase": "failed",
+            "targetRunId": null,
+            "stopRequested": false,
+            "terminal": false
+          },
+          "runs": []
+        },
+        {
+          "decision": "continue",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state",
+            "nextRunId"
+          ],
+          "requestId": "req_1",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": "<next1>",
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "continue",
+              "handoffRunId": "<next1>"
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-continue:<old>:<attempt>",
+                "acceptedPrompt": "Continue where you left off. My earlier instructions still apply.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/input",
+              "body": {
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "toolCallId": "external_<next1>",
+                "toolInput": {
+                  "workspaceRoot": "<root>",
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  },
+                  "mode": "write",
+                  "nativePermission": {
+                    "contractId": "claude-code",
+                    "value": "auto",
+                    "native": {
+                      "permissionMode": "auto"
+                    }
+                  },
+                  "prompt": "Continue where you left off. My earlier instructions still apply.",
+                  "displayPrompt": "Continue where you left off. My earlier instructions still apply.",
+                  "submittedAt": "2026-09-23T16:10:30.000Z"
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/run",
+              "body": {}
+            }
+          ],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "did_not_start",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "continue",
+          "hangExecution": true
+        }
+      ],
+      "results": [
+        {
+          "decision": "continue",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "error",
+            "state"
+          ],
+          "requestId": "req_0",
+          "ok": false,
+          "runId": "<old>",
+          "error": "recovery_choice_did_not_start",
+          "code": null,
+          "nextRunId": null,
+          "state": {
+            "status": "interrupted",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": null
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-continue:<old>:<attempt>",
+                "acceptedPrompt": "Continue where you left off. My earlier instructions still apply.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/input",
+              "body": {
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "toolCallId": "external_<next1>",
+                "toolInput": {
+                  "workspaceRoot": "<root>",
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  },
+                  "mode": "write",
+                  "nativePermission": {
+                    "contractId": "claude-code",
+                    "value": "auto",
+                    "native": {
+                      "permissionMode": "auto"
+                    }
+                  },
+                  "prompt": "Continue where you left off. My earlier instructions still apply.",
+                  "displayPrompt": "Continue where you left off. My earlier instructions still apply.",
+                  "submittedAt": "2026-09-23T16:10:30.000Z"
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/run",
+              "body": {}
+            }
+          ],
+          "aborted": [
+            "<next1>"
+          ],
+          "attempt": {
+            "format": "codevalanche.recovery.attempt.v1",
+            "workspaceId": "<workspace>",
+            "oldRunId": "<old>",
+            "actorId": "local-user",
+            "attemptKey": "<attempt>",
+            "decision": "continue",
+            "displayPrompt": "Continue where you left off. My earlier instructions still apply.",
+            "requestedAt": "2026-09-23T16:10:30.000Z",
+            "phase": "failed",
+            "targetRunId": "<next1>",
+            "stopRequested": false,
+            "terminal": false
+          },
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "cancelled"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "continue_then_stop",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "continue"
+        },
+        {
+          "decision": "stop"
+        }
+      ],
+      "results": [
+        {
+          "decision": "continue",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state",
+            "nextRunId"
+          ],
+          "requestId": "req_0",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": "<next1>",
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "continue",
+              "handoffRunId": "<next1>"
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-continue:<old>:<attempt>",
+                "acceptedPrompt": "Continue where you left off. My earlier instructions still apply.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/input",
+              "body": {
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "toolCallId": "external_<next1>",
+                "toolInput": {
+                  "workspaceRoot": "<root>",
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  },
+                  "mode": "write",
+                  "nativePermission": {
+                    "contractId": "claude-code",
+                    "value": "auto",
+                    "native": {
+                      "permissionMode": "auto"
+                    }
+                  },
+                  "prompt": "Continue where you left off. My earlier instructions still apply.",
+                  "displayPrompt": "Continue where you left off. My earlier instructions still apply.",
+                  "submittedAt": "2026-09-23T16:10:30.000Z"
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/run",
+              "body": {}
+            }
+          ],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        },
+        {
+          "decision": "stop",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "error"
+          ],
+          "requestId": "req_1:stop",
+          "ok": false,
+          "runId": "<old>",
+          "error": "run_terminal:<old>:run.cancelled",
+          "code": null,
+          "nextRunId": null,
+          "state": null,
+          "calls": [],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "prompt_shown",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "continue",
+          "displayPrompt": "  Continuă de unde ai rămas.  "
+        }
+      ],
+      "results": [
+        {
+          "decision": "continue",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state",
+            "nextRunId"
+          ],
+          "requestId": "req_0",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": "<next1>",
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "continue",
+              "handoffRunId": "<next1>"
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-continue:<old>:<attempt>",
+                "acceptedPrompt": "Continuă de unde ai rămas.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/input",
+              "body": {
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "toolCallId": "external_<next1>",
+                "toolInput": {
+                  "workspaceRoot": "<root>",
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  },
+                  "mode": "write",
+                  "nativePermission": {
+                    "contractId": "claude-code",
+                    "value": "auto",
+                    "native": {
+                      "permissionMode": "auto"
+                    }
+                  },
+                  "prompt": "Continuă de unde ai rămas.",
+                  "displayPrompt": "Continuă de unde ai rămas.",
+                  "submittedAt": "2026-09-23T16:10:30.000Z"
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/run",
+              "body": {}
+            }
+          ],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "prompt_control",
+      "harnessId": "gemini-cli",
+      "publishSteps": false,
+      "steps": [
+        {
+          "decision": "verify",
+          "displayPrompt": "Check\u0007 it"
+        }
+      ],
+      "results": [
+        {
+          "decision": "verify",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state",
+            "nextRunId"
+          ],
+          "requestId": "req_0",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": "<next1>",
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "verify",
+              "handoffRunId": "<next1>"
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-verify:<old>:<attempt>",
+                "acceptedPrompt": "Check whether your last step finished.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "gemini-cli"
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/input",
+              "body": {
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "toolCallId": "external_<next1>",
+                "toolInput": {
+                  "workspaceRoot": "<root>",
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "gemini-cli"
+                  },
+                  "mode": "write",
+                  "nativePermission": {
+                    "contractId": "claude-code",
+                    "value": "auto",
+                    "native": {
+                      "permissionMode": "auto"
+                    }
+                  },
+                  "prompt": "Check whether your last step finished.",
+                  "displayPrompt": "Check whether your last step finished.",
+                  "submittedAt": "2026-09-23T16:10:30.000Z"
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/run",
+              "body": {}
+            }
+          ],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "prompt_long",
+      "harnessId": "claude-code",
+      "publishSteps": true,
+      "steps": [
+        {
+          "decision": "repeat",
+          "displayPrompt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "results": [
+        {
+          "decision": "repeat",
+          "keys": [
+            "requestId",
+            "ok",
+            "runId",
+            "state",
+            "nextRunId"
+          ],
+          "requestId": "req_0",
+          "ok": true,
+          "runId": "<old>",
+          "error": null,
+          "code": null,
+          "nextRunId": "<next1>",
+          "state": {
+            "status": "cancelled",
+            "recovery": {
+              "interruptedAt": "2026-09-23T16:10:30.000Z",
+              "uncertainToolCallId": "external_<old>",
+              "lastConfirmedToolCallId": null,
+              "verification": "required",
+              "lastDecision": "repeat",
+              "handoffRunId": "<next1>"
+            }
+          },
+          "calls": [
+            {
+              "path": "/api/codevalanche-desktop/agent/runs",
+              "body": {
+                "admissionKey": "recovery-repeat:<old>:<attempt>",
+                "acceptedPrompt": "Append the line OK-FINAL to acceptance/t5-1.md, then reply with the single word FINAL.",
+                "workspace": {
+                  "id": "<workspace>",
+                  "rootRef": "local:<root>",
+                  "conversationId": "<conversation>"
+                },
+                "engine": {
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "source": "manual",
+                  "providerId": "deepseek",
+                  "engineKind": "unknown",
+                  "costPosture": "unknown",
+                  "privacyPosture": "unknown",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  }
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/input",
+              "body": {
+                "capabilityId": "external_agent.run",
+                "providerId": "external-agent",
+                "toolCallId": "external_<next1>",
+                "toolInput": {
+                  "workspaceRoot": "<root>",
+                  "selectedModelId": "deepseek:deepseek-flash",
+                  "modelChoice": {
+                    "connectionId": "c3e834cd656bf68af5ddfde734af086e",
+                    "driverId": "deepseek",
+                    "modelId": "deepseek-flash",
+                    "harnessId": "claude-code"
+                  },
+                  "mode": "write",
+                  "nativePermission": {
+                    "contractId": "claude-code",
+                    "value": "auto",
+                    "native": {
+                      "permissionMode": "auto"
+                    }
+                  },
+                  "prompt": "Append the line OK-FINAL to acceptance/t5-1.md, then reply with the single word FINAL.",
+                  "displayPrompt": "Append the line OK-FINAL to acceptance/t5-1.md, then reply with the single word FINAL.",
+                  "submittedAt": "2026-09-23T16:10:30.000Z"
+                }
+              }
+            },
+            {
+              "path": "/api/codevalanche-desktop/agent/runs/<next1>/run",
+              "body": {}
+            }
+          ],
+          "aborted": [],
+          "attempt": "missing",
+          "runs": [
+            {
+              "run": "<next1>",
+              "status": "running"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

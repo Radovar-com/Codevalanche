@@ -1,0 +1,35 @@
+[package]
+name = "codevalanche-store"
+version.workspace = true
+edition.workspace = true
+description = "The one local database: SQLite (WAL, single writer), forward-only migrations, integrity check at open, rotating online backups and recovery from backup."
+
+[features]
+# `bundled` compiles the SQLite amalgamation into the crate: the same engine
+# version on Windows, Linux and macOS, never the OS copy. Always on for the
+# product. Turning it off exists only so `cargo check --target <other OS>` can
+# type-check the platform branches on a machine without that OS's C toolchain.
+default = ["bundled"]
+bundled = ["rusqlite/bundled"]
+
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+# `backup` is the online backup API used for rotating backups.
+rusqlite = { version = "=0.41.1", features = ["backup"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+# Old agent-event archives are gzip'd JSONL (BD-2 importer). Pure-Rust backend:
+# no C toolchain, same on every OS.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+# Write-through rename for backups and restores (Windows has no directory fsync).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+
+# Free disk space before the pre-migration copy (statvfs).
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }

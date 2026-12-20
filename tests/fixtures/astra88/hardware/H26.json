@@ -1,0 +1,22 @@
+{
+  "id": "H26",
+  "label": "Laptop AMD UMA + NVIDIA 8",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 25769803776,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "AMD Radeon integrated reservation",
+      "vramBytes": 536870912,
+      "driverVersion": "synthetic"
+    },
+    {
+      "name": "NVIDIA RTX laptop",
+      "vramBytes": 8589934592,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 6442450944,
+  "shared": false,
+  "backend": "vulkan"
+}

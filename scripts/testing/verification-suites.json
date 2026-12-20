@@ -1,0 +1,1207 @@
+{
+  "profiles": {
+    "ts-resolve-mock-node-test-serial": [
+      "--experimental-strip-types",
+      "--experimental-specifier-resolution=node",
+      "--experimental-test-module-mocks",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "mock-node-test-serial": [
+      "--experimental-test-module-mocks",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "ts-resolve-mock-node-test": [
+      "--experimental-strip-types",
+      "--experimental-specifier-resolution=node",
+      "--experimental-test-module-mocks",
+      "--test"
+    ],
+    "ts-mock-node-test-serial": [
+      "--experimental-strip-types",
+      "--experimental-test-module-mocks",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "node-test-serial": [
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "node-test": [
+      "--test"
+    ],
+    "ts-node-test-serial": [
+      "--experimental-strip-types",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "ts-resolve-node-test-serial": [
+      "--experimental-strip-types",
+      "--experimental-specifier-resolution=node",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "ts-node-test": [
+      "--experimental-strip-types",
+      "--test"
+    ],
+    "mock-preload-native-probe-node-test-serial": [
+      "--experimental-test-module-mocks",
+      "--import",
+      "./scripts/prepare-contained-fs-test-probe.mjs",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "ts-mock-preload-native-probe-node-test-serial": [
+      "--experimental-strip-types",
+      "--experimental-test-module-mocks",
+      "--import",
+      "./scripts/prepare-contained-fs-test-probe.mjs",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "ts-resolve-preload-native-probe-node-test-serial": [
+      "--experimental-strip-types",
+      "--experimental-specifier-resolution=node",
+      "--import",
+      "./scripts/prepare-contained-fs-test-probe.mjs",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "ts-resolve-mock-preload-native-probe-node-test-serial": [
+      "--experimental-strip-types",
+      "--experimental-specifier-resolution=node",
+      "--experimental-test-module-mocks",
+      "--import",
+      "./scripts/prepare-contained-fs-test-probe.mjs",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "expose-gc-ts-node-test-serial": [
+      "--expose-gc",
+      "--experimental-strip-types",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "ts-resolve-preload-native-probe-mock-node-test-serial": [
+      "--experimental-strip-types",
+      "--experimental-specifier-resolution=node",
+      "--import",
+      "./scripts/prepare-contained-fs-test-probe.mjs",
+      "--experimental-test-module-mocks",
+      "--test",
+      "--test-concurrency=1"
+    ],
+    "ts-mock-preload-native-probe-node-test-test-reporter-tap-serial": [
+      "--experimental-strip-types",
+      "--experimental-test-module-mocks",
+      "--import",
+      "./scripts/prepare-contained-fs-test-probe.mjs",
+      "--test",
+      "--test-reporter=tap",
+      "--test-concurrency=1"
+    ]
+  },
+  "suites": {
+    "test:fn5": {
+      "shell": "node scripts/fn5/run.mjs"
+    },
+    "test:fn5:list": {
+      "shell": "node scripts/fn5/run.mjs --list"
+    },
+    "test:fn5:prepare": {
+      "shell": "node scripts/fn5/run.mjs --capture-baselines"
+    },
+    "test:fn5:existing": {
+      "shell": "node scripts/fn5/run.mjs --existing-only"
+    },
+    "test:fn5:contracts": {
+      "shell": "node scripts/fn5/run.mjs --contracts-only"
+    },
+    "test:fn5:native": {
+      "shell": "node scripts/fn5/run.mjs --native-only"
+    },
+    "test:astra135:rust": {
+      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra117-contained-guardian/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra117-controlgate/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra117-custody/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra121-pty/Cargo.toml && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-phone-bridge"
+    },
+    "test:astra135": {
+      "steps": [
+        "npm run test:prepare-native",
+        "npm run test:astra135:rust"
+      ]
+    },
+    "test:astra-117": {
+      "profile": "ts-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/adapters/astra117-*.test.mts",
+        "tests/agents/astra117-*.test.mts",
+        "tests/localization/astra117-*.test.mts"
+      ]
+    },
+    "test:astra-118": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/chat/astra118-chat-stream.test.mts",
+        "tests/chat/astra118-chat-performance.test.mts",
+        "tests/chat/long-conversation-content-visibility-mounted.test.mts"
+      ]
+    },
+    "test:astra120": {
+      "shell": "npm run test:prepare-native && npm run test:astra120:fixtures && node --experimental-strip-types --experimental-test-module-mocks --test --test-concurrency=1 tests/adapters/astra120-*.test.mts"
+    },
+    "test:astra120:fixtures": {
+      "shell": "npm --prefix tests/fixtures/astra120 ci"
+    },
+    "test:astra120:matrix": {
+      "shell": "npm run test:prepare-native && npm run test:astra120:fixtures && npm run test:astra120:studio"
+    },
+    "test:astra120:studio": {
+      "shell": "node scripts/astra120/studio-runner.mjs"
+    },
+    "test:astra-9": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/adapters/astra-9-browser-cancellation.test.mts"
+      ]
+    },
+    "contracts:companion:check": {
+      "shell": "node scripts/generate-companion-contracts.mjs --check"
+    },
+    "test:companion-relay": {
+      "profile": "node-test-serial",
+      "args": [
+        "tests/adapters/companion-crypto.test.mjs"
+      ]
+    },
+    "test:account-ecosystem": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/settings/codevalanche-feedback-submit.test.mts"
+      ]
+    },
+    "lint": {
+      "shell": "npm run lint:v2"
+    },
+    "test:organization": {
+      "shell": "node scripts/disciplina/gard-nou.mjs organizare"
+    },
+    "test:zona": {
+      "shell": "node scripts/testing/test-zone.mjs"
+    },
+    "test:gate": {
+      "profile": "ts-node-test-serial",
+      "args": [
+        "\"tests/gate/*.test.mts\""
+      ]
+    },
+    "release:verify-production": {
+      "shell": "node scripts/release/production-readiness.mjs"
+    },
+    "rust:fleet": {
+      "shell": "node scripts/rust-fleet-gate.mjs"
+    },
+    "test:rust:tauri-shell": {
+      "shell": "cargo test --offline --locked --manifest-path desktop/src-tauri/Cargo.toml"
+    },
+    "check:platform-boundary": {
+      "shell": "node scripts/platform-boundary-check.mjs"
+    },
+    "check:macos-crates": {
+      "shell": "python3 scripts/check-macos-crates.py"
+    },
+    "test:astra-122:rust": {
+      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-prewarm/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-pty-plan/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/platform-secrets/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra73-readiness/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-power-events/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-power-observation/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-power-authority/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-contained-process/Cargo.toml && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-cli-discovery -p codevalanche-process-supervisor && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-control --test posix_contained_spawn && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-control --bin codevalanche-engine-control round_rpc:: && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-host --bin codevalanche-engine-host backing_process::native::count_tests::"
+    },
+    "test:platform-secrets:native": {
+      "profile": "node-test",
+      "args": [
+        "tests/native/astra122-secret-service.test.mts"
+      ]
+    },
+    "test:platform-processes:native": {
+      "shell": "cargo +1.97.1 build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-host -p fake-engine && cargo +1.97.1 test --locked --offline --manifest-path tests/rust/astra122-backing-control-scope/Cargo.toml"
+    },
+    "test:platform-matrix": {
+      "shell": "node scripts/test-platform-matrix.mjs"
+    },
+    "test:astra-122": {
+      "shell": "node --experimental-test-module-mocks --test --test-concurrency=1 tests/adapters/astra122-*.test.m* tests/contracts/astra122-*.test.m* tests/shared/astra122-*.test.m* tests/updates/astra122-*.test.m* && npm run test:astra-122:rust"
+    },
+    "test:desktop-platform": {
+      "shell": "node --test --test-concurrency=1 tests/shared/codevalanche-desktop-platform-secrets.test.mts tests/plugins/codevalanche-desktop-secrets-at-rest.test.mts && cargo test --locked --manifest-path tests/rust/codevalanche-platform/Cargo.toml"
+    },
+    "test:rust:webview-security": {
+      "shell": "cargo test --manifest-path desktop/src-tauri-macos-staging/Cargo.toml"
+    },
+    "rust:fleet:json": {
+      "shell": "node scripts/rust-fleet-gate.mjs --json"
+    },
+    "rust:fleet:test-only": {
+      "shell": "node scripts/rust-fleet-gate.mjs --no-build"
+    },
+    "test:localization": {
+      "profile": "ts-node-test-serial",
+      "args": [
+        "tests/localization/codevalanche-localization-missing-keys.test.mts",
+        "tests/localization/codevalanche-localization-bundles-and-pseudolocale.test.mts"
+      ]
+    },
+    "pretest": {
+      "steps": [
+        "npm run typecheck",
+        "npm run test:composer-prediction",
+        "npm run test:screen-states:guard",
+        "npm run test:messages",
+        "npm run test:astra-74",
+        "npm run test:installer-localization",
+        "npm run test:recipes",
+        "npm run test:localization",
+        "npm run test:prepare-native",
+        "npm run test:astra-57",
+        "npm run test:gate",
+        "node --experimental-strip-types --test --test-concurrency=1 tests/plugins/codevalanche-security-mcp-launch-custody.test.mts tests/agents/codevalanche-security-private-directory.test.mts tests/plugins/codevalanche-security-codex-mcp-channel.test.mts tests/shared/codevalanche-security-private-directory-stress.test.mts tests/plugins/codevalanche-security-mcp-orphan-cleanup.test.mts tests/agents/codevalanche-security-journal-stress.test.mts tests/agents/codevalanche-computer-use-astra51-approval.test.mts tests/shared/codevalanche-security-offline-isolation.test.mts tests/plugins/codevalanche-desktop-secrets-at-rest.test.mts tests/plugins/codevalanche-desktop-plugin-secrets-private.test.mts",
+        "npm run test:current-contracts",
+        "npm run test:astra-99",
+        "npm run test:astra-9",
+        "npm run test:desktop-customization",
+        "npm run test:complement-fast",
+        "npm run test:motion-remediation",
+        "npm run test:desktop-update-idle",
+        "npm run test:astra-58",
+        "npm run shortcuts:check",
+        "npm run test:shortcuts",
+        "npm run test:astra-95",
+        "npm run test:astra-96"
+      ]
+    },
+    "test:desktop-customization": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/settings/codevalanche-studio-settings-change-isolation.test.mts",
+        "tests/git/codevalanche-studio-navigation-isolation.test.mts",
+        "tests/chat/codevalanche-studio-conversation-switch-cache.test.mts",
+        "tests/chat/codevalanche-studio-submit-concurrency.test.mts",
+        "tests/chat/codevalanche-studio-async-conversation-isolation.test.mts",
+        "tests/codevalanche-studio-background-run-continuity.test.mts",
+        "tests/chat/codevalanche-desktop-composer-shortcuts.test.mts",
+        "tests/components/codevalanche-archive-automation-save-failure.test.mts",
+        "tests/updates/codevalanche-desktop-app-update-preference.test.mts",
+        "tests/components/codevalanche-about-update-preference.test.mts",
+        "tests/updates/codevalanche-desktop-app-update-lifecycle.test.mts",
+        "tests/updates/codevalanche-desktop-update-state-owner.test.mts",
+        "tests/codevalanche-studio-queued-steer-compact-mounted.test.mts",
+        "tests/agents/codevalanche-studio-steer-pickup-proof.test.mts",
+        "tests/chat/codevalanche-studio-composer-follow-up-notice.test.mts",
+        "tests/chat/codevalanche-wake-reconnect-timeline.test.mts",
+        "tests/codevalanche-profile-upgrade-rollback.test.mts",
+        "tests/updates/codevalanche-desktop-cli-update-availability.test.mts",
+        "tests/updates/codevalanche-desktop-cli-update-package.test.mts",
+        "tests/chat/codevalanche-studio-peer-message-presentation.test.mts",
+        "tests/voice/codevalanche-annotate-composer-chips-mounted.test.mts",
+        "tests/chat/codevalanche-conversation-delete-selection.test.mts",
+        "tests/settings/codevalanche-desktop-settings-read-cancellation.test.mts",
+        "tests/agents/codevalanche-queue-permission-claim.test.mts",
+        "tests/chat/codevalanche-queue-permission-composer.test.mts",
+        "tests/adapters/codevalanche-native-run-publication.test.mts"
+      ]
+    },
+    "test:accounts": {
+      "profile": "ts-resolve-mock-node-test-serial",
+      "args": [
+        "\"tests/contracts/codevalanche-accounts-*.test.mts\"",
+        "\"tests/localization/codevalanche-accounts-*.test.mts\"",
+        "\"tests/shared/codevalanche-accounts-*.test.mts\"",
+        "\"tests/contracts/codevalanche-desktop-account-*.test.mts\""
+      ]
+    },
+    "test:browser-remote:pure": {
+      "profile": "ts-resolve-mock-node-test-serial",
+      "args": [
+        "tests/adapters/browser-remote-crypto.test.mjs",
+        "tests/adapters/browser-remote-packaging.test.mjs",
+        "tests/adapters/browser-remote-streams.test.mts"
+      ]
+    },
+    "test:astra-23": {
+      "profile": "expose-gc-ts-node-test-serial",
+      "args": [
+        "tests/adapters/codevalanche-native-stdio-transport.test.mts",
+        "tests/git/codevalanche-workspace-github-credential-authority.test.mts"
+      ]
+    },
+    "test": {
+      "steps": [
+        "node scripts/testing/run-batches.mjs test:batch-1 test:batch-2",
+        "npm run test:local-engine-repairs",
+        "npm run test:local-architecture",
+        "npm run test:rust:automation-delivery",
+        "npm run test:astra-followups",
+        "npm run test:usage-limit-continuation",
+        "npm run test:recuperate"
+      ]
+    },
+    "test:recuperate": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/components/composer-trigger-insertion.test.mts",
+        "tests/agents/fn3a-permission-differential.test.mts",
+        "tests/chat/fn4-conversations-probes.test.mts",
+        "tests/codevalanche-desktop-agent-platform-kernel.test.mts",
+        "tests/codevalanche-desktop-agent-protocol-client.test.mts",
+        "tests/codevalanche-desktop-agent-run-owner.test.mts",
+        "tests/codevalanche-desktop-agent-studio-projection.test.mts",
+        "tests/codevalanche-desktop-child-activity-envelope.test.mts",
+        "tests/codevalanche-desktop-codex-thread-isolation.test.mts",
+        "tests/codevalanche-desktop-codex-thread-store.test.mts",
+        "tests/codevalanche-desktop-release-feed-fixture.test.mts",
+        "tests/codevalanche-desktop-release-feed-package.test.mts",
+        "tests/codevalanche-desktop-release-hygiene.test.mts",
+        "tests/codevalanche-desktop-release-readiness.test.mts",
+        "tests/codevalanche-desktop-signed-release-preflight.test.mts",
+        "tests/codevalanche-desktop-tool-policy-resolver.test.mts",
+        "tests/codevalanche-rust-contained-fileops.test.mts",
+        "tests/codevalanche-rust-downloader-integrity.test.mts",
+        "tests/codevalanche-rust-updater-verification.test.mts",
+        "tests/codevalanche-windows-process-supervisor-native-rust-job-parity.test.mts",
+        "tests/store/codevalanche-store-restore-binary.test.mts"
+      ]
+    },
+    "test:batch-1": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/codevalanche-workspace-conversation*.test.mts",
+        "tests/chat/codevalanche-workspace-conversation*.test.mts",
+        "tests/*authority*.test.mts",
+        "tests/adapters/*authority*.test.mts",
+        "tests/agents/*authority*.test.mts",
+        "tests/automations/*authority*.test.mts",
+        "tests/git/*authority*.test.mts",
+        "tests/limits/*authority*.test.mts",
+        "tests/local-models/*authority*.test.mts",
+        "tests/localization/*authority*.test.mts",
+        "tests/plugins/*authority*.test.mts",
+        "tests/shared/*authority*.test.mts",
+        "tests/voice/*authority*.test.mts",
+        "tests/ai-model-*.test.mts",
+        "tests/ai-provider-*.test.mts",
+        "tests/codevalanche-provider-*.test.mts",
+        "tests/agents/codevalanche-provider-*.test.mts",
+        "tests/codevalanche-desktop-agent-durable-*.test.mts",
+        "tests/agents/codevalanche-desktop-agent-durable-*.test.mts",
+        "tests/shared/codevalanche-gate-census-stdout-integrity.test.mts",
+        "tests/adapters/codevalanche-test-lane-integrity.test.mts",
+        "tests/local-models/codevalanche-desktop-deepseek-local-harness-wiring.test.mts",
+        "tests/automations/codevalanche-studio-universal-permission-backend-retirement.test.mts"
+      ]
+    },
+    "test:batch-2": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/agents/codevalanche-durable-runstate-replay-resume-repair.test.mts",
+        "tests/agents/codevalanche-studio-background-work-row.test.mts",
+        "tests/components/codevalanche-safe-reset-settings.test.mts",
+        "tests/contracts/studio-unread-conversation-target.test.mts",
+        "tests/chat/codevalanche-studio-permission-catalog-cached-state.test.mts",
+        "tests/updates/codevalanche-desktop-update-status-feed-redirect.test.mts",
+        "tests/local-models/codevalanche-desktop-managed-local-engine-crash-recovery.test.mts",
+        "tests/chat/codevalanche-conversation-turn-ledger-hash-domain-rename.test.mts",
+        "tests/limits/codevalanche-desktop-usage-store-schema-drift.test.mts",
+        "tests/limits/codevalanche-desktop-usage-store-atomic.test.mts",
+        "tests/components/codevalanche-motion-stream-mounted.test.mts"
+      ]
+    },
+    "security:audit:runtime": {
+      "shell": "node scripts/audit-codevalanche-desktop-runtime-dependencies.mjs"
+    },
+    "test:codevalanche-v2": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/ai-provider-*.test.mts",
+        "tests/ai-model-*.test.mts",
+        "tests/codevalanche-studio-*.test.mts",
+        "tests/adapters/codevalanche-studio-*.test.mts",
+        "tests/agents/codevalanche-studio-*.test.mts",
+        "tests/automations/codevalanche-studio-*.test.mts",
+        "tests/chat/codevalanche-studio-*.test.mts",
+        "tests/git/codevalanche-studio-*.test.mts",
+        "tests/limits/codevalanche-studio-*.test.mts",
+        "tests/localization/codevalanche-studio-*.test.mts",
+        "tests/settings/codevalanche-studio-*.test.mts",
+        "tests/shared/codevalanche-studio-*.test.mts",
+        "tests/updates/codevalanche-studio-*.test.mts",
+        "tests/voice/codevalanche-studio-*.test.mts",
+        "tests/codevalanche-workspace-*.test.mts",
+        "tests/adapters/codevalanche-workspace-*.test.mts",
+        "tests/agents/codevalanche-workspace-*.test.mts",
+        "tests/chat/codevalanche-workspace-*.test.mts",
+        "tests/contracts/codevalanche-workspace-*.test.mts",
+        "tests/git/codevalanche-workspace-*.test.mts",
+        "tests/shared/codevalanche-workspace-*.test.mts",
+        "tests/updates/codevalanche-workspace-*.test.mts",
+        "tests/codevalanche-desktop-agent-durable-*.test.mts",
+        "tests/agents/codevalanche-desktop-agent-durable-*.test.mts",
+        "tests/agents/codevalanche-agent-stream-read-amplification.test.mts",
+        "tests/shared/codevalanche-accounts-session-response-integrity.test.mts"
+      ]
+    },
+    "regression:api": {
+      "shell": "node scripts/api-release-regression.mjs"
+    },
+    "test:diagnostic-logging-rust": {
+      "shell": "cargo test --manifest-path tests/rust/diagnostic-logging/Cargo.toml"
+    },
+    "test:diagnostics": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/diagnostics/astra54-logging-privacy.test.mts",
+        "tests/diagnostics/codevalanche-diagnostics-redaction-hardening.test.mts",
+        "tests/diagnostics/codevalanche-diagnostics-redaction.test.mts"
+      ]
+    },
+    "test:onboarding": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/chat/codevalanche-onboarding-composer-permission-wiring.test.mts",
+        "tests/settings/codevalanche-onboarding-permissions.test.mts",
+        "tests/agents/codevalanche-onboarding-navigation-recovery.test.mts"
+      ]
+    },
+    "test:recovery": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/agents/codevalanche-recovery-autosave-coordinator.test.mts",
+        "tests/codevalanche-recovery-forced-crash.test.mts",
+        "tests/agents/codevalanche-recovery-interrupted-run-report.test.mts",
+        "tests/agents/codevalanche-recovery-restore-route.test.mts",
+        "tests/agents/codevalanche-recovery-run-pointer-carry.test.mts",
+        "tests/agents/codevalanche-recovery-runtime-adapters.test.mts",
+        "tests/agents/codevalanche-recovery-session-snapshot-store.test.mts",
+        "tests/agents/codevalanche-recovery-stale-restore-degrades.test.mts",
+        "tests/agents/codevalanche-recovery-state-machine.test.mts",
+        "tests/codevalanche-recovery-stop-verification.test.mts",
+        "tests/agents/codevalanche-recovery-view-model.test.mts",
+        "tests/agents/codevalanche-recovery-writer-identity.test.mts"
+      ]
+    },
+    "test:desktop-mobile-contracts": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "desktop/bridge/__tests__/lan-pairing.test.mjs",
+        "tests/settings/codevalanche-desktop-settings-backup-field-survival.test.mts"
+      ]
+    },
+    "test:local-ai-vendor-acquisition": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/local-models/codevalanche-desktop-llama-server-vendor-acquisition.test.mts"
+      ]
+    },
+    "test:coverage-contracts": {
+      "shell": "npm run test:diagnostics && npm run test:onboarding && npm run test:recovery && npm run test:desktop-mobile-contracts && npm run test:local-ai-vendor-acquisition"
+    },
+    "test:desktop-update-idle": {
+      "profile": "ts-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/codevalanche-desktop-update-install-coordinator.test.mts",
+        "tests/codevalanche-desktop-update-install-owner.test.mts",
+        "tests/codevalanche-desktop-update-install-callers.test.mts",
+        "tests/updates/codevalanche-update-later-durable-clear.test.mts",
+        "tests/codevalanche-desktop-update-unsigned-result.test.mts",
+        "tests/codevalanche-desktop-update-install-on-quit.test.mts"
+      ]
+    },
+    "test:uncovered": {
+      "shell": "node scripts/test-uncovered.mjs"
+    },
+    "test:uncovered:playwright": {
+      "shell": "node scripts/test-uncovered-playwright.mjs"
+    },
+    "test:typescript-strict": {
+      "shell": "node node_modules/typescript7/bin/tsc --noEmit -p tsconfig.json"
+    },
+    "typecheck": {
+      "shell": "node node_modules/typescript7/bin/tsc --noEmit -p tsconfig.typecheck.json && npm run test:typescript-strict"
+    },
+    "typecheck:v2": {
+      "shell": "node node_modules/typescript7/bin/tsc --noEmit -p tsconfig.codevalanche-v2.json"
+    },
+    "lint:v2": {
+      "shell": "node scripts/run-lint.mjs app components web-remote \"desktop/bridge/webRemote*.mjs\" lib/ai lib/ai-usage lib/agent lib/branding lib/desktop lib/projects lib/observability lib/security lib/ui lib/codevalanche/workspace lib/codevalanche/run-os lib/codevalanche/intake lib/codevalanche/session lib/codevalanche/identity lib/codevalanche/accounts lib/codevalanche/authorization \"lib/*.ts\" \"lib/*.tsx\" \"lib/codevalanche/*.ts\" scripts/verify-codevalanche-accounts-artifact.mjs scripts/codevalanche-accounts-db-migrate.mts \"tests/contracts/codevalanche-accounts-*.test.mts\" \"tests/localization/codevalanche-accounts-*.test.mts\" \"tests/shared/codevalanche-accounts-*.test.mts\" \"tests/contracts/codevalanche-desktop-account-*.test.mts\" \"tests/ai-provider-*.test.mts\" \"tests/ai-model-*.test.mts\" \"tests/codevalanche-studio-run-*.test.mts\" \"tests/agents/codevalanche-studio-run-*.test.mts\" \"tests/chat/codevalanche-studio-run-*.test.mts\" \"tests/limits/codevalanche-studio-run-*.test.mts\" \"tests/voice/codevalanche-studio-run-*.test.mts\" \"tests/codevalanche-workspace-*.test.mts\" \"tests/adapters/codevalanche-workspace-*.test.mts\" \"tests/agents/codevalanche-workspace-*.test.mts\" \"tests/chat/codevalanche-workspace-*.test.mts\" \"tests/contracts/codevalanche-workspace-*.test.mts\" \"tests/git/codevalanche-workspace-*.test.mts\" \"tests/shared/codevalanche-workspace-*.test.mts\" \"tests/updates/codevalanche-workspace-*.test.mts\" --max-warnings=0"
+    },
+    "regression": {
+      "steps": [
+        "npm run pretest",
+        "npm run test --ignore-scripts",
+        "npm run test:accounts",
+        "npm run test:coverage-contracts",
+        "npm run test:browser-remote:pure",
+        "npm run test:uncovered",
+        "npm run test:uncovered:playwright"
+      ]
+    },
+    "superreg": {
+      "shell": "node scripts/super-regression/run.mjs --mode=offline"
+    },
+    "superreg:live": {
+      "shell": "node scripts/super-regression/run.mjs --mode=live-bounded --probes=1"
+    },
+    "superreg:mobile": {
+      "shell": "node scripts/super-regression/run.mjs --mode=mobile"
+    },
+    "superreg:parity": {
+      "shell": "node scripts/super-regression/run-parity.mjs"
+    },
+    "superreg:manifest": {
+      "shell": "node scripts/super-regression/print-manifest.mjs"
+    },
+    "test:complement-fast-1": {
+      "profile": "ts-resolve-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/contracts/ai-json-schema.test.mts",
+        "tests/chat/ai-text-model-assistant-turn-blast-radius.test.mts",
+        "tests/chat/codevalanche-agent-chat-run-event-handlers.test.mts",
+        "tests/git/codevalanche-app-archive-grouping.test.mts",
+        "tests/settings/codevalanche-app-archive.test.mts",
+        "tests/chat/codevalanche-conversation-import-sync-model.test.mts",
+        "tests/agents/codevalanche-desktop-agent-planner.test.mts",
+        "tests/codevalanche-desktop-agent-studio-client.test.mts",
+        "tests/codevalanche-desktop-ask-user-question-recovery.test.mts",
+        "tests/agents/codevalanche-desktop-claude-auth-refresh.test.mts",
+        "tests/shared/codevalanche-desktop-command-policy.test.mts",
+        "tests/codevalanche-desktop-computer-use-grant-projection.test.mts",
+        "tests/agents/codevalanche-desktop-computer-use-approval-lifetime.test.mts",
+        "tests/local-models/codevalanche-desktop-model-digest-required.test.mts",
+        "tests/updates/codevalanche-desktop-mvp-readiness.test.mts",
+        "tests/adapters/codevalanche-desktop-native-child-env.test.mts",
+        "tests/chat/codevalanche-desktop-pty-chat-selection.test.mts",
+        "tests/agents/codevalanche-agent-run-steps-fold.test.mts"
+      ]
+    },
+    "test:complement-fast-2": {
+      "profile": "ts-resolve-preload-native-probe-mock-node-test-serial",
+      "args": [
+        "tests/updates/codevalanche-desktop-update-host-schema-security.test.mts",
+        "tests/updates/codevalanche-desktop-update-staging-sweep.test.mts",
+        "tests/shared/codevalanche-desktop-windows-signing-identity.test.mts",
+        "tests/agents/codevalanche-runtime-pack-registry.test.mts",
+        "tests/components/agent-chat-goals.test.mts",
+        "tests/components/chat-timeline-model.test.mts",
+        "tests/components/codevalanche-deferred-chat-mount-consumer.test.mts",
+        "tests/components/codevalanche-deferred-chat-mount.test.mts",
+        "tests/components/codevalanche-native-permission-picker-popover.test.mts",
+        "tests/components/composer-assistant-selection-roundtrip.test.mts",
+        "tests/components/composer-attachment-affordance.test.mts",
+        "tests/components/composer-follow-up-queue.test.mts",
+        "tests/components/composer-large-paste-card.test.mts",
+        "tests/components/composer-quote-model.test.mts",
+        "tests/components/composer-reference-lifecycle.test.mts",
+        "tests/components/composer-reference-model.test.mts",
+        "tests/components/composer-wiring-draft-and-queue.test.mts",
+        "tests/components/composer-wiring-surfaces.test.mts",
+        "tests/components/conversation-data.test.mts",
+        "tests/contracts/runtime-convergence-wire.test.mts",
+        "tests/codevalanche-desktop-codex-turn-usage-regression.test.mts",
+        "tests/plugins/codevalanche-desktop-connector-cancel-settlement-regression.test.mts",
+        "tests/codevalanche-desktop-codex-wire-schema-regression.test.mts"
+      ]
+    },
+    "test:complement-fast-3": {
+      "shell": "node scripts/testing/run-batches.mjs test:complement-fast-3:batch-1 test:complement-fast-3:batch-2"
+    },
+    "test:complement-fast-3:batch-1": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/adapters/codevalanche-desktop-host-contract-census.test.mts",
+        "tests/chat/codevalanche-desktop-native-attachments.test.mts",
+        "tests/updates/codevalanche-desktop-update-download.test.mts",
+        "tests/updates/codevalanche-desktop-update-feed-signer.test.mts",
+        "tests/components/codevalanche-composer-message-column.test.mts",
+        "tests/components/codevalanche-desktop-host-cli-update-schemas.test.mts",
+        "tests/settings/codevalanche-studio-pty-interrupt-keymap.test.mts",
+        "tests/local-models/codevalanche-desktop-local-engine-model-ready-wait.test.mts",
+        "tests/chat/codevalanche-studio-model-discovery-revalidation-poll.test.mts",
+        "tests/shared/codevalanche-runtime-pack-archive-extractor.test.mts",
+        "tests/agents/codevalanche-desktop-child-env-credential-leak.test.mts",
+        "tests/agents/codevalanche-desktop-claude-stream-control-frames.test.mts",
+        "tests/updates/codevalanche-studio-update-restart-publishes-activity.test.mts",
+        "tests/codevalanche-studio-conversation-turn-order.test.mts",
+        "tests/chat/codevalanche-studio-plan-survives-streaming.test.mts",
+        "tests/chat/codevalanche-studio-goal-control-ownership.test.mts",
+        "tests/chat/codevalanche-studio-goal-registry-mounted.test.mts",
+        "tests/codevalanche-studio-permission-catalog-mounted.test.mts",
+        "tests/automations/codevalanche-desktop-automation-form-permission.test.mts",
+        "tests/updates/codevalanche-desktop-install-identity.test.mts",
+        "tests/automations/codevalanche-studio-automation-power-abort-mounted.test.mts",
+        "tests/codevalanche-agent-run-turn-narration-subagents.test.mts",
+        "tests/codevalanche-studio-steer-placement-q67.test.mts",
+        "tests/codevalanche-studio-first-turn-history-q75.test.mts",
+        "tests/components/codevalanche-agent-run-turn-log-mounted.test.mts",
+        "tests/updates/codevalanche-desktop-developer-tools-release.test.mts",
+        "tests/codevalanche-desktop-sidecar-secret-child-env-parity.test.mts"
+      ]
+    },
+    "test:complement-fast-3:batch-2": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/chat/codevalanche-workspace-chat-markdown-code-fidelity.test.mts",
+        "tests/chat/codevalanche-workspace-chat-markdown-path-extensions.test.mts",
+        "tests/chat/codevalanche-workspace-chat-markdown-url-punctuation.test.mts",
+        "tests/chat/codevalanche-workspace-chat-markdown-growth.test.mts",
+        "tests/chat/codevalanche-workspace-chat-markdown-review-regressions.test.mts",
+        "tests/git/codevalanche-workspace-git-r04-*.test.mts",
+        "tests/agents/codevalanche-agent-redaction-structure-contract.test.mts",
+        "tests/updates/codevalanche-desktop-browse-install-update-regression.test.mts",
+        "tests/agents/codevalanche-durable-file-io-regression.test.mts",
+        "tests/updates/codevalanche-api-release-route-liveness.test.mts",
+        "tests/chat/codevalanche-composer-fresh-durable-draft.test.mts",
+        "tests/chat/codevalanche-composer-ordinary-slash-text.test.mts",
+        "tests/codevalanche-composer-slash-catalog-lifecycle.test.mts",
+        "tests/chat/codevalanche-composer-slash-reasons.test.mts",
+        "tests/agents/codevalanche-permission-preference-durability.test.mts",
+        "tests/codevalanche-project-chat-archive-concurrency.test.mts",
+        "tests/codevalanche-project-chat-archive-foreground.test.mts",
+        "tests/codevalanche-voice-dictation-conversation-isolation.test.mts",
+        "tests/updates/codevalanche-api-release-refusal-behavior.test.mts",
+        "tests/chat/codevalanche-composer-fresh-durable-read-race.test.mts",
+        "tests/codevalanche-composer-slash-catalog-retry.test.mts",
+        "tests/chat/codevalanche-conversation-completed-history-refresh.test.mts",
+        "tests/chat/codevalanche-follow-up-refusal-conversation-isolation.test.mts",
+        "tests/codevalanche-voice-dictation-real-submit-race.test.mts",
+        "tests/components/codevalanche-native-permission-shared-radio-mounted.test.mts"
+      ]
+    },
+    "test:complement-fast": {
+      "steps": [
+        "npm run test:complement-fast-1",
+        "npm run test:complement-fast-2",
+        "npm run test:complement-fast-3"
+      ]
+    },
+    "test:motion-remediation": {
+      "profile": "ts-node-test-serial",
+      "args": [
+        "--test-timeout=90000",
+        "tests/components/codevalanche-composer-appearance-integration-mounted.test.mts",
+        "tests/components/codevalanche-composer-action-conformance-mounted.test.mts",
+        "tests/codevalanche-composer-slash-catalog-recovery-mounted.test.mts",
+        "tests/components/codevalanche-live-transcript-steer-status-render.test.mts",
+        "tests/components/composer-image-attachment-layout-mounted.test.mts"
+      ]
+    },
+    "test:current-contracts": {
+      "steps": [
+        "npm run test:current-contracts:part-1",
+        "npm run test:current-contracts:part-2"
+      ]
+    },
+    "test:current-contracts:part-1": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "desktop/bridge/__tests__/companion-native-approval-desktop-contract.test.mjs",
+        "desktop/bridge/__tests__/companion-protocol-version.test.mjs",
+        "tests/codevalanche-desktop-claude-permission-bridge-reuse.test.mts",
+        "tests/agents/codevalanche-desktop-claude-native-approval-bridge.test.mts",
+        "tests/codevalanche-desktop-codex-app-server-contract.test.mts",
+        "tests/codevalanche-desktop-materialized-approval-route.test.mts",
+        "tests/agents/codevalanche-desktop-run-credential-scope.test.mts",
+        "tests/updates/codevalanche-desktop-installer-upgrade-stop-proof.test.mts",
+        "tests/updates/codevalanche-desktop-installer-shortcut-migration.test.mts",
+        "tests/updates/codevalanche-windows-installer-matrix.test.mts",
+        "tests/codevalanche-harness-policy-pass-through-guard.test.mts",
+        "tests/updates/codevalanche-desktop-supply-chain-evidence.test.mts",
+        "tests/updates/codevalanche-desktop-supply-chain-release.test.mts",
+        "tests/limits/codevalanche-desktop-run-repair-admission-stop-latch.test.mts",
+        "tests/updates/codevalanche-update-status-no-downgrade.test.mts",
+        "tests/git/codevalanche-workspace-chat-file-links-mounted.test.mts",
+        "tests/components/composer-large-paste-fidelity.test.mts",
+        "tests/components/composer-quote-unicode.test.mts",
+        "tests/chat/codevalanche-chat-content-direction.test.mts",
+        "tests/codevalanche-composer-fast-effort-restoration.test.mts",
+        "tests/adapters/codevalanche-host-api-selected-contracts.test.mts",
+        "desktop/bridge/__tests__/companion-contract-sol-s1.test.mjs",
+        "tests/contracts/provider-wire-adapters.test.mts",
+        "desktop/bridge/__tests__/companion-contract-sol-s1-p3.test.mjs",
+        "tests/contracts/codevalanche-s9-cross-side-contracts.test.mts"
+      ]
+    },
+    "test:current-contracts:part-2": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/updates/codevalanche-test-surface-diff-guard.test.mts",
+        "tests/codevalanche-agent-error-variable-names.test.mts",
+        "tests/chat/codevalanche-workspace-chat-commonmark-code-properties.test.mts",
+        "tests/git/codevalanche-workspace-activity-git-archive.test.mts",
+        "tests/chat/codevalanche-studio-file-link-windows-uri-regressions.test.mts",
+        "tests/agents/codevalanche-agent-redaction-quoted-labels.test.mts",
+        "tests/agents/codevalanche-agent-snapshot-redaction-fidelity.test.mts",
+        "tests/agents/codevalanche-visible-legacy-text-redaction-fidelity.test.mts",
+        "tests/chat/codevalanche-workspace-chat-markdown-container-fidelity.test.mts",
+        "tests/chat/codevalanche-workspace-chat-markdown-remark-fidelity.test.mts",
+        "tests/chat/codevalanche-workspace-chat-document-classification-memo.test.mts",
+        "tests/chat/codevalanche-shared-ui-conformance.test.mts",
+        "tests/codevalanche-voice-send-multiple-gestures.test.mts",
+        "tests/shared/codevalanche-ui-library-discovery.test.mts",
+        "tests/agents/codevalanche-codex-assistant-delta-redaction.test.mts",
+        "tests/codevalanche-codex-notification-visible-text-fidelity.test.mts",
+        "tests/agents/codevalanche-harness-manifest.test.mts",
+        "tests/agents/codevalanche-harness-manifest-store.test.mts",
+        "tests/agents/codevalanche-codex-signed-runtime.test.mts",
+        "tests/shared/codevalanche-runtime-pack-lifecycle.test.mts",
+        "tests/updates/codevalanche-codex-manifest-install.test.mts",
+        "tests/agents/codevalanche-harness-manifest-review-regressions.test.mts",
+        "tests/agents/codevalanche-agent-durable-event-log-committed-artifacts.test.mts"
+      ]
+    },
+    "test:local-engine-repairs": {
+      "profile": "ts-resolve-mock-node-test-serial",
+      "args": [
+        "tests/local-models/codevalanche-local-engine-stop-prefill.test.mts",
+        "tests/local-models/codevalanche-local-engine-cancel-envelope.test.mts",
+        "tests/local-models/codevalanche-local-engine-review-stop-latency-distribution.test.mts"
+      ]
+    },
+    "test:local-architecture": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/local-models/codevalanche-managed-local-preparation.test.mts",
+        "tests/adapters/astra90-local-stream-terminal.test.mts",
+        "tests/chat/codevalanche-conversation-discovery-snapshot-hydration.test.mts",
+        "tests/chat/codevalanche-handoff-coverage-gaps.test.mts",
+        "tests/agents/codevalanche-studio-model-discovery-failure-recovery.test.mts",
+        "tests/local-models/codevalanche-managed-local-round-lease.test.mts"
+      ]
+    },
+    "test:local-engine-facade-repairs": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/local-models/codevalanche-local-engine-facade-assistant-turns.test.mts",
+        "tests/local-models/codevalanche-local-engine-facade-failures.test.mts"
+      ]
+    },
+    "pretest:local-engine-facade-repairs": {
+      "shell": "npm run test:prepare-native"
+    },
+    "test:rust:automation-delivery": {
+      "shell": "cargo test --release --locked --offline --all-features --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-automation-delivery"
+    },
+    "test:rust:archive-checkpoint-desktop-codec": {
+      "shell": "cargo test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-runtime --features flate2/zlib-rs --lib expiry_checkpoint"
+    },
+    "verify:shared-ui": {
+      "shell": "node scripts/verify-codevalanche-shared-ui.mjs"
+    },
+    "ui:guard": {
+      "shell": "node scripts/ui-guard.mjs"
+    },
+    "test:offline-readiness": {
+      "shell": "node scripts/test-offline-readiness.mjs"
+    },
+    "test:conversation-import-regressions": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/chat/astra7-import-engine-retry.test.mts"
+      ]
+    },
+    "test:astra-17": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "\"tests/agents/astra-17-*.test.mts\"",
+        "\"tests/git/astra-17-*.test.mts\""
+      ]
+    },
+    "test:astra-followups": {
+      "shell": "npm run test:conversation-import-regressions && npm run test:astra-17"
+    },
+    "test:studio-bundle": {
+      "shell": "node scripts/run-studio-bundle-benchmark.mjs"
+    },
+    "test:astra-58": {
+      "profile": "ts-node-test-serial",
+      "args": [
+        "tests/shared/astra-58-stream-accounting.test.mts",
+        "tests/agents/astra-58-stream-cleanup.test.mts"
+      ]
+    },
+    "test:soak": {
+      "shell": "node --experimental-strip-types scripts/astra-58/run.mts"
+    },
+    "test:soak:8h": {
+      "shell": "node --experimental-strip-types scripts/astra-58/run.mts --profile=eight-hour"
+    },
+    "test:usage-limit-continuation": {
+      "profile": "ts-node-test-serial",
+      "args": [
+        "tests/limits/codevalanche-usage-limit-continuation.test.mts"
+      ]
+    },
+    "test:recipes": {
+      "profile": "ts-node-test-serial",
+      "args": [
+        "tests/chat/codevalanche-recipes-slash.test.mts"
+      ]
+    },
+    "test:installer-localization": {
+      "profile": "node-test-serial",
+      "args": [
+        "tests/updates/codevalanche-installer-localization.test.mts",
+        "tests/updates/codevalanche-installer-first-run-language.test.mts",
+        "tests/updates/codevalanche-installer-payload-inventory.test.mts",
+        "tests/updates/codevalanche-installer-native-localization.test.mts"
+      ]
+    },
+    "test:astra-74": {
+      "profile": "mock-node-test-serial",
+      "args": [
+        "\"tests/git/astra-74-*.test.mts\""
+      ]
+    },
+    "test:astra-74:coverage": {
+      "shell": "node scripts/testing/astra74-coverage.mjs"
+    },
+    "test:astra75": {
+      "shell": "node scripts/test-astra75.mjs"
+    },
+    "test:messages": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "\"tests/chat/astra76-*.test.mts\"",
+        "\"tests/git/astra76-*.test.mts\"",
+        "\"tests/localization/astra76-*.test.mts\"",
+        "\"tests/voice/astra76-*.test.mts\""
+      ]
+    },
+    "test:screen-states": {
+      "profile": "node-test-serial",
+      "args": [
+        "tests/astra77/*.test.mts"
+      ]
+    },
+    "test:screen-states:guard": {
+      "profile": "node-test-serial",
+      "args": [
+        "tests/astra77/guardian.test.mts"
+      ]
+    },
+    "test:astra-99": {
+      "profile": "mock-node-test-serial",
+      "args": [
+        "tests/voice/codevalanche-voice-composer-recorder-mounted.test.mts"
+      ]
+    },
+    "test:astra-57": {
+      "profile": "node-test-serial",
+      "args": [
+        "tests/components/codevalanche-recovery-continue-stop-mounted.test.mts"
+      ]
+    },
+    "test:idle:production": {
+      "profile": "node-test",
+      "args": [
+        "tests/performance/astra57-idle.production.mts"
+      ]
+    },
+    "shortcuts:check": {
+      "shell": "node scripts/sync-keyboard-native-defaults.mjs --check"
+    },
+    "test:shortcuts": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/chat/codevalanche-keyboard-context-modal-regressions.test.mts"
+      ]
+    },
+    "test:desktop-update-files": {
+      "shell": "cargo build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-downloader && node --experimental-test-module-mocks --test --test-concurrency=1 tests/updates/creator-astra80-installer-files.test.mts tests/updates/creator-astra80-chunk-proposal.test.mjs tests/updates/creator-astra80-payload.test.mjs"
+    },
+    "test:desktop-update-files:build": {
+      "shell": "npm run build && node --test tests/updates/creator-astra80-build-trace.test.mjs"
+    },
+    "test:composer-prediction": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/chat/astra93-*.test.mts"
+      ]
+    },
+    "test:chat-media": {
+      "profile": "node-test-serial",
+      "args": [
+        "tests/chat/astra-94-assets.test.mts",
+        "tests/chat/astra-94-integration.test.mts"
+      ]
+    },
+    "test:astra-95": {
+      "shell": "node --experimental-strip-types --test --test-concurrency=1 tests/astra-95-*.test.mts tests/agents/astra-95-*.test.mts tests/chat/astra-95-*.test.mts && node --experimental-strip-types --test --test-name-pattern=\"ASTRA-95 actual\" tests/codevalanche-composer-fast-request-mounted.test.mts"
+    },
+    "test:astra-96": {
+      "profile": "ts-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/agents/astra-96-handoff.test.mts"
+      ]
+    },
+    "test:terminal-native-core": {
+      "shell": "node scripts/test-terminal-native-core.mjs"
+    },
+    "test:astra100": {
+      "profile": "mock-node-test-serial",
+      "args": [
+        "tests/chat/astra100-conversation-mutations.test.mts",
+        "tests/chat/astra100-conversations-mounted.test.mts",
+        "tests/chat/codevalanche-unread-notifications.test.mts"
+      ]
+    },
+    "test:astra100:notifications-rust": {
+      "shell": "cargo test --locked --offline --target-dir .audit-astra100-target --manifest-path tests/rust/astra100-notifications/Cargo.toml"
+    },
+    "contracts:check": {
+      "shell": "node scripts/contracts/generate-rust-boundaries.mjs --check"
+    },
+    "contracts:guard": {
+      "shell": "node scripts/contracts/guard.mjs"
+    },
+    "test:contracts": {
+      "profile": "node-test-serial",
+      "args": [
+        "tests/chat/astra107-*.test.mjs"
+      ]
+    },
+    "test:application-errors": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/diagnostics/astra110-*.test.mts",
+        "tests/updates/astra110-*.test.mts"
+      ]
+    },
+    "check:migration-lineage": {
+      "shell": "node --experimental-strip-types scripts/check-codevalanche-accounts-migration-lineage.mts"
+    },
+    "check:design-tokens": {
+      "shell": "node scripts/disciplina/gard-nou.mjs tokenuri"
+    },
+    "check:design-system": {
+      "shell": "node scripts/design-tokens/guard.mjs"
+    },
+    "check:localization": {
+      "shell": "node scripts/localization/check.mts"
+    },
+    "check:types": {
+      "shell": "npm run typecheck --"
+    },
+    "check:lint": {
+      "shell": "npm run lint --"
+    },
+    "check:shared-ui": {
+      "shell": "npm run verify:shared-ui --"
+    },
+    "check:contracts:companion": {
+      "shell": "npm run contracts:companion:check --"
+    },
+    "check:configuration": {
+      "shell": "node scripts/disciplina/gard-nou.mjs configurare"
+    },
+    "check:configuration:docs": {
+      "shell": "node scripts/configuration/document.mjs --check"
+    },
+    "rust:policy": {
+      "shell": "python3 scripts/rust/policy.py check"
+    },
+    "test:rust-policy": {
+      "shell": "python3 -B -m unittest discover -s tests/astra115 -p test_rust_policy.py -v"
+    },
+    "test:rust-preservation": {
+      "shell": "python3 -B -m unittest discover -s tests/astra115 -p test_preservation.py -v"
+    },
+    "check:docs": {
+      "shell": "node scripts/ci/check-documentation.mjs"
+    },
+    "architecture:check": {
+      "shell": "node scripts/architecture/check.mjs"
+    },
+    "disciplina:atelier": {
+      "shell": "node scripts/disciplina/atelier-inventar.mjs"
+    },
+    "disciplina:texte-rust": {
+      "shell": "node scripts/disciplina/texte-rust.mjs"
+    },
+    "disciplina:gard": {
+      "shell": "node scripts/disciplina/gard-nou.mjs"
+    },
+    "disciplina:legi": {
+      "shell": "node scripts/disciplina/legi.mjs"
+    },
+    "disciplina:coduri-eroare": {
+      "shell": "node scripts/disciplina/coduri-eroare.mjs"
+    },
+    "disciplina:tablou": {
+      "shell": "node scripts/disciplina/tablou.mjs"
+    },
+    "disciplina:sigurante-panouri": {
+      "shell": "node scripts/disciplina/sigurante-panouri.mjs"
+    },
+    "disciplina:sabotaj": {
+      "shell": "node scripts/disciplina/sabotaj.mjs"
+    },
+    "disciplina:drum-vechi": {
+      "shell": "node scripts/disciplina/drum-vechi.mjs"
+    },
+    "disciplina:cifre-versiune": {
+      "shell": "node scripts/disciplina/cifre-versiune.mjs"
+    },
+    "disciplina:protectii-oprite": {
+      "shell": "node scripts/disciplina/protectii-oprite.mjs"
+    },
+    "disciplina:knip": {
+      "shell": "node scripts/disciplina/knip.mjs"
+    },
+    "disciplina:versiuni-publice": {
+      "shell": "node scripts/disciplina/versiuni-publice.mjs"
+    },
+    "disciplina:fs-sync-ui": {
+      "shell": "node scripts/disciplina/fs-sync-ui.mjs"
+    },
+    "verifica:montat": {
+      "shell": "node scripts/testing/montate.mjs"
+    },
+    "verifica:instalata": {
+      "shell": "powershell -NoProfile -ExecutionPolicy Bypass -File teste/run.ps1 -Set P1"
+    },
+    "test:disciplina": {
+      "profile": "ts-node-test-serial",
+      "args": [
+        "tests/shared/disciplina-salturi-trimite-stop.test.mjs",
+        "teste/lib/poarta-actualizare.test.mts"
+      ]
+    },
+    "test:astra125": {
+      "profile": "mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/shared/astra125*.test.mts"
+      ]
+    },
+    "test:astra128:import-existing": {
+      "profile": "ts-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/chat/codevalanche*conversation-import*.test.mts"
+      ]
+    },
+    "test:astra130": {
+      "shell": "node scripts/astra130/generate-diagnostic-rules.mjs --check && node --experimental-strip-types --experimental-test-module-mocks --import ./scripts/prepare-contained-fs-test-probe.mjs --test --test-concurrency=1 tests/chat/astra130-*.test.mts tests/chat/astra130-*.test.mjs tests/diagnostics/astra127-*.test.mts tests/diagnostics/astra130-*.test.mts tests/shared/astra130-*.test.mts"
+    },
+    "test:astra-123:replay": {
+      "profile": "node-test-serial",
+      "args": [
+        "tests/chat/astra123-replay*.test.mts"
+      ]
+    },
+    "test:astra-123": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/agents/astra123-*.test.mts",
+        "tests/chat/astra123-*.test.mts"
+      ]
+    },
+    "test:astra-123:performance": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/chat/astra123-performance.test.mts"
+      ]
+    },
+    "test:astra126": {
+      "profile": "ts-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/shared/astra126-*.test.mjs"
+      ]
+    },
+    "test:astra126:custody-probe": {
+      "shell": "cargo +1.97.1 test --locked --manifest-path scripts/astra126/full-chat/custody-probe/Cargo.toml"
+    },
+    "test:astra129": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/shared/astra129-*.test.m*",
+        "tests/chat/astra129-*.test.mts"
+      ]
+    },
+    "test:astra129:rust": {
+      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra129-static/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra129-demand/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra129-account-bootstrap/Cargo.toml"
+    },
+    "test:astra129:boot": {
+      "shell": "node scripts/astra129/boot-evidence.mjs"
+    },
+    "test:astra133": {
+      "profile": "mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/automations/astra133-*.test.mts"
+      ]
+    },
+    "test:astra133:rust": {
+      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra133-clock/Cargo.toml"
+    },
+    "test:astra134": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/chat/astra134-*.test.m*"
+      ]
+    },
+    "test:astra134:boot": {
+      "shell": "node scripts/astra134/boot-evidence.mjs"
+    },
+    "test:astra131:gate": {
+      "shell": "cargo +1.97.1 build --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml && node --experimental-test-module-mocks --test --test-concurrency=1 tests/limits/astra131-*.test.mts tests/shared/astra131-*.test.m*"
+    },
+    "test:astra131:rust": {
+      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml"
+    },
+    "test:astra131:types": {
+      "shell": "node node_modules/typescript7/bin/tsc --noEmit -p scripts/astra131/tsconfig.json"
+    },
+    "test:astra131": {
+      "shell": "npm run test:astra131:gate && npm run test:astra131:rust && npm run test:astra131:types"
+    },
+    "test:astra131:boot": {
+      "shell": "node scripts/astra131/startup.mjs"
+    },
+    "test:astra132": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "tests/updates/astra132-*.test.mts",
+        "tests/automations/astra132-*.test.mts"
+      ]
+    },
+    "test:astra132:rust": {
+      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra132-notifications/Cargo.toml"
+    },
+    "test:diff-stats": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/components/codevalanche-diff-stats-chat-mounted.test.mts",
+        "tests/codevalanche-diff-stats-command-stop-receipt.test.mts"
+      ]
+    },
+    "test:activity-codex": {
+      "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "tests/codevalanche-activity-conversation-model.test.mts"
+      ]
+    },
+    "test:web-remote": {
+      "profile": "ts-mock-node-test-serial",
+      "args": [
+        "\"tests/web-remote-*.test.mjs\"",
+        "\"desktop/bridge/__tests__/web-remote-*.test.mjs\""
+      ]
+    },
+    "test:conexiuni-ai": {
+      "profile": "ts-mock-preload-native-probe-node-test-serial",
+      "args": [
+        "\"tests/codevalanche-connections-ai-*.test.mts\"",
+        "tests/chat/codevalanche-regression-ask-to-full-next-message.test.mts"
+      ]
+    },
+    "test:projects": {
+      "profile": "ts-mock-preload-native-probe-node-test-test-reporter-tap-serial",
+      "args": [
+        "\"tests/codevalanche-projects-*.test.mts\""
+      ]
+    }
+  }
+}

@@ -1,0 +1,208 @@
+"use client"
+
+// Background synchronization only. Unread notifications are displayed on the
+// operating system's app icon; this component must not add in-app controls.
+
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
+import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
+import { startCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
+import { getStateNotificationClient, observeWithStateNotifications } from "@/lib/desktop/notifications/stateNotificationClient"
+import { runAfterCodevalancheStudioBootAdmission } from "@/lib/ui/codevalancheStudioBackgroundReads"
+import { subscribeToCodevalancheWake } from "@/lib/ui/codevalancheWakeSignal"
+import type { CodevalancheUnreadNotificationsReport } from "@/lib/codevalanche/workspace/workspaceUnreadNotifications.ts"
+import { observeConversationChangesAcrossWindows } from "./codevalancheConversationChanges.ts"
+import { mutateConversation } from "./codevalancheStudioConversationData"
+import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
+import {
+  selectCodevalancheSeenUnreadItems,
+  setCodevalancheSeenConversation,
+  type CodevalancheSeenConversation,
+  type CodevalancheSeenConversations,
+  type CodevalancheSeenConversationSlot,
+} from "./codevalancheAppIconBadgeSeen.ts"
+import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+
+const UnreadContext = createContext<((slot: CodevalancheSeenConversationSlot, current: CodevalancheSeenConversation) => void) | null>(null)
+type UnreadItems = CodevalancheUnreadNotificationsReport["items"]
+/**
+ * Owner report 4: the sidebar's per-project lists are read once, so a reply in
+ * a project the user is not in never reached its folder. This poll already
+ * knows every unread conversation; the sidebar reads the SAME answer (no
+ * request of its own). Republished only when the unread set changes, so the
+ * 10 s poll re-renders nobody while nothing new arrives.
+ */
+const UnreadItemsContext = createContext<UnreadItems | null>(null)
+const unreadItemsKey = (items: UnreadItems) => items
+  .map(item => [item.workspaceId, item.conversationId, item.lastActivityId ?? ""].join("\u0000")).join("\n")
+
+let nativeBadgeUpdate = Promise.resolve()
+function updateNativeBadge(count: number) {
+  nativeBadgeUpdate = nativeBadgeUpdate.then(async () => {
+    const host = (globalThis as unknown as { codevalancheDesktop?: { appIcon?: { setBadge?: (count: number) => Promise<unknown> } } }).codevalancheDesktop
+    try { await host?.appIcon?.setBadge?.(Math.min(count, 1_000_000)) } catch { /* Older shells have no app-icon badge method. */ }
+  })
+  return nativeBadgeUpdate
+}
+
+export function CodevalancheAppIconBadgeProvider({ children }: { children: ReactNode }) {
+  const [report, setReport] = useState<CodevalancheUnreadNotificationsReport | null>(null)
+  // Every conversation on screen: the main one and the side chat beside it.
+  const [current, setCurrent] = useState<CodevalancheSeenConversations>({})
+  const [unreadItems, setUnreadItems] = useState<UnreadItems | null>(null)
+  const setCurrentConversation = useCallback((slot: CodevalancheSeenConversationSlot, value: CodevalancheSeenConversation) =>
+    setCurrent((seen) => setCodevalancheSeenConversation(seen, slot, value)), [])
+
+
+  useEffect(() => {
+    let active = true, running = false, queued = false
+    let revision = 0
+    let latest: CodevalancheUnreadNotificationsReport | null = null
+    let controller: AbortController | null = null
+    let publishedItemsKey: string | null = null
+    const publish = (next: CodevalancheUnreadNotificationsReport) => {
+      latest = next
+      setReport(next)
+      const itemsKey = unreadItemsKey(next.items)
+      if (itemsKey !== publishedItemsKey) {
+        publishedItemsKey = itemsKey
+        setUnreadItems(next.items)
+      }
+      void updateNativeBadge(next.unreadCount)
+    }
+    const load = async (external?: AbortSignal) => {
+      if (running) { queued = true; return }
+      running = true
+      const requestedRevision = revision
+      controller = new AbortController()
+      const own = controller
+      const deadline = setTimeout(() => own.abort(), 20_000)
+      // The wake's slot signal is CHAINED onto this read's own controller, not
+      // substituted for it (owner review of plan P3): the ceiling only bounds
+      // concurrency if the operation stops when its slot expires, and a second
+      // controller for the same request would leave two opinions about whether
+      // the read is still wanted.
+      const abortFromWake = () => own.abort(external?.reason)
+      if (external) {
+        if (external.aborted) abortFromWake()
+        else external.addEventListener("abort", abortFromWake, { once: true })
+      }
+      try {
+        const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/unread-notifications"), { cache: "no-store", signal: controller.signal,
+          ...(getStateNotificationClient().healthy() ? { headers: { 'x-codevalanche-state-notification': '1' } } : {}),
+        })
+        const data = await response.json()
+        if (!response.ok || data.ok !== true || !Array.isArray(data.items) || !Number.isSafeInteger(data.unreadCount)
+          || data.unreadCount !== data.items.length || !data.items.every((item: Record<string, unknown> | null) => item
+            && ["workspaceId", "conversationId", "workspaceName", "title", "updatedAt"].every(key => typeof item[key] === "string"))) throw new CodevalancheStudioError("unread_unavailable")
+        if (!active) return
+        // A read acknowledgment or new activity supersedes an in-flight scan.
+        if (requestedRevision !== revision) { queued = true; return }
+        publish({ items: data.items, unreadCount: data.unreadCount })
+        getStateNotificationClient().reportRead('unread', true)
+      } catch {
+        if (active) getStateNotificationClient().reportRead('unread', false)
+        // Keep the last known badge count when the read fails.
+      }
+      finally {
+        clearTimeout(deadline)
+        external?.removeEventListener("abort", abortFromWake)
+        running = false
+        if (queued && active) { queued = false; void load() }
+      }
+    }
+    const refresh = (event?: Event, external?: AbortSignal) => {
+      const read = (event as CustomEvent<{ readConversation?: {
+        workspaceId: string; conversationId: string; lastActivityId: string; lastActivityOrder: string | null
+      } }> | undefined)?.detail?.readConversation
+      // The server confirms exactly which activity was read. Remove that item
+      // immediately, without waiting for another GET, but retain a newer reply.
+      if (latest && read && typeof read.lastActivityId === "string"
+        && (typeof read.lastActivityOrder === "string" || read.lastActivityOrder === null)) {
+        const items = latest.items.filter(item => !(item.workspaceId === read.workspaceId && item.conversationId === read.conversationId
+          && item.lastActivityId === read.lastActivityId && item.lastActivityOrder === read.lastActivityOrder))
+        if (items.length !== latest.items.length) publish({ items, unreadCount: items.length })
+      }
+      revision += 1
+      // Returned rather than discarded so a wake subscriber can hold its
+      // admission slot until the GET lands; the DOM listener below ignores it.
+      return load(external)
+    }
+    // The badge sits on the taskbar, not in anybody's way, and its first read
+    // used to go on the wire while the composer was waiting for the permission
+    // answer that decides whether it accepts a keystroke. It waits for that
+    // fact; every later poll of this same task finds the barrier already open.
+    // When push is unavailable, the taskbar still shows the badge while the
+    // window is minimized. Keep the fallback read independent of visibility.
+    const startPolling = () => startCompletionScheduledBrowserPoll(
+      () => runAfterCodevalancheStudioBootAdmission(() => load()),
+      10_000,
+    )
+    const stop = observeWithStateNotifications('unread',
+      () => { void runAfterCodevalancheStudioBootAdmission(() => refresh()) }, startPolling)
+    const stopObserving = observeConversationChangesAcrossWindows()
+    window.addEventListener("codevalanche-conversations-changed", refresh)
+    // The unread report on a wake goes through the coalesced signal like the
+    // read-marking below, so a resume costs one GET however many of the five
+    // events it delivers. It is optional work — the badge is on the taskbar,
+    // not in anybody's way — so it takes an admission slot rather than jumping
+    // the session read.
+    const unsubscribeWake = subscribeToCodevalancheWake(({ signal }) => refresh(undefined, signal))
+    return () => {
+      active = false; stop(); controller?.abort()
+      stopObserving()
+      window.removeEventListener("codevalanche-conversations-changed", refresh)
+      unsubscribeWake()
+      void updateNativeBadge(0)
+    }
+  }, [])
+
+  // Seeing a selected conversation counts as reading it only in a visible,
+  // focused window. This also works when the sidebar is collapsed. The side
+  // chat on screen beside it reads the same way (bug hunt 1.1.10).
+  useEffect(() => {
+    const seen = selectCodevalancheSeenUnreadItems(report?.items, current)
+    if (seen.length === 0) return
+    let active = true, reading = false
+    const markVisible = async (signal?: AbortSignal) => {
+      if (reading || !active || document.visibilityState !== "visible" || !document.hasFocus()) return
+      if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], dialog[open]')) return
+      reading = true
+      try {
+        for (const item of seen) {
+          await mutateConversation({ workspaceId: item.workspaceId, conversationId: item.conversationId, body: { read: true, readActivity: { id: item.lastActivityId, order: item.lastActivityOrder } }, signal })
+        }
+      } catch { reading = false }
+    }
+    void markVisible()
+    // ONE WAKE, ONE MARK (plan P3, criterion 3). These were three separate
+    // registrations — `focus`, `visibilitychange` and `focusin` — of the SAME
+    // handler, so every resume ran it three times and issued three conversation
+    // PATCHes; the census at `c0cb79e0e` counted this file as two of the three
+    // redundant network calls a wake cost
+    // (`_build/plan-20260912/p3/wake-burst-census.json`). The `reading` latch
+    // above narrowed the window but did not close it: the three events arrive
+    // in the same tick, before the first `await` has set it.
+    // Returning the promise is what makes the admission ceiling bind: a listener
+    // whose promise is discarded releases its slot the instant it is taken, so
+    // four slots would admit everything (see `codevalancheWakeSignal.ts`).
+    const unsubscribe = subscribeToCodevalancheWake(({ signal }) => markVisible(signal))
+    return () => { active = false; unsubscribe() }
+  }, [current, report])
+
+  return <UnreadContext.Provider value={setCurrentConversation}>
+    <UnreadItemsContext.Provider value={unreadItems}>{children}</UnreadItemsContext.Provider>
+  </UnreadContext.Provider>
+}
+
+/** The app-wide unread conversations, or null outside the provider / before the first answer. */
+export function useCodevalancheUnreadConversationItems(): UnreadItems | null {
+  return useContext(UnreadItemsContext)
+}
+
+export function useAppIconBadgeCurrentConversation(workspaceId: string | null, conversationId: string | null, slot: CodevalancheSeenConversationSlot = "main") {
+  const setCurrent = useContext(UnreadContext)
+  useEffect(() => {
+    setCurrent?.(slot, workspaceId && conversationId ? { workspaceId, conversationId } : null)
+    return () => setCurrent?.(slot, null)
+  }, [setCurrent, workspaceId, conversationId, slot])
+}

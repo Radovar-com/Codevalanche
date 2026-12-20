@@ -1,0 +1,20 @@
+{
+  "schema": "codevalanche.harness-manifest.trusted-keys@1",
+  "keys": [
+    {
+      "id": "owner-20261009",
+      "role": "owner",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAhMG2Kj2yZZBHMIqj1hr/iB1DRfGRMB09NnhvTRJ0mE0=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "id": "robot-20261010",
+      "role": "robot",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAHBd3vdvLWDpZ1IIMvulAD1vnoXDij6Au/Y3oIkHGpY4=\n-----END PUBLIC KEY-----\n"
+    },
+    {
+      "id": "robot-local-20261212",
+      "role": "robot",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAOLC8oRql48HH6NAjiSX3PswE2az5hZz/ugPNNMHrsOk=\n-----END PUBLIC KEY-----\n"
+    }
+  ]
+}

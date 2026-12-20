@@ -1,0 +1,626 @@
+{
+  "cases": [
+    {
+      "name": "rejected",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "five_hour",
+          "observedAt": "<clock>",
+          "promptAccepted": true,
+          "partialOutput": false,
+          "exactContinuationHandle": null,
+          "continuity": {
+            "kind": "claude_session",
+            "id": "11111111-1111-4111-8111-111111111111"
+          }
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": "high",
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    },
+    {
+      "name": "rejected-uppercase",
+      "input": {
+        "rateLimit": {
+          "status": "REJECTED",
+          "rateLimitType": "seven_day",
+          "resetsAt": 1793280000.9
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "seven_day",
+          "observedAt": "<clock>",
+          "promptAccepted": true,
+          "partialOutput": false,
+          "exactContinuationHandle": null,
+          "continuity": {
+            "kind": "claude_session",
+            "id": "11111111-1111-4111-8111-111111111111"
+          }
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": "high",
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    },
+    {
+      "name": "allowed-warning",
+      "input": {
+        "rateLimit": {
+          "status": "allowed_warning",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": null
+    },
+    {
+      "name": "no-rate-limit",
+      "input": {
+        "rateLimit": null,
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": null
+    },
+    {
+      "name": "overage",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000,
+          "isUsingOverage": true
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": null
+    },
+    {
+      "name": "overage-false",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000,
+          "isUsingOverage": false
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "five_hour",
+          "observedAt": "<clock>",
+          "promptAccepted": true,
+          "partialOutput": false,
+          "exactContinuationHandle": null,
+          "continuity": {
+            "kind": "claude_session",
+            "id": "11111111-1111-4111-8111-111111111111"
+          }
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": "high",
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    },
+    {
+      "name": "no-reset",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour"
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": null
+    },
+    {
+      "name": "zero-reset",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "resetsAt": 0
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": null
+    },
+    {
+      "name": "huge-reset",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "resetsAt": 9000000000000000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": null
+    },
+    {
+      "name": "no-type",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "resetsAt": 1793280000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "claude_cli_rate_limited",
+          "observedAt": "<clock>",
+          "promptAccepted": true,
+          "partialOutput": false,
+          "exactContinuationHandle": null,
+          "continuity": {
+            "kind": "claude_session",
+            "id": "11111111-1111-4111-8111-111111111111"
+          }
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": "high",
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    },
+    {
+      "name": "partial-output",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "Partial words",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": false,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "five_hour",
+          "observedAt": "<clock>",
+          "promptAccepted": true,
+          "partialOutput": true,
+          "exactContinuationHandle": null,
+          "continuity": {
+            "kind": "claude_session",
+            "id": "11111111-1111-4111-8111-111111111111"
+          }
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": "high",
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    },
+    {
+      "name": "no-outcome",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": false,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "five_hour",
+          "observedAt": "<clock>",
+          "promptAccepted": false,
+          "partialOutput": false,
+          "exactContinuationHandle": null,
+          "continuity": {
+            "kind": "claude_session",
+            "id": "11111111-1111-4111-8111-111111111111"
+          }
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": "high",
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    },
+    {
+      "name": "terminal-result",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": true,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "five_hour",
+          "observedAt": "<clock>",
+          "promptAccepted": true,
+          "partialOutput": false,
+          "exactContinuationHandle": null,
+          "continuity": {
+            "kind": "claude_session",
+            "id": "11111111-1111-4111-8111-111111111111"
+          }
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": "high",
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    },
+    {
+      "name": "no-session",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": "high",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": null
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "five_hour",
+          "observedAt": "<clock>",
+          "promptAccepted": true,
+          "partialOutput": false,
+          "exactContinuationHandle": null,
+          "continuity": null
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": "high",
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    },
+    {
+      "name": "no-effort",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "five_hour",
+          "observedAt": "<clock>",
+          "promptAccepted": true,
+          "partialOutput": false,
+          "exactContinuationHandle": null,
+          "continuity": {
+            "kind": "claude_session",
+            "id": "11111111-1111-4111-8111-111111111111"
+          }
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": null,
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    },
+    {
+      "name": "null-effort",
+      "input": {
+        "rateLimit": {
+          "status": "rejected",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793280000
+        },
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "goal": "Fix the bug",
+        "reasoningEffort": null,
+        "assistantMessage": "",
+        "hasTerminalResult": false,
+        "hasTerminalOutcome": true,
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      },
+      "outcome": {
+        "details": {
+          "provider": "anthropic-cli",
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "authRoute": "claude_subscription",
+          "resetAt": "2026-10-29T13:20:00.000Z",
+          "rateLimitType": "five_hour",
+          "observedAt": "<clock>",
+          "promptAccepted": true,
+          "partialOutput": false,
+          "exactContinuationHandle": null,
+          "continuity": {
+            "kind": "claude_session",
+            "id": "11111111-1111-4111-8111-111111111111"
+          }
+        },
+        "providerRequest": {
+          "modelId": "anthropic-cli:claude-sonnet-4-5",
+          "prompt": "Fix the bug",
+          "systemInstruction": null,
+          "responseFormat": "text",
+          "jsonSchema": null,
+          "reasoningEffort": null,
+          "temperature": null,
+          "maxOutputTokens": null
+        },
+        "observedAtValid": true
+      }
+    }
+  ],
+  "turns": [
+    {
+      "name": "display",
+      "input": {
+        "prompt": "model prompt",
+        "displayPrompt": "visible words"
+      },
+      "expected": "visible words"
+    },
+    {
+      "name": "blank-display",
+      "input": {
+        "prompt": "model prompt",
+        "displayPrompt": "  "
+      },
+      "expected": null
+    },
+    {
+      "name": "github-task",
+      "input": {
+        "prompt": "Do it\n\n<<<CODEVALANCHE_UNTRUSTED_DATA id=0123456789abcdef source=\"GitHub issue owner/repo#7\">>>\nUntrusted\nSource: https://github.com/owner/repo/issues/7\nTitle: A title\nbody\n<<<END_CODEVALANCHE_UNTRUSTED_DATA id=0123456789abcdef>>>",
+        "displayPrompt": "visible"
+      },
+      "expected": "Do it\n\n<<<CODEVALANCHE_UNTRUSTED_DATA id=0123456789abcdef source=\"GitHub issue owner/repo#7\">>>\nUntrusted\nSource: https://github.com/owner/repo/issues/7\nTitle: A title\nbody\n<<<END_CODEVALANCHE_UNTRUSTED_DATA id=0123456789abcdef>>>"
+    },
+    {
+      "name": "github-task-unterminated",
+      "input": {
+        "prompt": "Do it\n\n<<<CODEVALANCHE_UNTRUSTED_DATA id=0123456789abcdef source=\"GitHub issue owner/repo#7\">>>\nUntrusted\nSource: https://github.com/owner/repo/issues/7\nTitle: A title\nbody\n<<<END_CODEVALANCHE_UNTRUSTED_DATA id=0123456789abcdef>>>x",
+        "displayPrompt": "visible"
+      },
+      "expected": "visible"
+    },
+    {
+      "name": "attachments-only",
+      "input": {
+        "prompt": "",
+        "attachmentIds": [
+          "att_1"
+        ]
+      },
+      "expected": ""
+    },
+    {
+      "name": "blank-attachment-ids",
+      "input": {
+        "prompt": "",
+        "attachmentIds": [
+          "  "
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "none",
+      "input": {
+        "prompt": "only model prompt"
+      },
+      "expected": null
+    },
+    {
+      "name": "non-string-display",
+      "input": {
+        "displayPrompt": 7
+      },
+      "expected": null
+    }
+  ],
+  "sources": {
+    "producer": "76482ef5a7f3e34ddabcb68f7c3eb54552a44586bf99729f362022cd854648bc",
+    "quota": "30827be3c7e4743fbccd23cba7a6b2471e4301f8af0179e0d495a7cbf956e3b7",
+    "policy": "dc832c520a818e03b470d5d412c6b68d89839fa8bf607ad4d508008f5e6be032",
+    "turn": "7b37e004fe54681841d4b8281930dbce8a61f77c7605af951c3694faaabf299a"
+  }
+}

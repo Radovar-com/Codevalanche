@@ -1,0 +1,1815 @@
+{
+ "attachmentMax": 12,
+ "prepared": [
+  {
+   "name": "plain",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "4094038b9608f41b0814b5d1eca835ebee98fceed8662c71b1ce2f242ddb700b",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "display_body",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "a4949671fcc9d46d94d063e4e06145c80fe8bea51481ddbb92c043f0e3a999d0",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "displayBody": "  shown  "
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "shown",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "shown",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "blank_display_body",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "781d1f20915a4a33f5467b6d4b9874ae7ecfe561edde0c7e30f929dbba43d3ec",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "displayBody": "   "
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "claimed_not_pending",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "4094038b9608f41b0814b5d1eca835ebee98fceed8662c71b1ce2f242ddb700b",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "claimed",
+     "claimId": "c",
+     "claimantId": "k",
+     "claimedAt": "2026-10-29T00:00:00.000Z",
+     "leaseExpiresAt": "2026-10-29T00:01:00.000Z"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "delivery_owned_or_unknown"
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "hash_mismatch",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "payload_hash_mismatch"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "payload_hash_mismatch"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "draft_unmaterialized",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "b5767c7020a657f3062469ef1e0a31d3b0bea4e914077797559bcaee330dcc53",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "draft-new",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "conversation_materialization_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "conversation_materialization_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "draft_materialized",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "b5767c7020a657f3062469ef1e0a31d3b0bea4e914077797559bcaee330dcc53",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "draft-new",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    },
+    "materializedConversationId": "conv-9"
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "draft_materialized_to_draft",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "b5767c7020a657f3062469ef1e0a31d3b0bea4e914077797559bcaee330dcc53",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "draft-new",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    },
+    "materializedConversationId": " draft-new "
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "conversation_materialization_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "conversation_materialization_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "no_harness",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "501f842ae9c76000deee0f28d8b0b89fc384052cba42633faabeaad8c21959b7",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "exact_model_harness_binding_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "exact_model_harness_binding_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "no_model_choice",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "c21e05b83fcefb6d16bf0da160e4648f85257769de6e1ae4abcac59c3d86c853",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write"
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "exact_model_harness_binding_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "exact_model_harness_binding_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "driver_harness_mismatch",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "afb2c66a5739a3bd505e67e4fe7c48dc68b524f85afd94e5c1a42f70461b0053",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "openai",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "exact_model_harness_binding_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "exact_model_harness_binding_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "codex_unversioned",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "77f0664be2bdda2954d6526cc84e0706a15fb3e86e71d607152cae3148808c3d",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "openai",
+      "modelId": "gpt",
+      "harnessId": "codex"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "explicit_permission_rebind_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "explicit_permission_rebind_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "codex_versioned",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "a79337caa7873f48da524d5a7b24aed47f01deb802f59ce7427b5e6ea7342b98",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "openai",
+      "modelId": "gpt",
+      "harnessId": "codex"
+     },
+     "queuePayloadVersion": 2,
+     "nativePermission": {
+      "contractId": "codex",
+      "value": "workspace-write",
+      "native": {
+       "permissions": "workspace-write"
+      }
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "queuePayloadVersion": 2,
+     "nativePermission": {
+      "contractId": "codex",
+      "value": "workspace-write",
+      "native": {
+       "permissions": "workspace-write"
+      }
+     },
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "openai",
+      "modelId": "gpt",
+      "harnessId": "codex"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "queuePayloadVersion": 2,
+     "nativePermission": {
+      "contractId": "codex",
+      "value": "workspace-write",
+      "native": {
+       "permissions": "workspace-write"
+      }
+     },
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "openai",
+      "modelId": "gpt",
+      "harnessId": "codex"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "codex_versioned_null_permission",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "4ac433ea20b99ce5d84a6910ea4c28f976fe2e4accce8730a656bdbe0a81eda3",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "openai",
+      "modelId": "gpt",
+      "harnessId": "codex"
+     },
+     "queuePayloadVersion": 2,
+     "nativePermission": null
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "explicit_permission_rebind_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "explicit_permission_rebind_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "gemini_versioned_null",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "13254d85fcd941e2334fbc0af374f5f0bd9557f315e7ab34d05d68ee14b37bfc",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "queuePayloadVersion": 2,
+     "nativePermission": null
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "queuePayloadVersion": 2,
+     "nativePermission": null,
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "queuePayloadVersion": 2,
+     "nativePermission": null,
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "local_driver",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "1d1d24859aedc0d649a842991656cc1545e80aaa25d938367c2b22bce9f3e63e",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "creator-local",
+      "modelId": "m",
+      "harnessId": "codex"
+     },
+     "queuePayloadVersion": 2,
+     "nativePermission": {
+      "contractId": "codex",
+      "value": "workspace-write",
+      "native": {
+       "permissions": "workspace-write"
+      }
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "queuePayloadVersion": 2,
+     "nativePermission": {
+      "contractId": "codex",
+      "value": "workspace-write",
+      "native": {
+       "permissions": "workspace-write"
+      }
+     },
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "creator-local",
+      "modelId": "m",
+      "harnessId": "codex"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "queuePayloadVersion": 2,
+     "nativePermission": {
+      "contractId": "codex",
+      "value": "workspace-write",
+      "native": {
+       "permissions": "workspace-write"
+      }
+     },
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "creator-local",
+      "modelId": "m",
+      "harnessId": "codex"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "attachments_ready",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "f1cc91dc79a1f2310511468dbb26b304e271e21e4abb23a58a7cee4da77f605e",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [
+      {
+       "localId": "l1",
+       "id": "att_1",
+       "batchId": "b1",
+       "fileName": "a.png",
+       "mimeType": "image/png",
+       "sizeBytes": 1,
+       "kind": "image",
+       "previewUrl": null,
+       "status": "ready",
+       "error": null
+      },
+      {
+       "localId": "l2",
+       "id": "att_2",
+       "batchId": "b1",
+       "fileName": "a.png",
+       "mimeType": "image/png",
+       "sizeBytes": 1,
+       "kind": "image",
+       "previewUrl": null,
+       "status": "ready",
+       "error": null
+      }
+     ],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "attachmentBatchId": "b1"
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentBatchId": "b1",
+     "attachmentIds": [
+      "att_1",
+      "att_2"
+     ]
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentBatchId": "b1",
+     "attachmentIds": [
+      "att_1",
+      "att_2"
+     ]
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "attachment_uploading",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "a732fd551500533f215faeb13a9057a561b528ae44ab018066c69f2935e6262d",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [
+      {
+       "localId": "l1",
+       "id": "att_1",
+       "batchId": "b1",
+       "fileName": "a.png",
+       "mimeType": "image/png",
+       "sizeBytes": 1,
+       "kind": "image",
+       "previewUrl": null,
+       "status": "uploading",
+       "error": null
+      }
+     ],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "attachmentBatchId": "b1"
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "attachment_materialization_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "attachment_materialization_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "attachment_without_id",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "4b7c17511e46ac9c631ccea123ae9d6ed116f33fe616d322468405921d18ea29",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [
+      {
+       "localId": "l1",
+       "id": null,
+       "batchId": "b1",
+       "fileName": "a.png",
+       "mimeType": "image/png",
+       "sizeBytes": 1,
+       "kind": "image",
+       "previewUrl": null,
+       "status": "ready",
+       "error": null
+      }
+     ],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "attachmentBatchId": "b1"
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "attachment_materialization_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "attachment_materialization_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "attachment_other_batch",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "ba801f553fb947229cebb46fecd32dfecead15f09db781865929a965391652ff",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [
+      {
+       "localId": "l1",
+       "id": "att_1",
+       "batchId": "b1",
+       "fileName": "a.png",
+       "mimeType": "image/png",
+       "sizeBytes": 1,
+       "kind": "image",
+       "previewUrl": null,
+       "status": "ready",
+       "error": null
+      }
+     ],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "attachmentBatchId": "b2"
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "attachment_materialization_required"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "attachment_materialization_required"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "attachment_duplicate_ids",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "e622a9d7b7897a25e20fd4b2d9347fe2a0625b8cdb1d462ddbdd6496fd6f95f4",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [
+      {
+       "localId": "l1",
+       "id": "att_1",
+       "batchId": "b1",
+       "fileName": "a.png",
+       "mimeType": "image/png",
+       "sizeBytes": 1,
+       "kind": "image",
+       "previewUrl": null,
+       "status": "ready",
+       "error": null
+      },
+      {
+       "localId": "l2",
+       "id": "att_1",
+       "batchId": "b1",
+       "fileName": "a.png",
+       "mimeType": "image/png",
+       "sizeBytes": 1,
+       "kind": "image",
+       "previewUrl": null,
+       "status": "ready",
+       "error": null
+      }
+     ],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "attachmentBatchId": "b1"
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "references",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "4094038b9608f41b0814b5d1eca835ebee98fceed8662c71b1ce2f242ddb700b",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "references": [
+      "file://src/a.ts?lines=1-2",
+      "thread://t1"
+     ]
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "prompt": "hello\n\nReferenced context:\n1. file src/a.ts lines 1-2\n2. thread t1",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello\n\nReferenced context:\n1. file src/a.ts lines 1-2\n2. thread t1",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "reference_bad",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "4094038b9608f41b0814b5d1eca835ebee98fceed8662c71b1ce2f242ddb700b",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "references": [
+      "nope"
+     ]
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "execution_context",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "ce19f9e080b6b14e1b0bb93fffd2884c7596acf1f42766010b056f8eeb347a64",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "executionContext": {
+      "kind": "local"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "native_parameter",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "00651ec2d2908cdafb8a2ffd078a9cc24c5bba2555fe6aff44953c1c8cfccec1",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "nativeParameter": {
+      "name": "n",
+      "value": "v"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "workspace_revision",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "9824ad76dded4a430808806f71cf2694e8ee43fa7cb35d577b5b319e55271ae3",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "workspaceRevision": "rev-1"
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": [],
+     "workspaceRevision": "rev-1"
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "write",
+     "attachmentIds": [],
+     "workspaceRevision": "rev-1"
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "reasoning_effort",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "0c6d3642972cd0d5c95c877e9ae01f3876fa19e8ede6e5839f26724a69f793f4",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": "high",
+     "mode": "write",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": "high",
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": "high",
+     "mode": "write",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "modes_plan",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "ee63de1bf1a99b00580be929a614d136b9aada2fc5a6ee3d15559901b360ae13",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "plan",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "plan",
+     "attachmentIds": []
+    }
+   },
+   "recovery": {
+    "ok": true,
+    "request": {
+     "prompt": "hello",
+     "displayPrompt": "hello",
+     "submittedAt": "2026-10-29T00:00:00.000Z",
+     "modelId": "opaque/model",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     },
+     "reasoningEffort": null,
+     "mode": "plan",
+     "attachmentIds": []
+    }
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  },
+  {
+   "name": "payload_invalid",
+   "row": {
+    "rowId": "pqr_1",
+    "actor": "local-user",
+    "revision": 1,
+    "createdAt": "2026-10-29T00:00:00.000Z",
+    "updatedAt": "2026-10-29T00:00:00.000Z",
+    "snapshotSha256": "fd99d768a821a567dab429069a05976950941a423cf29c1ea47632ac77638ee6",
+    "payload": {
+     "id": "prompt-1",
+     "conversationId": "conv-1",
+     "body": "hello",
+     "createdAt": "2026-10-29T00:00:00.000Z",
+     "attachments": [],
+     "modelId": "opaque/model",
+     "reasoningEffort": null,
+     "mode": "dance",
+     "modelChoice": {
+      "connectionId": "conn",
+      "driverId": "gemini",
+      "modelId": "opaque/model",
+      "harnessId": "gemini-cli"
+     }
+    },
+    "delivery": {
+     "state": "pending"
+    }
+   },
+   "dispatch": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recovery": {
+    "ok": false,
+    "reason": "payload_invalid_or_materialization_unsupported"
+   },
+   "recoveryWrongClaim": {
+    "ok": false,
+    "reason": "claim_recovery_binding_mismatch"
+   }
+  }
+ ],
+ "ids": [
+  {
+   "input": {
+    "workspaceId": "w",
+    "conversationId": "c",
+    "rowId": "pqr_1",
+    "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "claimantId": "backend-prompt-queue",
+    "actor": "local-user"
+   },
+   "claimId": "background_3302bac20e95acbb7cf866abe2914c5b9832dff5b8910bbf869a8db728d2cf9b"
+  },
+  {
+   "input": {
+    "workspaceId": "wörk",
+    "conversationId": "c\u0001",
+    "rowId": "pqr_2",
+    "snapshotSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "claimantId": "backend-prompt-queue",
+    "actor": "😀"
+   },
+   "claimId": "background_37367000efe7aef3a7d187978068a814d87cd42cf6051abedc7600b6d2135be5"
+  }
+ ],
+ "settlement": [
+  {
+   "input": {
+    "kind": "complete_claim",
+    "workspaceId": "w",
+    "conversationId": "c",
+    "rowId": "pqr_1",
+    "claimId": "claim_1"
+   },
+   "key": "pqi_complete_claim_bcd1c09211"
+  },
+  {
+   "input": {
+    "kind": "complete_claim",
+    "workspaceId": "wörk",
+    "conversationId": "c😀",
+    "rowId": "pqr_2",
+    "claimId": "background_x"
+   },
+   "key": "pqi_complete_claim_3719e54a1b"
+  },
+  {
+   "input": {
+    "kind": "release_claim",
+    "workspaceId": "w",
+    "conversationId": "c",
+    "rowId": "pqr_1",
+    "claimId": "claim_1"
+   },
+   "key": "pqi_release_claim_bcd1c09211"
+  },
+  {
+   "input": {
+    "kind": "release_claim",
+    "workspaceId": "wörk",
+    "conversationId": "c😀",
+    "rowId": "pqr_2",
+    "claimId": "background_x"
+   },
+   "key": "pqi_release_claim_3719e54a1b"
+  }
+ ]
+}

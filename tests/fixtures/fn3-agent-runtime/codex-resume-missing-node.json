@@ -1,0 +1,246 @@
+{
+  "source": "actual Node Codex provider and prepareCodexRunThread against a scripted app-server",
+  "history": [
+    {
+      "id": "u1",
+      "runId": "earlier",
+      "role": "user",
+      "body": "Write the parser",
+      "createdAt": "2026-10-31T10:00:00.000Z",
+      "destination": {
+        "driverId": "codex",
+        "harnessId": "codex",
+        "connectionId": "9e6c8f81ad07f5033797ce411a8def3e"
+      },
+      "nativeAccepted": true,
+      "nativeSessionId": "lost-thread"
+    },
+    {
+      "id": "a1",
+      "runId": "earlier",
+      "role": "assistant",
+      "body": "Parser written in parse.ts",
+      "createdAt": "2026-10-31T10:00:05.000Z",
+      "destination": {
+        "driverId": "codex",
+        "harnessId": "codex",
+        "connectionId": "9e6c8f81ad07f5033797ce411a8def3e"
+      },
+      "nativeAccepted": true,
+      "nativeSessionId": "lost-thread"
+    },
+    {
+      "id": "u2",
+      "runId": "other",
+      "role": "user",
+      "body": "Also keep the CLI flags",
+      "createdAt": "2026-10-31T10:01:00.000Z",
+      "destination": {
+        "driverId": "codex",
+        "harnessId": "codex",
+        "connectionId": "9e6c8f81ad07f5033797ce411a8def3e"
+      },
+      "nativeAccepted": true,
+      "nativeSessionId": "another-thread"
+    }
+  ],
+  "destination": {
+    "driverId": "codex",
+    "harnessId": "codex",
+    "connectionId": "9e6c8f81ad07f5033797ce411a8def3e"
+  },
+  "prompt": "Now add the tests",
+  "provider": {
+    "missing": {
+      "first": {
+        "ok": true,
+        "methods": [
+          "thread/resume",
+          "thread/start",
+          "turn/start"
+        ],
+        "resume": {
+          "threadId": "lost-thread",
+          "model": "gpt-5.6-sol",
+          "cwd": "$OWNED_ROOT",
+          "runtimeWorkspaceRoots": [
+            "$OWNED_ROOT"
+          ],
+          "excludeTurns": true
+        },
+        "startKeys": [
+          "cwd",
+          "ephemeral",
+          "model",
+          "runtimeWorkspaceRoots"
+        ],
+        "startEphemeral": false,
+        "turnThread": "new-thread",
+        "turnText": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-31T10:00:00.000Z\",\"text\":\"Write the parser\"}\n{\"role\":\"assistant\",\"createdAt\":\"2026-10-31T10:00:05.000Z\",\"text\":\"Parser written in parse.ts\"}\n{\"role\":\"user\",\"createdAt\":\"2026-10-31T10:01:00.000Z\",\"text\":\"Also keep the CLI flags\"}\n[End of earlier conversation history]\n\nNow add the tests",
+        "deliveries": [
+          {
+            "format": "codevalanche.conversation_handoff_delivery.v1",
+            "nativeSessionId": "4b99803546b4f16fe215c7281af6ad213fa9384a0804a385caa63afa78ffa964",
+            "through": {
+              "createdAt": "2026-10-31T10:01:00.000Z",
+              "id": "u2"
+            }
+          }
+        ]
+      },
+      "second": {
+        "ok": true,
+        "methods": [
+          "thread/resume",
+          "turn/start"
+        ],
+        "resume": {
+          "threadId": "new-thread",
+          "model": "gpt-5.6-sol",
+          "cwd": "$OWNED_ROOT",
+          "runtimeWorkspaceRoots": [
+            "$OWNED_ROOT"
+          ],
+          "excludeTurns": true
+        },
+        "startKeys": null,
+        "startEphemeral": null,
+        "turnThread": "new-thread",
+        "turnText": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-31T10:00:00.000Z\",\"text\":\"Write the parser\"}\n{\"role\":\"assistant\",\"createdAt\":\"2026-10-31T10:00:05.000Z\",\"text\":\"Parser written in parse.ts\"}\n{\"role\":\"user\",\"createdAt\":\"2026-10-31T10:01:00.000Z\",\"text\":\"Also keep the CLI flags\"}\n[End of earlier conversation history]\n\nNow add the tests",
+        "deliveries": [
+          {
+            "format": "codevalanche.conversation_handoff_delivery.v1",
+            "nativeSessionId": "4b99803546b4f16fe215c7281af6ad213fa9384a0804a385caa63afa78ffa964",
+            "through": {
+              "createdAt": "2026-10-31T10:01:00.000Z",
+              "id": "u2"
+            }
+          }
+        ]
+      },
+      "upserts": [
+        "new-thread",
+        "new-thread"
+      ]
+    },
+    "present": {
+      "first": {
+        "ok": true,
+        "methods": [
+          "thread/resume",
+          "turn/start"
+        ],
+        "resume": {
+          "threadId": "lost-thread",
+          "model": "gpt-5.6-sol",
+          "cwd": "$OWNED_ROOT",
+          "runtimeWorkspaceRoots": [
+            "$OWNED_ROOT"
+          ],
+          "excludeTurns": true
+        },
+        "startKeys": null,
+        "startEphemeral": null,
+        "turnThread": "lost-thread",
+        "turnText": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-31T10:01:00.000Z\",\"text\":\"Also keep the CLI flags\"}\n[End of earlier conversation history]\n\nNow add the tests",
+        "deliveries": [
+          {
+            "format": "codevalanche.conversation_handoff_delivery.v1",
+            "nativeSessionId": "f1d45c60d5ee458ec0ddc68d99e6ea2ece8fcbf6e8251d6a4af575fdc734be73",
+            "through": {
+              "createdAt": "2026-10-31T10:01:00.000Z",
+              "id": "u2"
+            }
+          }
+        ]
+      },
+      "upserts": [
+        "lost-thread"
+      ]
+    }
+  },
+  "direct": [
+    {
+      "name": "missing-fresh-on-missing",
+      "outcome": {
+        "threadId": "fresh-thread",
+        "resumeMissing": true
+      },
+      "calls": [
+        {
+          "method": "thread/resume",
+          "params": {
+            "threadId": "lost-thread",
+            "cwd": "/w",
+            "model": "m",
+            "approvalPolicy": "on-request",
+            "excludeTurns": true
+          }
+        },
+        {
+          "method": "thread/start",
+          "params": {
+            "cwd": "/w",
+            "model": "m",
+            "approvalPolicy": "on-request",
+            "ephemeral": false,
+            "dynamicTools": [
+              {
+                "name": "tool-a"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "missing-without-fresh-on-missing",
+      "outcome": {
+        "threw": "request failed",
+        "kind": "thread_not_found"
+      },
+      "calls": [
+        {
+          "method": "thread/resume",
+          "params": {
+            "threadId": "lost-thread",
+            "cwd": "/w",
+            "model": "m",
+            "approvalPolicy": "on-request",
+            "excludeTurns": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "other-failure-is-rethrown",
+      "outcome": {
+        "threw": "request failed",
+        "kind": "thread_busy"
+      },
+      "calls": [
+        {
+          "method": "thread/resume",
+          "params": {
+            "threadId": "lost-thread",
+            "cwd": "/w",
+            "model": "m",
+            "approvalPolicy": "on-request",
+            "excludeTurns": true
+          }
+        }
+      ]
+    }
+  ],
+  "trace": {
+    "step": "thread.resume_missing_fresh_start",
+    "protocolErrorCode": -32600,
+    "keys": [
+      "time",
+      "runId",
+      "step",
+      "protocolErrorCode"
+    ],
+    "count": 2
+  }
+}

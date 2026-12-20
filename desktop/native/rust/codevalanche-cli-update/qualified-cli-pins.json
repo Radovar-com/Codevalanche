@@ -1,0 +1,31 @@
+{
+  "schema": "codevalanche.cli-update.qualified-pins@1",
+  "generated": "2026-09-25",
+  "packages": [
+    {
+      "packageName": "@anthropic-ai/claude-code",
+      "version": "2.1.282",
+      "integrity": "sha512-nKh6bevzeUQm7yJzA6WdyvQ92k6/M5muwTUJtI1CbRWzl9drmdGdh61N9y4CIUVXAZhaVam0migsHuqpt8Kvlw==",
+      "qualification": "registry-latest-2026-09-25, not yet qualified on this machine for an authenticated model turn. npm registry dist.integrity matched the SHA-512 of the npm-packed tarball byte for byte, for the wrapper and for its win32-x64 platform package. Qualified without an account on 2026-09-25 (lane CX): the native binary of the win32-x64 platform package, with an isolated CLAUDE_CONFIG_DIR/HOME and a loopback Messages endpoint, completed a stream-json turn with --session-id and a --resume turn with --input-format stream-json, both built by the product's own buildClaudeCliArgs; the frame sequence is identical to 2.1.276 and the init frame only gains per_turn_effort_active and view_mode; --help keeps every flag the adapter passes; auth status --json and auth login are unchanged. Installed through this host (lane C3, 2026-09-25) with the production --ignore-scripts policy into an isolated scratch prefix (Node 24.18.1, npm 11.16.0): the wrapper's bin/claude.exe stays the vendor's 500-byte placeholder because its postinstall does not run, so the host grades the platform package (nativePackage) and Codevalanche runs its claude.exe, which printed 2.1.282 (Claude Code). No owner prefix or profile was changed.",
+      "nativePackage": {
+        "packageName": "@anthropic-ai/claude-code-win32-x64",
+        "version": "2.1.282",
+        "integrity": "sha512-MWA0zn99AnIKtv9yxrQkPNRnGLTH1A9BPHi8muc8dz4YBOODfUmOx/JUsWpfnSu8S1Q2DhwS15bgUhtWqDkfBQ==",
+        "executableSize": 242171040,
+        "executableSha256": "fc0e3af017705624b9e1bce913f72761864ff994804514da1f5e41380fca4484"
+      }
+    },
+    {
+      "packageName": "@google/gemini-cli",
+      "version": "0.61.0",
+      "integrity": "sha512-dbQ9A0qBtFJNi6XBkHvfZ6Azpn6PNgH/P8h2MZ67RLlX8hSAVjup39CRWqdRxZv7YXIuhrFaytr8y0jKnkoxnQ==",
+      "qualification": "registry-latest-2026-09-24, not yet qualified on this machine for an authenticated model turn. npm registry dist.integrity matched the SHA-512 of the npm-packed tarball byte for byte. Installed 0.60.0 then upgraded to 0.61.0 with the production --ignore-scripts policy in an isolated scratchpad prefix using Node 24.18.0 and npm 11.16.0; gemini.cmd and gemini.ps1 --version both printed 0.61.0, and --help retained --prompt, --model, --resume, and --output-format stream-json. No owner prefix or profile was changed."
+    },
+    {
+      "packageName": "@moonshot-ai/kimi-code",
+      "version": "2.1.1",
+      "integrity": "sha512-xClqcnTQUKgKDbeOGPU78qcwxGzL8wA2rqWuOX3CLpyQ1/NhSX7jAh6hZo/JFwThSX8obkgef3uw/li5JaJNyw==",
+      "qualification": "registry-latest-2026-09-25, not yet qualified on this machine for an authenticated model turn. npm registry dist.integrity matched the SHA-512 of the npm-packed tarball byte for byte. Through this host, built with this manifest, with the production --ignore-scripts policy in isolated scratch prefixes (Node 24.18.1, npm 11.16.0): install 0.0.0 -> 2.1.1 and update 0.42.0 -> 2.1.1 both ok. kimi --version prints 2.1.1; --help is 0.42.0's plus install-desktop; login --help is identical; the published code keeps KIMI_CODE_HOME or ~/.kimi-code as home, config.toml, the oauth/kimi-code key and the credentials/kimi-code.json token file the product reads. No owner prefix or profile was changed."
+    }
+  ]
+}

@@ -1,0 +1,2298 @@
+{
+  "files": {
+    "automations.json": "[\n  {\n    \"nativePermission\": {\n      \"contractId\": \"codex\",\n      \"value\": \":workspace\",\n      \"native\": {\n        \"permissions\": \":workspace\"\n      }\n    },\n    \"kind\": \"agent\",\n    \"id\": \"atm_nightly\",\n    \"slug\": \"nightly-check\",\n    \"name\": \"Nightly check\",\n    \"description\": \"About Nightly check.\",\n    \"instructions\": \"Do the Nightly check work.\\nSecond line.\",\n    \"workspaceId\": \"cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5\",\n    \"workspaceRoot\": \"/tmp/automation-tools-oracle-vryUem/local-dev/cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5\",\n    \"executionLocality\": \"local\",\n    \"runMode\": \"local\",\n    \"trigger\": {\n      \"type\": \"schedule\",\n      \"preset\": \"daily\",\n      \"time\": \"09:30\"\n    },\n    \"modelId\": \"codex:gpt-5.6-sol\",\n    \"connectionId\": \"connection-oracle\",\n    \"harnessId\": \"codex\",\n    \"reasoningEffort\": \"high\",\n    \"enabled\": true,\n    \"retryPolicy\": {\n      \"strategy\": \"none\",\n      \"maxAttempts\": 1,\n      \"baseDelayMs\": 60000,\n      \"maxDelayMs\": 900000,\n      \"retryCanceled\": false\n    },\n    \"misfirePolicy\": \"skip\",\n    \"cooldown\": {\n      \"enabled\": false,\n      \"afterConsecutiveFailures\": 3,\n      \"cooldownMs\": 1800000\n    },\n    \"revision\": 1,\n    \"createdAt\": \"2026-08-01T10:00:00.000Z\",\n    \"updatedAt\": \"2026-08-01T11:00:00.000Z\"\n  },\n  {\n    \"nativePermission\": {\n      \"contractId\": \"codex\",\n      \"value\": \":workspace\",\n      \"native\": {\n        \"permissions\": \":workspace\"\n      }\n    },\n    \"kind\": \"agent\",\n    \"id\": \"atm_weekly\",\n    \"slug\": \"weekly-digest\",\n    \"name\": \"Weekly digest\",\n    \"description\": \"About Weekly digest.\",\n    \"instructions\": \"Do the Weekly digest work.\\nSecond line.\",\n    \"workspaceId\": \"cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5\",\n    \"workspaceRoot\": \"/tmp/automation-tools-oracle-vryUem/local-dev/cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5\",\n    \"executionLocality\": \"local\",\n    \"runMode\": \"local\",\n    \"trigger\": {\n      \"type\": \"schedule\",\n      \"preset\": \"weekly\",\n      \"time\": \"08:00\",\n      \"weekday\": 1\n    },\n    \"modelId\": \"codex:gpt-5.6-sol\",\n    \"connectionId\": \"connection-oracle\",\n    \"harnessId\": \"codex\",\n    \"reasoningEffort\": \"high\",\n    \"enabled\": false,\n    \"retryPolicy\": {\n      \"strategy\": \"fixed\",\n      \"maxAttempts\": 3,\n      \"baseDelayMs\": 1000,\n      \"maxDelayMs\": 1000,\n      \"retryCanceled\": false\n    },\n    \"misfirePolicy\": \"skip\",\n    \"cooldown\": {\n      \"enabled\": true,\n      \"afterConsecutiveFailures\": 2,\n      \"cooldownMs\": 1800000\n    },\n    \"revision\": 1,\n    \"createdAt\": \"2026-08-02T10:00:00.000Z\",\n    \"updatedAt\": \"2026-08-02T11:00:00.000Z\"\n  },\n  {\n    \"nativePermission\": null,\n    \"kind\": \"agent\",\n    \"id\": \"atm_bare\",\n    \"slug\": \"bare-minimum\",\n    \"name\": \"Bare minimum\",\n    \"description\": \"About Bare minimum.\",\n    \"instructions\": \"Do the Bare minimum work.\\nSecond line.\",\n    \"workspaceId\": \"cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5\",\n    \"workspaceRoot\": \"/tmp/automation-tools-oracle-vryUem/local-dev/cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5\",\n    \"executionLocality\": \"local\",\n    \"runMode\": \"local\",\n    \"trigger\": {\n      \"type\": \"schedule\",\n      \"preset\": \"daily\",\n      \"time\": \"09:30\"\n    },\n    \"modelId\": \"codex:gpt-5.6-sol\",\n    \"connectionId\": null,\n    \"harnessId\": null,\n    \"reasoningEffort\": null,\n    \"enabled\": true,\n    \"retryPolicy\": {\n      \"strategy\": \"none\",\n      \"maxAttempts\": 1,\n      \"baseDelayMs\": 60000,\n      \"maxDelayMs\": 900000,\n      \"retryCanceled\": false\n    },\n    \"misfirePolicy\": \"skip\",\n    \"cooldown\": {\n      \"enabled\": false,\n      \"afterConsecutiveFailures\": 3,\n      \"cooldownMs\": 1800000\n    },\n    \"revision\": 1,\n    \"createdAt\": \"2026-08-03T10:00:00.000Z\",\n    \"updatedAt\": \"2026-08-03T11:00:00.000Z\"\n  },\n  {\n    \"nativePermission\": null,\n    \"kind\": \"thread_retention\",\n    \"id\": \"atm_retention\",\n    \"slug\": \"thread-retention\",\n    \"name\": \"Thread retention\",\n    \"description\": \"About Thread retention.\",\n    \"instructions\": \"Do the Thread retention work.\\nSecond line.\",\n    \"workspaceId\": \"cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5\",\n    \"workspaceRoot\": \"/tmp/automation-tools-oracle-vryUem/local-dev/cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5\",\n    \"executionLocality\": \"local\",\n    \"runMode\": \"local\",\n    \"trigger\": {\n      \"type\": \"schedule\",\n      \"preset\": \"daily\",\n      \"time\": \"09:30\"\n    },\n    \"modelId\": \"codex:gpt-5.6-sol\",\n    \"connectionId\": \"connection-oracle\",\n    \"harnessId\": \"codex\",\n    \"reasoningEffort\": \"high\",\n    \"enabled\": true,\n    \"retryPolicy\": {\n      \"strategy\": \"none\",\n      \"maxAttempts\": 1,\n      \"baseDelayMs\": 60000,\n      \"maxDelayMs\": 900000,\n      \"retryCanceled\": false\n    },\n    \"misfirePolicy\": \"skip\",\n    \"cooldown\": {\n      \"enabled\": false,\n      \"afterConsecutiveFailures\": 3,\n      \"cooldownMs\": 1800000\n    },\n    \"revision\": 1,\n    \"createdAt\": \"2026-08-04T10:00:00.000Z\",\n    \"updatedAt\": \"2026-08-04T11:00:00.000Z\"\n  }\n]\n",
+    "runs.json": "[\n  {\n    \"runId\": \"arun_1\",\n    \"automationId\": \"atm_nightly\",\n    \"conversationId\": \"cwc_1\",\n    \"triggerFired\": \"schedule\",\n    \"startedAt\": \"2026-08-09T09:30:00.000Z\",\n    \"finishedAt\": \"2026-08-09T09:31:00.000Z\",\n    \"outcome\": \"success\",\n    \"mode\": \"local\",\n    \"findings\": [\n      {\n        \"id\": \"f1\",\n        \"title\": \"One\",\n        \"severity\": \"low\"\n      }\n    ],\n    \"changedPaths\": [\n      \"a.ts\",\n      \"b.ts\"\n    ],\n    \"attempt\": 1,\n    \"rootRunId\": \"arun_1\",\n    \"agentRunId\": \"agentrun_1\",\n    \"summary\": \"All good.\",\n    \"resolvedModelId\": \"codex:gpt-5.6-sol\"\n  },\n  {\n    \"runId\": \"arun_3\",\n    \"automationId\": \"atm_nightly\",\n    \"triggerFired\": \"retry\",\n    \"startedAt\": \"2026-08-08T09:35:00.000Z\",\n    \"finishedAt\": \"2026-08-08T09:36:00.000Z\",\n    \"outcome\": \"failed\",\n    \"mode\": \"local\",\n    \"findings\": [],\n    \"changedPaths\": [],\n    \"attempt\": 2,\n    \"rootRunId\": \"arun_2\",\n    \"retryOfRunId\": \"arun_2\",\n    \"retryAttemptsExhausted\": true,\n    \"summary\": \"ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss\",\n    \"error\": \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"\n  },\n  {\n    \"runId\": \"arun_2\",\n    \"automationId\": \"atm_nightly\",\n    \"triggerFired\": \"schedule\",\n    \"startedAt\": \"2026-08-08T09:30:00.000Z\",\n    \"finishedAt\": \"2026-08-08T09:30:30.000Z\",\n    \"outcome\": \"failed\",\n    \"mode\": \"local\",\n    \"findings\": [],\n    \"changedPaths\": [],\n    \"attempt\": 1,\n    \"rootRunId\": \"arun_2\",\n    \"retryScheduledFor\": \"2026-08-08T09:35:00.000Z\",\n    \"error\": \"boom\"\n  },\n  {\n    \"runId\": \"arun_4\",\n    \"automationId\": \"atm_weekly\",\n    \"triggerFired\": \"manual\",\n    \"startedAt\": \"2026-08-07T08:00:00.000Z\",\n    \"outcome\": \"running\",\n    \"mode\": \"worktree\",\n    \"findings\": [],\n    \"changedPaths\": [],\n    \"cancelRequestedAt\": \"2026-08-07T08:00:10.000Z\"\n  },\n  {\n    \"runId\": \"arun_5\",\n    \"automationId\": \"atm_weekly\",\n    \"triggerFired\": \"schedule\",\n    \"startedAt\": \"2026-08-06T08:00:00.000Z\",\n    \"finishedAt\": \"2026-08-06T08:00:20.000Z\",\n    \"outcome\": \"canceled\",\n    \"mode\": \"local\",\n    \"findings\": [],\n    \"changedPaths\": [],\n    \"interruptedByRestart\": true,\n    \"canceledAt\": \"2026-08-06T08:00:20.000Z\"\n  },\n  {\n    \"runId\": \"arun_6\",\n    \"automationId\": \"atm_weekly\",\n    \"triggerFired\": \"catch_up\",\n    \"startedAt\": \"2026-08-05T08:00:00.000Z\",\n    \"finishedAt\": \"2026-08-05T08:00:01.000Z\",\n    \"outcome\": \"skipped\",\n    \"skipReason\": \"previous_run_running\",\n    \"mode\": \"local\",\n    \"findings\": [],\n    \"changedPaths\": []\n  },\n  {\n    \"runId\": \"arun_7\",\n    \"automationId\": \"atm_retention\",\n    \"triggerFired\": \"schedule\",\n    \"startedAt\": \"2026-08-04T08:00:00.000Z\",\n    \"finishedAt\": \"2026-08-04T08:00:01.000Z\",\n    \"outcome\": \"no_findings\",\n    \"mode\": \"local\",\n    \"findings\": [],\n    \"changedPaths\": [],\n    \"summary\": \"Retention found no inactive conversations to archive.\"\n  },\n  {\n    \"runId\": \"arun_8\",\n    \"automationId\": \"atm_nightly\",\n    \"triggerFired\": \"schedule\",\n    \"startedAt\": \"2026-08-03T09:30:00.000Z\",\n    \"finishedAt\": \"2026-08-03T09:31:00.000Z\",\n    \"outcome\": \"success\",\n    \"mode\": \"local\",\n    \"findings\": [],\n    \"changedPaths\": [],\n    \"definition\": {\n      \"nativePermission\": {\n        \"contractId\": \"codex\",\n        \"value\": \":workspace\",\n        \"native\": {\n          \"permissions\": \":workspace\"\n        }\n      },\n      \"kind\": \"agent\",\n      \"automationId\": \"atm_c125955f40bd\",\n      \"revision\": 2,\n      \"digest\": \"764e0332f3538e8bde27ef41c5b640f4\",\n      \"name\": \"Nightly check\",\n      \"instructions\": \"Do the Nightly check work.\\nSecond line.\",\n      \"modelId\": \"codex:gpt-5.6-sol\",\n      \"connectionId\": \"connection-oracle\",\n      \"harnessId\": \"codex\",\n      \"reasoningEffort\": \"high\",\n      \"runMode\": \"local\",\n      \"trigger\": {\n        \"type\": \"schedule\",\n        \"preset\": \"daily\",\n        \"time\": \"09:30\"\n      },\n      \"retryPolicy\": {\n        \"strategy\": \"none\",\n        \"maxAttempts\": 1,\n        \"baseDelayMs\": 60000,\n        \"maxDelayMs\": 900000,\n        \"retryCanceled\": false\n      },\n      \"misfirePolicy\": \"skip\"\n    },\n    \"summary\": \"Older.\"\n  }\n]\n"
+  },
+  "cases": [
+    {
+      "tool": "list",
+      "input": {},
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Listed 4 of 4 workspace automations.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automations": [
+              {
+                "id": "atm_nightly",
+                "slug": "nightly-check",
+                "name": "Nightly check",
+                "description": "About Nightly check.",
+                "enabled": true,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-01T10:00:00.000Z",
+                "updatedAt": "2026-08-01T11:00:00.000Z"
+              },
+              {
+                "id": "atm_weekly",
+                "slug": "weekly-digest",
+                "name": "Weekly digest",
+                "description": "About Weekly digest.",
+                "enabled": false,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "weekly",
+                  "time": "08:00",
+                  "weekday": 1
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "fixed",
+                  "maxAttempts": 3,
+                  "baseDelayMs": 1000,
+                  "maxDelayMs": 1000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": true,
+                  "afterConsecutiveFailures": 2,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-02T10:00:00.000Z",
+                "updatedAt": "2026-08-02T11:00:00.000Z"
+              },
+              {
+                "id": "atm_bare",
+                "slug": "bare-minimum",
+                "name": "Bare minimum",
+                "description": "About Bare minimum.",
+                "enabled": false,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": null,
+                "harnessId": null,
+                "reasoningEffort": null,
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-03T10:00:00.000Z",
+                "updatedAt": "2026-08-03T11:00:00.000Z"
+              },
+              {
+                "id": "atm_retention",
+                "slug": "thread-retention",
+                "name": "Thread retention",
+                "description": "About Thread retention.",
+                "enabled": true,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-04T10:00:00.000Z",
+                "updatedAt": "2026-08-04T11:00:00.000Z"
+              }
+            ],
+            "page": {
+              "total": 4,
+              "returned": 4,
+              "truncated": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "list",
+      "input": {
+        "limit": 1
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Listed 1 of 4 workspace automations.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automations": [
+              {
+                "id": "atm_nightly",
+                "slug": "nightly-check",
+                "name": "Nightly check",
+                "description": "About Nightly check.",
+                "enabled": true,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-01T10:00:00.000Z",
+                "updatedAt": "2026-08-01T11:00:00.000Z"
+              }
+            ],
+            "page": {
+              "total": 4,
+              "returned": 1,
+              "truncated": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "list",
+      "input": {
+        "limit": 3
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Listed 3 of 4 workspace automations.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automations": [
+              {
+                "id": "atm_nightly",
+                "slug": "nightly-check",
+                "name": "Nightly check",
+                "description": "About Nightly check.",
+                "enabled": true,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-01T10:00:00.000Z",
+                "updatedAt": "2026-08-01T11:00:00.000Z"
+              },
+              {
+                "id": "atm_weekly",
+                "slug": "weekly-digest",
+                "name": "Weekly digest",
+                "description": "About Weekly digest.",
+                "enabled": false,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "weekly",
+                  "time": "08:00",
+                  "weekday": 1
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "fixed",
+                  "maxAttempts": 3,
+                  "baseDelayMs": 1000,
+                  "maxDelayMs": 1000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": true,
+                  "afterConsecutiveFailures": 2,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-02T10:00:00.000Z",
+                "updatedAt": "2026-08-02T11:00:00.000Z"
+              },
+              {
+                "id": "atm_bare",
+                "slug": "bare-minimum",
+                "name": "Bare minimum",
+                "description": "About Bare minimum.",
+                "enabled": false,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": null,
+                "harnessId": null,
+                "reasoningEffort": null,
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-03T10:00:00.000Z",
+                "updatedAt": "2026-08-03T11:00:00.000Z"
+              }
+            ],
+            "page": {
+              "total": 4,
+              "returned": 3,
+              "truncated": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "list",
+      "input": {
+        "limit": 50
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Listed 4 of 4 workspace automations.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automations": [
+              {
+                "id": "atm_nightly",
+                "slug": "nightly-check",
+                "name": "Nightly check",
+                "description": "About Nightly check.",
+                "enabled": true,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-01T10:00:00.000Z",
+                "updatedAt": "2026-08-01T11:00:00.000Z"
+              },
+              {
+                "id": "atm_weekly",
+                "slug": "weekly-digest",
+                "name": "Weekly digest",
+                "description": "About Weekly digest.",
+                "enabled": false,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "weekly",
+                  "time": "08:00",
+                  "weekday": 1
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "fixed",
+                  "maxAttempts": 3,
+                  "baseDelayMs": 1000,
+                  "maxDelayMs": 1000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": true,
+                  "afterConsecutiveFailures": 2,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-02T10:00:00.000Z",
+                "updatedAt": "2026-08-02T11:00:00.000Z"
+              },
+              {
+                "id": "atm_bare",
+                "slug": "bare-minimum",
+                "name": "Bare minimum",
+                "description": "About Bare minimum.",
+                "enabled": false,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": null,
+                "harnessId": null,
+                "reasoningEffort": null,
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-03T10:00:00.000Z",
+                "updatedAt": "2026-08-03T11:00:00.000Z"
+              },
+              {
+                "id": "atm_retention",
+                "slug": "thread-retention",
+                "name": "Thread retention",
+                "description": "About Thread retention.",
+                "enabled": true,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-04T10:00:00.000Z",
+                "updatedAt": "2026-08-04T11:00:00.000Z"
+              }
+            ],
+            "page": {
+              "total": 4,
+              "returned": 4,
+              "truncated": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "list",
+      "input": {
+        "limit": 0
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "list",
+      "input": {
+        "limit": 51
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "list",
+      "input": {
+        "limit": 1.5
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "list",
+      "input": {
+        "limit": "3"
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "list",
+      "input": {
+        "unknownKey": true,
+        "limit": 2
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Listed 2 of 4 workspace automations.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automations": [
+              {
+                "id": "atm_nightly",
+                "slug": "nightly-check",
+                "name": "Nightly check",
+                "description": "About Nightly check.",
+                "enabled": true,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "daily",
+                  "time": "09:30"
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "none",
+                  "maxAttempts": 1,
+                  "baseDelayMs": 60000,
+                  "maxDelayMs": 900000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": false,
+                  "afterConsecutiveFailures": 3,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-01T10:00:00.000Z",
+                "updatedAt": "2026-08-01T11:00:00.000Z"
+              },
+              {
+                "id": "atm_weekly",
+                "slug": "weekly-digest",
+                "name": "Weekly digest",
+                "description": "About Weekly digest.",
+                "enabled": false,
+                "trigger": {
+                  "type": "schedule",
+                  "preset": "weekly",
+                  "time": "08:00",
+                  "weekday": 1
+                },
+                "modelId": "codex:gpt-5.6-sol",
+                "connectionId": "connection-oracle",
+                "harnessId": "codex",
+                "reasoningEffort": "high",
+                "runMode": "local",
+                "executionLocality": "local",
+                "retryPolicy": {
+                  "strategy": "fixed",
+                  "maxAttempts": 3,
+                  "baseDelayMs": 1000,
+                  "maxDelayMs": 1000,
+                  "retryCanceled": false
+                },
+                "misfirePolicy": "skip",
+                "cooldown": {
+                  "enabled": true,
+                  "afterConsecutiveFailures": 2,
+                  "cooldownMs": 1800000
+                },
+                "revision": 1,
+                "createdAt": "2026-08-02T10:00:00.000Z",
+                "updatedAt": "2026-08-02T11:00:00.000Z"
+              }
+            ],
+            "page": {
+              "total": 4,
+              "returned": 2,
+              "truncated": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "atm_nightly"
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read automation Nightly check (revision 1, enabled).",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automation": {
+              "id": "atm_nightly",
+              "slug": "nightly-check",
+              "name": "Nightly check",
+              "description": "About Nightly check.",
+              "enabled": true,
+              "trigger": {
+                "type": "schedule",
+                "preset": "daily",
+                "time": "09:30"
+              },
+              "modelId": "codex:gpt-5.6-sol",
+              "connectionId": "connection-oracle",
+              "harnessId": "codex",
+              "reasoningEffort": "high",
+              "runMode": "local",
+              "executionLocality": "local",
+              "retryPolicy": {
+                "strategy": "none",
+                "maxAttempts": 1,
+                "baseDelayMs": 60000,
+                "maxDelayMs": 900000,
+                "retryCanceled": false
+              },
+              "misfirePolicy": "skip",
+              "cooldown": {
+                "enabled": false,
+                "afterConsecutiveFailures": 3,
+                "cooldownMs": 1800000
+              },
+              "revision": 1,
+              "createdAt": "2026-08-01T10:00:00.000Z",
+              "updatedAt": "2026-08-01T11:00:00.000Z",
+              "instructions": "Do the Nightly check work.\nSecond line."
+            },
+            "recentRuns": [
+              {
+                "runId": "arun_1",
+                "automationId": "atm_nightly",
+                "conversationId": "cwc_1",
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-09T09:30:00.000Z",
+                "finishedAt": "2026-08-09T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_1",
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": "agentrun_1",
+                "changedPathCount": 2,
+                "findingCount": 1,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": "codex:gpt-5.6-sol",
+                "summary": "All good.",
+                "error": null
+              },
+              {
+                "runId": "arun_3",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "retry",
+                "startedAt": "2026-08-08T09:35:00.000Z",
+                "finishedAt": "2026-08-08T09:36:00.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 2,
+                "rootRunId": "arun_2",
+                "retryOfRunId": "arun_2",
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": true,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss...",
+                "error": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              },
+              {
+                "runId": "arun_2",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-08T09:30:00.000Z",
+                "finishedAt": "2026-08-08T09:30:30.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_2",
+                "retryOfRunId": null,
+                "retryScheduledFor": "2026-08-08T09:35:00.000Z",
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": "boom"
+              },
+              {
+                "runId": "arun_8",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-03T09:30:00.000Z",
+                "finishedAt": "2026-08-03T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": 2,
+                "definitionDigest": "764e0332f3538e8bde27ef41c5b640f4",
+                "resolvedModelId": null,
+                "summary": "Older.",
+                "error": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "atm_nightly",
+        "runLimit": 0
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read automation Nightly check (revision 1, enabled).",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automation": {
+              "id": "atm_nightly",
+              "slug": "nightly-check",
+              "name": "Nightly check",
+              "description": "About Nightly check.",
+              "enabled": true,
+              "trigger": {
+                "type": "schedule",
+                "preset": "daily",
+                "time": "09:30"
+              },
+              "modelId": "codex:gpt-5.6-sol",
+              "connectionId": "connection-oracle",
+              "harnessId": "codex",
+              "reasoningEffort": "high",
+              "runMode": "local",
+              "executionLocality": "local",
+              "retryPolicy": {
+                "strategy": "none",
+                "maxAttempts": 1,
+                "baseDelayMs": 60000,
+                "maxDelayMs": 900000,
+                "retryCanceled": false
+              },
+              "misfirePolicy": "skip",
+              "cooldown": {
+                "enabled": false,
+                "afterConsecutiveFailures": 3,
+                "cooldownMs": 1800000
+              },
+              "revision": 1,
+              "createdAt": "2026-08-01T10:00:00.000Z",
+              "updatedAt": "2026-08-01T11:00:00.000Z",
+              "instructions": "Do the Nightly check work.\nSecond line."
+            },
+            "recentRuns": []
+          }
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "atm_nightly",
+        "runLimit": 2
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read automation Nightly check (revision 1, enabled).",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automation": {
+              "id": "atm_nightly",
+              "slug": "nightly-check",
+              "name": "Nightly check",
+              "description": "About Nightly check.",
+              "enabled": true,
+              "trigger": {
+                "type": "schedule",
+                "preset": "daily",
+                "time": "09:30"
+              },
+              "modelId": "codex:gpt-5.6-sol",
+              "connectionId": "connection-oracle",
+              "harnessId": "codex",
+              "reasoningEffort": "high",
+              "runMode": "local",
+              "executionLocality": "local",
+              "retryPolicy": {
+                "strategy": "none",
+                "maxAttempts": 1,
+                "baseDelayMs": 60000,
+                "maxDelayMs": 900000,
+                "retryCanceled": false
+              },
+              "misfirePolicy": "skip",
+              "cooldown": {
+                "enabled": false,
+                "afterConsecutiveFailures": 3,
+                "cooldownMs": 1800000
+              },
+              "revision": 1,
+              "createdAt": "2026-08-01T10:00:00.000Z",
+              "updatedAt": "2026-08-01T11:00:00.000Z",
+              "instructions": "Do the Nightly check work.\nSecond line."
+            },
+            "recentRuns": [
+              {
+                "runId": "arun_1",
+                "automationId": "atm_nightly",
+                "conversationId": "cwc_1",
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-09T09:30:00.000Z",
+                "finishedAt": "2026-08-09T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_1",
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": "agentrun_1",
+                "changedPathCount": 2,
+                "findingCount": 1,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": "codex:gpt-5.6-sol",
+                "summary": "All good.",
+                "error": null
+              },
+              {
+                "runId": "arun_3",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "retry",
+                "startedAt": "2026-08-08T09:35:00.000Z",
+                "finishedAt": "2026-08-08T09:36:00.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 2,
+                "rootRunId": "arun_2",
+                "retryOfRunId": "arun_2",
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": true,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss...",
+                "error": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "atm_nightly",
+        "runLimit": 20
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read automation Nightly check (revision 1, enabled).",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automation": {
+              "id": "atm_nightly",
+              "slug": "nightly-check",
+              "name": "Nightly check",
+              "description": "About Nightly check.",
+              "enabled": true,
+              "trigger": {
+                "type": "schedule",
+                "preset": "daily",
+                "time": "09:30"
+              },
+              "modelId": "codex:gpt-5.6-sol",
+              "connectionId": "connection-oracle",
+              "harnessId": "codex",
+              "reasoningEffort": "high",
+              "runMode": "local",
+              "executionLocality": "local",
+              "retryPolicy": {
+                "strategy": "none",
+                "maxAttempts": 1,
+                "baseDelayMs": 60000,
+                "maxDelayMs": 900000,
+                "retryCanceled": false
+              },
+              "misfirePolicy": "skip",
+              "cooldown": {
+                "enabled": false,
+                "afterConsecutiveFailures": 3,
+                "cooldownMs": 1800000
+              },
+              "revision": 1,
+              "createdAt": "2026-08-01T10:00:00.000Z",
+              "updatedAt": "2026-08-01T11:00:00.000Z",
+              "instructions": "Do the Nightly check work.\nSecond line."
+            },
+            "recentRuns": [
+              {
+                "runId": "arun_1",
+                "automationId": "atm_nightly",
+                "conversationId": "cwc_1",
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-09T09:30:00.000Z",
+                "finishedAt": "2026-08-09T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_1",
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": "agentrun_1",
+                "changedPathCount": 2,
+                "findingCount": 1,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": "codex:gpt-5.6-sol",
+                "summary": "All good.",
+                "error": null
+              },
+              {
+                "runId": "arun_3",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "retry",
+                "startedAt": "2026-08-08T09:35:00.000Z",
+                "finishedAt": "2026-08-08T09:36:00.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 2,
+                "rootRunId": "arun_2",
+                "retryOfRunId": "arun_2",
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": true,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss...",
+                "error": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              },
+              {
+                "runId": "arun_2",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-08T09:30:00.000Z",
+                "finishedAt": "2026-08-08T09:30:30.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_2",
+                "retryOfRunId": null,
+                "retryScheduledFor": "2026-08-08T09:35:00.000Z",
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": "boom"
+              },
+              {
+                "runId": "arun_8",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-03T09:30:00.000Z",
+                "finishedAt": "2026-08-03T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": 2,
+                "definitionDigest": "764e0332f3538e8bde27ef41c5b640f4",
+                "resolvedModelId": null,
+                "summary": "Older.",
+                "error": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "atm_weekly"
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read automation Weekly digest (revision 1, disabled).",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automation": {
+              "id": "atm_weekly",
+              "slug": "weekly-digest",
+              "name": "Weekly digest",
+              "description": "About Weekly digest.",
+              "enabled": false,
+              "trigger": {
+                "type": "schedule",
+                "preset": "weekly",
+                "time": "08:00",
+                "weekday": 1
+              },
+              "modelId": "codex:gpt-5.6-sol",
+              "connectionId": "connection-oracle",
+              "harnessId": "codex",
+              "reasoningEffort": "high",
+              "runMode": "local",
+              "executionLocality": "local",
+              "retryPolicy": {
+                "strategy": "fixed",
+                "maxAttempts": 3,
+                "baseDelayMs": 1000,
+                "maxDelayMs": 1000,
+                "retryCanceled": false
+              },
+              "misfirePolicy": "skip",
+              "cooldown": {
+                "enabled": true,
+                "afterConsecutiveFailures": 2,
+                "cooldownMs": 1800000
+              },
+              "revision": 1,
+              "createdAt": "2026-08-02T10:00:00.000Z",
+              "updatedAt": "2026-08-02T11:00:00.000Z",
+              "instructions": "Do the Weekly digest work.\nSecond line."
+            },
+            "recentRuns": [
+              {
+                "runId": "arun_4",
+                "automationId": "atm_weekly",
+                "conversationId": null,
+                "triggerFired": "manual",
+                "startedAt": "2026-08-07T08:00:00.000Z",
+                "finishedAt": null,
+                "outcome": "running",
+                "skipReason": null,
+                "mode": "worktree",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": "2026-08-07T08:00:10.000Z",
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": null
+              },
+              {
+                "runId": "arun_5",
+                "automationId": "atm_weekly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-06T08:00:00.000Z",
+                "finishedAt": "2026-08-06T08:00:20.000Z",
+                "outcome": "canceled",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": "2026-08-06T08:00:20.000Z",
+                "interruptedByRestart": true,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": null
+              },
+              {
+                "runId": "arun_6",
+                "automationId": "atm_weekly",
+                "conversationId": null,
+                "triggerFired": "catch_up",
+                "startedAt": "2026-08-05T08:00:00.000Z",
+                "finishedAt": "2026-08-05T08:00:01.000Z",
+                "outcome": "skipped",
+                "skipReason": "previous_run_running",
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "atm_bare"
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read automation Bare minimum (revision 1, disabled).",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automation": {
+              "id": "atm_bare",
+              "slug": "bare-minimum",
+              "name": "Bare minimum",
+              "description": "About Bare minimum.",
+              "enabled": false,
+              "trigger": {
+                "type": "schedule",
+                "preset": "daily",
+                "time": "09:30"
+              },
+              "modelId": "codex:gpt-5.6-sol",
+              "connectionId": null,
+              "harnessId": null,
+              "reasoningEffort": null,
+              "runMode": "local",
+              "executionLocality": "local",
+              "retryPolicy": {
+                "strategy": "none",
+                "maxAttempts": 1,
+                "baseDelayMs": 60000,
+                "maxDelayMs": 900000,
+                "retryCanceled": false
+              },
+              "misfirePolicy": "skip",
+              "cooldown": {
+                "enabled": false,
+                "afterConsecutiveFailures": 3,
+                "cooldownMs": 1800000
+              },
+              "revision": 1,
+              "createdAt": "2026-08-03T10:00:00.000Z",
+              "updatedAt": "2026-08-03T11:00:00.000Z",
+              "instructions": "Do the Bare minimum work.\nSecond line."
+            },
+            "recentRuns": []
+          }
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "atm_retention"
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read automation Thread retention (revision 1, enabled).",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automation": {
+              "id": "atm_retention",
+              "slug": "thread-retention",
+              "name": "Thread retention",
+              "description": "About Thread retention.",
+              "enabled": true,
+              "trigger": {
+                "type": "schedule",
+                "preset": "daily",
+                "time": "09:30"
+              },
+              "modelId": "codex:gpt-5.6-sol",
+              "connectionId": "connection-oracle",
+              "harnessId": "codex",
+              "reasoningEffort": "high",
+              "runMode": "local",
+              "executionLocality": "local",
+              "retryPolicy": {
+                "strategy": "none",
+                "maxAttempts": 1,
+                "baseDelayMs": 60000,
+                "maxDelayMs": 900000,
+                "retryCanceled": false
+              },
+              "misfirePolicy": "skip",
+              "cooldown": {
+                "enabled": false,
+                "afterConsecutiveFailures": 3,
+                "cooldownMs": 1800000
+              },
+              "revision": 1,
+              "createdAt": "2026-08-04T10:00:00.000Z",
+              "updatedAt": "2026-08-04T11:00:00.000Z",
+              "instructions": "Do the Thread retention work.\nSecond line."
+            },
+            "recentRuns": [
+              {
+                "runId": "arun_7",
+                "automationId": "atm_retention",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-04T08:00:00.000Z",
+                "finishedAt": "2026-08-04T08:00:01.000Z",
+                "outcome": "no_findings",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": "Retention found no inactive conversations to archive.",
+                "error": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "atm_missing"
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "message": "codevalanche_automation_not_found:atm_missing"
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {},
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": ""
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "input": {
+        "automationId": "atm_nightly",
+        "runLimit": 21
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "runs",
+      "input": {},
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read 8 of 8 automation run records.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automationId": null,
+            "runs": [
+              {
+                "runId": "arun_1",
+                "automationId": "atm_nightly",
+                "conversationId": "cwc_1",
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-09T09:30:00.000Z",
+                "finishedAt": "2026-08-09T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_1",
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": "agentrun_1",
+                "changedPathCount": 2,
+                "findingCount": 1,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": "codex:gpt-5.6-sol",
+                "summary": "All good.",
+                "error": null
+              },
+              {
+                "runId": "arun_3",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "retry",
+                "startedAt": "2026-08-08T09:35:00.000Z",
+                "finishedAt": "2026-08-08T09:36:00.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 2,
+                "rootRunId": "arun_2",
+                "retryOfRunId": "arun_2",
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": true,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss...",
+                "error": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              },
+              {
+                "runId": "arun_2",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-08T09:30:00.000Z",
+                "finishedAt": "2026-08-08T09:30:30.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_2",
+                "retryOfRunId": null,
+                "retryScheduledFor": "2026-08-08T09:35:00.000Z",
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": "boom"
+              },
+              {
+                "runId": "arun_4",
+                "automationId": "atm_weekly",
+                "conversationId": null,
+                "triggerFired": "manual",
+                "startedAt": "2026-08-07T08:00:00.000Z",
+                "finishedAt": null,
+                "outcome": "running",
+                "skipReason": null,
+                "mode": "worktree",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": "2026-08-07T08:00:10.000Z",
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": null
+              },
+              {
+                "runId": "arun_5",
+                "automationId": "atm_weekly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-06T08:00:00.000Z",
+                "finishedAt": "2026-08-06T08:00:20.000Z",
+                "outcome": "canceled",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": "2026-08-06T08:00:20.000Z",
+                "interruptedByRestart": true,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": null
+              },
+              {
+                "runId": "arun_6",
+                "automationId": "atm_weekly",
+                "conversationId": null,
+                "triggerFired": "catch_up",
+                "startedAt": "2026-08-05T08:00:00.000Z",
+                "finishedAt": "2026-08-05T08:00:01.000Z",
+                "outcome": "skipped",
+                "skipReason": "previous_run_running",
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": null
+              },
+              {
+                "runId": "arun_7",
+                "automationId": "atm_retention",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-04T08:00:00.000Z",
+                "finishedAt": "2026-08-04T08:00:01.000Z",
+                "outcome": "no_findings",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": "Retention found no inactive conversations to archive.",
+                "error": null
+              },
+              {
+                "runId": "arun_8",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-03T09:30:00.000Z",
+                "finishedAt": "2026-08-03T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": 2,
+                "definitionDigest": "764e0332f3538e8bde27ef41c5b640f4",
+                "resolvedModelId": null,
+                "summary": "Older.",
+                "error": null
+              }
+            ],
+            "page": {
+              "total": 8,
+              "returned": 8,
+              "truncated": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "runs",
+      "input": {
+        "automationId": "atm_nightly"
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read 4 of 4 automation run records.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automationId": "atm_nightly",
+            "runs": [
+              {
+                "runId": "arun_1",
+                "automationId": "atm_nightly",
+                "conversationId": "cwc_1",
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-09T09:30:00.000Z",
+                "finishedAt": "2026-08-09T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_1",
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": "agentrun_1",
+                "changedPathCount": 2,
+                "findingCount": 1,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": "codex:gpt-5.6-sol",
+                "summary": "All good.",
+                "error": null
+              },
+              {
+                "runId": "arun_3",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "retry",
+                "startedAt": "2026-08-08T09:35:00.000Z",
+                "finishedAt": "2026-08-08T09:36:00.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 2,
+                "rootRunId": "arun_2",
+                "retryOfRunId": "arun_2",
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": true,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss...",
+                "error": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              },
+              {
+                "runId": "arun_2",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-08T09:30:00.000Z",
+                "finishedAt": "2026-08-08T09:30:30.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_2",
+                "retryOfRunId": null,
+                "retryScheduledFor": "2026-08-08T09:35:00.000Z",
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": "boom"
+              },
+              {
+                "runId": "arun_8",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-03T09:30:00.000Z",
+                "finishedAt": "2026-08-03T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": 2,
+                "definitionDigest": "764e0332f3538e8bde27ef41c5b640f4",
+                "resolvedModelId": null,
+                "summary": "Older.",
+                "error": null
+              }
+            ],
+            "page": {
+              "total": 4,
+              "returned": 4,
+              "truncated": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "runs",
+      "input": {
+        "limit": 2
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read 2 of 8 automation run records.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automationId": null,
+            "runs": [
+              {
+                "runId": "arun_1",
+                "automationId": "atm_nightly",
+                "conversationId": "cwc_1",
+                "triggerFired": "schedule",
+                "startedAt": "2026-08-09T09:30:00.000Z",
+                "finishedAt": "2026-08-09T09:31:00.000Z",
+                "outcome": "success",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 1,
+                "rootRunId": "arun_1",
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": "agentrun_1",
+                "changedPathCount": 2,
+                "findingCount": 1,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": "codex:gpt-5.6-sol",
+                "summary": "All good.",
+                "error": null
+              },
+              {
+                "runId": "arun_3",
+                "automationId": "atm_nightly",
+                "conversationId": null,
+                "triggerFired": "retry",
+                "startedAt": "2026-08-08T09:35:00.000Z",
+                "finishedAt": "2026-08-08T09:36:00.000Z",
+                "outcome": "failed",
+                "skipReason": null,
+                "mode": "local",
+                "attempt": 2,
+                "rootRunId": "arun_2",
+                "retryOfRunId": "arun_2",
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": true,
+                "cancelRequestedAt": null,
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss...",
+                "error": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              }
+            ],
+            "page": {
+              "total": 8,
+              "returned": 2,
+              "truncated": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "runs",
+      "input": {
+        "automationId": "atm_weekly",
+        "limit": 1
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read 1 of 3 automation run records.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automationId": "atm_weekly",
+            "runs": [
+              {
+                "runId": "arun_4",
+                "automationId": "atm_weekly",
+                "conversationId": null,
+                "triggerFired": "manual",
+                "startedAt": "2026-08-07T08:00:00.000Z",
+                "finishedAt": null,
+                "outcome": "running",
+                "skipReason": null,
+                "mode": "worktree",
+                "attempt": null,
+                "rootRunId": null,
+                "retryOfRunId": null,
+                "retryScheduledFor": null,
+                "retryAttemptsExhausted": false,
+                "cancelRequestedAt": "2026-08-07T08:00:10.000Z",
+                "canceledAt": null,
+                "interruptedByRestart": false,
+                "agentRunId": null,
+                "changedPathCount": 0,
+                "findingCount": 0,
+                "definitionRevision": null,
+                "definitionDigest": null,
+                "resolvedModelId": null,
+                "summary": null,
+                "error": null
+              }
+            ],
+            "page": {
+              "total": 3,
+              "returned": 1,
+              "truncated": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "runs",
+      "input": {
+        "automationId": "atm_missing"
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Read 0 of 0 automation run records.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automationId": "atm_missing",
+            "runs": [],
+            "page": {
+              "total": 0,
+              "returned": 0,
+              "truncated": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "tool": "runs",
+      "input": {
+        "limit": 0
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "runs",
+      "input": {
+        "limit": 51
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "runs",
+      "input": {
+        "automationId": ""
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "set_enabled",
+      "input": {
+        "automationId": "atm_weekly",
+        "enabled": true
+      },
+      "answer": {
+        "ok": false,
+        "error": {
+          "message": "authority.denied: changing an automation's enabled state requires a replayable authority grant."
+        }
+      }
+    },
+    {
+      "tool": "set_enabled",
+      "input": {
+        "automationId": "atm_weekly",
+        "enabled": true
+      },
+      "grant": false,
+      "answer": {
+        "ok": false,
+        "error": {
+          "message": "authority.denied: changing an automation's enabled state requires a replayable authority grant."
+        }
+      }
+    },
+    {
+      "tool": "set_enabled",
+      "input": {
+        "automationId": "atm_missing",
+        "enabled": true
+      },
+      "grant": true,
+      "answer": {
+        "ok": false,
+        "error": {
+          "message": "codevalanche_automation_not_found:atm_missing"
+        }
+      }
+    },
+    {
+      "tool": "set_enabled",
+      "input": {
+        "automationId": "atm_weekly",
+        "enabled": "yes"
+      },
+      "grant": true,
+      "answer": {
+        "ok": false,
+        "error": {
+          "zod": true
+        }
+      }
+    },
+    {
+      "tool": "set_enabled",
+      "input": {
+        "automationId": "atm_nightly",
+        "enabled": false
+      },
+      "grant": true,
+      "answer": {
+        "ok": true,
+        "result": {
+          "summary": "Disabled automation Nightly check.",
+          "changedPaths": [],
+          "payload": {
+            "source": "codevalanche.native-mcp-harness.automations.v1",
+            "automation": {
+              "id": "atm_nightly",
+              "slug": "nightly-check",
+              "name": "Nightly check",
+              "description": "About Nightly check.",
+              "enabled": false,
+              "trigger": {
+                "type": "schedule",
+                "preset": "daily",
+                "time": "09:30"
+              },
+              "modelId": "codex:gpt-5.6-sol",
+              "connectionId": "connection-oracle",
+              "harnessId": "codex",
+              "reasoningEffort": "high",
+              "runMode": "local",
+              "executionLocality": "local",
+              "retryPolicy": {
+                "strategy": "none",
+                "maxAttempts": 1,
+                "baseDelayMs": 60000,
+                "maxDelayMs": 900000,
+                "retryCanceled": false
+              },
+              "misfirePolicy": "skip",
+              "cooldown": {
+                "enabled": false,
+                "afterConsecutiveFailures": 3,
+                "cooldownMs": 1800000
+              },
+              "revision": 1,
+              "createdAt": "2026-08-01T10:00:00.000Z",
+              "updatedAt": "$written"
+            },
+            "previousEnabled": true
+          }
+        }
+      }
+    }
+  ],
+  "after": [
+    {
+      "nativePermission": {
+        "contractId": "codex",
+        "value": ":workspace",
+        "native": {
+          "permissions": ":workspace"
+        }
+      },
+      "kind": "agent",
+      "id": "atm_nightly",
+      "slug": "nightly-check",
+      "name": "Nightly check",
+      "description": "About Nightly check.",
+      "instructions": "Do the Nightly check work.\nSecond line.",
+      "workspaceId": "cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5",
+      "workspaceRoot": "/tmp/automation-tools-oracle-vryUem/local-dev/cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5",
+      "executionLocality": "local",
+      "runMode": "local",
+      "trigger": {
+        "type": "schedule",
+        "preset": "daily",
+        "time": "09:30"
+      },
+      "modelId": "codex:gpt-5.6-sol",
+      "connectionId": "connection-oracle",
+      "harnessId": "codex",
+      "reasoningEffort": "high",
+      "enabled": false,
+      "retryPolicy": {
+        "strategy": "none",
+        "maxAttempts": 1,
+        "baseDelayMs": 60000,
+        "maxDelayMs": 900000,
+        "retryCanceled": false
+      },
+      "misfirePolicy": "skip",
+      "cooldown": {
+        "enabled": false,
+        "afterConsecutiveFailures": 3,
+        "cooldownMs": 1800000
+      },
+      "revision": 1,
+      "createdAt": "2026-08-01T10:00:00.000Z",
+      "updatedAt": "$written"
+    },
+    {
+      "nativePermission": {
+        "contractId": "codex",
+        "value": ":workspace",
+        "native": {
+          "permissions": ":workspace"
+        }
+      },
+      "kind": "agent",
+      "id": "atm_weekly",
+      "slug": "weekly-digest",
+      "name": "Weekly digest",
+      "description": "About Weekly digest.",
+      "instructions": "Do the Weekly digest work.\nSecond line.",
+      "workspaceId": "cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5",
+      "workspaceRoot": "/tmp/automation-tools-oracle-vryUem/local-dev/cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5",
+      "executionLocality": "local",
+      "runMode": "local",
+      "trigger": {
+        "type": "schedule",
+        "preset": "weekly",
+        "time": "08:00",
+        "weekday": 1
+      },
+      "modelId": "codex:gpt-5.6-sol",
+      "connectionId": "connection-oracle",
+      "harnessId": "codex",
+      "reasoningEffort": "high",
+      "enabled": false,
+      "retryPolicy": {
+        "strategy": "fixed",
+        "maxAttempts": 3,
+        "baseDelayMs": 1000,
+        "maxDelayMs": 1000,
+        "retryCanceled": false
+      },
+      "misfirePolicy": "skip",
+      "cooldown": {
+        "enabled": true,
+        "afterConsecutiveFailures": 2,
+        "cooldownMs": 1800000
+      },
+      "revision": 1,
+      "createdAt": "2026-08-02T10:00:00.000Z",
+      "updatedAt": "2026-08-02T11:00:00.000Z"
+    },
+    {
+      "nativePermission": null,
+      "kind": "agent",
+      "id": "atm_bare",
+      "slug": "bare-minimum",
+      "name": "Bare minimum",
+      "description": "About Bare minimum.",
+      "instructions": "Do the Bare minimum work.\nSecond line.",
+      "workspaceId": "cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5",
+      "workspaceRoot": "/tmp/automation-tools-oracle-vryUem/local-dev/cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5",
+      "executionLocality": "local",
+      "runMode": "local",
+      "trigger": {
+        "type": "schedule",
+        "preset": "daily",
+        "time": "09:30"
+      },
+      "modelId": "codex:gpt-5.6-sol",
+      "connectionId": null,
+      "harnessId": null,
+      "reasoningEffort": null,
+      "enabled": true,
+      "retryPolicy": {
+        "strategy": "none",
+        "maxAttempts": 1,
+        "baseDelayMs": 60000,
+        "maxDelayMs": 900000,
+        "retryCanceled": false
+      },
+      "misfirePolicy": "skip",
+      "cooldown": {
+        "enabled": false,
+        "afterConsecutiveFailures": 3,
+        "cooldownMs": 1800000
+      },
+      "revision": 1,
+      "createdAt": "2026-08-03T10:00:00.000Z",
+      "updatedAt": "2026-08-03T11:00:00.000Z"
+    },
+    {
+      "nativePermission": null,
+      "kind": "thread_retention",
+      "id": "atm_retention",
+      "slug": "thread-retention",
+      "name": "Thread retention",
+      "description": "About Thread retention.",
+      "instructions": "Do the Thread retention work.\nSecond line.",
+      "workspaceId": "cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5",
+      "workspaceRoot": "/tmp/automation-tools-oracle-vryUem/local-dev/cws_8d11611d-2b1e-4db8-9b1a-25352619ddc5",
+      "executionLocality": "local",
+      "runMode": "local",
+      "trigger": {
+        "type": "schedule",
+        "preset": "daily",
+        "time": "09:30"
+      },
+      "modelId": "codex:gpt-5.6-sol",
+      "connectionId": "connection-oracle",
+      "harnessId": "codex",
+      "reasoningEffort": "high",
+      "enabled": true,
+      "retryPolicy": {
+        "strategy": "none",
+        "maxAttempts": 1,
+        "baseDelayMs": 60000,
+        "maxDelayMs": 900000,
+        "retryCanceled": false
+      },
+      "misfirePolicy": "skip",
+      "cooldown": {
+        "enabled": false,
+        "afterConsecutiveFailures": 3,
+        "cooldownMs": 1800000
+      },
+      "revision": 1,
+      "createdAt": "2026-08-04T10:00:00.000Z",
+      "updatedAt": "2026-08-04T11:00:00.000Z"
+    }
+  ]
+}

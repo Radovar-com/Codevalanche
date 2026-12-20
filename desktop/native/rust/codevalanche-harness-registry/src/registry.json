@@ -1,0 +1,1092 @@
+{
+ "schema": "codevalanche.harness-registry@1",
+ "harnesses": [
+  {
+   "id": "opencode",
+   "label": "OpenCode",
+   "localWireProtocol": "chat_completions",
+   "integration": "integrated",
+   "packagedAvailability": "external_install_required",
+   "upstreamPin": {
+    "package": "opencode-ai",
+    "version": "1.19.3"
+   },
+   "installation": {
+    "detection": "runtime_resolver",
+    "officialSource": {
+     "url": "https://opencode.ai",
+     "integrity": "publisher"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "native",
+    "cancel": "native"
+   },
+   "version": {
+    "source": "upstream_pin",
+    "cliId": null,
+    "pinned": "1.19.3"
+   },
+   "update": {
+    "strategy": "codevalanche-managed",
+    "artifactName": "opencode",
+    "sourceUrl": null,
+    "notifyUser": false,
+    "restart": "harness"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": true,
+    "configurationAuthority": "provider_profiles"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "connection-native"
+   },
+   "followUp": {
+    "delivery": "unsupported",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [
+     "opencode"
+    ],
+    "localDispatchProviderId": null,
+    "localDispatchDriverIds": [],
+    "dispatchProviderIds": [
+     "opencode"
+    ]
+   }
+  },
+  {
+   "id": "pi",
+   "label": "Pi",
+   "localWireProtocol": "chat_completions",
+   "integration": "integrated",
+   "packagedAvailability": "external_install_required",
+   "upstreamPin": {
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.3.0"
+   },
+   "installation": {
+    "detection": "runtime_resolver",
+    "officialSource": {
+     "url": "https://pi.dev",
+     "integrity": "publisher"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "native",
+    "cancel": "native"
+   },
+   "version": {
+    "source": "upstream_pin",
+    "cliId": null,
+    "pinned": "1.3.0"
+   },
+   "update": {
+    "strategy": "codevalanche-managed",
+    "artifactName": "pi",
+    "sourceUrl": null,
+    "notifyUser": false,
+    "restart": "harness"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": true,
+    "configurationAuthority": "provider_profiles"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "connection-native"
+   },
+   "followUp": {
+    "delivery": "native_safe_input",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [
+     "pi"
+    ],
+    "localDispatchProviderId": null,
+    "localDispatchDriverIds": [],
+    "dispatchProviderIds": [
+     "pi"
+    ]
+   }
+  },
+  {
+   "id": "muse",
+   "label": "Muse Code",
+   "localWireProtocol": "chat_completions",
+   "integration": "integrated",
+   "packagedAvailability": "external_install_required",
+   "upstreamPin": {
+    "package": "muse",
+    "version": "1.4.11-R6667.1"
+   },
+   "installation": {
+    "detection": "runtime_resolver",
+    "officialSource": {
+     "url": "https://dev.meta.ai/docs/muse-code",
+     "integrity": "publisher"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "native",
+    "cancel": "native"
+   },
+   "version": {
+    "source": "upstream_pin",
+    "cliId": null,
+    "pinned": "1.4.11-R6667.1"
+   },
+   "update": {
+    "strategy": "codevalanche-managed",
+    "artifactName": "muse",
+    "sourceUrl": null,
+    "notifyUser": false,
+    "restart": "harness"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": true,
+    "configurationAuthority": "provider_profiles"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "connection-native"
+   },
+   "followUp": {
+    "delivery": "unsupported",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [
+     "muse"
+    ],
+    "localDispatchProviderId": null,
+    "localDispatchDriverIds": [],
+    "dispatchProviderIds": [
+     "muse"
+    ]
+   }
+  },
+  {
+   "id": "acp",
+   "label": "ACP",
+   "localWireProtocol": "chat_completions",
+   "integration": "integrated",
+   "packagedAvailability": "external_install_required",
+   "upstreamPin": null,
+   "installation": {
+    "detection": "runtime_resolver",
+    "officialSource": {
+     "url": "https://agentclientprotocol.com/registry",
+     "integrity": "publisher"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "native",
+    "cancel": "native"
+   },
+   "version": {
+    "source": "cli_probe",
+    "cliId": null,
+    "pinned": null
+   },
+   "update": {
+    "strategy": "codevalanche-managed",
+    "artifactName": "ACP",
+    "sourceUrl": null,
+    "notifyUser": false,
+    "restart": "harness"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": false,
+    "configurationAuthority": "provider_profiles"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32",
+     "darwin",
+     "linux"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "connection-native"
+   },
+   "followUp": {
+    "delivery": "unsupported",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [
+     "acp"
+    ],
+    "localDispatchProviderId": null,
+    "localDispatchDriverIds": [],
+    "dispatchProviderIds": [
+     "acp"
+    ]
+   }
+  },
+  {
+   "id": "zcode",
+   "label": "ZCode",
+   "localWireProtocol": "anthropic_messages",
+   "integration": "integrated",
+   "packagedAvailability": "external_install_required",
+   "upstreamPin": null,
+   "installation": {
+    "detection": "runtime_resolver",
+    "officialSource": {
+     "url": "https://zcode.z.ai/",
+     "integrity": "publisher"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "native",
+    "cancel": "abort_active_run"
+   },
+   "version": {
+    "source": "codevalanche_pin",
+    "cliId": "zcode",
+    "pinned": null
+   },
+   "update": {
+    "strategy": "self-managed",
+    "artifactName": "ZCode",
+    "sourceUrl": null,
+    "notifyUser": false,
+    "restart": "harness"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": false,
+    "configurationAuthority": "harness"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32",
+     "darwin",
+     "linux"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "connection-native"
+   },
+   "followUp": {
+    "delivery": "unsupported",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [
+     "zai-plan"
+    ],
+    "localDispatchProviderId": null,
+    "localDispatchDriverIds": [],
+    "dispatchProviderIds": [
+     "zai-plan"
+    ]
+   }
+  },
+  {
+   "id": "claude-code",
+   "label": "Claude Code",
+   "localWireProtocol": "anthropic_messages",
+   "integration": "integrated",
+   "packagedAvailability": "external_install_required",
+   "upstreamPin": null,
+   "installation": {
+    "detection": "runtime_resolver",
+    "officialSource": {
+     "url": "https://www.npmjs.com/package/@anthropic-ai/claude-code",
+     "integrity": "publisher"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "native",
+    "cancel": "abort_active_run"
+   },
+   "version": {
+    "source": "cli_probe",
+    "cliId": "claude",
+    "pinned": null
+   },
+   "update": {
+    "strategy": "package-manager",
+    "artifactName": "@anthropic-ai/claude-code",
+    "sourceUrl": "https://registry.npmjs.org/@anthropic-ai/claude-code/latest",
+    "notifyUser": true,
+    "restart": "harness"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": true,
+    "configurationAuthority": "harness"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32",
+     "darwin",
+     "linux"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "harness-native"
+   },
+   "followUp": {
+    "delivery": "native_safe_input",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [
+     "anthropic-cli",
+     "anthropic",
+     "deepseek",
+     "zai",
+     "moonshot"
+    ],
+    "localDispatchProviderId": "claude-code-local",
+    "localDispatchDriverIds": [
+     "creator-local",
+     "lmstudio",
+     "openai-compatible-local"
+    ],
+    "dispatchProviderIds": [
+     "anthropic-cli",
+     "anthropic",
+     "claude-code-local",
+     "deepseek",
+     "zai",
+     "moonshot"
+    ]
+   }
+  },
+  {
+   "id": "codex",
+   "label": "Codex",
+   "localWireProtocol": "openai_responses",
+   "integration": "integrated",
+   "packagedAvailability": "bundled",
+   "upstreamPin": null,
+   "installation": {
+    "detection": "bundled_path",
+    "officialSource": {
+     "url": "https://www.npmjs.com/package/@openai/codex",
+     "integrity": "codevalanche_pin"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "native",
+    "cancel": "abort_active_run"
+   },
+   "version": {
+    "source": "cli_probe",
+    "cliId": "codex",
+    "pinned": null
+   },
+   "update": {
+    "strategy": "codevalanche-managed",
+    "artifactName": "@openai/codex",
+    "sourceUrl": "https://registry.npmjs.org/@openai/codex/latest",
+    "notifyUser": true,
+    "restart": "codevalanche"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": true,
+    "configurationAuthority": "harness"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32",
+     "darwin",
+     "linux"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "harness-native"
+   },
+   "followUp": {
+    "delivery": "native_safe_input",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [
+     "codex",
+     "openai",
+     "grok",
+     "meta"
+    ],
+    "localDispatchProviderId": "codex-local",
+    "localDispatchDriverIds": [
+     "creator-local",
+     "lmstudio",
+     "openai-compatible-local"
+    ],
+    "dispatchProviderIds": [
+     "codex",
+     "openai",
+     "codex-local",
+     "grok",
+     "meta"
+    ]
+   }
+  },
+  {
+   "id": "gemini-cli",
+   "label": "Gemini CLI",
+   "localWireProtocol": "chat_completions",
+   "integration": "integrated",
+   "packagedAvailability": "external_install_required",
+   "upstreamPin": null,
+   "installation": {
+    "detection": "runtime_resolver",
+    "officialSource": {
+     "url": "https://www.npmjs.com/package/@google/gemini-cli",
+     "integrity": "publisher"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "native",
+    "cancel": "abort_active_run"
+   },
+   "version": {
+    "source": "cli_probe",
+    "cliId": "gemini",
+    "pinned": null
+   },
+   "update": {
+    "strategy": "package-manager",
+    "artifactName": "@google/gemini-cli",
+    "sourceUrl": "https://registry.npmjs.org/@google/gemini-cli/latest",
+    "notifyUser": true,
+    "restart": "harness"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": true,
+    "configurationAuthority": "harness"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32",
+     "darwin",
+     "linux"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "connection-native"
+   },
+   "followUp": {
+    "delivery": "unsupported",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [
+     "gemini"
+    ],
+    "localDispatchProviderId": null,
+    "localDispatchDriverIds": [],
+    "dispatchProviderIds": [
+     "gemini"
+    ]
+   }
+  },
+  {
+   "id": "grok",
+   "label": "Grok",
+   "localWireProtocol": "chat_completions",
+   "integration": "integration_blocked",
+   "packagedAvailability": "development_only",
+   "upstreamPin": null,
+   "installation": {
+    "detection": "runtime_resolver",
+    "officialSource": {
+     "url": "https://x.ai/cli/stable",
+     "integrity": "publisher"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "native",
+    "cancel": "abort_active_run"
+   },
+   "version": {
+    "source": "codevalanche_pin",
+    "cliId": null,
+    "pinned": null
+   },
+   "update": {
+    "strategy": "guidance-only",
+    "artifactName": "Grok Build",
+    "sourceUrl": "https://x.ai/cli/stable",
+    "notifyUser": true,
+    "restart": "none"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": true,
+    "configurationAuthority": "harness"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "harness-native"
+   },
+   "followUp": {
+    "delivery": "unsupported",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [],
+    "localDispatchProviderId": null,
+    "localDispatchDriverIds": [],
+    "dispatchProviderIds": []
+   }
+  },
+  {
+   "id": "deepseek-harness",
+   "label": "DeepSeek Harness",
+   "localWireProtocol": "chat_completions",
+   "integration": "integrated",
+   "packagedAvailability": "development_only",
+   "upstreamPin": {
+    "package": "deepseek-harness",
+    "version": "dsh-v0.1.0-rc.7",
+    "commit": "99f6f02fecdb7dff40c3fbc9470f5907c29f74ca",
+    "source": "github:deepseek-ai/deepseek-harness"
+   },
+   "installation": {
+    "detection": "pinned_checkout",
+    "officialSource": {
+     "url": "https://github.com/deepseek-ai/deepseek-harness",
+     "integrity": "codevalanche_pin"
+    }
+   },
+   "lifecycle": {
+    "start": "native",
+    "stop": "abort_active_run",
+    "restart": "new_session",
+    "resume": "unsupported",
+    "cancel": "native"
+   },
+   "version": {
+    "source": "upstream_pin",
+    "cliId": null,
+    "pinned": "dsh-v0.1.0-rc.7"
+   },
+   "update": {
+    "strategy": "guidance-only",
+    "artifactName": "deepseek-harness",
+    "sourceUrl": "https://github.com/deepseek-ai/deepseek-harness/releases",
+    "notifyUser": false,
+    "restart": "none"
+   },
+   "instances": {
+    "multipleConfigurations": true,
+    "multipleAccounts": false,
+    "configurationAuthority": "pinned_composition"
+   },
+   "compatibility": {
+    "operatingSystems": [
+     "win32",
+     "darwin",
+     "linux"
+    ]
+   },
+   "errors": [
+    "absent",
+    "incompatible",
+    "authentication_expired",
+    "update_failed"
+   ],
+   "authentication": {
+    "authority": "harness",
+    "secretCustody": "external"
+   },
+   "discovery": {
+    "capabilities": "harness-native",
+    "models": "pinned-composition"
+   },
+   "followUp": {
+    "delivery": "unsupported",
+    "questionResume": "unsupported"
+   },
+   "bindings": {
+    "compatibleCloudDriverIds": [],
+    "localDispatchProviderId": "deepseek-harness-local",
+    "localDispatchDriverIds": [
+     "creator-local"
+    ],
+    "dispatchProviderIds": [
+     "deepseek-harness-local"
+    ]
+   }
+  }
+ ],
+ "harnessIds": [
+  "claude-code",
+  "codex",
+  "deepseek-harness",
+  "gemini-cli",
+  "zcode",
+  "grok",
+  "acp",
+  "opencode",
+  "pi",
+  "muse"
+ ],
+ "apiKeyGateways": [
+  {
+   "driverId": "deepseek",
+   "harnessId": "claude-code",
+   "dialect": "anthropic_messages",
+   "baseUrl": "https://api.deepseek.com/anthropic",
+   "credentialEnvKey": "DEEPSEEK_API_KEY",
+   "vendorLabel": "DeepSeek",
+   "docUrl": "https://api-docs.deepseek.com/guides/anthropic_api",
+   "attestedOn": "2026-09-11",
+   "wireModelIds": {
+    "deepseek-flash": "deepseek-flash",
+    "deepseek-v4-pro": "deepseek-v4-pro",
+    "deepseek-chat": "deepseek-flash",
+    "deepseek-reasoner": "deepseek-flash"
+   }
+  },
+  {
+   "driverId": "zai",
+   "harnessId": "claude-code",
+   "dialect": "anthropic_messages",
+   "baseUrl": "https://api.z.ai/api/anthropic",
+   "credentialEnvKey": "ZAI_API_KEY",
+   "vendorLabel": "Z.ai",
+   "docUrl": "https://docs.z.ai/devpack/tool/claude",
+   "attestedOn": "2026-09-11",
+   "wireModelIds": {}
+  },
+  {
+   "driverId": "moonshot",
+   "harnessId": "claude-code",
+   "dialect": "anthropic_messages",
+   "baseUrl": "https://api.moonshot.ai/anthropic",
+   "credentialEnvKey": "MOONSHOT_API_KEY",
+   "vendorLabel": "Moonshot",
+   "docUrl": "https://platform.kimi.ai/docs/guide/claude-code-kimi",
+   "attestedOn": "2026-09-11",
+   "wireModelIds": {}
+  },
+  {
+   "driverId": "grok",
+   "harnessId": "codex",
+   "dialect": "openai_chat",
+   "baseUrl": "https://api.x.ai/v1",
+   "credentialEnvKey": "XAI_API_KEY",
+   "vendorLabel": "xAI",
+   "docUrl": "https://docs.x.ai/docs/overview",
+   "attestedOn": "2026-09-11",
+   "wireModelIds": {}
+  },
+  {
+   "driverId": "meta",
+   "harnessId": "codex",
+   "dialect": "openai_chat",
+   "baseUrl": "https://api.llama.com/compat/v1",
+   "credentialEnvKey": "META_API_KEY",
+   "vendorLabel": "Meta Llama",
+   "docUrl": "https://llama.developer.meta.com/docs/features/compatibility/",
+   "attestedOn": "2026-09-11",
+   "wireModelIds": {}
+  }
+ ],
+ "apiKeyGatewayMaxRetries": 5,
+ "providerDriverIds": [
+  "openai",
+  "codex",
+  "anthropic",
+  "anthropic-cli",
+  "gemini",
+  "deepseek",
+  "grok",
+  "zai",
+  "zai-plan",
+  "moonshot",
+  "meta",
+  "creator-local",
+  "lmstudio",
+  "openai-compatible-local",
+  "openai-compatible-cloud",
+  "acp",
+  "opencode",
+  "pi",
+  "muse"
+ ],
+ "providerAliases": [
+  {
+   "alias": "claude-cli",
+   "driverId": "anthropic-cli",
+   "kind": "persisted"
+  },
+  {
+   "alias": "claude",
+   "driverId": "anthropic-cli",
+   "kind": "model-prefix"
+  },
+  {
+   "alias": "codevalanche-local",
+   "driverId": "creator-local",
+   "kind": "persisted"
+  },
+  {
+   "alias": "codevalanche-local",
+   "driverId": "creator-local",
+   "kind": "model-prefix"
+  }
+ ],
+ "nativePermissionHarnessIds": [
+  "claude-code",
+  "codex",
+  "zcode",
+  "gemini-cli"
+ ],
+ "providers": [
+  {
+   "id": "openai",
+   "label": "OpenAI",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "codex",
+   "label": "OpenAI Codex",
+   "kind": "remote_subscription",
+   "secretRequired": false
+  },
+  {
+   "id": "anthropic",
+   "label": "Anthropic Claude",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "anthropic-cli",
+   "label": "Claude Code",
+   "kind": "remote_subscription",
+   "secretRequired": false
+  },
+  {
+   "id": "gemini",
+   "label": "Google Gemini",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "deepseek",
+   "label": "DeepSeek",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "grok",
+   "label": "Grok / xAI",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "zai",
+   "label": "Z.ai",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "zai-plan",
+   "label": "Z.ai Coding Plan",
+   "kind": "remote_subscription",
+   "secretRequired": false
+  },
+  {
+   "id": "moonshot",
+   "label": "Moonshot Kimi",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "meta",
+   "label": "Meta Muse",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "creator-local",
+   "label": "Codevalanche Local",
+   "kind": "local_http",
+   "secretRequired": false
+  },
+  {
+   "id": "lmstudio",
+   "label": "LM Studio Local",
+   "kind": "local_http",
+   "secretRequired": false
+  },
+  {
+   "id": "openai-compatible-local",
+   "label": "Local OpenAI-Compatible",
+   "kind": "local_http",
+   "secretRequired": false
+  },
+  {
+   "id": "openai-compatible-cloud",
+   "label": "Compatible cloud API",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "acp",
+   "label": "ACP",
+   "kind": "external_agent",
+   "secretRequired": false
+  },
+  {
+   "id": "opencode",
+   "label": "OpenCode",
+   "kind": "external_agent",
+   "secretRequired": false
+  },
+  {
+   "id": "pi",
+   "label": "Pi",
+   "kind": "external_agent",
+   "secretRequired": false
+  },
+  {
+   "id": "muse",
+   "label": "Muse Code",
+   "kind": "external_agent",
+   "secretRequired": false
+  }
+ ],
+ "defaultProviderRows": [
+  {
+   "providerId": "acp",
+   "enabled": false
+  },
+  {
+   "providerId": "pi",
+   "enabled": false
+  },
+  {
+   "providerId": "opencode",
+   "enabled": false
+  },
+  {
+   "providerId": "muse",
+   "enabled": false
+  },
+  {
+   "providerId": "creator-local",
+   "enabled": true
+  },
+  {
+   "providerId": "lmstudio",
+   "enabled": true
+  },
+  {
+   "providerId": "openai-compatible-local",
+   "enabled": true
+  },
+  {
+   "providerId": "openai-compatible-cloud",
+   "enabled": false
+  },
+  {
+   "providerId": "openai",
+   "enabled": false
+  },
+  {
+   "providerId": "codex",
+   "activation": "auto",
+   "enabled": false
+  },
+  {
+   "providerId": "anthropic",
+   "enabled": false
+  },
+  {
+   "providerId": "anthropic-cli",
+   "activation": "auto",
+   "enabled": false
+  },
+  {
+   "providerId": "gemini",
+   "enabled": false
+  },
+  {
+   "providerId": "deepseek",
+   "enabled": false
+  },
+  {
+   "providerId": "grok",
+   "enabled": false
+  },
+  {
+   "providerId": "zai",
+   "enabled": false
+  },
+  {
+   "providerId": "moonshot",
+   "enabled": false
+  },
+  {
+   "providerId": "meta",
+   "enabled": false
+  },
+  {
+   "providerId": "zai-plan",
+   "activation": "auto",
+   "enabled": true
+  }
+ ]
+}

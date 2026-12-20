@@ -1,0 +1,137 @@
+{
+  "schema": "codevalanche.desktop-pty-client-requests@1",
+  "about": "What the Studio terminal really sends: captured from app/studio/_components/useCodevalancheStudioPtySessions.ts calling desktop/src-tauri/src/desktop-host-bridge.js. Regenerate only through the test named in producedBy; never edit by hand.",
+  "producedBy": "tests/codevalanche-desktop-pty-client-request-composition.test.mts",
+  "checkedBy": "desktop/src-tauri/tests/pty_client_request_composition.rs",
+  "subscriptions": [
+    {
+      "path": "pty.subscribe",
+      "channel": "codevalanche-desktop:pty-event"
+    }
+  ],
+  "requests": [
+    {
+      "step": "mount",
+      "path": "pty.list",
+      "command": "pty_list",
+      "request": null
+    },
+    {
+      "step": "open",
+      "path": "pty.plan",
+      "command": "pty_plan",
+      "request": {
+        "workspaceRoot": "C:\\work\\repo"
+      }
+    },
+    {
+      "step": "open",
+      "path": "pty.start",
+      "command": "pty_start",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_1",
+        "cols": 120,
+        "rows": 40
+      }
+    },
+    {
+      "step": "type",
+      "path": "pty.write",
+      "command": "pty_write",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_1",
+        "data": "Write-Output \"CWD=$((Get-Location).Path)\"\r"
+      }
+    },
+    {
+      "step": "resize",
+      "path": "pty.resize",
+      "command": "pty_resize",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_1",
+        "cols": 100,
+        "rows": 30
+      }
+    },
+    {
+      "step": "interrupt",
+      "path": "pty.interrupt",
+      "command": "pty_interrupt",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_1"
+      }
+    },
+    {
+      "step": "reattach",
+      "path": "pty.replay",
+      "command": "pty_replay",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_1",
+        "fromOffset": 17
+      }
+    },
+    {
+      "step": "close",
+      "path": "pty.close",
+      "command": "pty_close",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_1"
+      }
+    },
+    {
+      "step": "shell",
+      "path": "pty.plan",
+      "command": "pty_plan",
+      "request": {
+        "workspaceRoot": "C:\\work\\repo",
+        "shell": "git-bash"
+      }
+    },
+    {
+      "step": "shell",
+      "path": "pty.start",
+      "command": "pty_start",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_2",
+        "cols": 100,
+        "rows": 30
+      }
+    },
+    {
+      "step": "shell",
+      "path": "pty.close",
+      "command": "pty_close",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_2"
+      }
+    },
+    {
+      "step": "cli-sign-in",
+      "path": "pty.plan",
+      "command": "pty_plan",
+      "request": {
+        "workspaceRoot": "C:\\work\\repo",
+        "shell": "powershell"
+      }
+    },
+    {
+      "step": "cli-sign-in",
+      "path": "pty.start",
+      "command": "pty_start",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_3",
+        "cols": 80,
+        "rows": 24
+      }
+    },
+    {
+      "step": "cli-sign-in",
+      "path": "pty.write",
+      "command": "pty_write",
+      "request": {
+        "sessionId": "pty_19a2b3c4d5e_3",
+        "data": "& 'C:\\node.exe' 'C:\\npm\\gemini\\index.js'; exit $LASTEXITCODE\r"
+      }
+    }
+  ]
+}

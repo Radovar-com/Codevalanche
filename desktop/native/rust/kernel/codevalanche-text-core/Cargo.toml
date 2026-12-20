@@ -1,0 +1,12 @@
+[package]
+name = "codevalanche-text-core"
+version.workspace = true
+edition.workspace = true
+description = "Codevalanche text kernel: encoding, line indexing, diff, unified patch, search, replace, and fuzzy relocation primitives with no third-party algorithm dependencies."
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[lib]
+path = "src/lib.rs"

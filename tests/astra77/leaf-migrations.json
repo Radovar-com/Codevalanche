@@ -1,0 +1,15 @@
+[
+["app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx","studio.remaining.noMatchingActivity","EmptyState"],
+["app/studio/_components/CodevalancheStudioAutomationsDialog.tsx","studio.remaining.noLocalAutomationsYet","BlankSlate"],
+["app/studio/_components/CodevalancheStudioBrowserPanelView.tsx","studio.remaining.browserHistoryEmpty","EmptyState"],
+["app/studio/_components/CodevalancheStudioCommandPalette.tsx","studio.controls.palette.empty","EmptyState"],
+["app/studio/_components/CodevalancheStudioSearchReplacePreview.tsx","studio.remaining.noFileInThisSelectionCanBeReplaced","EmptyState"],
+["app/studio/_components/codevalancheStudioAutomationList.tsx","uiEmptyStateCopy.noAutomationRunsYet","BlankSlate"],
+["app/studio/settings/_components/CodevalancheKeyboardShortcutsPanel.tsx","settings.shortcuts.noShortcutMatchesThatSearch","EmptyState"],
+["app/studio/settings/_components/CodevalancheDesktopSettingsBrowserHistoryPage.tsx","settings.browser.historyEmpty","EmptyState"],
+["app/studio/settings/_components/CodevalancheDesktopSettingsBrowserHistoryPage.tsx","settings.browser.readingData","LoadingState"],
+["app/studio/settings/_components/CodevalancheDesktopSettingsBrowserSection.tsx","settings.browser.downloadHistoryEmpty","EmptyState"],
+["app/studio/settings/_components/CodevalancheDesktopSettingsBrowserSection.tsx","settings.browser.siteOverridesEmpty","EmptyState"],
+["app/studio/settings/_components/CodevalancheDesktopSettingsBrowserSection.tsx","settings.browser.readingData","LoadingState"],
+["app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx","studio.core.loadingEnvironment","LoadingState"]
+]

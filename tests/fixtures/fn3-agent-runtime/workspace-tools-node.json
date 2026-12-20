@@ -1,0 +1,1790 @@
+{
+  "now": "2026-10-29T00:00:00.000Z",
+  "manifest": {
+    "generatedAt": "2026-10-29T00:00:00.000Z",
+    "sourceOfTruth": "Tier 2 workspace filesystem",
+    "tools": [
+      {
+        "name": "list_files",
+        "label": "List files",
+        "description": "Return a bounded inventory of workspace source files visible to the agent.",
+        "inputSchema": {
+          "maxFiles": "Optional integer 1-200. Defaults to 80.",
+          "includeContentPreview": "Optional boolean. Include a short content preview per file."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "read_file",
+        "label": "Read file",
+        "description": "Read one file from the approved app/components/lib workspace surface.",
+        "inputSchema": {
+          "path": "Workspace-relative file path."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "write_file",
+        "label": "Write file",
+        "description": "Write a complete replacement file inside the approved workspace surface.",
+        "inputSchema": {
+          "path": "Workspace-relative file path.",
+          "content": "Complete file content.",
+          "summary": "Optional activity summary."
+        },
+        "writeAccess": true,
+        "riskLevel": "workspace_write",
+        "requiresConformance": true,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "edit_file",
+        "label": "Edit file",
+        "description": "Perform a deterministic string replacement in one approved workspace file.",
+        "inputSchema": {
+          "path": "Workspace-relative file path.",
+          "find": "Exact string to replace.",
+          "replace": "Replacement string.",
+          "replaceAll": "Optional boolean. Defaults to false.",
+          "summary": "Optional activity summary."
+        },
+        "writeAccess": true,
+        "riskLevel": "workspace_write",
+        "requiresConformance": true,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "apply_operations",
+        "label": "Apply typed operations",
+        "description": "Apply AST-backed CodevalancheOperation edits with explicit selector grammar. Prefer this for narrow existing-file edits; use write_file only for complex bounded replacements or new scaffold files.",
+        "inputSchema": {
+          "operations": "Non-empty array of CodevalancheOperation objects. JSX selectors: component:Name, component:Name[0], id:value, testid:value, class:token. text:Exact copy only works for EditText.",
+          "summary": "Optional activity summary."
+        },
+        "writeAccess": true,
+        "riskLevel": "workspace_write",
+        "requiresConformance": true,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "run_checks",
+        "label": "Run checks",
+        "description": "Run persisted workspace checks.",
+        "inputSchema": {},
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "run_preview",
+        "label": "Run preview",
+        "description": "Start, stop, or inspect a workspace preview and return runtime diagnostics. Codevalanche serves genuinely static projects directly and may run one uniquely resolved Next.js or Vite dev server behind its strict package policy and local preview isolation controls.",
+        "inputSchema": {
+          "action": "start, stop, or status. start uses a directly runnable project root; ambiguous nested projects fail closed instead of being guessed.",
+          "includeLog": "Optional boolean. Include recent preview log tail.",
+          "logLineLimit": "Optional integer 1-400. Defaults to 160.",
+          "waitForReady": "Optional boolean. Wait for installing/starting preview sessions to settle before diagnostics. Defaults to true.",
+          "maxWaitMs": "Optional integer 0-60000. Maximum preview wait. Defaults to 15000.",
+          "pollIntervalMs": "Optional integer 100-5000. Preview polling interval. Defaults to 500."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "get_preview",
+        "label": "Get preview",
+        "description": "Read the current preview session and optionally include recent preview logs.",
+        "inputSchema": {
+          "includeLog": "Optional boolean. Include recent preview log tail.",
+          "logLineLimit": "Optional integer 1-240. Defaults to 80."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_observe",
+        "label": "Observe preview browser",
+        "description": "Open or reuse the active workspace preview in a controlled browser session and return bounded visible text, interactive elements, console errors, and network failures.",
+        "inputSchema": {
+          "url": "Optional same-origin preview URL or path. Defaults to the active preview root.",
+          "includeScreenshot": "Optional boolean. Capture a screenshot artifact. Defaults to false.",
+          "maxTextLength": "Optional integer 200-6000. Defaults to 2400.",
+          "waitMs": "Optional integer 0-30000. Wait after navigation before collecting browser evidence. Defaults to 0.",
+          "forceReload": "Optional boolean. Force a fresh navigation even when the URL is unchanged; required for trustworthy post-mutation evidence. Defaults to false.",
+          "waitForSelector": "Optional Playwright selector that must become visible before evidence is collected; fails closed on timeout.",
+          "waitForText": "Optional visible text that must appear before evidence is collected; fails closed on timeout.",
+          "waitForTimeoutMs": "Optional integer 100-10000. Bounded wait for waitForSelector/waitForText. Defaults to 5000.",
+          "viewportWidth": "Optional integer 320-2400. Defaults to 1365.",
+          "viewportHeight": "Optional integer 320-1800. Defaults to 900."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_screenshot",
+        "label": "Capture preview screenshot",
+        "description": "Capture a screenshot from the controlled preview browser session and persist it as bounded workspace evidence.",
+        "inputSchema": {
+          "url": "Optional same-origin preview URL or path. Defaults to the current controlled preview page.",
+          "fullPage": "Optional boolean. Defaults to true.",
+          "viewportWidth": "Optional integer 320-2400. Defaults to 1365.",
+          "viewportHeight": "Optional integer 320-1800. Defaults to 900."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_click",
+        "label": "Click preview browser",
+        "description": "Click one element inside the active same-origin preview browser session, addressed by a snapshot ref or a selector.",
+        "inputSchema": {
+          "ref": "Element ref (e1, e2, ...) from the latest browser_observe. Requires snapshotId. Preferred over selector.",
+          "snapshotId": "The snapshotId the ref was read from. A ref from a superseded snapshot is refused.",
+          "selector": "Playwright selector or text selector scoped to the active preview. Use only without a ref.",
+          "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_hover",
+        "label": "Hover preview browser",
+        "description": "Move the preview browser pointer over one element addressed by the current snapshot.",
+        "inputSchema": {
+          "ref": "Element ref from the latest browser_observe. Requires snapshotId.",
+          "snapshotId": "The snapshotId the ref was read from.",
+          "selector": "Legacy selector accepted only on non-trusted compatibility paths.",
+          "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_scroll",
+        "label": "Scroll preview browser",
+        "description": "Dispatch a bounded wheel gesture over one element addressed by the current snapshot.",
+        "inputSchema": {
+          "ref": "Element ref from the latest browser_observe. Requires snapshotId.",
+          "snapshotId": "The snapshotId the ref was read from.",
+          "selector": "Legacy selector accepted only on non-trusted compatibility paths.",
+          "deltaX": "Optional integer -2000..2000. Defaults to 0.",
+          "deltaY": "Integer -2000..2000. At least one delta must be non-zero.",
+          "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_drag",
+        "label": "Drag in preview browser",
+        "description": "Drag from one current-snapshot element to another inside the active preview session.",
+        "inputSchema": {
+          "ref": "Source element ref from the latest browser_observe. Requires snapshotId.",
+          "snapshotId": "The snapshotId the source ref was read from.",
+          "targetRef": "Destination ref from the same current snapshot. Requires targetSnapshotId.",
+          "targetSnapshotId": "The snapshotId the destination ref was read from.",
+          "selector": "Legacy source selector accepted only on non-trusted compatibility paths.",
+          "targetSelector": "Legacy destination selector accepted only on non-trusted compatibility paths.",
+          "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_type",
+        "label": "Type in preview browser",
+        "description": "Fill or type into one element inside the active same-origin preview browser session, addressed by a snapshot ref or a selector.",
+        "inputSchema": {
+          "ref": "Element ref (e1, e2, ...) from the latest browser_observe. Requires snapshotId. Preferred over selector.",
+          "snapshotId": "The snapshotId the ref was read from. A ref from a superseded snapshot is refused.",
+          "selector": "Playwright selector scoped to the active preview. Use only without a ref.",
+          "text": "Text to enter, max 4000 chars.",
+          "clear": "Optional boolean. Clear/fill the field before typing. Defaults to false.",
+          "submit": "Optional boolean. Press Enter after typing. Defaults to false.",
+          "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_press",
+        "label": "Press key in preview browser",
+        "description": "Press one safe keyboard key inside the active same-origin preview browser session.",
+        "inputSchema": {
+          "key": "Safe Playwright key such as Enter, Tab, Escape, ArrowDown, Backspace, Delete, Home, End, PageDown, or PageUp."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_navigate",
+        "label": "Navigate preview browser",
+        "description": "Navigate the controlled browser session to a same-origin preview path or URL.",
+        "inputSchema": {
+          "url": "Same-origin preview URL or root-relative path.",
+          "viewportWidth": "Optional integer 320-2400. Defaults to current viewport.",
+          "viewportHeight": "Optional integer 320-1800. Defaults to current viewport."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "browser_history",
+        "label": "Traverse preview browser history",
+        "description": "Move the controlled preview browser back or forward through its own history, or reload the current document. Reaching either end of the stack is reported as a successful no-move, not a failure, so it is not worth retrying.",
+        "inputSchema": {
+          "direction": "back, forward, or reload. Required."
+        },
+        "writeAccess": false,
+        "riskLevel": "command_execution",
+        "requiresConformance": false,
+        "requiresPreview": true,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "search_codebase",
+        "label": "Search codebase",
+        "description": "Search workspace source text and return bounded line-level matches.",
+        "inputSchema": {
+          "query": "Text query to find in source files.",
+          "maxResults": "Optional integer 1-80. Defaults to 40."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_get_active_goal",
+        "label": "Get active Codevalanche goal",
+        "description": "Read the authoritative active Codevalanche goal for the exact server-bound workspace conversation.",
+        "inputSchema": {},
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_context",
+        "label": "Read Codevalanche harness context",
+        "description": "Read the exact server-bound workspace, conversation, run, retry lineage, and model identity for this Codevalanche MCP harness call.",
+        "inputSchema": {},
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_capabilities",
+        "label": "Read Codevalanche harness capabilities",
+        "description": "Read truthful Codevalanche MCP harness limits, child inheritance, communication, wait, and steering semantics.",
+        "inputSchema": {},
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_list_conversations",
+        "label": "List Codevalanche conversations",
+        "description": "Pull the workspace conversation catalog and durable partial Codevalanche-known peer-run registry.",
+        "inputSchema": {},
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_read_conversation",
+        "label": "Read Codevalanche conversation",
+        "description": "Read a bounded cursor-paginated projection of one validated workspace conversation, including its latest assistant answer.",
+        "inputSchema": {
+          "conversationId": "Required workspace conversation ID.",
+          "limit": "Optional integer 1-20. Defaults to 20.",
+          "beforeMessageId": "Optional stable message cursor for the next older page."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_read_inbox",
+        "label": "Read Codevalanche inbox",
+        "description": "Pull passive coordination messages addressed to this exact server-bound conversation.",
+        "inputSchema": {},
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_send_message",
+        "label": "Send Codevalanche message",
+        "description": "Deliver one passive, content-addressed message to one validated workspace conversation.",
+        "inputSchema": {
+          "toConversationId": "Required destination conversation ID.",
+          "body": "Required opaque message body."
+        },
+        "writeAccess": true,
+        "riskLevel": "workspace_write",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_create_conversation",
+        "label": "Create Codevalanche conversation",
+        "description": "Use this Codevalanche tool, not native agent spawning, to create exactly one workspace conversation, optionally deliver one passive initial message, and optionally run one active turn there.",
+        "inputSchema": {
+          "title": "Required conversation title.",
+          "body": "Optional opaque initial message body.",
+          "runPrompt": "Optional prompt that starts and settles one real active turn in the created conversation.",
+          "idempotencyKey": "Optional retry-stable idempotency key."
+        },
+        "writeAccess": true,
+        "riskLevel": "workspace_write",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_create_conversations",
+        "label": "Create Codevalanche conversations",
+        "description": "Persist one immutable exact plan, create up to eight child conversations idempotently, deliver optional passive handoffs, and start native child turns asynchronously with exact parent inheritance.",
+        "inputSchema": {
+          "requestId": "Required retry-stable request ID bound immutably to the exact child plan.",
+          "children": "Required array of 1-8 children. Each child has title, optional body, and optional runPrompt. Total runPrompt text is capped at 200000 characters."
+        },
+        "writeAccess": true,
+        "riskLevel": "workspace_write",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_wait_for_conversations",
+        "label": "Wait for Codevalanche conversations",
+        "description": "Boundedly wait for exact durable child-run bindings, reconcile terminal outcomes, and return pending rather than exceeding the MCP timeout.",
+        "inputSchema": {
+          "operationId": "Required Codevalanche harness operation ID.",
+          "maxWaitMs": "Optional integer 0-45000. Defaults to 30000.",
+          "pollIntervalMs": "Optional integer 10-2000. Defaults to 250."
+        },
+        "writeAccess": true,
+        "riskLevel": "workspace_write",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_interrupt_conversation",
+        "label": "Interrupt Codevalanche child",
+        "description": "Durably cancel one exact child run bound to an operation owned by this root conversation/run lineage.",
+        "inputSchema": {
+          "operationId": "Required Codevalanche harness operation ID.",
+          "childId": "Required child ID from that operation."
+        },
+        "writeAccess": true,
+        "riskLevel": "workspace_write",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_diagnose_run",
+        "label": "Diagnose Codevalanche harness operation",
+        "description": "Read stored and currently observed child-run bindings for one operation without claiming unknown provider capabilities.",
+        "inputSchema": {
+          "operationId": "Required Codevalanche harness operation ID."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_list_automations",
+        "label": "List Codevalanche automations",
+        "description": "List this workspace's automations with their trigger, model, enabled state, and revision. Read-only.",
+        "inputSchema": {
+          "limit": "Optional integer 1-50. Defaults to 50."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_read_automation",
+        "label": "Read Codevalanche automation",
+        "description": "Read one automation's definition plus a bounded tail of its run history. Saved approval patterns are returned as a count, never as text.",
+        "inputSchema": {
+          "automationId": "Required automation ID.",
+          "runLimit": "Optional integer 0-20. Recent runs to include. Defaults to 5."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_list_automation_runs",
+        "label": "Read Codevalanche automation run history",
+        "description": "Read the workspace automation run ledger, newest first, optionally filtered to one automation. Read-only.",
+        "inputSchema": {
+          "automationId": "Optional automation ID filter.",
+          "limit": "Optional integer 1-50. Defaults to 20."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "codevalanche_set_automation_enabled",
+        "label": "Enable or disable a Codevalanche automation",
+        "description": "Enable or disable one existing automation. Refused without an explicit replayable authority grant: an agent that can turn its own schedule on is a runaway. Creating or reprogramming an automation is not exposed at all.",
+        "inputSchema": {
+          "automationId": "Required automation ID.",
+          "enabled": "Required boolean."
+        },
+        "writeAccess": true,
+        "riskLevel": "workspace_write",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      }
+    ]
+  },
+  "publicManifest": {
+    "generatedAt": "2026-10-29T00:00:00.000Z",
+    "sourceOfTruth": "Tier 2 workspace filesystem (read-only public invocation channel)",
+    "tools": [
+      {
+        "name": "list_files",
+        "label": "List files",
+        "description": "Return a bounded inventory of workspace source files visible to the agent.",
+        "inputSchema": {
+          "maxFiles": "Optional integer 1-200. Defaults to 80.",
+          "includeContentPreview": "Optional boolean. Include a short content preview per file."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "read_file",
+        "label": "Read file",
+        "description": "Read one file from the approved app/components/lib workspace surface.",
+        "inputSchema": {
+          "path": "Workspace-relative file path."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      },
+      {
+        "name": "search_codebase",
+        "label": "Search codebase",
+        "description": "Search workspace source text and return bounded line-level matches.",
+        "inputSchema": {
+          "query": "Text query to find in source files.",
+          "maxResults": "Optional integer 1-80. Defaults to 40."
+        },
+        "writeAccess": false,
+        "riskLevel": "read_only",
+        "requiresConformance": false,
+        "requiresPreview": false,
+        "requiresHumanReview": false
+      }
+    ],
+    "mutatingExecutionChannel": "durable_agent_run"
+  },
+  "decisions": [
+    {
+      "name": "list_files",
+      "result": {
+        "allowed": true,
+        "definition": {
+          "name": "list_files",
+          "label": "List files",
+          "description": "Return a bounded inventory of workspace source files visible to the agent.",
+          "inputSchema": {
+            "maxFiles": "Optional integer 1-200. Defaults to 80.",
+            "includeContentPreview": "Optional boolean. Include a short content preview per file."
+          },
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        }
+      }
+    },
+    {
+      "name": "read_file",
+      "result": {
+        "allowed": true,
+        "definition": {
+          "name": "read_file",
+          "label": "Read file",
+          "description": "Read one file from the approved app/components/lib workspace surface.",
+          "inputSchema": {
+            "path": "Workspace-relative file path."
+          },
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        }
+      }
+    },
+    {
+      "name": "write_file",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "write_file",
+          "label": "Write file",
+          "description": "Write a complete replacement file inside the approved workspace surface.",
+          "inputSchema": {
+            "path": "Workspace-relative file path.",
+            "content": "Complete file content.",
+            "summary": "Optional activity summary."
+          },
+          "writeAccess": true,
+          "riskLevel": "workspace_write",
+          "requiresConformance": true,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool write_file must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "edit_file",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "edit_file",
+          "label": "Edit file",
+          "description": "Perform a deterministic string replacement in one approved workspace file.",
+          "inputSchema": {
+            "path": "Workspace-relative file path.",
+            "find": "Exact string to replace.",
+            "replace": "Replacement string.",
+            "replaceAll": "Optional boolean. Defaults to false.",
+            "summary": "Optional activity summary."
+          },
+          "writeAccess": true,
+          "riskLevel": "workspace_write",
+          "requiresConformance": true,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool edit_file must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "apply_operations",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "apply_operations",
+          "label": "Apply typed operations",
+          "description": "Apply AST-backed CodevalancheOperation edits with explicit selector grammar. Prefer this for narrow existing-file edits; use write_file only for complex bounded replacements or new scaffold files.",
+          "inputSchema": {
+            "operations": "Non-empty array of CodevalancheOperation objects. JSX selectors: component:Name, component:Name[0], id:value, testid:value, class:token. text:Exact copy only works for EditText.",
+            "summary": "Optional activity summary."
+          },
+          "writeAccess": true,
+          "riskLevel": "workspace_write",
+          "requiresConformance": true,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool apply_operations must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "run_checks",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "run_checks",
+          "label": "Run checks",
+          "description": "Run persisted workspace checks.",
+          "inputSchema": {},
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool run_checks must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "run_preview",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "run_preview",
+          "label": "Run preview",
+          "description": "Start, stop, or inspect a workspace preview and return runtime diagnostics. Codevalanche serves genuinely static projects directly and may run one uniquely resolved Next.js or Vite dev server behind its strict package policy and local preview isolation controls.",
+          "inputSchema": {
+            "action": "start, stop, or status. start uses a directly runnable project root; ambiguous nested projects fail closed instead of being guessed.",
+            "includeLog": "Optional boolean. Include recent preview log tail.",
+            "logLineLimit": "Optional integer 1-400. Defaults to 160.",
+            "waitForReady": "Optional boolean. Wait for installing/starting preview sessions to settle before diagnostics. Defaults to true.",
+            "maxWaitMs": "Optional integer 0-60000. Maximum preview wait. Defaults to 15000.",
+            "pollIntervalMs": "Optional integer 100-5000. Preview polling interval. Defaults to 500."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool run_preview must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "get_preview",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "get_preview",
+          "label": "Get preview",
+          "description": "Read the current preview session and optionally include recent preview logs.",
+          "inputSchema": {
+            "includeLog": "Optional boolean. Include recent preview log tail.",
+            "logLineLimit": "Optional integer 1-240. Defaults to 80."
+          },
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool get_preview must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_observe",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_observe",
+          "label": "Observe preview browser",
+          "description": "Open or reuse the active workspace preview in a controlled browser session and return bounded visible text, interactive elements, console errors, and network failures.",
+          "inputSchema": {
+            "url": "Optional same-origin preview URL or path. Defaults to the active preview root.",
+            "includeScreenshot": "Optional boolean. Capture a screenshot artifact. Defaults to false.",
+            "maxTextLength": "Optional integer 200-6000. Defaults to 2400.",
+            "waitMs": "Optional integer 0-30000. Wait after navigation before collecting browser evidence. Defaults to 0.",
+            "forceReload": "Optional boolean. Force a fresh navigation even when the URL is unchanged; required for trustworthy post-mutation evidence. Defaults to false.",
+            "waitForSelector": "Optional Playwright selector that must become visible before evidence is collected; fails closed on timeout.",
+            "waitForText": "Optional visible text that must appear before evidence is collected; fails closed on timeout.",
+            "waitForTimeoutMs": "Optional integer 100-10000. Bounded wait for waitForSelector/waitForText. Defaults to 5000.",
+            "viewportWidth": "Optional integer 320-2400. Defaults to 1365.",
+            "viewportHeight": "Optional integer 320-1800. Defaults to 900."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_observe must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_screenshot",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_screenshot",
+          "label": "Capture preview screenshot",
+          "description": "Capture a screenshot from the controlled preview browser session and persist it as bounded workspace evidence.",
+          "inputSchema": {
+            "url": "Optional same-origin preview URL or path. Defaults to the current controlled preview page.",
+            "fullPage": "Optional boolean. Defaults to true.",
+            "viewportWidth": "Optional integer 320-2400. Defaults to 1365.",
+            "viewportHeight": "Optional integer 320-1800. Defaults to 900."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_screenshot must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_click",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_click",
+          "label": "Click preview browser",
+          "description": "Click one element inside the active same-origin preview browser session, addressed by a snapshot ref or a selector.",
+          "inputSchema": {
+            "ref": "Element ref (e1, e2, ...) from the latest browser_observe. Requires snapshotId. Preferred over selector.",
+            "snapshotId": "The snapshotId the ref was read from. A ref from a superseded snapshot is refused.",
+            "selector": "Playwright selector or text selector scoped to the active preview. Use only without a ref.",
+            "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_click must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_hover",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_hover",
+          "label": "Hover preview browser",
+          "description": "Move the preview browser pointer over one element addressed by the current snapshot.",
+          "inputSchema": {
+            "ref": "Element ref from the latest browser_observe. Requires snapshotId.",
+            "snapshotId": "The snapshotId the ref was read from.",
+            "selector": "Legacy selector accepted only on non-trusted compatibility paths.",
+            "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_hover must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_scroll",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_scroll",
+          "label": "Scroll preview browser",
+          "description": "Dispatch a bounded wheel gesture over one element addressed by the current snapshot.",
+          "inputSchema": {
+            "ref": "Element ref from the latest browser_observe. Requires snapshotId.",
+            "snapshotId": "The snapshotId the ref was read from.",
+            "selector": "Legacy selector accepted only on non-trusted compatibility paths.",
+            "deltaX": "Optional integer -2000..2000. Defaults to 0.",
+            "deltaY": "Integer -2000..2000. At least one delta must be non-zero.",
+            "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_scroll must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_drag",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_drag",
+          "label": "Drag in preview browser",
+          "description": "Drag from one current-snapshot element to another inside the active preview session.",
+          "inputSchema": {
+            "ref": "Source element ref from the latest browser_observe. Requires snapshotId.",
+            "snapshotId": "The snapshotId the source ref was read from.",
+            "targetRef": "Destination ref from the same current snapshot. Requires targetSnapshotId.",
+            "targetSnapshotId": "The snapshotId the destination ref was read from.",
+            "selector": "Legacy source selector accepted only on non-trusted compatibility paths.",
+            "targetSelector": "Legacy destination selector accepted only on non-trusted compatibility paths.",
+            "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_drag must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_type",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_type",
+          "label": "Type in preview browser",
+          "description": "Fill or type into one element inside the active same-origin preview browser session, addressed by a snapshot ref or a selector.",
+          "inputSchema": {
+            "ref": "Element ref (e1, e2, ...) from the latest browser_observe. Requires snapshotId. Preferred over selector.",
+            "snapshotId": "The snapshotId the ref was read from. A ref from a superseded snapshot is refused.",
+            "selector": "Playwright selector scoped to the active preview. Use only without a ref.",
+            "text": "Text to enter, max 4000 chars.",
+            "clear": "Optional boolean. Clear/fill the field before typing. Defaults to false.",
+            "submit": "Optional boolean. Press Enter after typing. Defaults to false.",
+            "timeoutMs": "Optional integer 500-10000. Defaults to 5000."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_type must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_press",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_press",
+          "label": "Press key in preview browser",
+          "description": "Press one safe keyboard key inside the active same-origin preview browser session.",
+          "inputSchema": {
+            "key": "Safe Playwright key such as Enter, Tab, Escape, ArrowDown, Backspace, Delete, Home, End, PageDown, or PageUp."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_press must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_navigate",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_navigate",
+          "label": "Navigate preview browser",
+          "description": "Navigate the controlled browser session to a same-origin preview path or URL.",
+          "inputSchema": {
+            "url": "Same-origin preview URL or root-relative path.",
+            "viewportWidth": "Optional integer 320-2400. Defaults to current viewport.",
+            "viewportHeight": "Optional integer 320-1800. Defaults to current viewport."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_navigate must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "browser_history",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "browser_history",
+          "label": "Traverse preview browser history",
+          "description": "Move the controlled preview browser back or forward through its own history, or reload the current document. Reaching either end of the stack is reported as a successful no-move, not a failure, so it is not worth retrying.",
+          "inputSchema": {
+            "direction": "back, forward, or reload. Required."
+          },
+          "writeAccess": false,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": true,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool browser_history must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "search_codebase",
+      "result": {
+        "allowed": true,
+        "definition": {
+          "name": "search_codebase",
+          "label": "Search codebase",
+          "description": "Search workspace source text and return bounded line-level matches.",
+          "inputSchema": {
+            "query": "Text query to find in source files.",
+            "maxResults": "Optional integer 1-80. Defaults to 40."
+          },
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        }
+      }
+    },
+    {
+      "name": "codevalanche_get_active_goal",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_get_active_goal",
+          "label": "Get active Codevalanche goal",
+          "description": "Read the authoritative active Codevalanche goal for the exact server-bound workspace conversation.",
+          "inputSchema": {},
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_get_active_goal must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_context",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_context",
+          "label": "Read Codevalanche harness context",
+          "description": "Read the exact server-bound workspace, conversation, run, retry lineage, and model identity for this Codevalanche MCP harness call.",
+          "inputSchema": {},
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_context must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_capabilities",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_capabilities",
+          "label": "Read Codevalanche harness capabilities",
+          "description": "Read truthful Codevalanche MCP harness limits, child inheritance, communication, wait, and steering semantics.",
+          "inputSchema": {},
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_capabilities must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_list_conversations",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_list_conversations",
+          "label": "List Codevalanche conversations",
+          "description": "Pull the workspace conversation catalog and durable partial Codevalanche-known peer-run registry.",
+          "inputSchema": {},
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_list_conversations must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_read_conversation",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_read_conversation",
+          "label": "Read Codevalanche conversation",
+          "description": "Read a bounded cursor-paginated projection of one validated workspace conversation, including its latest assistant answer.",
+          "inputSchema": {
+            "conversationId": "Required workspace conversation ID.",
+            "limit": "Optional integer 1-20. Defaults to 20.",
+            "beforeMessageId": "Optional stable message cursor for the next older page."
+          },
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_read_conversation must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_read_inbox",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_read_inbox",
+          "label": "Read Codevalanche inbox",
+          "description": "Pull passive coordination messages addressed to this exact server-bound conversation.",
+          "inputSchema": {},
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_read_inbox must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_send_message",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_send_message",
+          "label": "Send Codevalanche message",
+          "description": "Deliver one passive, content-addressed message to one validated workspace conversation.",
+          "inputSchema": {
+            "toConversationId": "Required destination conversation ID.",
+            "body": "Required opaque message body."
+          },
+          "writeAccess": true,
+          "riskLevel": "workspace_write",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_send_message must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_create_conversation",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_create_conversation",
+          "label": "Create Codevalanche conversation",
+          "description": "Use this Codevalanche tool, not native agent spawning, to create exactly one workspace conversation, optionally deliver one passive initial message, and optionally run one active turn there.",
+          "inputSchema": {
+            "title": "Required conversation title.",
+            "body": "Optional opaque initial message body.",
+            "runPrompt": "Optional prompt that starts and settles one real active turn in the created conversation.",
+            "idempotencyKey": "Optional retry-stable idempotency key."
+          },
+          "writeAccess": true,
+          "riskLevel": "workspace_write",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_create_conversation must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_create_conversations",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_create_conversations",
+          "label": "Create Codevalanche conversations",
+          "description": "Persist one immutable exact plan, create up to eight child conversations idempotently, deliver optional passive handoffs, and start native child turns asynchronously with exact parent inheritance.",
+          "inputSchema": {
+            "requestId": "Required retry-stable request ID bound immutably to the exact child plan.",
+            "children": "Required array of 1-8 children. Each child has title, optional body, and optional runPrompt. Total runPrompt text is capped at 200000 characters."
+          },
+          "writeAccess": true,
+          "riskLevel": "workspace_write",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_create_conversations must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_wait_for_conversations",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_wait_for_conversations",
+          "label": "Wait for Codevalanche conversations",
+          "description": "Boundedly wait for exact durable child-run bindings, reconcile terminal outcomes, and return pending rather than exceeding the MCP timeout.",
+          "inputSchema": {
+            "operationId": "Required Codevalanche harness operation ID.",
+            "maxWaitMs": "Optional integer 0-45000. Defaults to 30000.",
+            "pollIntervalMs": "Optional integer 10-2000. Defaults to 250."
+          },
+          "writeAccess": true,
+          "riskLevel": "workspace_write",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_wait_for_conversations must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_interrupt_conversation",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_interrupt_conversation",
+          "label": "Interrupt Codevalanche child",
+          "description": "Durably cancel one exact child run bound to an operation owned by this root conversation/run lineage.",
+          "inputSchema": {
+            "operationId": "Required Codevalanche harness operation ID.",
+            "childId": "Required child ID from that operation."
+          },
+          "writeAccess": true,
+          "riskLevel": "workspace_write",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_interrupt_conversation must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_diagnose_run",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_diagnose_run",
+          "label": "Diagnose Codevalanche harness operation",
+          "description": "Read stored and currently observed child-run bindings for one operation without claiming unknown provider capabilities.",
+          "inputSchema": {
+            "operationId": "Required Codevalanche harness operation ID."
+          },
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_diagnose_run must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_list_automations",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_list_automations",
+          "label": "List Codevalanche automations",
+          "description": "List this workspace's automations with their trigger, model, enabled state, and revision. Read-only.",
+          "inputSchema": {
+            "limit": "Optional integer 1-50. Defaults to 50."
+          },
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_list_automations must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_read_automation",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_read_automation",
+          "label": "Read Codevalanche automation",
+          "description": "Read one automation's definition plus a bounded tail of its run history. Saved approval patterns are returned as a count, never as text.",
+          "inputSchema": {
+            "automationId": "Required automation ID.",
+            "runLimit": "Optional integer 0-20. Recent runs to include. Defaults to 5."
+          },
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_read_automation must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_list_automation_runs",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_list_automation_runs",
+          "label": "Read Codevalanche automation run history",
+          "description": "Read the workspace automation run ledger, newest first, optionally filtered to one automation. Read-only.",
+          "inputSchema": {
+            "automationId": "Optional automation ID filter.",
+            "limit": "Optional integer 1-50. Defaults to 20."
+          },
+          "writeAccess": false,
+          "riskLevel": "read_only",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_list_automation_runs must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "codevalanche_set_automation_enabled",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "codevalanche_set_automation_enabled",
+          "label": "Enable or disable a Codevalanche automation",
+          "description": "Enable or disable one existing automation. Refused without an explicit replayable authority grant: an agent that can turn its own schedule on is a runaway. Creating or reprogramming an automation is not exposed at all.",
+          "inputSchema": {
+            "automationId": "Required automation ID.",
+            "enabled": "Required boolean."
+          },
+          "writeAccess": true,
+          "riskLevel": "workspace_write",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": false
+        },
+        "code": "mutating_agent_tool_requires_durable_run",
+        "message": "Side-effecting or privileged workspace tool codevalanche_set_automation_enabled must run through a server-authorized durable agent run."
+      }
+    },
+    {
+      "name": "run_command",
+      "result": {
+        "allowed": false,
+        "definition": {
+          "name": "run_command",
+          "label": "Run command",
+          "description": "Run a guarded workspace command on the host. Execution is explicit, human-reviewed, cwd-confined, denylisted, output-redacted, and audited.",
+          "inputSchema": {
+            "command": "Command string to run. Required.",
+            "cwd": "Optional workspace-relative working directory. Defaults to workspace root.",
+            "shell": "Optional boolean. Defaults to true; shell=false is currently blocked.",
+            "timeoutMs": "Optional integer 1000-600000. Defaults to 120000.",
+            "reason": "Required short reason shown in audit/approval UI."
+          },
+          "writeAccess": true,
+          "riskLevel": "command_execution",
+          "requiresConformance": false,
+          "requiresPreview": false,
+          "requiresHumanReview": true
+        },
+        "code": "agent_tool_quarantined",
+        "message": "Workspace tool run_command is quarantined and unavailable because Codevalanche does not currently expose a durable isolated command-execution path."
+      }
+    }
+  ],
+  "listCases": [
+    {
+      "input": {},
+      "inventory": [
+        {
+          "path": "z.ts",
+          "content": "const z = 1\n"
+        },
+        {
+          "path": "package.json",
+          "content": "{}\n"
+        },
+        {
+          "path": "app/page.tsx",
+          "content": "export default 1\r\n"
+        },
+        {
+          "path": "app/generated-flow/page.tsx",
+          "content": "export default 2"
+        },
+        {
+          "path": "A.txt",
+          "content": "ș 🦀\n\n"
+        },
+        {
+          "path": "a.txt",
+          "content": ""
+        },
+        {
+          "path": "secret.key",
+          "content": "private"
+        },
+        {
+          "path": "secrets/token.txt",
+          "content": "private"
+        },
+        {
+          "path": ".creator/agent-tools.json",
+          "content": "private"
+        },
+        {
+          "path": "binary.png",
+          "content": null
+        },
+        {
+          "path": "notes.md",
+          "content": "line 1\r\nline 2\r\nline 3\r\nline 4\r\nline 5\r\nline 6\r\nline 7\r\nline 8\r\nline 9\r\nline 10\r\nline 11\r\nline 12\r\nline 13\r\nline 14\r\nline 15"
+        }
+      ],
+      "result": {
+        "summary": "Listed 7 workspace files.",
+        "changedPaths": [],
+        "payload": {
+          "fileCount": 7,
+          "files": [
+            {
+              "path": "package.json",
+              "lineCount": 1,
+              "sizeBytes": 3,
+              "preview": null
+            },
+            {
+              "path": "app/generated-flow/page.tsx",
+              "lineCount": 1,
+              "sizeBytes": 16,
+              "preview": null
+            },
+            {
+              "path": "app/page.tsx",
+              "lineCount": 1,
+              "sizeBytes": 18,
+              "preview": null
+            },
+            {
+              "path": "a.txt",
+              "lineCount": 0,
+              "sizeBytes": 0,
+              "preview": null
+            },
+            {
+              "path": "A.txt",
+              "lineCount": 2,
+              "sizeBytes": 9,
+              "preview": null
+            },
+            {
+              "path": "notes.md",
+              "lineCount": 15,
+              "sizeBytes": 124,
+              "preview": null
+            },
+            {
+              "path": "z.ts",
+              "lineCount": 1,
+              "sizeBytes": 12,
+              "preview": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "maxFiles": 1
+      },
+      "inventory": [
+        {
+          "path": "z.ts",
+          "content": "const z = 1\n"
+        },
+        {
+          "path": "package.json",
+          "content": "{}\n"
+        },
+        {
+          "path": "app/page.tsx",
+          "content": "export default 1\r\n"
+        },
+        {
+          "path": "app/generated-flow/page.tsx",
+          "content": "export default 2"
+        },
+        {
+          "path": "A.txt",
+          "content": "ș 🦀\n\n"
+        },
+        {
+          "path": "a.txt",
+          "content": ""
+        },
+        {
+          "path": "secret.key",
+          "content": "private"
+        },
+        {
+          "path": "secrets/token.txt",
+          "content": "private"
+        },
+        {
+          "path": ".creator/agent-tools.json",
+          "content": "private"
+        },
+        {
+          "path": "binary.png",
+          "content": null
+        },
+        {
+          "path": "notes.md",
+          "content": "line 1\r\nline 2\r\nline 3\r\nline 4\r\nline 5\r\nline 6\r\nline 7\r\nline 8\r\nline 9\r\nline 10\r\nline 11\r\nline 12\r\nline 13\r\nline 14\r\nline 15"
+        }
+      ],
+      "result": {
+        "summary": "Listed 1 workspace files.",
+        "changedPaths": [],
+        "payload": {
+          "fileCount": 1,
+          "files": [
+            {
+              "path": "package.json",
+              "lineCount": 1,
+              "sizeBytes": 3,
+              "preview": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "maxFiles": 3,
+        "includeContentPreview": true
+      },
+      "inventory": [
+        {
+          "path": "z.ts",
+          "content": "const z = 1\n"
+        },
+        {
+          "path": "package.json",
+          "content": "{}\n"
+        },
+        {
+          "path": "app/page.tsx",
+          "content": "export default 1\r\n"
+        },
+        {
+          "path": "app/generated-flow/page.tsx",
+          "content": "export default 2"
+        },
+        {
+          "path": "A.txt",
+          "content": "ș 🦀\n\n"
+        },
+        {
+          "path": "a.txt",
+          "content": ""
+        },
+        {
+          "path": "secret.key",
+          "content": "private"
+        },
+        {
+          "path": "secrets/token.txt",
+          "content": "private"
+        },
+        {
+          "path": ".creator/agent-tools.json",
+          "content": "private"
+        },
+        {
+          "path": "binary.png",
+          "content": null
+        },
+        {
+          "path": "notes.md",
+          "content": "line 1\r\nline 2\r\nline 3\r\nline 4\r\nline 5\r\nline 6\r\nline 7\r\nline 8\r\nline 9\r\nline 10\r\nline 11\r\nline 12\r\nline 13\r\nline 14\r\nline 15"
+        }
+      ],
+      "result": {
+        "summary": "Listed 3 workspace files.",
+        "changedPaths": [],
+        "payload": {
+          "fileCount": 3,
+          "files": [
+            {
+              "path": "package.json",
+              "lineCount": 1,
+              "sizeBytes": 3,
+              "preview": "{}\n"
+            },
+            {
+              "path": "app/generated-flow/page.tsx",
+              "lineCount": 1,
+              "sizeBytes": 16,
+              "preview": "export default 2"
+            },
+            {
+              "path": "app/page.tsx",
+              "lineCount": 1,
+              "sizeBytes": 18,
+              "preview": "export default 1\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "maxFiles": 200,
+        "includeContentPreview": true
+      },
+      "inventory": [
+        {
+          "path": "z.ts",
+          "content": "const z = 1\n"
+        },
+        {
+          "path": "package.json",
+          "content": "{}\n"
+        },
+        {
+          "path": "app/page.tsx",
+          "content": "export default 1\r\n"
+        },
+        {
+          "path": "app/generated-flow/page.tsx",
+          "content": "export default 2"
+        },
+        {
+          "path": "A.txt",
+          "content": "ș 🦀\n\n"
+        },
+        {
+          "path": "a.txt",
+          "content": ""
+        },
+        {
+          "path": "secret.key",
+          "content": "private"
+        },
+        {
+          "path": "secrets/token.txt",
+          "content": "private"
+        },
+        {
+          "path": ".creator/agent-tools.json",
+          "content": "private"
+        },
+        {
+          "path": "binary.png",
+          "content": null
+        },
+        {
+          "path": "notes.md",
+          "content": "line 1\r\nline 2\r\nline 3\r\nline 4\r\nline 5\r\nline 6\r\nline 7\r\nline 8\r\nline 9\r\nline 10\r\nline 11\r\nline 12\r\nline 13\r\nline 14\r\nline 15"
+        }
+      ],
+      "result": {
+        "summary": "Listed 7 workspace files.",
+        "changedPaths": [],
+        "payload": {
+          "fileCount": 7,
+          "files": [
+            {
+              "path": "package.json",
+              "lineCount": 1,
+              "sizeBytes": 3,
+              "preview": "{}\n"
+            },
+            {
+              "path": "app/generated-flow/page.tsx",
+              "lineCount": 1,
+              "sizeBytes": 16,
+              "preview": "export default 2"
+            },
+            {
+              "path": "app/page.tsx",
+              "lineCount": 1,
+              "sizeBytes": 18,
+              "preview": "export default 1\n"
+            },
+            {
+              "path": "a.txt",
+              "lineCount": 0,
+              "sizeBytes": 0,
+              "preview": ""
+            },
+            {
+              "path": "A.txt",
+              "lineCount": 2,
+              "sizeBytes": 9,
+              "preview": "ș 🦀\n\n"
+            },
+            {
+              "path": "notes.md",
+              "lineCount": 15,
+              "sizeBytes": 124,
+              "preview": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12"
+            },
+            {
+              "path": "z.ts",
+              "lineCount": 1,
+              "sizeBytes": 12,
+              "preview": "const z = 1\n"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "historyCases": [
+    {
+      "source": null,
+      "result": {
+        "workspaceId": "workspace-fixture",
+        "entries": []
+      }
+    },
+    {
+      "source": "",
+      "result": {
+        "workspaceId": "workspace-fixture",
+        "entries": []
+      }
+    },
+    {
+      "source": "{\"workspaceId\":\"workspace-fixture\",\"entries\":[{\"id\":\"tool-fixture\",\"workspaceId\":\"workspace-fixture\",\"toolName\":\"read_file\",\"status\":\"success\",\"summary\":\"Read source.\",\"writeAccess\":false,\"changedPaths\":[\"src/visible.ts\",\"secrets/token.txt\"],\"input\":{\"path\":\"src/visible.ts\"},\"startedAt\":\"2026-10-29T00:00:00.000Z\",\"completedAt\":\"2026-10-29T00:00:00.000Z\",\"durationMs\":0}]}",
+      "result": {
+        "workspaceId": "workspace-fixture",
+        "entries": [
+          {
+            "id": "tool-fixture",
+            "workspaceId": "workspace-fixture",
+            "toolName": "read_file",
+            "status": "success",
+            "summary": "Read source.",
+            "writeAccess": false,
+            "changedPaths": [
+              "src/visible.ts"
+            ],
+            "input": {
+              "path": "src/visible.ts"
+            },
+            "startedAt": "2026-10-29T00:00:00.000Z",
+            "completedAt": "2026-10-29T00:00:00.000Z",
+            "durationMs": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": "{\"workspaceId\":\"workspace-fixture\",\"entries\":[{\"id\":\"tool-fixture\",\"workspaceId\":\"workspace-fixture\",\"toolName\":\"read_file\",\"status\":\"success\",\"summary\":\"Read source.\",\"writeAccess\":false,\"changedPaths\":[\"src/visible.ts\",\"secrets/token.txt\"],\"input\":{\"path\":\"src/visible.ts\"},\"startedAt\":\"2026-10-29T00:00:00.000Z\",\"completedAt\":\"2026-10-29T00:00:00.000Z\",\"durationMs\":0},{\"id\":\"protected\",\"workspaceId\":\"workspace-fixture\",\"toolName\":\"read_file\",\"status\":\"success\",\"summary\":\"Read source.\",\"writeAccess\":false,\"changedPaths\":[\"src/visible.ts\",\"secrets/token.txt\"],\"input\":{\"nested\":{\"paths\":[\"src/visible.ts\",\"secrets/token.txt\"]}},\"startedAt\":\"2026-10-29T00:00:00.000Z\",\"completedAt\":\"2026-10-29T00:00:00.000Z\",\"durationMs\":0},{\"id\":\"retired\",\"workspaceId\":\"workspace-fixture\",\"toolName\":\"retired_tool_from_older_build\",\"status\":\"success\",\"summary\":\"Read source.\",\"writeAccess\":false,\"changedPaths\":[\"src/visible.ts\",\"secrets/token.txt\"],\"input\":{\"path\":\"src/visible.ts\"},\"startedAt\":\"2026-10-29T00:00:00.000Z\",\"completedAt\":\"2026-10-29T00:00:00.000Z\",\"durationMs\":0}]}",
+      "result": {
+        "workspaceId": "workspace-fixture",
+        "entries": [
+          {
+            "id": "tool-fixture",
+            "workspaceId": "workspace-fixture",
+            "toolName": "read_file",
+            "status": "success",
+            "summary": "Read source.",
+            "writeAccess": false,
+            "changedPaths": [
+              "src/visible.ts"
+            ],
+            "input": {
+              "path": "src/visible.ts"
+            },
+            "startedAt": "2026-10-29T00:00:00.000Z",
+            "completedAt": "2026-10-29T00:00:00.000Z",
+            "durationMs": 0
+          }
+        ]
+      }
+    }
+  ]
+}

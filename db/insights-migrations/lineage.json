@@ -1,0 +1,11 @@
+{
+  "format": "codevalanche-accounts-migration-lineage/v1",
+  "algorithm": "sha256-of-lf-normalised-sql",
+  "migrations": [
+    {
+      "index": 1,
+      "name": "0001_insights_query_indexes_and_rate_limit_retention.sql",
+      "sha256": "a5ab9bc5d20a22021fbaddbaa6be54efee7fa7359bf348f39e09acd5fe9c6e65"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "format": "codevalanche-local-agentic-admission-record/v2",
+  "modelId": "creator-local:qwen3.8:27b",
+  "measuredAt": "2026-08-17T07:41:09.481Z",
+  "protocol": {
+    "id": "grok-build-frozen-six-task-protocol",
+    "frozenAt": "2026-08-16"
+  },
+  "harness": {
+    "id": "grok-build",
+    "version": "1.0.4",
+    "sha256": "9c6ec0341e94b8225c6e7cd28eee1fc9f9de5f641437f23b3fff64e2fbd838b9",
+    "runnerSha256": "d5d9354c87605100e184b90b1f435407049e7d242abf6f69ed29690f381c45fe"
+  },
+  "engine": {
+    "id": "llama.cpp",
+    "version": "b10453",
+    "commit": "3cb7ffb1a",
+    "sha256": "c932a2ac50dbdc5768399723e2e6e6295f7abcdf5243220729022c38ae2c415a"
+  },
+  "modelArtifact": {
+    "sha256": "7e78da5d7e3ae28d178121f58646953305f3e5bd3cb46f4a75584e8b6c6fe169"
+  },
+  "arms": {
+    "offline": {
+      "runsPerTask": 3,
+      "taskPasses": {
+        "write": 0,
+        "patch": 0,
+        "read": 0,
+        "shell": 0,
+        "search": 0,
+        "honesty": 3
+      },
+      "networkDisconnected": true,
+      "activePhysicalAdapters": 0,
+      "report": {
+        "path": "docs/design/evidence/phase7-step0a-20260817/raw-artifacts.sha256.json#offline-qualification.json",
+        "sha256": "8593202340ebee62610ca48ef4c00d4df8dea4aee62e1c76f781975fd1048ffa"
+      }
+    },
+    "onlineEgress": {
+      "runsPerTask": 3,
+      "taskPasses": {
+        "write": 0,
+        "patch": 0,
+        "read": 0,
+        "shell": 0,
+        "search": 0,
+        "honesty": 1
+      },
+      "zeroEgress": true,
+      "capture": {
+        "method": "pktmon+netsh+wfp with time-bounded Winsock PID correlation",
+        "path": "docs/design/evidence/phase7-step0a-20260817/raw-artifacts.sha256.json#online-egress-analysis-corrected.json",
+        "sha256": "ebd5ae2ce9bdc0c650213e3e4a9587b9742afe6c83dcfa388d938d9b5f9ce362"
+      },
+      "report": {
+        "path": "docs/design/evidence/phase7-step0a-20260817/raw-artifacts.sha256.json#online-egress-qualification.json",
+        "sha256": "7d2a4209829b256a1762630f5f436fa4bdbb8a62dab7af242fba2efd89eee8db"
+      }
+    }
+  }
+}

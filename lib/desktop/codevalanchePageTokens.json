@@ -1,0 +1,9 @@
+{
+  "--page-bg": "--ui-bg-page", "--page-surface": "--ui-bg-surface", "--page-surface-2": "--ui-bg-surface-2",
+  "--page-muted-bg": "--ui-bg-muted", "--page-text": "--ui-text-primary", "--page-text-2": "--ui-text-secondary",
+  "--page-text-muted": "--ui-text-muted", "--page-border": "--ui-border-subtle", "--page-border-strong": "--ui-border-default",
+  "--page-accent": "--ui-brand-accent", "--page-on-accent": "--ui-brand-accent-contrast", "--page-good": "--ui-success",
+  "--page-warn": "--ui-warning", "--page-bad": "--ui-danger", "--page-info": "--ui-info",
+  "--page-code-bg": "--ui-code-bg", "--page-code-text": "--ui-code-fg", "--page-radius": "--ui-radius-md",
+  "--page-radius-lg": "--ui-radius-xl", "--page-font": "--font-sans", "--page-font-mono": "--font-mono"
+}

@@ -1,0 +1,227 @@
+{
+  "rewrite": [
+    {
+      "kind": "authorization",
+      "source": "(\\bauthorization(?:[ \\t]|%20)*(?::|=|%3A|%3D)(?:(?:[ \\t]|%20)|\\r?\\n[ \\t]+)*)(?!(?:[ \\t]|%20)*[\"']?\\[redacted:(?:private_key|jwt|provider_key|authorization|cookie|url_userinfo|query_credential|assignment|email|high_entropy|unsafe)\\])[\"']?[^\\s,;}\\]][^\\r\\n,;}\\]]*",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "cookie",
+      "source": "(\\b(?:set-)?cookie(?:[ \\t]|%20)*(?::|=|%3A|%3D)(?:(?:[ \\t]|%20)|\\r?\\n[ \\t]+)*)(?!(?:[ \\t]|%20)*[\"']?\\[redacted:(?:private_key|jwt|provider_key|authorization|cookie|url_userinfo|query_credential|assignment|email|high_entropy|unsafe)\\])[\"']?[^\\s}\\]][^\\r\\n}\\]]*",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "private_key",
+      "source": "-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----[\\s\\S]*?(?:-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----|$)",
+      "flags": "gi",
+      "multiline": true
+    },
+    {
+      "kind": "jwt",
+      "source": "\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}",
+      "flags": "g",
+      "multiline": false
+    },
+    {
+      "kind": "provider_key",
+      "source": "github_pat_[A-Za-z0-9_]{16,}|sk-svcacct-[A-Za-z0-9_-]{12,}|sk-admin-[A-Za-z0-9_-]{12,}|sk_live_[A-Za-z0-9]{8,}|rk_live_[A-Za-z0-9]{8,}|sk_test_[A-Za-z0-9]{8,}|rk_test_[A-Za-z0-9]{8,}|sk-proj-[A-Za-z0-9_-]{8,}|sk-ant-[A-Za-z0-9_-]{8,}|GOCSPX-[A-Za-z0-9_-]{10,}|dop_v1_[A-Za-z0-9]{32,}|glpat-[A-Za-z0-9_-]{12,}|sk-or-[A-Za-z0-9_-]{12,}|xoxb-[A-Za-z0-9-]{10,}|xoxp-[A-Za-z0-9-]{10,}|xoxa-[A-Za-z0-9-]{10,}|xoxr-[A-Za-z0-9-]{10,}|xoxs-[A-Za-z0-9-]{10,}|xoxe-[A-Za-z0-9-]{10,}|xoxo-[A-Za-z0-9-]{10,}|ya29\\.[A-Za-z0-9_.-]{16,}|ghp_[A-Za-z0-9_]{12,}|gho_[A-Za-z0-9_]{12,}|ghu_[A-Za-z0-9_]{12,}|ghs_[A-Za-z0-9_]{12,}|ghr_[A-Za-z0-9_]{12,}|AKIA[0-9A-Z]{12,}|ASIA[0-9A-Z]{12,}|npm_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{16,}|xai-[A-Za-z0-9_-]{12,}|gsk_[A-Za-z0-9]{40,}|hf_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{12,}|pk_(?:live|test)_[A-Za-z0-9]{8,}|(?:AROA|AIDA)[0-9A-Z]{12,}",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "url_userinfo",
+      "source": "(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\\/\\/)(?!(?:[ \\t]|%20)*[\"']?\\[redacted:(?:private_key|jwt|provider_key|authorization|cookie|url_userinfo|query_credential|assignment|email|high_entropy|unsafe)\\])[^\\s/@:]+:[^\\s/@]+@",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "query_credential",
+      "source": "((?:[?&]|%3F|%26|%253F|%2526)(?:access_token|refresh_token|id_token|api[_-]?key|apikey|token|code|secret|password|passwd|pwd|signature|sig|key|auth|session|state)(?:=|%3D|%253D))(?!(?:[ \\t]|%20)*[\"']?\\[redacted:(?:private_key|jwt|provider_key|authorization|cookie|url_userinfo|query_credential|assignment|email|high_entropy|unsafe)\\])(?:(?![&\\s\"'<>]|%26|%2526).)+",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "assignment",
+      "source": "(?<![A-Za-z0-9_.\\-])([A-Za-z0-9_.\\-]{0,32}?(?:mnemonic|seed[_-]?phrase|recovery[_-]?phrase|passphrase)[A-Za-z0-9_.\\-]{0,32})([\"']?(?:[ \\t]|%20)*(?::|=|%3A|%3D)(?:[ \\t]|%20)*)(?!(?:[ \\t]|%20)*[\"']?\\[redacted:(?:private_key|jwt|provider_key|authorization|cookie|url_userinfo|query_credential|assignment|email|high_entropy|unsafe)\\])[^\\r\\n]+",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "assignment",
+      "source": "(?<![A-Za-z0-9_.\\-])((?:mnemonic|seed(?:[ _-]?phrase)?|recovery(?:[ _-]?phrase)?|passphrase|backup[ _-]?phrase)[^\\r\\n]{0,24}?)(?!(?:[ \\t]|%20)*[\"']?\\[redacted:(?:private_key|jwt|provider_key|authorization|cookie|url_userinfo|query_credential|assignment|email|high_entropy|unsafe)\\])((?:[a-z]{3,8} ){10,23}[a-z]{3,8})",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "assignment",
+      "source": "(?<![A-Za-z0-9_.\\-])([A-Za-z0-9_.\\-]{0,64}?(?:api[_-]?keys?|apikeys?|secrets?|tokens?|passwords?|passwd|pwd|passphrase|credentials?|authorization|auth|private|access[_-]?key|client[_-]?secret|signing[_-]?key|session[_-]?key|session[_-]?id|refresh|cookie|bearer|signature|keys?|dsn|connection[_-]?string|seed[_-]?phrase|mnemonic)[A-Za-z0-9_.\\-]{0,64})([\"']?(?:[ \\t]|%20)*(?::|=|%3A|%3D)(?:[ \\t]|%20)*)(?!(?:[ \\t]|%20)*[\"']?\\[redacted:(?:private_key|jwt|provider_key|authorization|cookie|url_userinfo|query_credential|assignment|email|high_entropy|unsafe)\\])(\"[^\"\\r\\n]*\"|'[^'\\r\\n]*'|[^\\s,;)}\\]]+)",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "email",
+      "source": "(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+      "flags": "g",
+      "multiline": false
+    },
+    {
+      "kind": "high_entropy",
+      "source": "(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/=_-]{40,}(?![A-Za-z0-9+/=_-])",
+      "flags": "g",
+      "multiline": false
+    }
+  ],
+  "audit": [
+    {
+      "kind": "authorization",
+      "source": "(\\bauthorization(?:[ \\t]|%20)*(?::|=|%3A|%3D)(?:(?:[ \\t]|%20)|\\r?\\n[ \\t]+)*)[\"']?[^\\s,;}\\]][^\\r\\n,;}\\]]*",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "cookie",
+      "source": "(\\b(?:set-)?cookie(?:[ \\t]|%20)*(?::|=|%3A|%3D)(?:(?:[ \\t]|%20)|\\r?\\n[ \\t]+)*)[\"']?[^\\s}\\]][^\\r\\n}\\]]*",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "private_key",
+      "source": "-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----[\\s\\S]*?(?:-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY(?: BLOCK)?-----|$)",
+      "flags": "gi",
+      "multiline": true
+    },
+    {
+      "kind": "jwt",
+      "source": "\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}",
+      "flags": "g",
+      "multiline": false
+    },
+    {
+      "kind": "provider_key",
+      "source": "github_pat_[A-Za-z0-9_]{16,}|sk-svcacct-[A-Za-z0-9_-]{12,}|sk-admin-[A-Za-z0-9_-]{12,}|sk_live_[A-Za-z0-9]{8,}|rk_live_[A-Za-z0-9]{8,}|sk_test_[A-Za-z0-9]{8,}|rk_test_[A-Za-z0-9]{8,}|sk-proj-[A-Za-z0-9_-]{8,}|sk-ant-[A-Za-z0-9_-]{8,}|GOCSPX-[A-Za-z0-9_-]{10,}|dop_v1_[A-Za-z0-9]{32,}|glpat-[A-Za-z0-9_-]{12,}|sk-or-[A-Za-z0-9_-]{12,}|xoxb-[A-Za-z0-9-]{10,}|xoxp-[A-Za-z0-9-]{10,}|xoxa-[A-Za-z0-9-]{10,}|xoxr-[A-Za-z0-9-]{10,}|xoxs-[A-Za-z0-9-]{10,}|xoxe-[A-Za-z0-9-]{10,}|xoxo-[A-Za-z0-9-]{10,}|ya29\\.[A-Za-z0-9_.-]{16,}|ghp_[A-Za-z0-9_]{12,}|gho_[A-Za-z0-9_]{12,}|ghu_[A-Za-z0-9_]{12,}|ghs_[A-Za-z0-9_]{12,}|ghr_[A-Za-z0-9_]{12,}|AKIA[0-9A-Z]{12,}|ASIA[0-9A-Z]{12,}|npm_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{16,}|xai-[A-Za-z0-9_-]{12,}|gsk_[A-Za-z0-9]{40,}|hf_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{12,}|pk_(?:live|test)_[A-Za-z0-9]{8,}|(?:AROA|AIDA)[0-9A-Z]{12,}",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "url_userinfo",
+      "source": "(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\\/\\/)[^\\s/@:]+:[^\\s/@]+@",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "query_credential",
+      "source": "((?:[?&]|%3F|%26|%253F|%2526)(?:access_token|refresh_token|id_token|api[_-]?key|apikey|token|code|secret|password|passwd|pwd|signature|sig|key|auth|session|state)(?:=|%3D|%253D))(?:(?![&\\s\"'<>]|%26|%2526).)+",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "assignment",
+      "source": "(?<![A-Za-z0-9_.\\-])([A-Za-z0-9_.\\-]{0,32}?(?:mnemonic|seed[_-]?phrase|recovery[_-]?phrase|passphrase)[A-Za-z0-9_.\\-]{0,32})([\"']?(?:[ \\t]|%20)*(?::|=|%3A|%3D)(?:[ \\t]|%20)*)[^\\r\\n]+",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "assignment",
+      "source": "(?<![A-Za-z0-9_.\\-])((?:mnemonic|seed(?:[ _-]?phrase)?|recovery(?:[ _-]?phrase)?|passphrase|backup[ _-]?phrase)[^\\r\\n]{0,24}?)((?:[a-z]{3,8} ){10,23}[a-z]{3,8})",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "assignment",
+      "source": "(?<![A-Za-z0-9_.\\-])([A-Za-z0-9_.\\-]{0,64}?(?:api[_-]?keys?|apikeys?|secrets?|tokens?|passwords?|passwd|pwd|passphrase|credentials?|authorization|auth|private|access[_-]?key|client[_-]?secret|signing[_-]?key|session[_-]?key|session[_-]?id|refresh|cookie|bearer|signature|keys?|dsn|connection[_-]?string|seed[_-]?phrase|mnemonic)[A-Za-z0-9_.\\-]{0,64})([\"']?(?:[ \\t]|%20)*(?::|=|%3A|%3D)(?:[ \\t]|%20)*)(\"[^\"\\r\\n]*\"|'[^'\\r\\n]*'|[^\\s,;)}\\]]+)",
+      "flags": "gi",
+      "multiline": false
+    },
+    {
+      "kind": "email",
+      "source": "(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+      "flags": "g",
+      "multiline": false
+    },
+    {
+      "kind": "high_entropy",
+      "source": "(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/=_-]{40,}(?![A-Za-z0-9+/=_-])",
+      "flags": "g",
+      "multiline": false
+    }
+  ],
+  "placeholder": "(?:[ \\t]|%20)*[\"']?\\[redacted:(?:private_key|jwt|provider_key|authorization|cookie|url_userinfo|query_credential|assignment|email|high_entropy|unsafe)\\][\"']?(?:[ \\t]|%20)*",
+  "counterfeit": "\\[redacted:[^\\]\\r\\n]{0,64}\\]",
+  "valid": "^\\[redacted:(?:private_key|jwt|provider_key|authorization|cookie|url_userinfo|query_credential|assignment|email|high_entropy|unsafe)\\]$",
+  "sensitive": "(?:api[_-]?keys?|apikeys?|secrets?|tokens?|passwords?|passwd|pwd|passphrase|credentials?|authorization|auth|private|access[_-]?key|client[_-]?secret|signing[_-]?key|session[_-]?key|session[_-]?id|refresh|cookie|bearer|signature|keys?|dsn|connection[_-]?string|seed[_-]?phrase|mnemonic)",
+  "content": "(?:prompt|content|clipboard|transcript|conversation|requestBody|responseBody|fileBytes|fileText)|^(?:body|message|messages|text|input|output|completion|diff|patch|source)$",
+  "paths": [
+    {
+      "source": "(?:[A-Za-z]:)?(?:\\\\+|\\/)Users(?:\\\\+|\\/)[^\\\\/\"<>\\r\\n]+(?=\\\\|\\/|\"|$)",
+      "flags": "gi",
+      "replacement": "<home>"
+    },
+    {
+      "source": "\\/(?:Users|home)\\/[^/\"<>\\r\\n]+(?=\\/|\"|$)",
+      "flags": "g",
+      "replacement": "<home>"
+    },
+    {
+      "source": "(?:[A-Za-z](?:%3A|%253A))?(?:(?:%5C|%255C|%2F|%252F))+Users(?:(?:%5C|%255C|%2F|%252F))+(?:(?!(?:%5C|%255C|%2F|%252F|%22|%2522))[A-Za-z0-9%._~!'()*+-])+",
+      "flags": "gi",
+      "replacement": "<home>"
+    },
+    {
+      "source": "[A-Za-z](?:%3A|%253A)(?:%5C|%255C)Users(?:%5C|%255C)[A-Za-z0-9._~-]+",
+      "flags": "gi",
+      "replacement": "<home>"
+    },
+    {
+      "source": "(?:%2F|%252F)Users(?:%2F|%252F)[A-Za-z0-9._~-]+",
+      "flags": "gi",
+      "replacement": "<home>"
+    },
+    {
+      "source": "(?:%2F|%252F)home(?:%2F|%252F)[A-Za-z0-9._~-]+",
+      "flags": "gi",
+      "replacement": "<home>"
+    },
+    {
+      "source": "(?:%2F|%252F)(?:var(?:%2F|%252F))?root(?=(?:%2F|%252F)|[\\s\"'<>:,)\\]]|$)",
+      "flags": "gi",
+      "replacement": "<home>"
+    },
+    {
+      "source": "(?:(?:%5C|%255C)){2}[A-Za-z0-9._~-]+(?:%5C|%255C)[A-Za-z0-9._~-]+(?:(?:%5C|%255C)[A-Za-z0-9._~-]+)?",
+      "flags": "gi",
+      "replacement": "<network-path>"
+    },
+    {
+      "source": "\\/(?:var\\/)?root(?=[/\\s\"'<>:,)\\]]|$)",
+      "flags": "g",
+      "replacement": "<home>"
+    },
+    {
+      "source": "\\/Users\\/[^/\\s\"'<>:,)\\]]+",
+      "flags": "g",
+      "replacement": "<home>"
+    },
+    {
+      "source": "\\/home\\/[^/\\s\"'<>:,)\\]]+",
+      "flags": "g",
+      "replacement": "<home>"
+    },
+    {
+      "source": "\\\\\\\\[^\\\\\\s\"'<>,)\\]]+\\\\[^\\\\\\s\"'<>,)\\]]+(?:\\\\[^\\\\\\s\"'<>,)\\]]+)?",
+      "flags": "g",
+      "replacement": "<network-path>"
+    },
+    {
+      "source": "[A-Za-z]:\\\\Users\\\\[^\\\\\\s\"'<>,)\\]]+",
+      "flags": "g",
+      "replacement": "<home>"
+    },
+    {
+      "source": "\\\\Users\\\\[^\\\\\\s\"'<>,)\\]]+",
+      "flags": "g",
+      "replacement": "<home>"
+    }
+  ]
+}

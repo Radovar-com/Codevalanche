@@ -1,0 +1,16 @@
+{
+  "format": "codevalanche-workspace-subscription-quota-request/v1",
+  "logicalRequest": {
+    "prompt": "synthetic request"
+  },
+  "providerRequest": {
+    "modelId": "claude:fixture",
+    "prompt": "synthetic request",
+    "systemInstruction": null,
+    "responseFormat": "text",
+    "jsonSchema": null,
+    "reasoningEffort": null,
+    "temperature": null,
+    "maxOutputTokens": null
+  }
+}

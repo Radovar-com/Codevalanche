@@ -1,0 +1,947 @@
+{
+  "format": "codevalanche.contract-host-corpus@1",
+  "contract": "host-api/text-search",
+  "note": "Real replies from the oldest and the newest host build the current client accepts. The client refuses a hello_ack without apiVersion 1, bulkProtocolVersion 2 and concurrentWorkers >= 2 (readCodevalancheKernelHelloAck); no host built before ab912326f sends them, so that commit is the oldest supported host. Between it and HEAD the WireMatch struct, the Matches variant and the HostResponse serde attributes are identical at every commit that touched response.rs (sourceHistory), so these two builds bound every supported reply shape. Replies differ only in values the schema does not constrain: the oldest host ignores wholeWord and counts steps differently. pid and concurrentWorkers are host-run data and are omitted.",
+  "supportedHosts": {
+    "rule": "hello_ack.apiVersion === 1 && hello_ack.bulkProtocolVersion === 2 && hello_ack.concurrentWorkers >= 2",
+    "oldestAcceptedCommit": "ab912326f3a662184bc6b8e2f93a05470c99265f",
+    "refusedAtHandshake": "every host built before ab912326f (no bulkProtocolVersion in hello_ack), including the pre-3db4b7eda WireMatch without column and utf16 offsets"
+  },
+  "sourceHistory": {
+    "file": "desktop/native/rust/kernel/codevalanche-host-api/src/response.rs (kernel/creator-host-api before ea39fa1a9)",
+    "normalization": "WireMatch with its attributes, the HostResponse attributes and the Matches variant; comments, contract-schema cfg_attr lines and whitespace removed",
+    "normalizedSpanSha256": "3663f038e70c330fe7734383125103979e3303a33984cfcdf27a3c1a4f984ad0",
+    "commits": [
+      {
+        "commit": "ab912326f3a662184bc6b8e2f93a05470c99265f",
+        "date": "2026-08-17",
+        "normalizedSpanSha256": "3663f038e70c330fe7734383125103979e3303a33984cfcdf27a3c1a4f984ad0"
+      },
+      {
+        "commit": "1f3cc7582179df98190cfdb4fd54771850ac01ef",
+        "date": "2026-08-17",
+        "normalizedSpanSha256": "3663f038e70c330fe7734383125103979e3303a33984cfcdf27a3c1a4f984ad0"
+      },
+      {
+        "commit": "e631924d3623c81d5a11ecdd6a09702280f1994f",
+        "date": "2026-08-17",
+        "normalizedSpanSha256": "3663f038e70c330fe7734383125103979e3303a33984cfcdf27a3c1a4f984ad0"
+      },
+      {
+        "commit": "88f74f95a387a6066326070551f70c88cf493e10",
+        "date": "2026-08-17",
+        "normalizedSpanSha256": "3663f038e70c330fe7734383125103979e3303a33984cfcdf27a3c1a4f984ad0"
+      },
+      {
+        "commit": "ea39fa1a9acc58db42a4c1c7e050a1c70c07df58",
+        "date": "2026-08-27",
+        "normalizedSpanSha256": "3663f038e70c330fe7734383125103979e3303a33984cfcdf27a3c1a4f984ad0"
+      },
+      {
+        "commit": "df32aa6e0561bd2cb6e795e8b9fbcf1506e3d398",
+        "date": "2026-08-31",
+        "normalizedSpanSha256": "3663f038e70c330fe7734383125103979e3303a33984cfcdf27a3c1a4f984ad0"
+      },
+      {
+        "commit": "889293005b1d974949411bca5a322073e19c7c0e",
+        "date": "2026-09-18",
+        "normalizedSpanSha256": "3663f038e70c330fe7734383125103979e3303a33984cfcdf27a3c1a4f984ad0"
+      },
+      {
+        "commit": "29fe0b4aae4293a76e4b39b61c8fe6858db3863c",
+        "date": "2026-09-18",
+        "normalizedSpanSha256": "3663f038e70c330fe7734383125103979e3303a33984cfcdf27a3c1a4f984ad0"
+      }
+    ]
+  },
+  "hosts": [
+    {
+      "id": "oldest-accepted",
+      "sourceCommit": "ab912326f3a662184bc6b8e2f93a05470c99265f",
+      "hello": {
+        "type": "hello_ack",
+        "protocolVersion": 1,
+        "apiVersion": 1,
+        "bulkProtocolVersion": 2,
+        "host": "creator-native-host",
+        "hostVersion": "0.1.0",
+        "capabilities": [
+          "text_compute"
+        ],
+        "mutating": false
+      },
+      "acceptedByCurrentHelloReader": true
+    },
+    {
+      "id": "current",
+      "sourceCommit": "cb2520aa4beb1d369d00bad6cdaba0f8b7a90e00",
+      "hello": {
+        "type": "hello_ack",
+        "protocolVersion": 1,
+        "apiVersion": 1,
+        "bulkProtocolVersion": 2,
+        "host": "codevalanche-native-host",
+        "hostVersion": "0.1.0",
+        "capabilities": [
+          "text_compute"
+        ],
+        "mutating": false
+      },
+      "acceptedByCurrentHelloReader": true
+    }
+  ],
+  "entries": [
+    {
+      "id": "oldest-accepted/ascii-two-hits",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "alpha beta alpha",
+        "needle": {
+          "kind": "literal",
+          "text": "alpha"
+        }
+      },
+      "reply": {
+        "id": 1,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 5,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 5,
+            "utf16Column": 1,
+            "text": "alpha"
+          },
+          {
+            "start": 11,
+            "end": 16,
+            "line": 1,
+            "column": 12,
+            "utf16Start": 11,
+            "utf16End": 16,
+            "utf16Column": 12,
+            "text": "alpha"
+          }
+        ],
+        "truncated": false,
+        "steps": 15
+      }
+    },
+    {
+      "id": "oldest-accepted/case-folded",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "Alpha ALPHA alpha",
+        "needle": {
+          "kind": "literal",
+          "text": "alpha",
+          "caseInsensitive": true
+        }
+      },
+      "reply": {
+        "id": 2,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 5,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 5,
+            "utf16Column": 1,
+            "text": "Alpha"
+          },
+          {
+            "start": 6,
+            "end": 11,
+            "line": 1,
+            "column": 7,
+            "utf16Start": 6,
+            "utf16End": 11,
+            "utf16Column": 7,
+            "text": "ALPHA"
+          },
+          {
+            "start": 12,
+            "end": 17,
+            "line": 1,
+            "column": 13,
+            "utf16Start": 12,
+            "utf16End": 17,
+            "utf16Column": 13,
+            "text": "alpha"
+          }
+        ],
+        "truncated": false,
+        "steps": 19
+      }
+    },
+    {
+      "id": "oldest-accepted/whole-word",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "cat concat cat_ cat",
+        "needle": {
+          "kind": "literal",
+          "text": "cat"
+        },
+        "wholeWord": true
+      },
+      "reply": {
+        "id": 3,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 3,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 3,
+            "utf16Column": 1,
+            "text": "cat"
+          },
+          {
+            "start": 7,
+            "end": 10,
+            "line": 1,
+            "column": 8,
+            "utf16Start": 7,
+            "utf16End": 10,
+            "utf16Column": 8,
+            "text": "cat"
+          },
+          {
+            "start": 11,
+            "end": 14,
+            "line": 1,
+            "column": 12,
+            "utf16Start": 11,
+            "utf16End": 14,
+            "utf16Column": 12,
+            "text": "cat"
+          },
+          {
+            "start": 16,
+            "end": 19,
+            "line": 1,
+            "column": 17,
+            "utf16Start": 16,
+            "utf16End": 19,
+            "utf16Column": 17,
+            "text": "cat"
+          }
+        ],
+        "truncated": false,
+        "steps": 20
+      }
+    },
+    {
+      "id": "oldest-accepted/astral-and-diacritics",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "😀 Știință și ŞTIINŢĂ\n😀😀 știință",
+        "needle": {
+          "kind": "literal",
+          "text": "știință",
+          "caseInsensitive": true
+        }
+      },
+      "reply": {
+        "id": 4,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 5,
+            "end": 15,
+            "line": 1,
+            "column": 3,
+            "utf16Start": 3,
+            "utf16End": 10,
+            "utf16Column": 4,
+            "text": "Știință"
+          },
+          {
+            "start": 40,
+            "end": 50,
+            "line": 2,
+            "column": 4,
+            "utf16Start": 27,
+            "utf16End": 34,
+            "utf16Column": 6,
+            "text": "știință"
+          }
+        ],
+        "truncated": false,
+        "steps": 30
+      }
+    },
+    {
+      "id": "oldest-accepted/crlf-lines",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "one\r\ntwo\r\nthree two\r\n",
+        "needle": {
+          "kind": "literal",
+          "text": "two"
+        }
+      },
+      "reply": {
+        "id": 5,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 5,
+            "end": 8,
+            "line": 2,
+            "column": 1,
+            "utf16Start": 5,
+            "utf16End": 8,
+            "utf16Column": 1,
+            "text": "two"
+          },
+          {
+            "start": 16,
+            "end": 19,
+            "line": 3,
+            "column": 7,
+            "utf16Start": 16,
+            "utf16End": 19,
+            "utf16Column": 7,
+            "text": "two"
+          }
+        ],
+        "truncated": false,
+        "steps": 16
+      }
+    },
+    {
+      "id": "oldest-accepted/capped",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "a a a a",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        },
+        "maxMatches": 2
+      },
+      "reply": {
+        "id": 6,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 1,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 1,
+            "utf16Column": 1,
+            "text": "a"
+          },
+          {
+            "start": 2,
+            "end": 3,
+            "line": 1,
+            "column": 3,
+            "utf16Start": 2,
+            "utf16End": 3,
+            "utf16Column": 3,
+            "text": "a"
+          }
+        ],
+        "truncated": true,
+        "steps": 4
+      }
+    },
+    {
+      "id": "oldest-accepted/explicit-null-cap",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "a a",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        },
+        "maxMatches": null
+      },
+      "reply": {
+        "id": 7,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 1,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 1,
+            "utf16Column": 1,
+            "text": "a"
+          },
+          {
+            "start": 2,
+            "end": 3,
+            "line": 1,
+            "column": 3,
+            "utf16Start": 2,
+            "utf16End": 3,
+            "utf16Column": 3,
+            "text": "a"
+          }
+        ],
+        "truncated": false,
+        "steps": 4
+      }
+    },
+    {
+      "id": "oldest-accepted/long-match-truncated-text",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "needle": {
+          "kind": "literal",
+          "text": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+        }
+      },
+      "reply": {
+        "id": 8,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 600,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 300,
+            "utf16Column": 1,
+            "text": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé..."
+          }
+        ],
+        "truncated": false,
+        "steps": 600
+      }
+    },
+    {
+      "id": "oldest-accepted/regex",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "foo123 bar45",
+        "needle": {
+          "kind": "regex",
+          "pattern": "[0-9]+",
+          "caseInsensitive": false,
+          "multiLine": false
+        }
+      },
+      "reply": {
+        "id": 9,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 3,
+            "end": 6,
+            "line": 1,
+            "column": 4,
+            "utf16Start": 3,
+            "utf16End": 6,
+            "utf16Column": 4,
+            "text": "123"
+          },
+          {
+            "start": 10,
+            "end": 12,
+            "line": 1,
+            "column": 11,
+            "utf16Start": 10,
+            "utf16End": 12,
+            "utf16Column": 11,
+            "text": "45"
+          }
+        ],
+        "truncated": false,
+        "steps": 62
+      }
+    },
+    {
+      "id": "oldest-accepted/no-match",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "abc",
+        "needle": {
+          "kind": "literal",
+          "text": "zzz"
+        }
+      },
+      "reply": {
+        "id": 10,
+        "status": "ok",
+        "result": "matches",
+        "matches": [],
+        "truncated": false,
+        "steps": 2
+      }
+    },
+    {
+      "id": "oldest-accepted/empty-subject",
+      "host": "oldest-accepted",
+      "request": {
+        "type": "textSearch",
+        "subject": "",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        }
+      },
+      "reply": {
+        "id": 11,
+        "status": "ok",
+        "result": "matches",
+        "matches": [],
+        "truncated": false,
+        "steps": 0
+      }
+    },
+    {
+      "id": "current/ascii-two-hits",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "alpha beta alpha",
+        "needle": {
+          "kind": "literal",
+          "text": "alpha"
+        }
+      },
+      "reply": {
+        "id": 1,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 5,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 5,
+            "utf16Column": 1,
+            "text": "alpha"
+          },
+          {
+            "start": 11,
+            "end": 16,
+            "line": 1,
+            "column": 12,
+            "utf16Start": 11,
+            "utf16End": 16,
+            "utf16Column": 12,
+            "text": "alpha"
+          }
+        ],
+        "truncated": false,
+        "steps": 15
+      }
+    },
+    {
+      "id": "current/case-folded",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "Alpha ALPHA alpha",
+        "needle": {
+          "kind": "literal",
+          "text": "alpha",
+          "caseInsensitive": true
+        }
+      },
+      "reply": {
+        "id": 2,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 5,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 5,
+            "utf16Column": 1,
+            "text": "Alpha"
+          },
+          {
+            "start": 6,
+            "end": 11,
+            "line": 1,
+            "column": 7,
+            "utf16Start": 6,
+            "utf16End": 11,
+            "utf16Column": 7,
+            "text": "ALPHA"
+          },
+          {
+            "start": 12,
+            "end": 17,
+            "line": 1,
+            "column": 13,
+            "utf16Start": 12,
+            "utf16End": 17,
+            "utf16Column": 13,
+            "text": "alpha"
+          }
+        ],
+        "truncated": false,
+        "steps": 19
+      }
+    },
+    {
+      "id": "current/whole-word",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "cat concat cat_ cat",
+        "needle": {
+          "kind": "literal",
+          "text": "cat"
+        },
+        "wholeWord": true
+      },
+      "reply": {
+        "id": 3,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 3,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 3,
+            "utf16Column": 1,
+            "text": "cat"
+          },
+          {
+            "start": 16,
+            "end": 19,
+            "line": 1,
+            "column": 17,
+            "utf16Start": 16,
+            "utf16End": 19,
+            "utf16Column": 17,
+            "text": "cat"
+          }
+        ],
+        "truncated": false,
+        "steps": 20
+      }
+    },
+    {
+      "id": "current/astral-and-diacritics",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "😀 Știință și ŞTIINŢĂ\n😀😀 știință",
+        "needle": {
+          "kind": "literal",
+          "text": "știință",
+          "caseInsensitive": true
+        }
+      },
+      "reply": {
+        "id": 4,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 5,
+            "end": 15,
+            "line": 1,
+            "column": 3,
+            "utf16Start": 3,
+            "utf16End": 10,
+            "utf16Column": 4,
+            "text": "Știință"
+          },
+          {
+            "start": 40,
+            "end": 50,
+            "line": 2,
+            "column": 4,
+            "utf16Start": 27,
+            "utf16End": 34,
+            "utf16Column": 6,
+            "text": "știință"
+          }
+        ],
+        "truncated": false,
+        "steps": 30
+      }
+    },
+    {
+      "id": "current/crlf-lines",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "one\r\ntwo\r\nthree two\r\n",
+        "needle": {
+          "kind": "literal",
+          "text": "two"
+        }
+      },
+      "reply": {
+        "id": 5,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 5,
+            "end": 8,
+            "line": 2,
+            "column": 1,
+            "utf16Start": 5,
+            "utf16End": 8,
+            "utf16Column": 1,
+            "text": "two"
+          },
+          {
+            "start": 16,
+            "end": 19,
+            "line": 3,
+            "column": 7,
+            "utf16Start": 16,
+            "utf16End": 19,
+            "utf16Column": 7,
+            "text": "two"
+          }
+        ],
+        "truncated": false,
+        "steps": 16
+      }
+    },
+    {
+      "id": "current/capped",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "a a a a",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        },
+        "maxMatches": 2
+      },
+      "reply": {
+        "id": 6,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 1,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 1,
+            "utf16Column": 1,
+            "text": "a"
+          },
+          {
+            "start": 2,
+            "end": 3,
+            "line": 1,
+            "column": 3,
+            "utf16Start": 2,
+            "utf16End": 3,
+            "utf16Column": 3,
+            "text": "a"
+          }
+        ],
+        "truncated": true,
+        "steps": 10
+      }
+    },
+    {
+      "id": "current/explicit-null-cap",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "a a",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        },
+        "maxMatches": null
+      },
+      "reply": {
+        "id": 7,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 1,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 1,
+            "utf16Column": 1,
+            "text": "a"
+          },
+          {
+            "start": 2,
+            "end": 3,
+            "line": 1,
+            "column": 3,
+            "utf16Start": 2,
+            "utf16End": 3,
+            "utf16Column": 3,
+            "text": "a"
+          }
+        ],
+        "truncated": false,
+        "steps": 4
+      }
+    },
+    {
+      "id": "current/long-match-truncated-text",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "needle": {
+          "kind": "literal",
+          "text": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+        }
+      },
+      "reply": {
+        "id": 8,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 0,
+            "end": 600,
+            "line": 1,
+            "column": 1,
+            "utf16Start": 0,
+            "utf16End": 300,
+            "utf16Column": 1,
+            "text": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé..."
+          }
+        ],
+        "truncated": false,
+        "steps": 600
+      }
+    },
+    {
+      "id": "current/regex",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "foo123 bar45",
+        "needle": {
+          "kind": "regex",
+          "pattern": "[0-9]+",
+          "caseInsensitive": false,
+          "multiLine": false
+        }
+      },
+      "reply": {
+        "id": 9,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          {
+            "start": 3,
+            "end": 6,
+            "line": 1,
+            "column": 4,
+            "utf16Start": 3,
+            "utf16End": 6,
+            "utf16Column": 4,
+            "text": "123"
+          },
+          {
+            "start": 10,
+            "end": 12,
+            "line": 1,
+            "column": 11,
+            "utf16Start": 10,
+            "utf16End": 12,
+            "utf16Column": 11,
+            "text": "45"
+          }
+        ],
+        "truncated": false,
+        "steps": 62
+      }
+    },
+    {
+      "id": "current/no-match",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "abc",
+        "needle": {
+          "kind": "literal",
+          "text": "zzz"
+        }
+      },
+      "reply": {
+        "id": 10,
+        "status": "ok",
+        "result": "matches",
+        "matches": [],
+        "truncated": false,
+        "steps": 2
+      }
+    },
+    {
+      "id": "current/empty-subject",
+      "host": "current",
+      "request": {
+        "type": "textSearch",
+        "subject": "",
+        "needle": {
+          "kind": "literal",
+          "text": "a"
+        }
+      },
+      "reply": {
+        "id": 11,
+        "status": "ok",
+        "result": "matches",
+        "matches": [],
+        "truncated": false,
+        "steps": 0
+      }
+    }
+  ]
+}

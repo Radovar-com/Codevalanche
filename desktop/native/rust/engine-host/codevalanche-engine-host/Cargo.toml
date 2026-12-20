@@ -1,0 +1,28 @@
+[package]
+name = "codevalanche-engine-host"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+codevalanche-platform-core = { path = "../../codevalanche-platform/core" }
+codevalanche-engine-control = { path = "../codevalanche-engine-control" }
+codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+codevalanche-loopback-http = { path = "../codevalanche-loopback-http" }
+codevalanche-sha256 = { path = "../../downloader/codevalanche-sha256" }
+serde_json = { workspace = true }
+tiny_http = { workspace = true }
+ureq = { workspace = true, features = ["json"] }
+
+[target.'cfg(windows)'.dependencies]
+codevalanche-process-supervisor = { path = "../../process-supervisor" }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[dev-dependencies]
+codevalanche-engine-control = { path = "../codevalanche-engine-control", features = ["test-runtime-pack"] }
+
+## TEST ONLY: forwards engine-control's test runtime pack (see its manifest) to
+## builds of this host that the local-engine test harnesses run.
+[features]
+test-runtime-pack = ["codevalanche-engine-control/test-runtime-pack"]

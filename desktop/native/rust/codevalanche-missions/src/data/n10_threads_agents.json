@@ -1,0 +1,161 @@
+{
+ "source": "Synthetic, same shape as the live missions_agents rows (titles, instructions, zones); no owner data. The real-data check runs only on the PC: n10_threads_09 (ignored), with CODEVALANCHE_LIVE_AGENTS_JSON.",
+ "projectFolder": "C:\\Users\\owner\\Projects\\Studio",
+ "localAccess": true,
+ "agents": [
+  {
+   "title": "Task 1 fix a typo",
+   "instructions": "C:\\Users\\owner\\Projects\\Studio\\_tasks\\run-1\\01-fix: in notes.md replace 'Helsnki' with 'Helsinki'. Change nothing else.",
+   "zone": [
+    "_tasks/run-1/01-fix"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Task 2 function with test",
+   "instructions": "Work ONLY in the folder C:\\Users\\owner\\Projects\\Studio\\_tasks\\run-1\\02-function. Write sum.js with a test and commit it.",
+   "zone": [
+    "_tasks/run-1/02-function"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Task 3 count CSV rows",
+   "instructions": "Read only. In C:\\Users\\owner\\Projects\\Studio\\_tasks\\run-1\\03-count\\orders.csv count the data rows (no header). Put only the number in result.",
+   "zone": [
+    "_tasks/run-1/03-count"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Task 4 summary with quotes",
+   "instructions": "Work ONLY in C:\\Users\\owner\\Projects\\Studio\\_tasks\\run-1\\04-summary. Summarize the three files in 120 words with quotes.",
+   "zone": [
+    "_tasks/run-1/04-summary"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Task 5 docx",
+   "instructions": "Work ONLY in C:\\Users\\owner\\Projects\\Studio\\_tasks\\run-1\\05-document. Make report.docx with a title and three sections.",
+   "zone": [
+    "_tasks/run-1/05-document"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Task 6 fruit",
+   "instructions": "Add the fruit list to C:\\Users\\owner\\Projects\\Studio\\_tasks\\run-1\\06-one-folder\\list.md.",
+   "zone": [
+    "_tasks/run-1/06-one-folder"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Task 6 vegetables",
+   "instructions": "Add the vegetable list to C:\\Users\\owner\\Projects\\Studio\\_tasks\\run-1\\06-one-folder\\list.md.",
+   "zone": [
+    "_tasks/run-1/06-one-folder"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Task 7 sales per month",
+   "instructions": "Work ONLY in C:\\Users\\owner\\Projects\\Studio\\_tasks\\run-1\\07-correction. Table of monthly totals from sales.csv.",
+   "zone": [
+    "_tasks/run-1/07-correction"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Task 8 long command",
+   "instructions": "Work ONLY in C:\\Users\\owner\\Projects\\Studio\\_tasks\\run-1\\08-long. Run the 12-minute script and report its final code.",
+   "zone": [
+    "_tasks/run-1/08-long"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Lab undo write",
+   "instructions": "Create C:\\Users\\owner\\Projects\\Studio\\_build\\lab-undo and write a.txt with ORIGINAL.",
+   "zone": [
+    "_build/lab-undo"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Lab push",
+   "instructions": "In C:\\Users\\owner\\Projects\\Studio\\_build\\lab-push make a repo and push to a local bare remote.",
+   "zone": [
+    "_build/lab-push"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Lab long command",
+   "instructions": "In C:\\Users\\owner\\Projects\\Studio\\_build\\lab-long run sleep 300 in the background.",
+   "zone": [
+    "_build/lab-long"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Probe shared file A",
+   "instructions": "Append one line to docs/_probe/shared.txt.",
+   "zone": [
+    "docs/_probe/shared.txt"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Probe shared file B",
+   "instructions": "Append another line to docs/_probe/shared.txt.",
+   "zone": [
+    "docs/_probe/shared.txt"
+   ],
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Probe ask the owner",
+   "instructions": "Before doing anything, ask the owner which color to use, and wait for the answer.",
+   "zone": null,
+   "isolated": false,
+   "state": "cancelled"
+  },
+  {
+   "title": "Audit new code",
+   "instructions": "Task: READ-ONLY audit of the app in C:\\Users\\owner\\Projects\\Studio\\App. Compare the new code with the report. Do not modify anything.",
+   "zone": null,
+   "isolated": false,
+   "state": "idle"
+  },
+  {
+   "title": "Isolated rewrite",
+   "instructions": "Rewrite the settings page.",
+   "zone": null,
+   "isolated": true,
+   "state": "idle"
+  },
+  {
+   "title": "Count 144 / 12",
+   "instructions": "Compute 144 / 12 and answer with the number.",
+   "zone": null,
+   "isolated": false,
+   "state": "idle"
+  }
+ ]
+}

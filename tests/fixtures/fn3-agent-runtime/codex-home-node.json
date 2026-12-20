@@ -1,0 +1,2661 @@
+{
+ "auth": {
+  "ready-a": "{\"auth_mode\":\"chatgpt\",\"OPENAI_API_KEY\":null,\"tokens\":{\"id_token\":\"eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyLXN1YiIsImVtYWlsIjoiZml4dHVyZUBleGFtcGxlLmludmFsaWQiLCJleHAiOjQxMDI0NDQ4MDAsImh0dHBzOi8vYXBpLm9wZW5haS5jb20vYXV0aCI6eyJjaGF0Z3B0X2FjY291bnRfaWQiOiJhY2N0LWEiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLTEiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBybyJ9fQ.sig\",\"access_token\":\"eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyLXN1YiIsImVtYWlsIjoiZml4dHVyZUBleGFtcGxlLmludmFsaWQiLCJleHAiOjQxMDI0NDQ4MDAsImh0dHBzOi8vYXBpLm9wZW5haS5jb20vYXV0aCI6eyJjaGF0Z3B0X2FjY291bnRfaWQiOiJhY2N0LWEiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLTEiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBybyJ9fQ.sig\",\"refresh_token\":\"refresh-fixture\",\"account_id\":\"acct-a\"},\"last_refresh\":null}",
+  "ready-b": "{\"auth_mode\":\"chatgpt\",\"OPENAI_API_KEY\":null,\"tokens\":{\"id_token\":\"eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyLXN1YiIsImVtYWlsIjoiZml4dHVyZUBleGFtcGxlLmludmFsaWQiLCJleHAiOjQxMDI0NDQ4MDAsImh0dHBzOi8vYXBpLm9wZW5haS5jb20vYXV0aCI6eyJjaGF0Z3B0X2FjY291bnRfaWQiOiJhY2N0LWIiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLTEiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBybyJ9fQ.sig\",\"access_token\":\"eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyLXN1YiIsImVtYWlsIjoiZml4dHVyZUBleGFtcGxlLmludmFsaWQiLCJleHAiOjQxMDI0NDQ4MDAsImh0dHBzOi8vYXBpLm9wZW5haS5jb20vYXV0aCI6eyJjaGF0Z3B0X2FjY291bnRfaWQiOiJhY2N0LWIiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLTEiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBybyJ9fQ.sig\",\"refresh_token\":\"refresh-fixture\",\"account_id\":\"acct-b\"},\"last_refresh\":null}",
+  "expired-a": "{\"auth_mode\":\"chatgpt\",\"OPENAI_API_KEY\":null,\"tokens\":{\"id_token\":\"eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyLXN1YiIsImVtYWlsIjoiZml4dHVyZUBleGFtcGxlLmludmFsaWQiLCJleHAiOjEwMDAwMDAwMDAsImh0dHBzOi8vYXBpLm9wZW5haS5jb20vYXV0aCI6eyJjaGF0Z3B0X2FjY291bnRfaWQiOiJhY2N0LWEiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLTEiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBybyJ9fQ.sig\",\"access_token\":\"eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyLXN1YiIsImVtYWlsIjoiZml4dHVyZUBleGFtcGxlLmludmFsaWQiLCJleHAiOjEwMDAwMDAwMDAsImh0dHBzOi8vYXBpLm9wZW5haS5jb20vYXV0aCI6eyJjaGF0Z3B0X2FjY291bnRfaWQiOiJhY2N0LWEiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLTEiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBybyJ9fQ.sig\",\"refresh_token\":\"refresh-fixture\",\"account_id\":\"acct-a\"},\"last_refresh\":null}",
+  "expired-disabled-a": "{\"auth_mode\":\"chatgpt\",\"OPENAI_API_KEY\":null,\"tokens\":{\"id_token\":\"eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyLXN1YiIsImVtYWlsIjoiZml4dHVyZUBleGFtcGxlLmludmFsaWQiLCJleHAiOjEwMDAwMDAwMDAsImh0dHBzOi8vYXBpLm9wZW5haS5jb20vYXV0aCI6eyJjaGF0Z3B0X2FjY291bnRfaWQiOiJhY2N0LWEiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLTEiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBybyJ9fQ.sig\",\"access_token\":\"eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyLXN1YiIsImVtYWlsIjoiZml4dHVyZUBleGFtcGxlLmludmFsaWQiLCJleHAiOjEwMDAwMDAwMDAsImh0dHBzOi8vYXBpLm9wZW5haS5jb20vYXV0aCI6eyJjaGF0Z3B0X2FjY291bnRfaWQiOiJhY2N0LWEiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLTEiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6InBybyJ9fQ.sig\",\"refresh_token\":\"codevalanche-disabled-refresh-x\",\"account_id\":\"acct-a\"},\"last_refresh\":null}",
+  "api-key": "{\"auth_mode\":\"apikey\",\"OPENAI_API_KEY\":\"sk-fixture-not-a-key\"}",
+  "corrupt": "{not json"
+ },
+ "separationFiles": {
+  "shared": "{\"format\":\"codevalanche.desktop.codex_history_separation.v1\",\"separated\":false,\"chosenAt\":\"2026-11-01T00:00:00.000Z\"}\n",
+  "separated-true": "{\"format\":\"codevalanche.desktop.codex_history_separation.v1\",\"separated\":true}",
+  "wrong-format": "{\"format\":\"other.v1\",\"separated\":false}",
+  "corrupt": "{not json"
+ },
+ "cases": [
+  {
+   "own": "none",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "none",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "none",
+   "shared": "ready-b",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "none",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "none",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "none",
+   "shared": "corrupt",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": "home/.codex"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-b",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "corrupt",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-b",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "ready-b",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "ready-b",
+   "shared": "ready-b",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "ready-b",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "ready-b",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "ready-b",
+   "shared": "corrupt",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "expired-a",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "expired-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": "home/.codex"
+   }
+  },
+  {
+   "own": "expired-a",
+   "shared": "ready-b",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "expired-a",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "expired-a",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "expired-a",
+   "shared": "corrupt",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "expired-disabled-a",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "expired-disabled-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "expired-disabled-a",
+   "shared": "ready-b",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "expired-disabled-a",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "expired-disabled-a",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "expired-disabled-a",
+   "shared": "corrupt",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "api-key",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "api-key",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "api-key",
+   "shared": "ready-b",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "api-key",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "api-key",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "api-key",
+   "shared": "corrupt",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "corrupt",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "corrupt",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "corrupt",
+   "shared": "ready-b",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "corrupt",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "corrupt",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "corrupt",
+   "shared": "corrupt",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "symlink",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "symlink",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "symlink",
+   "shared": "ready-b",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "symlink",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "symlink",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "symlink",
+   "shared": "corrupt",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "dir",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "dir",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "dir",
+   "shared": "ready-b",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "dir",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "dir",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_reconnect_required"
+   }
+  },
+  {
+   "own": "dir",
+   "shared": "corrupt",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "own",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": "home/.codex"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "both",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "other",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": true,
+    "ownSignIn": true,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "separationInput": "shared",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": true,
+    "ownSignIn": true,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "own",
+   "userData": true,
+   "separationInput": "shared",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": true,
+    "ownSignIn": true,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "shared",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": true,
+    "ownSignIn": true,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "both",
+   "userData": true,
+   "separationInput": "shared",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": true,
+    "ownSignIn": true,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "other",
+   "userData": true,
+   "separationInput": "shared",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "separationInput": "separated-true",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "own",
+   "userData": true,
+   "separationInput": "separated-true",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "separated-true",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": "home/.codex"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "both",
+   "userData": true,
+   "separationInput": "separated-true",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "other",
+   "userData": true,
+   "separationInput": "separated-true",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "separationInput": "wrong-format",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "own",
+   "userData": true,
+   "separationInput": "wrong-format",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "wrong-format",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": "home/.codex"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "both",
+   "userData": true,
+   "separationInput": "wrong-format",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "other",
+   "userData": true,
+   "separationInput": "wrong-format",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "separationInput": "corrupt",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "own",
+   "userData": true,
+   "separationInput": "corrupt",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "corrupt",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": "home/.codex"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "both",
+   "userData": true,
+   "separationInput": "corrupt",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "other",
+   "userData": true,
+   "separationInput": "corrupt",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "separationInput": "dir",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "own",
+   "userData": true,
+   "separationInput": "dir",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "dir",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": "home/.codex"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "both",
+   "userData": true,
+   "separationInput": "dir",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "other",
+   "userData": true,
+   "separationInput": "dir",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "own",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "own",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "own",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "both",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "both",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "both",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-disabled-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "other",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "none",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "other",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "expired-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "other",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "user-data/providers/codex-subscription",
+    "named": "user-data/providers/codex-subscription"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": "explicit-codex",
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "explicit-codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "explicit-codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": "   ",
+   "stored": "shared",
+   "userData": true,
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": "home/.codex"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": false,
+   "separationInput": "none",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": null,
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": false,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": false,
+   "separationInput": "shared",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": null,
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-a",
+   "prepare": {
+    "ok": true,
+    "home": "home/.codex",
+    "named": null
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "account": "acct-b",
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-b",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": true,
+    "ownSignIn": true,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "none",
+   "userData": true,
+   "account": "acct-b",
+   "separationInput": "shared",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-b",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "account": "acct-b",
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "user-data/providers/codex-subscription",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": "home/.codex",
+   "sourceHome": "user-data/providers/codex-subscription",
+   "connection": "acct-b",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": true,
+    "ownSignIn": true,
+    "separated": false
+   },
+   "codexHome": null,
+   "stored": "shared",
+   "userData": true,
+   "account": "acct-b",
+   "separationInput": "shared",
+   "separated": false,
+   "resolved": "home/.codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "home/.codex",
+   "connection": "acct-b",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_exact_account_required"
+   }
+  },
+  {
+   "own": "ready-a",
+   "shared": "ready-a",
+   "separation": {
+    "sharedChosen": false,
+    "ownSignIn": true,
+    "separated": true
+   },
+   "codexHome": "explicit-codex",
+   "stored": "shared",
+   "userData": true,
+   "account": "acct-b",
+   "separationInput": "none",
+   "separated": true,
+   "resolved": "explicit-codex",
+   "ownHome": "user-data/providers/codex-subscription",
+   "continuation": null,
+   "sourceHome": "explicit-codex",
+   "connection": "acct-b",
+   "prepare": {
+    "ok": false,
+    "code": "codex_cli_account_unavailable"
+   }
+  }
+ ],
+ "homeIds": {
+  "document": {
+   "format": "codevalanche.desktop.codex_threads.v2",
+   "records": [
+    {
+     "workspaceId": "cws_a",
+     "conversationId": "cwc_a",
+     "threadId": "t1",
+     "updatedAt": "2026-10-01T00:00:00.000Z",
+     "binding": {
+      "connectionId": "cccccccccccccccccccccccccccccccc",
+      "driverId": "codex",
+      "credentialFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "codexHomeId": "11111111111111111111111111111111",
+      "modelId": "m"
+     }
+    },
+    {
+     "workspaceId": "cws_a",
+     "conversationId": "cwc_a",
+     "threadId": "t2",
+     "updatedAt": "2026-10-02T00:00:00.000Z",
+     "binding": {
+      "connectionId": "cccccccccccccccccccccccccccccccc",
+      "driverId": "codex",
+      "credentialFingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "codexHomeId": "22222222222222222222222222222222",
+      "modelId": "m"
+     }
+    },
+    {
+     "workspaceId": "cws_a",
+     "conversationId": "cwc_b",
+     "threadId": "t3",
+     "updatedAt": "2026-10-03T00:00:00.000Z",
+     "binding": {
+      "connectionId": "cccccccccccccccccccccccccccccccc",
+      "driverId": "codex",
+      "credentialFingerprint": "dddddddddddddddddddddddddddddddd",
+      "codexHomeId": "33333333333333333333333333333333",
+      "modelId": "m"
+     }
+    },
+    {
+     "workspaceId": "cws_a",
+     "conversationId": "cwc_a",
+     "threadId": "t4",
+     "updatedAt": "2026-10-04T00:00:00.000Z",
+     "binding": null
+    }
+   ]
+  },
+  "conversations": {
+   "a": [
+    "11111111111111111111111111111111",
+    "22222222222222222222222222222222"
+   ],
+   "b": [
+    "33333333333333333333333333333333"
+   ],
+   "none": []
+  }
+ },
+ "homeIdVectors": [
+  {
+   "home": "/fixture/home/.codex",
+   "id": "1142e0b45ee98675a2fdfb3af4d6ca32"
+  },
+  {
+   "home": "/fixture/home/.codex/",
+   "id": "1142e0b45ee98675a2fdfb3af4d6ca32"
+  },
+  {
+   "home": "/fixture/x/../home/.codex",
+   "id": "1142e0b45ee98675a2fdfb3af4d6ca32"
+  },
+  {
+   "home": "  /fixture/padded  ",
+   "id": "0caad384cd9f2b6685b87a5316b5da4e"
+  },
+  {
+   "home": "relative/home",
+   "id": null
+  },
+  {
+   "home": "",
+   "id": null
+  },
+  {
+   "home": "/Fixture/Upper",
+   "id": "054f3a49349d3eee0caaa1c07aba22da"
+  }
+ ]
+}

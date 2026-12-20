@@ -1,0 +1,22 @@
+{
+  "baseline": "5ec98946b3ce0509b37e8ed225418f988c0e124b",
+  "integrationBase": "06e22371ad3046c0aab482a57a45005b7153b718",
+  "prerequisites": [
+    "cb78c487c49d97f2112b1c2e44032680d9aa3194",
+    "8e471be4530bb2255f606e2cb25764d78b352711"
+  ],
+  "routes": [
+    {
+      "path": "/api/codevalanche-desktop/voice/dialogue",
+      "source": "app/api/codevalanche-desktop/voice/dialogue/route.ts",
+      "baselineSha256": "20fb46fce9dee55b69df60e97baae1b012990f0a579480f3a914e34787bfc178",
+      "methods": [
+        "POST"
+      ],
+      "owner": "FN-4",
+      "status": "planned",
+      "jsonBodyLimitBytes": 1048576,
+      "multipartVoiceException": false
+    }
+  ]
+}

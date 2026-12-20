@@ -1,0 +1,52 @@
+{
+  "format": "codex-local-context-calibration/v1",
+  "provenance": "Public staged Codex CLI 0.156.1 against an isolated loopback Responses SSE double, captured 2026-10-05 by _audit/codex-mandat-20261005/capture-native-context.mjs. Summary only: native-context-capture.json retains the exact request bytes. No model inference or real tokenizer count was performed.",
+  "identity": {
+    "cliVersion": "0.156.1",
+    "cliBinarySha256": "70bcb05f9bf1a4e7306edd0cd1b57d02af3267ad02a34b26f45c8c4bb20a3301",
+    "tokenizerSha256": null,
+    "tokenizerRuntimeSha256": null,
+    "chatTemplateSha256": null,
+    "rendererRuntimeSha256": null,
+    "rendererOptionsSha256": null,
+    "toolsetSha256": "4b919b790ba34e237089eede42ec48d1cf1ff921bd2fa61550bc2be2609f6204",
+    "responsesTranslationSha256": "300a3d57f13e2747b72503eb749ce2731c6d14aac5ed316110d775b2aca1db99"
+  },
+  "translationProvenance": "SHA-256 of the local facade_responses.rs source, not evidence that this double request was translated or template-rendered by an engine.",
+  "samples": [
+    {
+      "kind": "minimum",
+      "requestSha256": "083a70b7c99e85d9229ac0136a2fb408f8b692b9e4cdf485510f64224b29a816",
+      "requestBytes": 46980,
+      "promptCharacters": 2,
+      "measurementSource": "fixture_usage",
+      "estimatedInputTokens": 9398,
+      "measuredInputTokens": null,
+      "fixtureUsageTokens": 10000,
+      "retainedHistoryIncluded": false
+    },
+    {
+      "kind": "maximum",
+      "requestSha256": "10f423954758feb13cc5f3d4e4cbf76b6c8254a8209e0725029b4a56bcda444e",
+      "requestBytes": 117192,
+      "promptCharacters": 69632,
+      "measurementSource": "fixture_usage",
+      "estimatedInputTokens": 26805,
+      "measuredInputTokens": null,
+      "fixtureUsageTokens": 10000,
+      "retainedHistoryIncluded": true
+    },
+    {
+      "kind": "resume",
+      "requestSha256": "c2f80ecbd201e2b408c526df91bad6b2400a1802a19cc79155d14267d13c84bf",
+      "requestBytes": 117800,
+      "promptCharacters": 28,
+      "measurementSource": "fixture_usage",
+      "estimatedInputTokens": 9404,
+      "measuredInputTokens": null,
+      "fixtureUsageTokens": 10000,
+      "retainedHistoryIncluded": true
+    }
+  ],
+  "estimateProvenance": "Current-turn-only estimate: historical 9340 + ceil(prompt characters/4) + ceil(the 226-character application context/4); retained native history, personal configuration and template/tokenizer drift remain unknown. Fixture usage 10000 is never substituted for a measured count."
+}

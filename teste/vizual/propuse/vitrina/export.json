@@ -1,0 +1,198 @@
+{
+  "buildId": "MNGZidVHOiVJZ4TcgfAFY",
+  "gallerySha256": "f5f66add267b3de1f959f4b1b21c635fb7085994e425388c3dd567813d56aba6",
+  "manifestSha256": "1af899be6f5aa42d00a83704bb704a607a3b43afc2fd9be4de4b6a904b57d753",
+  "chromium": "156.0.8078.4",
+  "captures": [
+    {
+      "theme": "luminos",
+      "key": "steps",
+      "sha256": "046065ebbb1fc96e052114c3220751b30afe94e689abcc95ad9e9e3d29d68cf9"
+    },
+    {
+      "theme": "luminos",
+      "key": "menu-with-settings",
+      "sha256": "5dffe36d9ce5c6a3f9e12aaf193efa2f69306526934c5344423a3f13b1d06e8e"
+    },
+    {
+      "theme": "luminos",
+      "key": "collapsible-row",
+      "sha256": "08f7392f95c7366a1c2fbd39641bf988cb935a5953725d867d27fff95a0f22c1"
+    },
+    {
+      "theme": "luminos",
+      "key": "plan-card",
+      "sha256": "c83266270847aed41c2e73bbb2024744b065e00526682c1cd3f7b678afdf1d4b"
+    },
+    {
+      "theme": "luminos",
+      "key": "start-stop-and-the-typing-capsule",
+      "sha256": "da1eeca2e1e87ee99ec6c5f4bbf0e23b5bb635945d6ea2ec300e03f931654687"
+    },
+    {
+      "theme": "luminos",
+      "key": "light-behind-the-composer",
+      "sha256": "72b3ae145d2d3838e212f0fa318a8f06ca55db45b45b5adc57abc48c2cdeffed"
+    },
+    {
+      "theme": "luminos",
+      "key": "icon-tile",
+      "sha256": "181aae69bc90bad21a22f76d4e49d6baf07d541d9baada3b6c0a83d4368d176b"
+    },
+    {
+      "theme": "luminos",
+      "key": "choicelist",
+      "sha256": "5668bcc0bd80adb36ecfbf653a6cb1d1068ac76c6b255362261497526bac13b8"
+    },
+    {
+      "theme": "luminos",
+      "key": "side-tabs",
+      "sha256": "5bd53c1ff5b868e571c5ebb8293bc9def16b4148ca0f16df780cf9587292478e"
+    },
+    {
+      "theme": "luminos",
+      "key": "breadcrumb",
+      "sha256": "115fb12ff50445cc1c52590fab04cb13325c3c09313d3ba8373bb2a750bd2afc"
+    },
+    {
+      "theme": "luminos",
+      "key": "anchored-popover",
+      "sha256": "04fe0ece280761371fbd01a18cdf20af633fa4a5d74936c3c2246aefbd53c469"
+    },
+    {
+      "theme": "luminos",
+      "key": "line-across-a-chat",
+      "sha256": "b7b122ca0abf6dc004ceaa68f59c8cec388db060c20cfd2ceb918d299b832270"
+    },
+    {
+      "theme": "luminos",
+      "key": "while-you-were-away",
+      "sha256": "be878b6a24c34b7ebbd11d3aa55a39eacb0ca63ea96190cc56284e263f055fc3"
+    },
+    {
+      "theme": "luminos",
+      "key": "from-box-and-task-card",
+      "sha256": "c7c38f1dc06e9b3239e1020324176ac7d05abe048ca603b7f709c24428c00ed3"
+    },
+    {
+      "theme": "luminos",
+      "key": "event-line",
+      "sha256": "29a8084449c81bf4a32d1a32f2dfd250fccac422ac1f1f589b99ef6bab303632"
+    },
+    {
+      "theme": "luminos",
+      "key": "event-group-folded-lines",
+      "sha256": "fb7a1e124d263f485640592ad9b63f830cf61803c56514f48c1809f00120021f"
+    },
+    {
+      "theme": "luminos",
+      "key": "the-conversation-s-one-card",
+      "sha256": "97229d0276e255bce2b6f8c1a6a58c5a5efbcdb3f7ed120fecd58eac6938205c"
+    },
+    {
+      "theme": "luminos",
+      "key": "show-more",
+      "sha256": "0beac66ff9cddab4af9979a95610b8a81903008cce6e36b97aa3ebcd2cdb76dc"
+    },
+    {
+      "theme": "luminos",
+      "key": "conversation-text",
+      "sha256": "61f9902ccba322c01c67ec2f0a2ba6743c553b09714cc472a5cecacfdc2332dc"
+    },
+    {
+      "theme": "intunecat",
+      "key": "steps",
+      "sha256": "f7d6f8f15d93b48f4770c8256a10f86049c491587028d1ef11506ab12102ebe9"
+    },
+    {
+      "theme": "intunecat",
+      "key": "menu-with-settings",
+      "sha256": "512e70b60911e676f6d71b16fa662696c80420c8e24b5b3bb03a1b5cbf7f4bd1"
+    },
+    {
+      "theme": "intunecat",
+      "key": "collapsible-row",
+      "sha256": "76f5265afe73efd2386cfaf3e4417a023fabb9d2f5c55f6f78075aa25aeb8bca"
+    },
+    {
+      "theme": "intunecat",
+      "key": "plan-card",
+      "sha256": "66916f4e10a2a224f68bb504acfc35bf38e611c98203f2c3a0fa355e568c97c1"
+    },
+    {
+      "theme": "intunecat",
+      "key": "start-stop-and-the-typing-capsule",
+      "sha256": "ca2e43f421dfbeeda591137972c53d27dc28982820c0822b4770bae12afddf96"
+    },
+    {
+      "theme": "intunecat",
+      "key": "light-behind-the-composer",
+      "sha256": "0a961604713424bc7e4394752b4d205cc617f5a9f495eab3695db1c7fe112fa5"
+    },
+    {
+      "theme": "intunecat",
+      "key": "icon-tile",
+      "sha256": "e3eee91b5fe58aacaec9f7c5dc58992c971afa1d538b4890e9181ce04b94162d"
+    },
+    {
+      "theme": "intunecat",
+      "key": "choicelist",
+      "sha256": "95b8d511e6a203165487952ef56525c7c006466ca4a28636804f1713155ca77e"
+    },
+    {
+      "theme": "intunecat",
+      "key": "side-tabs",
+      "sha256": "221210d2626f6034950ec9fceede9cc3559b5648278437a47063c8a130d285ad"
+    },
+    {
+      "theme": "intunecat",
+      "key": "breadcrumb",
+      "sha256": "96507f7adfefe450a2a54ca9cfc9ce0ccd098bc0b06c880a136526afc04bff99"
+    },
+    {
+      "theme": "intunecat",
+      "key": "anchored-popover",
+      "sha256": "9ebd762b83bbc0e0aea86b5bfb3910d990a43716000b7d90a48aa80bceef2cb8"
+    },
+    {
+      "theme": "intunecat",
+      "key": "line-across-a-chat",
+      "sha256": "6a725e07136b801e4335cd7e0063870494103941bbcd4131677440e55950605e"
+    },
+    {
+      "theme": "intunecat",
+      "key": "while-you-were-away",
+      "sha256": "80c39176b61fe6321b260949228db010fdd2fa770681377f20330858c2a43d66"
+    },
+    {
+      "theme": "intunecat",
+      "key": "from-box-and-task-card",
+      "sha256": "8efc91c21bd450b25eae4ac3dd4be50d15ed1f6258f71d7673c9010f0424e2c7"
+    },
+    {
+      "theme": "intunecat",
+      "key": "event-line",
+      "sha256": "cf4ddf1769f50531efa91679fb83aa4dab07995425eddb9b2e47a841e53c778a"
+    },
+    {
+      "theme": "intunecat",
+      "key": "event-group-folded-lines",
+      "sha256": "b90c33c5371c77ea116c9ccadbfdd6a12d358362bea0414c10b749b6006b3856"
+    },
+    {
+      "theme": "intunecat",
+      "key": "the-conversation-s-one-card",
+      "sha256": "364a3d776c225a468ace482d2b42269d3b9468bb26a297cb631634c7b81a9fbc"
+    },
+    {
+      "theme": "intunecat",
+      "key": "show-more",
+      "sha256": "361d170c050c69ba2e570b34b55e5d431d6028991a97cec5d65f2f2cf042c2e6"
+    },
+    {
+      "theme": "intunecat",
+      "key": "conversation-text",
+      "sha256": "42004b93d67581f60ec26bb6c93ae3b86ab71f85bd6ed87c37902c53460b13e7"
+    }
+  ]
+}

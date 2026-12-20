@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "kind": "codevalanche-playlist-fixture",
+  "mode": "guest",
+  "preconditions": {
+    "newTopBar": true,
+    "measuredBoot": "restart-after-setup",
+    "nativeConnections": [
+      { "source": "codex-primary", "harnessId": "codex", "driverId": "codex" },
+      { "source": "claude-primary", "harnessId": "claude-code", "driverId": "anthropic-cli" }
+    ]
+  },
+  "projects": [
+    {
+      "key": "alfa",
+      "name": "Playlist Alfa",
+      "relativeRoot": "workspaces/playlist-alfa",
+      "conversations": [{ "title": "Conversație Alfa" }]
+    },
+    {
+      "key": "beta",
+      "name": "Playlist Beta",
+      "relativeRoot": "workspaces/playlist-beta",
+      "conversations": [{ "title": "Conversație Beta" }]
+    }
+  ]
+}

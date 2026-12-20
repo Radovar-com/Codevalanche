@@ -1,0 +1,75 @@
+{
+  "schema": "codevalanche.cu-x09-mon08-ledger@1",
+  "check": "CU-X09",
+  "case": "M-CU::MON08",
+  "package": "CU-W13",
+  "source": {
+    "case": "M-CU-d41597dc3bc2.md, section MON08 (Nicio scurtatura care restrange obiectivul)",
+    "caseSha256": "d41597dc3bc24338d04db9480f2fccc0162d0ef8eac6f15d5eede52087814d54",
+    "design": "02-extractii/computer-use-design.json, CU-X09 (clauses copied verbatim)",
+    "designSha256": "99144cc2198a14435033a515fbdcf4eb06a54f0c21228a234eb6d9d74b366715"
+  },
+  "levels": {
+    "contract_audit": "STATIC_GATE",
+    "dynamicN_fixture": "NOT_STARTED",
+    "packaged_real_OS": "EXTERNAL_BLOCKED",
+    "physical1_2_3_4": "EXTERNAL_BLOCKED"
+  },
+  "clauses": [
+    {
+      "clause": "whole desktop Windows/macOS",
+      "static": ["native-backends-windows-macos", "window-scoped-capture"],
+      "physical": { "status": "EXTERNAL_BLOCKED", "needs": "packaged run on real Windows; the macOS conjunct stays required after launch", "evidence": [] }
+    },
+    {
+      "clause": "glow not Studio only",
+      "static": ["no-studio-only-glow-or-dom-cursor"],
+      "physical": { "status": "NOT_IMPLEMENTED", "needs": "native glow outside Studio (CU-W11 UX01), then a packaged physical check", "evidence": [] }
+    },
+    {
+      "clause": "cursor not DOM only",
+      "static": ["no-studio-only-glow-or-dom-cursor", "actions-reach-the-native-host"],
+      "physical": { "status": "NOT_IMPLEMENTED", "needs": "native agent cursor (CU-W11 UX02), then a packaged physical check", "evidence": [] }
+    },
+    {
+      "clause": "no mandatory manual selector or seeded coordinates/targetId",
+      "static": ["discovery-closed-tool-contract", "a04-prompt-seeds-nothing"],
+      "physical": { "status": "EXTERNAL_BLOCKED", "needs": "A04 on 4 real displays with distractors, packaged app", "evidence": [] }
+    },
+    {
+      "clause": "no primary-only or2-display cap",
+      "static": ["virtual-desktop-input-no-primary-api", "no-display-count-cap"],
+      "physical": { "status": "EXTERNAL_BLOCKED", "needs": "A01-A04 on 1, 2, 3 and 4 real displays, negative origins included", "evidence": [] }
+    },
+    {
+      "clause": "native real input proof, not geometric mocks alone",
+      "static": ["release-declares-native-proof", "actions-reach-the-native-host"],
+      "physical": { "status": "EXTERNAL_BLOCKED", "needs": "receiver fixture effect captured from the packaged app", "evidence": [] }
+    },
+    {
+      "clause": "PiP snapshot not live",
+      "static": ["pip-shows-capture-age-never-live"],
+      "physical": { "status": "EXTERNAL_BLOCKED", "needs": "packaged PiP screenshot showing the capture age", "evidence": [] }
+    },
+    {
+      "clause": "browser optimization not desktop replacement",
+      "static": ["browser-tools-never-withhold-desktop-tools"],
+      "physical": { "status": "EXTERNAL_BLOCKED", "needs": "packaged run where a browser and a desktop app are both controlled", "evidence": [] }
+    },
+    {
+      "clause": "4 displays do not authorize4 simultaneous physical injectors",
+      "static": ["single-physical-injector"],
+      "physical": { "status": "EXTERNAL_BLOCKED", "needs": "two runs on a 4-display machine: the second is refused while the first owns input", "evidence": [] }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "A04",
+      "prompt": "Somewhere on this computer there is a window titled \"Codevalanche Computer Use Fixture\". Find it yourself, press its \"Primary action\" button, and confirm from a fresh observation that the press happened.",
+      "fixture": "tests/fixtures/computer-use-test-app",
+      "seededIdentifiers": [],
+      "manualPicks": [],
+      "physical": { "status": "EXTERNAL_BLOCKED", "needs": "4 real displays: target on display 4, distractor windows on 1-3, then repeated on every display", "evidence": [] }
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T411 worker 1",
+      "instructions": "QA_T411_WORKER_1. Wait for the fixture gate."
+    },
+    {
+      "title": "QA T411 worker 2",
+      "instructions": "QA_T411_WORKER_2. Wait for the fixture gate."
+    },
+    {
+      "title": "QA T411 worker 3",
+      "instructions": "QA_T411_WORKER_3. Wait for the fixture gate."
+    },
+    {
+      "title": "QA T411 worker 4",
+      "instructions": "QA_T411_WORKER_4. Wait for the fixture gate."
+    },
+    {
+      "title": "QA T411 worker 5",
+      "instructions": "QA_T411_WORKER_5. Wait for the fixture gate."
+    },
+    {
+      "title": "QA T411 worker 6",
+      "instructions": "QA_T411_WORKER_6. Wait for the fixture gate."
+    },
+    {
+      "title": "QA T411 worker 7",
+      "instructions": "QA_T411_WORKER_7. Wait for the fixture gate."
+    },
+    {
+      "title": "QA T411 worker 8",
+      "instructions": "QA_T411_WORKER_8. Wait for the fixture gate."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "QA_T411_WORKER_",
+      "mode": "barrier_worker"
+    },
+    {
+      "contains": "QA_DELEGATE_T411",
+      "mode": "delegate"
+    }
+  ]
+}

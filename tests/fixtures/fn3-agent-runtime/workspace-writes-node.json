@@ -1,0 +1,374 @@
+{
+  "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+  "now": "2026-10-29T00:00:00.000Z",
+  "reviewCases": [
+    {
+      "request": {
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "decision": "accepted",
+        "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "result": {
+        "id": "cward_e55a080d-6b5d-4d38-b91c-7048688eca47",
+        "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "kind": "decision",
+        "decision": "accepted",
+        "comment": null,
+        "commentId": null,
+        "revision": 1,
+        "deleted": false,
+        "scope": "file",
+        "operationId": null,
+        "hunkId": null,
+        "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": null,
+        "createdAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "request": {
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "decision": "rejected",
+        "diffSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "result": {
+        "id": "cward_857c7712-b757-4b06-9c97-95c964fd9a98",
+        "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "kind": "decision",
+        "decision": "rejected",
+        "comment": null,
+        "commentId": null,
+        "revision": 1,
+        "deleted": false,
+        "scope": "file",
+        "operationId": null,
+        "hunkId": null,
+        "diffSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "reason": null,
+        "createdAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "request": {
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "decision": "rejected",
+        "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "result": {
+        "id": "cward_78c72f33-28fd-4405-bd28-5f0f109ab317",
+        "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "kind": "decision",
+        "decision": "rejected",
+        "comment": null,
+        "commentId": null,
+        "revision": 1,
+        "deleted": false,
+        "scope": "file",
+        "operationId": null,
+        "hunkId": null,
+        "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": null,
+        "createdAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "request": {
+        "kind": "comment",
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "scope": "hunk",
+        "hunkId": "hunk_11111111111111111111111111111111",
+        "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "comment": "Review this line"
+      },
+      "result": {
+        "id": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+        "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "kind": "comment",
+        "decision": null,
+        "comment": "Review this line",
+        "commentId": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+        "revision": 1,
+        "deleted": false,
+        "scope": "hunk",
+        "operationId": null,
+        "hunkId": "hunk_11111111111111111111111111111111",
+        "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": null,
+        "createdAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "request": {
+        "kind": "comment",
+        "op": "edit",
+        "commentId": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+        "expectedRevision": 1,
+        "comment": "Revised words"
+      },
+      "result": {
+        "id": "cwarc_c81b1fc3-e19d-4de6-adc4-e24c57f72126",
+        "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "kind": "comment",
+        "decision": null,
+        "comment": "Revised words",
+        "commentId": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+        "revision": 2,
+        "deleted": false,
+        "scope": "hunk",
+        "operationId": null,
+        "hunkId": "hunk_11111111111111111111111111111111",
+        "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": null,
+        "createdAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "request": {
+        "kind": "comment",
+        "op": "delete",
+        "commentId": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+        "expectedRevision": 2
+      },
+      "result": {
+        "id": "cwarc_089114b0-c1bd-4276-a834-f36572d5601a",
+        "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+        "runId": "run-1",
+        "path": "src/a.ts",
+        "kind": "comment",
+        "decision": null,
+        "comment": null,
+        "commentId": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+        "revision": 3,
+        "deleted": true,
+        "scope": "hunk",
+        "operationId": null,
+        "hunkId": "hunk_11111111111111111111111111111111",
+        "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reason": null,
+        "createdAt": "2026-10-29T00:00:00.000Z"
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "cward_857c7712-b757-4b06-9c97-95c964fd9a98",
+      "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+      "runId": "run-1",
+      "path": "src/a.ts",
+      "kind": "decision",
+      "decision": "rejected",
+      "comment": null,
+      "commentId": null,
+      "revision": 1,
+      "deleted": false,
+      "scope": "file",
+      "operationId": null,
+      "hunkId": null,
+      "diffSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "reason": null,
+      "createdAt": "2026-10-29T00:00:00.000Z"
+    },
+    {
+      "id": "cward_78c72f33-28fd-4405-bd28-5f0f109ab317",
+      "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+      "runId": "run-1",
+      "path": "src/a.ts",
+      "kind": "decision",
+      "decision": "rejected",
+      "comment": null,
+      "commentId": null,
+      "revision": 1,
+      "deleted": false,
+      "scope": "file",
+      "operationId": null,
+      "hunkId": null,
+      "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reason": null,
+      "createdAt": "2026-10-29T00:00:00.000Z"
+    },
+    {
+      "id": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+      "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+      "runId": "run-1",
+      "path": "src/a.ts",
+      "kind": "comment",
+      "decision": null,
+      "comment": "Review this line",
+      "commentId": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+      "revision": 1,
+      "deleted": false,
+      "scope": "hunk",
+      "operationId": null,
+      "hunkId": "hunk_11111111111111111111111111111111",
+      "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reason": null,
+      "createdAt": "2026-10-29T00:00:00.000Z"
+    },
+    {
+      "id": "cwarc_c81b1fc3-e19d-4de6-adc4-e24c57f72126",
+      "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+      "runId": "run-1",
+      "path": "src/a.ts",
+      "kind": "comment",
+      "decision": null,
+      "comment": "Revised words",
+      "commentId": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+      "revision": 2,
+      "deleted": false,
+      "scope": "hunk",
+      "operationId": null,
+      "hunkId": "hunk_11111111111111111111111111111111",
+      "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reason": null,
+      "createdAt": "2026-10-29T00:00:00.000Z"
+    },
+    {
+      "id": "cwarc_089114b0-c1bd-4276-a834-f36572d5601a",
+      "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+      "runId": "run-1",
+      "path": "src/a.ts",
+      "kind": "comment",
+      "decision": null,
+      "comment": null,
+      "commentId": "cwarc_c34da1d1-332f-4745-a704-1159d0d7d464",
+      "revision": 3,
+      "deleted": true,
+      "scope": "hunk",
+      "operationId": null,
+      "hunkId": "hunk_11111111111111111111111111111111",
+      "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reason": null,
+      "createdAt": "2026-10-29T00:00:00.000Z"
+    }
+  ],
+  "undoCases": [
+    {
+      "entries": [
+        {
+          "id": "op-1",
+          "operationRunId": "external_run-1",
+          "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+          "operationKind": "WriteFile",
+          "path": "src/a.ts",
+          "status": "applied",
+          "reason": "Written",
+          "inverseOperations": [
+            {
+              "kind": "RestoreFile",
+              "path": "src/a.ts",
+              "content": "before"
+            }
+          ],
+          "postOperationState": [
+            {
+              "path": "src/a.ts",
+              "contentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "createdAt": "2026-10-29T00:00:00.000Z"
+        }
+      ],
+      "result": {
+        "mode": "operation",
+        "operationRunId": "external_run-1",
+        "operationRevision": "381e2453eae532959b654c4271ae6172ed6f59aacf9b9bf5ec3c6e043bf79258",
+        "affectedPaths": [
+          "src/a.ts"
+        ],
+        "inverseOperationCount": 1,
+        "operationKinds": [
+          "WriteFile"
+        ],
+        "createdAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "entries": [
+        {
+          "id": "op-1",
+          "operationRunId": "external_run-1",
+          "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+          "operationKind": "WriteFile",
+          "path": "src/a.ts",
+          "status": "applied",
+          "reason": "Written",
+          "inverseOperations": [
+            {
+              "kind": "RestoreFile",
+              "path": "src/a.ts",
+              "content": "before"
+            }
+          ],
+          "postOperationState": [
+            {
+              "path": "src/a.ts",
+              "contentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "createdAt": "2026-10-29T00:00:00.000Z"
+        }
+      ],
+      "runId": "run-1",
+      "result": {
+        "mode": "operation",
+        "operationRunId": "external_run-1",
+        "operationRevision": "381e2453eae532959b654c4271ae6172ed6f59aacf9b9bf5ec3c6e043bf79258",
+        "affectedPaths": [
+          "src/a.ts"
+        ],
+        "inverseOperationCount": 1,
+        "operationKinds": [
+          "WriteFile"
+        ],
+        "createdAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "entries": [
+        {
+          "id": "op-1",
+          "operationRunId": "external_run-1",
+          "workspaceId": "cws_1f0b7c2e-3b60-431a-8798-e328354ce69e",
+          "operationKind": "WriteFile",
+          "path": "src/a.ts",
+          "status": "applied",
+          "reason": "Written",
+          "inverseOperations": [
+            {
+              "kind": "RestoreFile",
+              "path": "src/a.ts",
+              "content": "before"
+            }
+          ],
+          "postOperationState": [
+            {
+              "path": "src/a.ts",
+              "contentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "createdAt": "2026-10-29T00:00:00.000Z"
+        }
+      ],
+      "runId": "run-2",
+      "result": {
+        "mode": "none",
+        "reason": "No typed AI operation with inverse file state was found for this turn.",
+        "snapshotFallbackAllowed": false
+      }
+    }
+  ]
+}

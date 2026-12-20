@@ -1,0 +1,30 @@
+[package]
+name = "astra122-platform-secrets"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-native-secret-store = { path = "../../../desktop/native/rust/codevalanche-native-secret-store" }
+codevalanche-account-credential-authority = { path = "../../../desktop/native/rust/codevalanche-account-credential-authority" }
+serde_json = "1"
+
+aes-gcm = "0.10"
+base64 = "0.23.1"
+libc = "0.2"
+rand = "0.8"
+uuid = { version = "1", features = ["v4"] }
+tempfile = "3"
+
+[features]
+native-keyring-tests = []
+
+[[test]]
+name = "native_secret_service"
+path = "native_secret_service.rs"
+required-features = ["native-keyring-tests"]
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_SystemInformation", "Win32_System_Power", "Win32_UI_Input_KeyboardAndMouse"] }

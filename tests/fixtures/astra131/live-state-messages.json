@@ -1,0 +1,33 @@
+{
+  "schema": "codevalanche.live-state-messages@1",
+  "callbackPath": "/__codevalanche_native/run-lifecycle/v1",
+  "protocolVersion": 1,
+  "keys": {
+    "journalPreparation": { "values": ["not_started", "preparing", "ready", "failed"] },
+    "phoneCompanionRemoteDisabled": { "values": [true, false] },
+    "icuProfile": { "values": "object" },
+    "supabaseSessions": { "values": [{}, { "3f0c2b6e-8d1a-4e7b-9c5d-2a6f1e8b7c40": { "subject": "account-subject-0001", "verifiedUntil": 1800000015000, "expires": 1800003600000 } }] }
+  },
+  "leaseMs": 10000,
+  "heartbeatMs": 3000,
+  "sentAtMs": "whole milliseconds, rounded down, since the publisher saw the generation; the shell holds a settled or leased value until its own install of the generation plus sentAtMs plus leaseMs",
+  "messages": {
+    "liveStateFence": {
+      "fields": ["kind", "protocolVersion", "generation", "pid", "key", "seq"],
+      "example": { "kind": "liveStateFence", "protocolVersion": 1, "generation": "<sidecarGeneration>", "pid": 1234, "key": "journalPreparation", "seq": 7 }
+    },
+    "liveStateSettle": {
+      "fields": ["kind", "protocolVersion", "generation", "pid", "key", "seq", "value", "sentAtMs"],
+      "example": { "kind": "liveStateSettle", "protocolVersion": 1, "generation": "<sidecarGeneration>", "pid": 1234, "key": "journalPreparation", "seq": 7, "value": "ready", "sentAtMs": 0 }
+    },
+    "liveStateLease": {
+      "fields": ["kind", "protocolVersion", "generation", "pid", "seqs", "sentAtMs"],
+      "example": { "kind": "liveStateLease", "protocolVersion": 1, "generation": "<sidecarGeneration>", "pid": 1234, "seqs": { "journalPreparation": 7, "phoneCompanionRemoteDisabled": 3 }, "sentAtMs": 5000 }
+    }
+  },
+  "answers": {
+    "accepted": { "status": 200, "body": { "ok": true } },
+    "leased": { "status": 200, "body": { "ok": true, "extended": ["<each key of seqs the shell holds settled at that seq and extended>"] } },
+    "refused": { "status": "non-200", "body": { "ok": false, "error": "<reason>" } }
+  }
+}

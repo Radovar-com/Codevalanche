@@ -1,0 +1,13 @@
+[package]
+name = "astra122-backing-control-scope"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-engine-control = { path = "../../../desktop/native/rust/engine-host/codevalanche-engine-control" }
+
+[profile.dev]
+debug = 0

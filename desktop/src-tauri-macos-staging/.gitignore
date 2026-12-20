@@ -1,0 +1,3 @@
+# Build output only. Cargo.lock IS committed: this crate pins the objc2 stack
+# and the lock is the record of which versions the Apple-target gates ran against.
+/target

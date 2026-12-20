@@ -1,0 +1,5 @@
+export * from "./definitions"
+export { AppIcon, ICON_CATEGORIES, ICON_REGISTRY, type IconName } from "./registry"
+export type { IconCategory, IconComponent, IconEntry, IconProps, IconSize } from "./icon"
+export { PROJECT_ICON_NAMES } from "./project-icon-data"
+export { ProjectIcon, CodevalancheProjectLucideGlyph, useCodevalancheProjectLucideCatalog, projectIconEntry } from "./project"

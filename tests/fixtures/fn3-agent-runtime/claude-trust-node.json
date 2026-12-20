@@ -1,0 +1,520 @@
+{
+ "steps": [
+  {
+   "name": "no-file",
+   "op": "read",
+   "folder": "<root>/proj",
+   "result": "unknown",
+   "stored": null
+  },
+  {
+   "name": "no-env",
+   "op": "read",
+   "folder": "<root>/proj",
+   "env": {},
+   "result": "unknown",
+   "stored": null
+  },
+  {
+   "name": "relative-env",
+   "op": "read",
+   "folder": "<root>/proj",
+   "env": {
+    "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "rel/profile"
+   },
+   "result": "unknown",
+   "stored": null
+  },
+  {
+   "name": "trust-proj",
+   "op": "write",
+   "folder": "<root>/proj",
+   "trusted": true,
+   "result": {
+    "ok": true,
+    "trusted": true,
+    "state": "trusted"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "proj-trusted",
+   "op": "read",
+   "folder": "<root>/proj",
+   "result": "trusted",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "trailing-slash",
+   "op": "read",
+   "folder": "<root>/proj/",
+   "result": "trusted",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "dotted",
+   "op": "read",
+   "folder": "<root>/other/../proj",
+   "result": "trusted",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "inner-inherits-nearest",
+   "op": "read",
+   "folder": "<root>/proj/inner/deep",
+   "result": "trusted",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "decline-inside",
+   "op": "write",
+   "folder": "<root>/proj/declined",
+   "trusted": false,
+   "result": {
+    "ok": true,
+    "trusted": false,
+    "state": "declined"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "declined-inside-trusted",
+   "op": "read",
+   "folder": "<root>/proj/declined",
+   "result": "declined",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "other-unknown",
+   "op": "read",
+   "folder": "<root>/other",
+   "result": "unknown",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "other-inherits",
+   "op": "read",
+   "folder": "<root>/other",
+   "inheritFrom": "<root>/proj",
+   "result": "trusted",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "declined-does-not-inherit",
+   "op": "read",
+   "folder": "<root>/proj/declined",
+   "inheritFrom": "<root>/proj",
+   "result": "declined",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "missing-folder",
+   "op": "read",
+   "folder": "<root>/missing",
+   "result": "unknown",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "missing-inherits",
+   "op": "read",
+   "folder": "<root>/missing",
+   "inheritFrom": "<root>/proj",
+   "result": "trusted",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "relative-folder",
+   "op": "read",
+   "folder": "proj",
+   "result": "unknown",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "trust-link",
+   "op": "write",
+   "folder": "<root>/link",
+   "trusted": true,
+   "result": {
+    "ok": true,
+    "trusted": true,
+    "state": "trusted"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    },\n    \"<root>/target\": {\n      \"trustedAt\": \"2026-11-02T12:00:02.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "target-trusted-by-link",
+   "op": "read",
+   "folder": "<root>/target",
+   "result": "trusted",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    },\n    \"<root>/target\": {\n      \"trustedAt\": \"2026-11-02T12:00:02.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "home-holds-profile-declined",
+   "op": "read",
+   "folder": "<root>",
+   "result": "declined",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    },\n    \"<root>/target\": {\n      \"trustedAt\": \"2026-11-02T12:00:02.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "trust-root-refused",
+   "op": "write",
+   "folder": "<root>",
+   "trusted": true,
+   "result": {
+    "ok": false,
+    "error": "claude_project_trust_unavailable"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    },\n    \"<root>/target\": {\n      \"trustedAt\": \"2026-11-02T12:00:02.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "decline-root-written",
+   "op": "write",
+   "folder": "<root>",
+   "trusted": false,
+   "result": {
+    "ok": true,
+    "trusted": false,
+    "state": "declined"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    },\n    \"<root>/target\": {\n      \"trustedAt\": \"2026-11-02T12:00:02.000Z\"\n    },\n    \"<root>\": {\n      \"declinedAt\": \"2026-11-02T12:00:03.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "write-missing-refused",
+   "op": "write",
+   "folder": "<root>/missing",
+   "trusted": true,
+   "result": {
+    "ok": false,
+    "error": "claude_project_trust_unavailable"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:00.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    },\n    \"<root>/target\": {\n      \"trustedAt\": \"2026-11-02T12:00:02.000Z\"\n    },\n    \"<root>\": {\n      \"declinedAt\": \"2026-11-02T12:00:03.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "retrust-proj",
+   "op": "write",
+   "folder": "<root>/proj",
+   "trusted": true,
+   "result": {
+    "ok": true,
+    "trusted": true,
+    "state": "trusted"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"2026-11-02T12:00:04.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    },\n    \"<root>/target\": {\n      \"trustedAt\": \"2026-11-02T12:00:02.000Z\"\n    },\n    \"<root>\": {\n      \"declinedAt\": \"2026-11-02T12:00:03.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "untrust-proj",
+   "op": "write",
+   "folder": "<root>/proj",
+   "trusted": false,
+   "result": {
+    "ok": true,
+    "trusted": false,
+    "state": "declined"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"2026-11-02T12:00:05.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    },\n    \"<root>/target\": {\n      \"trustedAt\": \"2026-11-02T12:00:02.000Z\"\n    },\n    \"<root>\": {\n      \"declinedAt\": \"2026-11-02T12:00:03.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "proj-declined",
+   "op": "read",
+   "folder": "<root>/proj",
+   "result": "declined",
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"2026-11-02T12:00:05.000Z\"\n    },\n    \"<root>/proj/declined\": {\n      \"declinedAt\": \"2026-11-02T12:00:01.000Z\"\n    },\n    \"<root>/target\": {\n      \"trustedAt\": \"2026-11-02T12:00:02.000Z\"\n    },\n    \"<root>\": {\n      \"declinedAt\": \"2026-11-02T12:00:03.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "damaged",
+   "op": "file",
+   "text": "{not json",
+   "result": null,
+   "stored": "{not json"
+  },
+  {
+   "name": "damaged-read",
+   "op": "read",
+   "folder": "<root>/proj",
+   "result": "unknown",
+   "stored": "{not json"
+  },
+  {
+   "name": "write-over-damaged",
+   "op": "write",
+   "folder": "<root>/other",
+   "trusted": true,
+   "result": {
+    "ok": true,
+    "trusted": true,
+    "state": "trusted"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/other\": {\n      \"trustedAt\": \"2026-11-02T12:00:06.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "bom-and-junk-rows",
+   "op": "file",
+   "text": "﻿{\"schema\":\"codevalanche.claude-project-settings-trust@1\",\"folders\":{\"<root>/proj\":{\"trustedAt\":\"x\",\"declinedAt\":\"y\"},\"<root>/other\":{\"trustedAt\":5},\"<root>/target\":{\"trustedAt\":\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"},\"<root>/proj/inner\":[],\"<root>/link\":{\"trustedAt\":\"ok\"}}}",
+   "result": null,
+   "stored": "﻿{\"schema\":\"codevalanche.claude-project-settings-trust@1\",\"folders\":{\"<root>/proj\":{\"trustedAt\":\"x\",\"declinedAt\":\"y\"},\"<root>/other\":{\"trustedAt\":5},\"<root>/target\":{\"trustedAt\":\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"},\"<root>/proj/inner\":[],\"<root>/link\":{\"trustedAt\":\"ok\"}}}"
+  },
+  {
+   "name": "both-keys-declined-wins",
+   "op": "read",
+   "folder": "<root>/proj",
+   "result": "declined",
+   "stored": "﻿{\"schema\":\"codevalanche.claude-project-settings-trust@1\",\"folders\":{\"<root>/proj\":{\"trustedAt\":\"x\",\"declinedAt\":\"y\"},\"<root>/other\":{\"trustedAt\":5},\"<root>/target\":{\"trustedAt\":\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"},\"<root>/proj/inner\":[],\"<root>/link\":{\"trustedAt\":\"ok\"}}}"
+  },
+  {
+   "name": "bad-value-ignored",
+   "op": "read",
+   "folder": "<root>/other",
+   "result": "unknown",
+   "stored": "﻿{\"schema\":\"codevalanche.claude-project-settings-trust@1\",\"folders\":{\"<root>/proj\":{\"trustedAt\":\"x\",\"declinedAt\":\"y\"},\"<root>/other\":{\"trustedAt\":5},\"<root>/target\":{\"trustedAt\":\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"},\"<root>/proj/inner\":[],\"<root>/link\":{\"trustedAt\":\"ok\"}}}"
+  },
+  {
+   "name": "long-value-ignored",
+   "op": "read",
+   "folder": "<root>/target",
+   "result": "unknown",
+   "stored": "﻿{\"schema\":\"codevalanche.claude-project-settings-trust@1\",\"folders\":{\"<root>/proj\":{\"trustedAt\":\"x\",\"declinedAt\":\"y\"},\"<root>/other\":{\"trustedAt\":5},\"<root>/target\":{\"trustedAt\":\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"},\"<root>/proj/inner\":[],\"<root>/link\":{\"trustedAt\":\"ok\"}}}"
+  },
+  {
+   "name": "array-row-ignored",
+   "op": "read",
+   "folder": "<root>/proj/inner",
+   "result": "declined",
+   "stored": "﻿{\"schema\":\"codevalanche.claude-project-settings-trust@1\",\"folders\":{\"<root>/proj\":{\"trustedAt\":\"x\",\"declinedAt\":\"y\"},\"<root>/other\":{\"trustedAt\":5},\"<root>/target\":{\"trustedAt\":\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"},\"<root>/proj/inner\":[],\"<root>/link\":{\"trustedAt\":\"ok\"}}}"
+  },
+  {
+   "name": "write-keeps-valid-rows",
+   "op": "write",
+   "folder": "<root>/other",
+   "trusted": false,
+   "result": {
+    "ok": true,
+    "trusted": false,
+    "state": "declined"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"y\"\n    },\n    \"<root>/link\": {\n      \"trustedAt\": \"ok\"\n    },\n    \"<root>/other\": {\n      \"declinedAt\": \"2026-11-02T12:00:07.000Z\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "wrong-schema",
+   "op": "file",
+   "text": "{\"schema\":\"other@1\",\"folders\":{\"<root>/proj\":{\"trustedAt\":\"a\"}}}",
+   "result": null,
+   "stored": "{\"schema\":\"other@1\",\"folders\":{\"<root>/proj\":{\"trustedAt\":\"a\"}}}"
+  },
+  {
+   "name": "wrong-schema-read",
+   "op": "read",
+   "folder": "<root>/proj",
+   "result": "unknown",
+   "stored": "{\"schema\":\"other@1\",\"folders\":{\"<root>/proj\":{\"trustedAt\":\"a\"}}}"
+  },
+  {
+   "name": "reset",
+   "op": "file",
+   "text": null,
+   "result": null,
+   "stored": null
+  }
+ ],
+ "keys": [
+  {
+   "value": "/a/b/",
+   "posix": "/a/b",
+   "win32": "\\a\\b"
+  },
+  {
+   "value": "/a//b/./c/..",
+   "posix": "/a/b",
+   "win32": "\\a\\b"
+  },
+  {
+   "value": "/",
+   "posix": "/",
+   "win32": "\\"
+  },
+  {
+   "value": "C:\\Users\\X\\",
+   "posix": "/tmp/claude-0/wl1/C:\\Users\\X",
+   "win32": "c:\\users\\x"
+  },
+  {
+   "value": "c:/users/x",
+   "posix": "/tmp/claude-0/wl1/c:/users/x",
+   "win32": "c:\\users\\x"
+  },
+  {
+   "value": "C:\\",
+   "posix": "/tmp/claude-0/wl1/C:",
+   "win32": "c:\\"
+  },
+  {
+   "value": "\\\\server\\share\\dir\\",
+   "posix": "/tmp/claude-0/wl1/\\\\server\\share\\dir",
+   "win32": "\\\\server\\share\\dir"
+  }
+ ],
+ "route": [
+  {
+   "name": "get-unknown",
+   "method": "GET",
+   "request": null,
+   "status": 200,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": true,
+    "trusted": false,
+    "state": "unknown"
+   },
+   "stored": null
+  },
+  {
+   "name": "put-trust",
+   "method": "PUT",
+   "request": "{\"trusted\":true}",
+   "status": 200,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": true,
+    "trusted": true,
+    "state": "trusted"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "get-trusted",
+   "method": "GET",
+   "request": null,
+   "status": 200,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": true,
+    "trusted": true,
+    "state": "trusted"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"trustedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "put-decline",
+   "method": "PUT",
+   "request": "{\"trusted\":false}",
+   "status": 200,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": true,
+    "trusted": false,
+    "state": "declined"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "get-declined",
+   "method": "GET",
+   "request": null,
+   "status": 200,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": true,
+    "trusted": false,
+    "state": "declined"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "put-string",
+   "method": "PUT",
+   "request": "{\"trusted\":\"yes\"}",
+   "status": 400,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": false,
+    "error": "claude_project_trust_invalid"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "put-extra-key",
+   "method": "PUT",
+   "request": "{\"trusted\":true,\"other\":1}",
+   "status": 400,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": false,
+    "error": "claude_project_trust_invalid"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "put-empty-object",
+   "method": "PUT",
+   "request": "{}",
+   "status": 400,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": false,
+    "error": "claude_project_trust_invalid"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "put-null",
+   "method": "PUT",
+   "request": "null",
+   "status": 400,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": false,
+    "error": "claude_project_trust_invalid"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "put-array",
+   "method": "PUT",
+   "request": "[true]",
+   "status": 400,
+   "cacheControl": "no-store",
+   "body": {
+    "ok": false,
+    "error": "claude_project_trust_invalid"
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "put-malformed",
+   "method": "PUT",
+   "request": "{trusted:true",
+   "status": 400,
+   "cacheControl": null,
+   "body": {
+    "ok": false,
+    "error": "claude_project_trust_invalid",
+    "issues": [
+     {
+      "code": "invalid_json",
+      "path": [],
+      "message": "Request body is not valid JSON."
+     }
+    ]
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"<at>\"\n    }\n  }\n}\n"
+  },
+  {
+   "name": "put-empty",
+   "method": "PUT",
+   "request": "",
+   "status": 400,
+   "cacheControl": null,
+   "body": {
+    "ok": false,
+    "error": "claude_project_trust_invalid",
+    "issues": [
+     {
+      "code": "invalid_json",
+      "path": [],
+      "message": "Request body is not valid JSON."
+     }
+    ]
+   },
+   "stored": "{\n  \"schema\": \"codevalanche.claude-project-settings-trust@1\",\n  \"folders\": {\n    \"<root>/proj\": {\n      \"declinedAt\": \"<at>\"\n    }\n  }\n}\n"
+  }
+ ]
+}

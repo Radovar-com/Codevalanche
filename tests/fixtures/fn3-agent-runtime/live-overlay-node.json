@@ -1,0 +1,47 @@
+{
+  "secret": "fixture-only-overlay-key",
+  "cases": [
+    {
+      "mode": "live",
+      "now": 1,
+      "restored": true,
+      "resultChunk": "password=fixture-secret"
+    },
+    {
+      "mode": "changed_persisted",
+      "now": 1,
+      "restored": false,
+      "resultChunk": "changed on disk"
+    },
+    {
+      "mode": "changed_kind",
+      "now": 1,
+      "restored": false,
+      "resultChunk": "password=…[masked·ec6bd7c4]"
+    },
+    {
+      "mode": "grace_boundary",
+      "now": 120010,
+      "restored": true,
+      "resultChunk": "password=fixture-secret"
+    },
+    {
+      "mode": "expired",
+      "now": 120011,
+      "restored": false,
+      "resultChunk": "password=…[masked·ec6bd7c4]"
+    },
+    {
+      "mode": "run_limit",
+      "now": 1,
+      "restored": false,
+      "resultChunk": "password=…[masked·ec6bd7c4]"
+    },
+    {
+      "mode": "oversized",
+      "now": 1,
+      "restored": false,
+      "resultChunk": null
+    }
+  ]
+}

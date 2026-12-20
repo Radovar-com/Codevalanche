@@ -1,0 +1,341 @@
+{
+  "format": "codevalanche-local-ai-display-catalog/v1",
+  "sections": [
+    {
+      "category": "recommended",
+      "label": "Recommended",
+      "models": [
+        {
+          "id": "codevalanche-local-qwen3-8-27b",
+          "providerId": "creator-local",
+          "tag": "qwen3.8:27b",
+          "architecture": "qwen35",
+          "emitsReasoningChannel": true,
+          "modelId": "creator-local:qwen3.8:27b",
+          "label": "Qwen3.8 27B",
+          "role": "coder",
+          "roleLabel": "Coder Agent",
+          "category": "recommended",
+          "hardwareLabel": "64GB RAM recommended",
+          "contextLabel": "Long-context coding",
+          "approximateSizeLabel": "About 16.5GB",
+          "downloadable": true,
+          "cloudOnly": false,
+          "gguf": {
+            "repo": "unsloth/Qwen3.8-27B-GGUF",
+            "file": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+            "quant": "Q4_K_M",
+            "sizeBytes": 16464440224,
+            "gpuLayerCount": 65,
+            "kvHeader": {
+              "blockCount": 65,
+              "contextLength": 262144,
+              "embeddingLength": 5120,
+              "headCount": 24,
+              "headCountKv": 4,
+              "keyLength": 256,
+              "valueLength": 256
+            },
+            "sha256": "322e194ff79741c7baa497c240f677f54b201b0efab44ca8e50f122b39123482",
+            "license": {
+              "id": "apache-2.0",
+              "sourceRepo": "unsloth/Qwen3.8-27B-GGUF",
+              "link": "https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/LICENSE"
+            },
+            "sourceRevision": {
+              "commit": "313447f257f7ebde0b968e4778feef774546ed81",
+              "ref": "main",
+              "capturedAt": "2026-08-29T21:14:03.149Z"
+            },
+            "quantProvenance": {
+              "producer": "unsloth",
+              "baseModel": "Qwen/Qwen3.8-27B",
+              "relationship": "third-party"
+            }
+          },
+          "declaredContextWindowTokens": 262144
+        },
+        {
+          "id": "codevalanche-local-deepseek-r1-14b",
+          "providerId": "creator-local",
+          "tag": "deepseek-r1:14b",
+          "architecture": "qwen2",
+          "emitsReasoningChannel": true,
+          "modelId": "creator-local:deepseek-r1:14b",
+          "label": "DeepSeek R1 Distill Qwen 14B",
+          "role": "architect",
+          "roleLabel": "Architect Agent",
+          "category": "recommended",
+          "hardwareLabel": "16GB RAM minimum",
+          "contextLabel": "Reasoning and planning",
+          "approximateSizeLabel": "About 9.0GB",
+          "downloadable": true,
+          "cloudOnly": false,
+          "gguf": {
+            "repo": "bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF",
+            "file": "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf",
+            "quant": "Q4_K_M",
+            "sizeBytes": 8988110240,
+            "gpuLayerCount": 49,
+            "kvHeader": {
+              "blockCount": 48,
+              "contextLength": 131072,
+              "embeddingLength": 5120,
+              "headCount": 40,
+              "headCountKv": 8
+            },
+            "sha256": "0b319bd0572f2730bfe11cc751defe82045fad5085b4e60591ac2cd2d9633181",
+            "license": {
+              "id": "mit",
+              "sourceRepo": "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B",
+              "link": "https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-14B/blob/main/LICENSE"
+            },
+            "sourceRevision": {
+              "commit": "9f5d77d401799416e0702290a691038b44012e0c",
+              "ref": "main",
+              "capturedAt": "2026-08-28T15:23:57.863Z"
+            },
+            "quantProvenance": {
+              "producer": "bartowski",
+              "baseModel": "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B",
+              "relationship": "third-party"
+            },
+            "chatTemplateOverride": {
+              "ggufSha256": "0b319bd0572f2730bfe11cc751defe82045fad5085b4e60591ac2cd2d9633181",
+              "file": "llama-cpp-deepseek-r1.jinja",
+              "sha256": "0d11fd8d7cf3f212733d73dfe09ead89a14a18816661dc30ea1fb3147428fba1",
+              "source": {
+                "repository": "ggml-org/llama.cpp",
+                "tag": "b10453",
+                "commit": "3cb7ffb1a1f612d5e4a46244ae5a3c77ad934a70",
+                "path": "models/templates/llama-cpp-deepseek-r1.jinja",
+                "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b10453/models/templates/llama-cpp-deepseek-r1.jinja"
+              },
+              "license": {
+                "id": "MIT",
+                "file": "LICENSE-llama.cpp.txt",
+                "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+              }
+            }
+          },
+          "declaredContextWindowTokens": 131072
+        },
+        {
+          "id": "codevalanche-local-gemma4-26b-a4b",
+          "providerId": "creator-local",
+          "tag": "gemma4:26b-a4b",
+          "architecture": "gemma4",
+          "emitsReasoningChannel": true,
+          "modelId": "creator-local:gemma4:26b-a4b",
+          "label": "Gemma 4 26B-A4B",
+          "role": "product",
+          "roleLabel": "UX/Product Agent",
+          "category": "recommended",
+          "hardwareLabel": "32GB RAM minimum",
+          "contextLabel": "Long-context text model",
+          "approximateSizeLabel": "About 14.4GB",
+          "downloadable": true,
+          "cloudOnly": false,
+          "gguf": {
+            "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+            "file": "gemma-4-26B_q4_0-it.gguf",
+            "quant": "Q4_0",
+            "sizeBytes": 14439363584,
+            "gpuLayerCount": 31,
+            "kvHeader": {
+              "blockCount": 30,
+              "contextLength": 262144,
+              "embeddingLength": 2816,
+              "headCount": 16,
+              "headCountKvPerLayer": [
+                8,
+                8,
+                8,
+                8,
+                8,
+                2,
+                8,
+                8,
+                8,
+                8,
+                8,
+                2,
+                8,
+                8,
+                8,
+                8,
+                8,
+                2,
+                8,
+                8,
+                8,
+                8,
+                8,
+                2,
+                8,
+                8,
+                8,
+                8,
+                8,
+                2
+              ],
+              "keyLength": 512,
+              "valueLength": 512,
+              "keyLengthSwa": 256,
+              "valueLengthSwa": 256,
+              "slidingWindow": 1024,
+              "slidingWindowPattern": [
+                true,
+                true,
+                true,
+                true,
+                true,
+                false,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false,
+                true,
+                true,
+                true,
+                true,
+                true,
+                false
+              ],
+              "expertCount": 128,
+              "expertUsedCount": 8
+            },
+            "sha256": "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d",
+            "visionAdapter": {
+              "file": "gemma-4-26B-it-mmproj.gguf",
+              "sizeBytes": 1194828160,
+              "sha256": "a359953a076b877db30c31dbbb4c6d93b4a6e017ee5db5784247e4d4c0dd4f3b"
+            },
+            "license": {
+              "id": "apache-2.0",
+              "sourceRepo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+              "link": "https://ai.google.dev/gemma/docs/gemma_4_license"
+            },
+            "sourceRevision": {
+              "commit": "d1c082be9cf3c8a514acf63b8761f4b41935842e",
+              "ref": "main",
+              "capturedAt": "2026-08-28T15:23:57.863Z"
+            },
+            "quantProvenance": {
+              "producer": "google",
+              "baseModel": "google/gemma-4-26B-A4B-it-qat-q4_0-unquantized",
+              "relationship": "first-party"
+            }
+          },
+          "declaredContextWindowTokens": 262144
+        },
+        {
+          "id": "codevalanche-local-lfm2-5-24b-a2b",
+          "providerId": "creator-local",
+          "tag": "lfm2.5:24b-a2b",
+          "architecture": "lfm2moe",
+          "emitsReasoningChannel": true,
+          "modelId": "creator-local:lfm2.5:24b-a2b",
+          "label": "LFM2.5 24B-A2B",
+          "role": "quick",
+          "roleLabel": "Quick Assistant",
+          "category": "recommended",
+          "hardwareLabel": "32GB RAM minimum",
+          "contextLabel": "Long-context text model",
+          "approximateSizeLabel": "About 14.5GB",
+          "downloadable": true,
+          "cloudOnly": false,
+          "gguf": {
+            "repo": "LiquidAI/LFM2.5-24B-A2B-GGUF",
+            "file": "LFM2.5-24B-A2B-Q4_K_M.gguf",
+            "quant": "Q4_K_M",
+            "sizeBytes": 14526258464,
+            "gpuLayerCount": 41,
+            "kvHeader": {
+              "blockCount": 40,
+              "contextLength": 131072,
+              "embeddingLength": 2048,
+              "headCount": 32,
+              "headCountKvPerLayer": [
+                0,
+                0,
+                8,
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                0,
+                8,
+                0
+              ],
+              "expertCount": 64,
+              "expertUsedCount": 4
+            },
+            "sha256": "d3334405b96228eb9908cdebb5c6194908f2da64282bda852afc3a3910c64e7d",
+            "license": {
+              "id": "other",
+              "sourceRepo": "LiquidAI/LFM2.5-24B-A2B-GGUF",
+              "link": "https://huggingface.co/LiquidAI/LFM2.5-24B-A2B-GGUF/blob/main/LICENSE"
+            },
+            "sourceRevision": {
+              "commit": "0912d33141f77e10705345a6732bfd83f0252fdc",
+              "ref": "main",
+              "capturedAt": "2026-10-19T18:48:00.000Z"
+            },
+            "quantProvenance": {
+              "producer": "LiquidAI",
+              "baseModel": "LiquidAI/LFM2.5-24B-A2B",
+              "relationship": "first-party"
+            }
+          },
+          "declaredContextWindowTokens": 131072
+        }
+      ]
+    }
+  ],
+  "defaults": {}
+}

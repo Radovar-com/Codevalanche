@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Codevalanche preview annotation fixture</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; color: rgb(15, 23, 42); background: rgb(255, 255, 255); }
+      header { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid rgb(226, 232, 240); }
+      main { padding: 32px 24px; }
+      .hero h1 { margin: 0 0 8px; font-size: 32px; line-height: 40px; font-weight: 700; }
+      .hero p { margin: 0; color: rgb(100, 116, 139); }
+      .cta { margin-top: 16px; padding: 10px 18px; border: 1px solid rgb(37, 99, 235); border-radius: 8px; background: rgb(37, 99, 235); color: rgb(255, 255, 255); font-size: 14px; font-weight: 600; }
+      .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; padding: 0; list-style: none; }
+      .cards li { padding: 16px; border: 1px solid rgb(226, 232, 240); border-radius: 12px; }
+      .cards h2 { margin: 0 0 4px; font-size: 18px; }
+      footer { padding: 16px 24px; text-align: center; color: rgb(148, 163, 184); font-size: 12px; }
+    </style>
+    <script>
+      // The overlay posts to window.parent, which is this window when the
+      // fixture is the top document; the test reads what arrived here.
+      window.__codevalanchePreviewAnnotationFixtureMessages = [];
+      window.addEventListener("message", (event) => {
+        if (event.data && event.data.__codevalanchev2PreviewInspector === true) {
+          window.__codevalanchePreviewAnnotationFixtureMessages.push(event.data);
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <header data-testid="fixture-header">
+      <span id="brand" style="font-weight: 700;">Snake Arcade</span>
+      <nav aria-label="Primary">
+        <a href="#play" style="margin-left: 12px;">Play</a>
+        <a href="#scores" style="margin-left: 12px;">Scores</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero" data-codevalanche-source="app%2Fpage.tsx:12:3:Headline" data-codevalanche-component-id="Headline">
+        <h1 id="headline">Welcome to Snake Arcade</h1>
+        <p>Eat, grow, and do not bite your own tail.</p>
+        <button type="button" class="cta" data-testid="cta">Start playing</button>
+      </section>
+      <ul class="cards" aria-label="Modes">
+        <li><h2>Classic</h2><p>The original grid.</p></li>
+        <li><h2>Speed</h2><p>Twice as fast.</p></li>
+        <li><h2>Walls</h2><p>Every edge bites.</p></li>
+      </ul>
+    </main>
+    <footer>Built with Codevalanche</footer>
+  </body>
+</html>

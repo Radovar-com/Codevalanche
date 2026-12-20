@@ -1,0 +1,1054 @@
+{
+  "version": 1,
+  "dispatchPath": "/companion/browser/dispatch",
+  "dispatchMethod": "POST",
+  "maxRequestBytes": 2097152,
+  "maxResponseBytes": 16777216,
+  "envelopeFields": [
+    "operationId",
+    "params",
+    "payload"
+  ],
+  "response": "Raw upstream HTTP status and JSON body; safe headers only. No cookies, redirects, automatic retries, or detached success.",
+  "operations": [
+    {
+      "operationId": "studio.bootstrap",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/browser/studio-bootstrap",
+      "params": {
+        "workspaceId": "?id",
+        "conversationId": "?id",
+        "path": "?filePath",
+        "tab": "?enum:preview,code",
+        "project": "?id",
+        "spec": "?id",
+        "projectScoped": "?enum:1"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "workspaceId",
+        "conversationId",
+        "path",
+        "tab",
+        "project",
+        "spec",
+        "projectScoped"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "projects.list",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces",
+      "params": {
+        "startRequestId": "?id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "startRequestId"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "projects.create",
+      "method": "POST",
+      "path": "/api/codevalanche/workspaces",
+      "params": {},
+      "payload": {
+        "name": "json",
+        "brief": "json",
+        "templateId": "json",
+        "fidelityMode": "json",
+        "rootDir": "workspaceRoot",
+        "primarySource": "json",
+        "selectedDemoReference": "json",
+        "imageReference": "json",
+        "figmaReference": "json",
+        "specDocument": "json",
+        "startScreenshot": "json",
+        "startRequestId": "json",
+        "reservedRole": "json"
+      },
+      "requiredPayload": [
+        "name"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "workspace.read",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "workspace.update",
+      "method": "PATCH",
+      "path": "/api/codevalanche/workspaces/{workspaceId}",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": {
+        "name": "string",
+        "studioModelPreference": "json"
+      },
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "workspace.delete",
+      "method": "DELETE",
+      "path": "/api/codevalanche/workspaces/{workspaceId}",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": {},
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.list",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations",
+      "params": {
+        "workspaceId": "id",
+        "archived": "?enum:1,true,include"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "archived"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.create",
+      "method": "POST",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": {
+        "title": "string",
+        "initialPrompt": "string",
+        "projectlessTask": "boolean",
+        "modelId": "nullableString",
+        "reasoningEffort": "nullableString"
+      },
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.update",
+      "method": "PATCH",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": {
+        "title": "string",
+        "expectedUpdatedAt": "string",
+        "pinned": "boolean",
+        "archived": "boolean",
+        "read": "boolean",
+        "archiveOriginProjectless": "boolean",
+        "modelId": "nullableString",
+        "reasoningEffort": "nullableString",
+        "permissionMode": "nullableString",
+        "archiveReason": "enum:manual,auto_inactive",
+        "archiveInactiveDays": "integer"
+      },
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.delete",
+      "method": "DELETE",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": {},
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.report",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}/report",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.harnessTurn",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}/harness-turn",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.activityContext",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}/activity-context",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.messages.append",
+      "method": "POST",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}/messages",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": {
+        "messages": "array"
+      },
+      "requiredPayload": [
+        "messages"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.messages.remove",
+      "method": "DELETE",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}/messages",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": {
+        "runId": "id"
+      },
+      "requiredPayload": [
+        "runId"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "files.tree",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/studio-files",
+      "params": {
+        "workspaceId": "id",
+        "path": "?filePath",
+        "folder": "?filePath"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "path",
+        "folder"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "files.read",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/files",
+      "params": {
+        "workspaceId": "id",
+        "path": "?filePath"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "path"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "files.write",
+      "method": "PUT",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/files",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": {
+        "path": "filePath",
+        "content": "string",
+        "expectedPreviousContentSha256": "enumOrHash:absent",
+        "selectiveApplyReceipt": "json"
+      },
+      "requiredPayload": [
+        "path",
+        "content",
+        "expectedPreviousContentSha256"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "files.create",
+      "method": "POST",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/files",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": {
+        "path": "filePath",
+        "templateId": "id",
+        "title": "string"
+      },
+      "requiredPayload": [
+        "path",
+        "templateId"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "files.operation",
+      "method": "POST",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/files/operation",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": {
+        "operation": "enum:delete,duplicate,rename",
+        "path": "filePath",
+        "targetPath": "filePath",
+        "expectedContentSha256": "hash",
+        "selectiveApplyReceipt": "json"
+      },
+      "requiredPayload": [
+        "operation",
+        "path"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "panels.read",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/studio-panels",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "uiState.read",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/studio-ui-state",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "uiState.write",
+      "method": "PATCH",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/studio-ui-state",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": {
+        "conversationId": "id",
+        "composerDraft": "json"
+      },
+      "requiredPayload": [
+        "conversationId",
+        "composerDraft"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "models.read",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/models",
+      "params": {
+        "selected": "?boundedText:512",
+        "fresh": "?enum:1"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "selected",
+        "fresh"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "settings.read",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/settings",
+      "params": {},
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "companion.options",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/companion",
+      "params": {},
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "sourceControl.read",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/git",
+      "params": {
+        "workspaceId": "id",
+        "view": "?enum:changes,activity,branches,activity-git,settings,pull-request,diff,commits",
+        "group": "?enum:staged,unstaged,untracked",
+        "path": "?filePath",
+        "ignoreWhitespace": "?enum:0,1",
+        "limit": "?integer"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "view",
+        "group",
+        "path",
+        "ignoreWhitespace",
+        "limit"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "queue.read",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/prompt-queue",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id",
+        "observedGeneration": "?id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "conversationId",
+        "observedGeneration"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "queue.intent",
+      "method": "POST",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/prompt-queue",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": {
+        "kind": "json",
+        "conversationId": "json",
+        "expectedGeneration": "json",
+        "expectedSequence": "json",
+        "idempotencyKey": "json",
+        "claimantId": "json",
+        "claimId": "json",
+        "rowId": "json",
+        "serverRunId": "json",
+        "serverRunKind": "json",
+        "pausedRunId": "json",
+        "previousServerRunId": "json",
+        "resumeAttemptId": "json",
+        "priority": "json",
+        "payload": "json",
+        "expectedRowRevision": "json",
+        "targetIndex": "json",
+        "rows": "json"
+      },
+      "requiredPayload": [
+        "kind",
+        "conversationId",
+        "expectedGeneration",
+        "expectedSequence",
+        "idempotencyKey"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "goals.read",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}/goals",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "goals.action",
+      "method": "POST",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}/goals",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": {
+        "action": "json",
+        "objective": "json",
+        "goalId": "json",
+        "runId": "json",
+        "expectedUpdatedAt": "json",
+        "objectiveAchieved": "json",
+        "noRequiredWorkRemaining": "json",
+        "evidenceReviewed": "json",
+        "summary": "json",
+        "expectedControlRevision": "json",
+        "intentId": "json",
+        "reason": "json"
+      },
+      "requiredPayload": [
+        "action"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.list",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs",
+      "params": {
+        "workspaceRoot": "?workspaceRoot",
+        "capabilityId": "?id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "workspaceRoot",
+        "capabilityId"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.start",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs",
+      "params": {},
+      "payload": {
+        "id": "json",
+        "timestamp": "json",
+        "admissionKey": "json",
+        "incidentId": "boundedText:128",
+        "retryOfRunId": "json",
+        "acceptedPrompt": "json",
+        "workspace": "json",
+        "goal": "json",
+        "engine": "json",
+        "nativePermission": "json",
+        "nativeParameter": "json",
+        "executionContext": "json"
+      },
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http",
+      "validation": "CompanionRunStartBody then rebuilt protocol DTO; no arbitrary workspace/engine passthrough"
+    },
+    {
+      "operationId": "runs.input",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/input",
+      "params": {
+        "runId": "id"
+      },
+      "payload": {
+        "id": "json",
+        "timestamp": "json",
+        "capabilityId": "json",
+        "providerId": "json",
+        "toolCallId": "json",
+        "toolInput": "json",
+        "deadlineAt": "json"
+      },
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.execute",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/run",
+      "params": {
+        "runId": "id"
+      },
+      "payload": {
+        "id": "json",
+        "timestamp": "json",
+        "action": "json",
+        "reason": "json",
+        "result": "json"
+      },
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.cancel",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/cancel",
+      "params": {
+        "runId": "id"
+      },
+      "payload": {
+        "id": "id",
+        "timestamp": "string",
+        "pressedAt": "string",
+        "viewEpoch": "boundedText:128",
+        "viewSeq": "integer",
+        "reason": "string",
+        "autoCancelIfSafe": "boolean"
+      },
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.steer",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/steer",
+      "params": {
+        "runId": "id"
+      },
+      "payload": {
+        "message": "string",
+        "messageId": "boundedText:200",
+        "workspaceId": "id",
+        "conversationId": "nullableString",
+        "modelId": "nullableString",
+        "materials": "array",
+        "action": "enum:deliver,reconcile"
+      },
+      "requiredPayload": [
+        "message",
+        "messageId"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.recover",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/recover",
+      "params": {
+        "runId": "id"
+      },
+      "payload": {
+        "decision": "enum:continue,verify,repeat,stop",
+        "displayPrompt": "string",
+        "id": "id",
+        "timestamp": "string"
+      },
+      "requiredPayload": [
+        "decision"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.approve",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/approve",
+      "params": {
+        "runId": "id"
+      },
+      "payload": {
+        "approvalId": "boundedText:512",
+        "scope": "enum:fs.write,remote.execute,terminal.exec,network,plugin.execute",
+        "grant": "enum:auto,batch,deny",
+        "batched": "boolean",
+        "reason": "string",
+        "expectedRequestEventRef": "?id",
+        "expectedRequestRevision": "?integer"
+      },
+      "requiredPayload": [
+        "approvalId",
+        "scope",
+        "grant"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.question",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/question",
+      "params": {
+        "runId": "id"
+      },
+      "payload": {
+        "requestId": "id",
+        "answers": "?json",
+        "elicitation": "?json",
+        "expectedRequestEventRef": "?id",
+        "expectedRequestRevision": "?integer",
+        "id": "id",
+        "timestamp": "string"
+      },
+      "requiredPayload": [
+        "requestId"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.events",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/events",
+      "params": {
+        "runId": "id",
+        "pageVersion": "?enum:1",
+        "afterSeq": "?integer",
+        "pageSize": "?integer",
+        "projection": "?enum:control"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "pageVersion",
+        "afterSeq",
+        "pageSize",
+        "projection"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.events.detail",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/events/detail",
+      "params": {
+        "runId": "id",
+        "pageVersion": "enum:1",
+        "seq": "integer",
+        "offset": "integer",
+        "journalLogId": "?id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "pageVersion",
+        "seq",
+        "offset",
+        "journalLogId"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.steps",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/steps",
+      "params": {
+        "runId": "id",
+        "subagent": "?id",
+        "subagents": "?enum:summary"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "subagent",
+        "subagents"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.permissionMode",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/permission-mode",
+      "params": {
+        "runId": "id"
+      },
+      "payload": {
+        "permission": "json"
+      },
+      "requiredPayload": [
+        "permission"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "native.panel",
+      "method": null,
+      "path": null,
+      "params": {
+        "panel": "enum:terminal,user-browser,window"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "unsupported"
+    },
+    {
+      "operationId": "session.read",
+      "method": "GET",
+      "path": "/api/codevalanche/auth/session",
+      "params": {},
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "providers.inventory",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/providers/inventory",
+      "params": {},
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.running",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/running",
+      "params": {},
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.read",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}",
+      "params": {
+        "runId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "runs.recoveryState",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/recover",
+      "params": {
+        "runId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.slice",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversation",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "?id",
+        "slice": "?enum:1",
+        "limit": "?integer",
+        "before": "?integer",
+        "beforeEntryId": "?string",
+        "beforeCreatedAt": "?string",
+        "ifRevision": "?string"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "conversationId",
+        "slice",
+        "limit",
+        "before",
+        "beforeEntryId",
+        "beforeCreatedAt",
+        "ifRevision"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "conversations.fork",
+      "method": "POST",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/conversations/{conversationId}/fork",
+      "params": {
+        "workspaceId": "id",
+        "conversationId": "id"
+      },
+      "payload": {
+        "title": "string",
+        "sourceMessageId": "string"
+      },
+      "requiredPayload": [],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "files.status",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/files/status",
+      "params": {
+        "workspaceId": "id",
+        "path": "filePath"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "path"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "permissions.read",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/permissions",
+      "params": {
+        "workspaceId": "?query-id:128",
+        "workspaceRoot": "query-text:4096",
+        "modelId": "query-text:256",
+        "harnessId": "query-text:128",
+        "connectionId": "query-text:128",
+        "boot": "?enum:1",
+        "part": "?enum:harness-mode"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "workspaceId",
+        "workspaceRoot",
+        "modelId",
+        "harnessId",
+        "connectionId",
+        "boot",
+        "part"
+      ],
+      "kind": "http"
+    },
+    {
+      "operationId": "queue.steer",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/queued-steer",
+      "params": {},
+      "payload": {
+        "workspaceId": "string",
+        "conversationId": "string",
+        "rowId": "string",
+        "promptId": "string",
+        "runId": "string",
+        "deliveryId": "string",
+        "action": "enum:steer,reconcile,resend,discard"
+      },
+      "requiredPayload": [
+        "workspaceId",
+        "conversationId",
+        "rowId"
+      ],
+      "query": [],
+      "kind": "http"
+    },
+    {
+      "operationId": "attachments.upload",
+      "method": "POST",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/chat-attachments",
+      "params": {
+        "workspaceId": "id"
+      },
+      "payload": {
+        "batchId": "string",
+        "fileName": "string",
+        "mimeType": "string",
+        "contentBase64": "string",
+        "removedAttachmentIds": "array"
+      },
+      "requiredPayload": [
+        "batchId",
+        "fileName",
+        "mimeType",
+        "contentBase64"
+      ],
+      "query": [],
+      "kind": "http",
+      "dispatchPath": "/companion/browser/attachments/upload",
+      "dispatchMethod": "POST",
+      "responseType": "json",
+      "maxBodyBytes": 14680064,
+      "maxDecodedFileBytes": 10485760
+    },
+    {
+      "operationId": "attachments.asset.read",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/chat-attachments",
+      "params": {
+        "workspaceId": "id",
+        "attachmentId": "id"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "attachmentId"
+      ],
+      "kind": "http",
+      "dispatchPath": "/mirror/attachments/{workspaceId}/{attachmentId}",
+      "dispatchMethod": "GET",
+      "responseType": "bytes",
+      "maxResponseBytes": 16777216
+    },
+    {
+      "operationId": "attachments.produced.read",
+      "method": "GET",
+      "path": "/api/codevalanche/workspaces/{workspaceId}/chat-attachments/produced",
+      "params": {
+        "workspaceId": "id",
+        "path": "filePath"
+      },
+      "payload": null,
+      "requiredPayload": [],
+      "query": [
+        "path"
+      ],
+      "kind": "http",
+      "dispatchPath": "/companion/browser/attachments/read",
+      "dispatchMethod": "POST",
+      "responseType": "bytes",
+      "maxBodyBytes": 16384,
+      "maxResponseBytes": 16777216
+    }
+  ],
+  "validation": "Closed envelope/params/top-level payload fields, bounded recursive JSON, path construction from fixed templates. Nested native DTO validation and workspace/tenant authorization remain in existing PC authorities. No new grants."
+}

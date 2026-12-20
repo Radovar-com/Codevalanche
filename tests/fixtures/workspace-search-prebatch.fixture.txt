@@ -1,0 +1,716 @@
+// Workspace-wide search/replace orchestration over the native text authority.
+//
+// Why this exists separately from workspaceCodeSearch.ts: that report is a
+// ranked *navigation* aid. It lowercases the haystack, normalizes CRLF away
+// before splitting lines, and reports only line numbers. None of those are
+// safe to replace against — a line number is not a stable identity and a
+// normalized offset does not address the bytes on disk. Replacement needs the
+// exact raw content, exact offsets into it, and the preimage hash the mutation
+// authority will check.
+//
+// This module owns the search/plan halves and delegates every write to the
+// canonical door: applyCodevalancheWorkspaceMutation validates every preimage
+// before the first write, rolls back on failure, and hands back a receipt
+// whose hashes are re-read from disk. Undo rides the existing snapshot
+// authority. No new mutation framework, no new checkpoint system.
+
+import { createHash } from "node:crypto"
+import fs from "node:fs/promises"
+
+import { CodevalancheKernelRequestError } from "../../desktop/codevalancheNativeKernelClient.ts"
+
+import {
+  isCodevalancheWorkspaceAgentReadablePath,
+  normalizeCodevalancheWorkspaceRelativePath,
+} from "./workspacePathPolicy.ts"
+import { collectWorkspaceInventoryFiles } from "./workspaceInventory.ts"
+import {
+  findCodevalancheWorkspaceSearchCandidates,
+} from "./workspaceSearchEngine.ts"
+import {
+  applyCodevalancheTextEdits,
+  searchCodevalancheText,
+} from "./codevalancheTextKernel.ts"
+import { codeMutationPolicy } from "./workspaceMutationPolicy.ts"
+import { WorkspaceMutationStalePreimageError } from "./workspaceMutationFileTransaction.ts"
+import {
+  readVerifiedWorkspaceSnapshotDetail,
+  readWorkspaceSnapshotIndex,
+  recordWorkspaceSnapshot,
+} from "./workspaceSnapshots.ts"
+import { resolveWorkspaceFilePath } from "./workspaceStoreFileTree.ts"
+import {
+  applyCodevalancheWorkspaceMutation,
+  getCodevalancheWorkspace,
+  restoreCodevalancheWorkspaceSnapshot,
+} from "./workspaceStore.ts"
+import type { CodevalancheWorkspaceSnapshotConflictAuthority } from "./workspaceSchemas.ts"
+import type {
+  CodevalancheWorkspaceReplacementFilePlan,
+  CodevalancheWorkspaceReplacementPlan,
+  CodevalancheWorkspaceReplacementPlanRequest,
+  CodevalancheWorkspaceReplacementRefusal,
+  CodevalancheWorkspaceReplacementSelection,
+  CodevalancheWorkspaceSearchFileGroup,
+  CodevalancheWorkspaceSearchReplaceApplyResult,
+  CodevalancheWorkspaceSearchReplaceUndoResult,
+  CodevalancheWorkspaceSearchReport,
+  CodevalancheWorkspaceSearchRequest,
+  CodevalancheWorkspaceSearchSkippedFile,
+} from "./workspaceSearchReplaceContract.ts"
+
+const MAX_PREVIEW_CHARS = 240
+const PREVIEW_LEAD_CHARS = 80
+const MAX_HUNKS_PER_FILE = 20
+
+export class CodevalancheWorkspaceSearchReplaceRequestError extends Error {
+  readonly code: "empty_replacement_set"
+
+  constructor(code: "empty_replacement_set", message: string) {
+    super(message)
+    this.name = "CodevalancheWorkspaceSearchReplaceRequestError"
+    this.code = code
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------------------
+
+export async function searchCodevalancheWorkspaceLiteral(
+  input: CodevalancheWorkspaceSearchRequest & { workspaceId: string },
+): Promise<CodevalancheWorkspaceSearchReport> {
+  const workspace = await getCodevalancheWorkspace(input.workspaceId)
+  const includePatterns = normalizePatterns(input.includePatterns)
+  const excludePatterns = normalizePatterns(input.excludePatterns)
+  // `.paths`, not a matched-only projection: it carries files the Rust
+  // authority could not decide about alongside those it proved contain the
+  // query. Both are worth reading; dropping the undecidable files would turn an
+  // encoding refusal into a false "no matches" answer.
+  const candidatePaths = (await findCodevalancheWorkspaceSearchCandidates({
+    workspaceRoot: workspace.rootDir,
+    query: input.query,
+    caseSensitive: input.caseSensitive,
+    wholeWord: input.wholeWord,
+    includePatterns,
+    excludePatterns,
+  })).paths
+  const inventory = await collectWorkspaceInventoryFiles(
+    workspace.rootDir,
+    { contentOnlyFor: candidatePaths },
+  )
+  const files: CodevalancheWorkspaceSearchFileGroup[] = []
+  const skippedFiles: CodevalancheWorkspaceSearchSkippedFile[] = []
+  let matchCount = 0
+  let scannedFileCount = 0
+  let truncationReason: CodevalancheWorkspaceSearchReport["truncationReason"] = null
+
+  for (const file of inventory) {
+    const path = normalizeCodevalancheWorkspaceRelativePath(file.path)
+    if (!isCodevalancheWorkspaceAgentReadablePath(path)) continue
+
+    if (file.content === null) {
+      // Truthful exclusion: the file is in scope but was not read, and the
+      // report says why instead of pretending it had no matches.
+      if (
+        (includePatterns.length === 0 && excludePatterns.length === 0) ||
+        candidatePaths.has(path)
+      ) {
+        skippedFiles.push({ path, reason: file.skipReason ?? "binary" })
+      }
+      continue
+    }
+    if (!candidatePaths.has(path)) continue
+
+    scannedFileCount += 1
+    if (matchCount >= input.maxMatches) {
+      truncationReason = truncationReason ?? "match_cap"
+      continue
+    }
+
+    const found = await searchCodevalancheText({
+      content: file.content,
+      query: input.query,
+      caseSensitive: input.caseSensitive,
+      wholeWord: input.wholeWord,
+      limit: Math.min(input.maxMatchesPerFile, input.maxMatches - matchCount),
+    })
+    if (found.truncated) {
+      truncationReason = truncationReason ?? (
+        found.matches.length >= input.maxMatchesPerFile ? "file_match_cap" : "match_cap"
+      )
+    }
+    if (found.matches.length === 0) continue
+    matchCount += found.matches.length
+    files.push({
+      path,
+      contentSha256: hashContent(file.content),
+      sizeBytes: file.sizeBytes,
+      matchCount: found.matches.length,
+      matches: found.matches.map((match) => {
+        const preview = buildSearchPreview(file.content!, match.startOffset, match.endOffset)
+        return {
+          ...match,
+          matchId: `${path}:${match.startOffset}`,
+          linePreview: preview.text,
+          previewMatchStart: preview.matchStart,
+          previewMatchEnd: preview.matchEnd,
+        }
+      }),
+      truncated: found.truncated,
+    })
+  }
+
+  return {
+    workspaceId: workspace.id,
+    query: input.query,
+    caseSensitive: input.caseSensitive,
+    wholeWord: input.wholeWord,
+    includePatterns,
+    excludePatterns,
+    files,
+    fileCount: files.length,
+    matchCount,
+    scannedFileCount,
+    truncated: truncationReason !== null,
+    truncationReason,
+    skippedFiles,
+    generatedAt: new Date().toISOString(),
+  }
+}
+
+function buildSearchPreview(content: string, startOffset: number, endOffset: number) {
+  const lineStart = startOffset === 0 ? 0 : content.lastIndexOf("\n", startOffset - 1) + 1
+  const newline = content.indexOf("\n", endOffset)
+  const rawLineEnd = newline < 0 ? content.length : newline
+  const lineEnd = rawLineEnd > lineStart && content[rawLineEnd - 1] === "\r"
+    ? rawLineEnd - 1
+    : rawLineEnd
+  const line = content.slice(lineStart, lineEnd)
+  return buildLinePreview(line, startOffset - lineStart, endOffset - lineStart)
+}
+
+function buildLinePreview(line: string, matchStart: number, matchEnd: number) {
+  if (line.length <= MAX_PREVIEW_CHARS) {
+    return { text: line, matchStart, matchEnd: Math.min(matchEnd, line.length) }
+  }
+  const windowStart = Math.max(0, matchStart - PREVIEW_LEAD_CHARS)
+  const windowEnd = Math.min(line.length, windowStart + MAX_PREVIEW_CHARS)
+  const prefix = windowStart > 0 ? "…" : ""
+  const suffix = windowEnd < line.length ? "…" : ""
+  const text = `${prefix}${line.slice(windowStart, windowEnd)}${suffix}`
+  const offset = prefix.length - windowStart
+  return {
+    text,
+    matchStart: Math.max(0, matchStart + offset),
+    matchEnd: Math.min(text.length, matchEnd + offset),
+  }
+}
+
+export function normalizePatterns(patterns: string[]) {
+  return [...new Set(
+    patterns
+      .map((pattern) => normalizeCodevalancheWorkspaceRelativePath(pattern))
+      .filter((pattern) => pattern.length > 0),
+  )]
+}
+
+// ---------------------------------------------------------------------------
+// Replacement plan
+// ---------------------------------------------------------------------------
+
+type PlanInput = CodevalancheWorkspaceReplacementPlanRequest & {
+  workspaceId: string
+}
+
+export async function planCodevalancheWorkspaceReplacement(
+  input: PlanInput,
+): Promise<CodevalancheWorkspaceReplacementPlan> {
+  return (await buildCodevalancheWorkspaceReplacement(input)).plan
+}
+
+type BuiltReplacement = {
+  plan: CodevalancheWorkspaceReplacementPlan
+  nextContentByPath: Map<string, string>
+}
+
+async function buildCodevalancheWorkspaceReplacement(input: PlanInput): Promise<BuiltReplacement> {
+  const workspace = await getCodevalancheWorkspace(input.workspaceId)
+  const dirtyPaths = new Set(
+    input.dirtyPaths.map((path) => normalizeCodevalancheWorkspaceRelativePath(path).toLowerCase()),
+  )
+
+  const selectionsByPath = new Map<string, CodevalancheWorkspaceReplacementSelection[]>()
+  const refusals: CodevalancheWorkspaceReplacementRefusal[] = []
+  for (const selection of input.selections) {
+    const path = normalizeCodevalancheWorkspaceRelativePath(selection.path)
+    if (!isCodevalancheWorkspaceAgentReadablePath(path)) {
+      pushRefusal(refusals, {
+        path,
+        code: "protected_path",
+        reason: "Secret, credential, and internal workspace state files cannot be replaced.",
+      })
+      continue
+    }
+    if (dirtyPaths.has(path.toLowerCase())) {
+      pushRefusal(refusals, {
+        path,
+        code: "open_editor_dirty",
+        reason: "This file has unsaved editor changes; save or discard them before replacing.",
+      })
+      continue
+    }
+    const current = selectionsByPath.get(path)
+    if (current) current.push({ ...selection, path })
+    else selectionsByPath.set(path, [{ ...selection, path }])
+  }
+
+  const files: CodevalancheWorkspaceReplacementFilePlan[] = []
+  const nextContentByPath = new Map<string, string>()
+  const orderedPaths = [...selectionsByPath.keys()].sort((left, right) => left.localeCompare(right))
+  for (const path of orderedPaths) {
+    const built = await buildFileReplacementPlan({
+      workspaceRoot: workspace.rootDir,
+      path,
+      selections: selectionsByPath.get(path)!,
+      replacement: input.replacement,
+      refusals,
+    })
+    if (!built) continue
+    files.push(built.filePlan)
+    nextContentByPath.set(path, built.nextContent)
+  }
+
+  const bare = {
+    workspaceId: workspace.id,
+    query: input.query,
+    replacement: input.replacement,
+    files,
+    refusals: refusals.sort((left, right) =>
+      left.path.localeCompare(right.path) || left.code.localeCompare(right.code)
+    ),
+    fileCount: files.length,
+    matchCount: files.reduce((total, file) => total + file.matchCount, 0),
+    selectedCount: input.selections.length,
+    totalByteDelta: files.reduce((total, file) => total + file.byteDelta, 0),
+  }
+
+  return {
+    plan: { ...bare, planSha256: hashReplacementPlan(bare), generatedAt: new Date().toISOString() },
+    nextContentByPath,
+  }
+}
+
+function pushRefusal(
+  refusals: CodevalancheWorkspaceReplacementRefusal[],
+  refusal: CodevalancheWorkspaceReplacementRefusal,
+) {
+  if (refusals.some((existing) => existing.path === refusal.path && existing.code === refusal.code)) {
+    return
+  }
+  refusals.push(refusal)
+}
+
+async function buildFileReplacementPlan(input: {
+  workspaceRoot: string
+  path: string
+  selections: CodevalancheWorkspaceReplacementSelection[]
+  replacement: string
+  refusals: CodevalancheWorkspaceReplacementRefusal[]
+}): Promise<{ filePlan: CodevalancheWorkspaceReplacementFilePlan; nextContent: string } | null> {
+  const read = await readReplaceableWorkspaceFile(input.workspaceRoot, input.path)
+  if (read.state === "absent") {
+    pushRefusal(input.refusals, {
+      path: input.path,
+      code: "missing_file",
+      reason: "This file no longer exists in the workspace.",
+    })
+    return null
+  }
+  if (read.state === "unreadable") {
+    pushRefusal(input.refusals, {
+      path: input.path,
+      code: "unreadable",
+      reason: "This file cannot be replaced as lossless UTF-8 text.",
+    })
+    return null
+  }
+
+  const content = read.content
+  const contentSha256 = hashContent(content)
+  if (input.selections.some((selection) => selection.preimageSha256 !== contentSha256)) {
+    pushRefusal(input.refusals, {
+      path: input.path,
+      code: "stale_preimage",
+      reason: "This file changed after the search; run the search again before replacing.",
+    })
+    return null
+  }
+
+  // Coordinate pairs come from the Rust search result. The preimage digest
+  // binds them to this exact document; the text kernel validates the byte
+  // spans and expected text again before it assembles anything.
+  const uniqueByRange = new Map<string, CodevalancheWorkspaceReplacementSelection>()
+  for (const selection of input.selections) {
+    uniqueByRange.set(`${selection.byteStart}:${selection.byteEnd}`, selection)
+  }
+  const ordered = [...uniqueByRange.values()].sort((left, right) =>
+    left.byteStart - right.byteStart || left.byteEnd - right.byteEnd
+  )
+
+  let applied: Awaited<ReturnType<typeof applyCodevalancheTextEdits>>
+  try {
+    applied = await applyCodevalancheTextEdits({
+      content,
+      edits: ordered.map((selection) => ({
+        byteStart: selection.byteStart,
+        byteEnd: selection.byteEnd,
+        matchText: selection.matchText,
+        replacement: input.replacement,
+      })),
+    })
+  } catch (error) {
+    if (error instanceof CodevalancheKernelRequestError) {
+      const overlap = error.wire.code === "overlapping_edits"
+      const mismatch = error.wire.code === "stale_baseline" ||
+        error.wire.code === "out_of_range" ||
+        error.wire.code === "not_char_boundary"
+      if (overlap || mismatch) {
+        pushRefusal(input.refusals, {
+          path: input.path,
+          code: overlap ? "overlapping_selection" : "match_text_mismatch",
+          reason: overlap
+            ? "Selected matches overlap in this file; narrow the query and search again."
+            : "A selected match no longer addresses the same text; run the search again.",
+        })
+        return null
+      }
+    }
+    throw error
+  }
+
+  const nextContent = applied.content
+  const previousSizeBytes = Buffer.byteLength(content, "utf8")
+  const nextSizeBytes = Buffer.byteLength(nextContent, "utf8")
+  const hunks = applied.previews.slice(0, MAX_HUNKS_PER_FILE).map((preview) => ({
+    lineNumber: preview.lineNumber,
+    ...buildReplacementHunkPreview(
+      stripTrailingLineTerminator(preview.before),
+      stripTrailingLineTerminator(preview.after),
+    ),
+  }))
+  return {
+    filePlan: {
+      path: input.path,
+      preimageSha256: contentSha256,
+      postimageSha256: hashContent(nextContent),
+      matchCount: applied.replaced,
+      previousSizeBytes,
+      nextSizeBytes,
+      byteDelta: nextSizeBytes - previousSizeBytes,
+      hunks,
+      hunksTruncated: applied.previews.length > hunks.length,
+    },
+    nextContent,
+  }
+}
+
+function buildReplacementHunkPreview(before: string, after: string) {
+  let firstDifference = 0
+  while (firstDifference < Math.min(before.length, after.length) &&
+         before[firstDifference] === after[firstDifference]) firstDifference += 1
+  let start = Math.max(0, firstDifference - PREVIEW_LEAD_CHARS)
+  const isLowSurrogate = (value: number) => value >= 0xdc00 && value <= 0xdfff
+  if (isLowSurrogate(before.charCodeAt(start)) || isLowSurrogate(after.charCodeAt(start))) {
+    start = Math.max(0, start - 1)
+  }
+  const clip = (line: string) => {
+    if (line.length <= MAX_PREVIEW_CHARS) return line
+    const prefix = start > 0 ? "…" : ""
+    let end = Math.min(line.length, start + MAX_PREVIEW_CHARS - prefix.length)
+    if (end < line.length) end -= 1 // Leave room for a visible omission marker.
+    if (isLowSurrogate(line.charCodeAt(end))) end -= 1
+    return prefix + line.slice(start, end) + (end < line.length ? "…" : "")
+  }
+  return { before: clip(before), after: clip(after) }
+}
+function stripTrailingLineTerminator(value: string) {
+  return value.endsWith("\r\n")
+    ? value.slice(0, -2)
+    : value.endsWith("\n") || value.endsWith("\r")
+      ? value.slice(0, -1)
+      : value
+}
+
+export function hashReplacementPlan(
+  plan: Omit<CodevalancheWorkspaceReplacementPlan, "planSha256" | "generatedAt">,
+) {
+  // generatedAt is deliberately excluded: the plan identity is the intended
+  // byte transformation, not the clock reading that described it.
+  return createHash("sha256").update(JSON.stringify({
+    workspaceId: plan.workspaceId,
+    query: plan.query,
+    replacement: plan.replacement,
+    files: plan.files,
+    refusals: plan.refusals,
+  }), "utf8").digest("hex")
+}
+
+// ---------------------------------------------------------------------------
+// Apply
+// ---------------------------------------------------------------------------
+
+export async function applyCodevalancheWorkspaceReplacement(input: PlanInput & {
+  expectedPlanSha256: string
+}): Promise<CodevalancheWorkspaceSearchReplaceApplyResult> {
+  const built = await buildCodevalancheWorkspaceReplacement(input)
+  const plan = built.plan
+  if (plan.planSha256 !== input.expectedPlanSha256) {
+    return {
+      ok: false,
+      code: "plan_changed",
+      reason: "The workspace changed since this preview was built; review the new preview before applying.",
+      plan,
+    }
+  }
+  if (plan.refusals.length > 0) {
+    return {
+      ok: false,
+      code: "selection_refused",
+      reason: `${plan.refusals.length} selected file(s) cannot be replaced; nothing was written.`,
+      plan,
+    }
+  }
+  if (plan.files.length === 0) {
+    throw new CodevalancheWorkspaceSearchReplaceRequestError(
+      "empty_replacement_set",
+      "A replacement must change at least one file.",
+    )
+  }
+
+  const runId = `cwsr_${plan.planSha256.slice(0, 24)}_${Date.now().toString(36)}`
+  let mutation: Awaited<ReturnType<typeof applyCodevalancheWorkspaceMutation>>
+  try {
+    mutation = await applyCodevalancheWorkspaceMutation({
+      workspaceId: plan.workspaceId,
+      files: plan.files.map((file) => ({
+        relativePath: file.path,
+        content: built.nextContentByPath.get(file.path)!,
+        expectedPreviousContentSha256: file.preimageSha256,
+      })),
+      source: "file_operation",
+      actor: "user",
+      summary: buildReplacementSummary(plan),
+      turnId: runId,
+      conformancePolicy: codeMutationPolicy(`workspace search and replace ${runId}`),
+    })
+  } catch (error) {
+    if (error instanceof WorkspaceMutationStalePreimageError) {
+      return {
+        ok: false,
+        code: "stale_preimage",
+        reason: `${error.relativePath} changed after the preview; nothing was written.`,
+        plan,
+      }
+    }
+    throw error
+  }
+
+  // Success is only claimed from the mutation receipt, whose hashes are re-read
+  // from disk after the commit — never from the fact that the write returned.
+  const receipt = mutation.mutationReceipt
+  const verifiedFiles = (receipt?.files ?? []).map((file) => ({
+    path: file.relativePath,
+    contentSha256: file.actualContentSha256 ?? "",
+  }))
+  const verified = Boolean(receipt?.verified) && plan.files.every((file) =>
+    receipt!.files.some((entry) =>
+      entry.relativePath === file.path && entry.actualContentSha256 === file.postimageSha256
+    )
+  )
+  if (!verified) {
+    return {
+      ok: false,
+      code: "verification_failed",
+      reason: "The replacement was written but the resulting bytes did not verify; inspect the affected files.",
+      plan,
+    }
+  }
+
+  const undoSnapshot = await recordWorkspaceSnapshot({
+    workspaceId: mutation.workspace.id,
+    workspaceRoot: mutation.workspace.rootDir,
+    source: "file_operation",
+    actor: "user",
+    summary: `Captured file state before search and replace run ${runId}.`,
+    files: mutation.preimageReceipt.files,
+    turnId: runId,
+  })
+
+  return {
+    ok: true,
+    runId,
+    undoSnapshotId: undoSnapshot.id,
+    plan,
+    changedPaths: mutation.fileChanges.map((change) => change.path),
+    verifiedFiles,
+    createdAt: mutation.createdAt,
+  }
+}
+
+function buildReplacementSummary(plan: CodevalancheWorkspaceReplacementPlan) {
+  const matchLabel = plan.matchCount === 1 ? "match" : "matches"
+  const fileLabel = plan.fileCount === 1 ? "file" : "files"
+  return `Replaced ${plan.matchCount} ${matchLabel} of "${plan.query}" across ${plan.fileCount} ${fileLabel}.`
+}
+
+// ---------------------------------------------------------------------------
+// Undo
+// ---------------------------------------------------------------------------
+
+export async function undoCodevalancheWorkspaceReplacement(input: {
+  workspaceId: string
+  undoSnapshotId: string
+  acknowledgeExternalChanges: boolean
+}): Promise<CodevalancheWorkspaceSearchReplaceUndoResult> {
+  const workspace = await getCodevalancheWorkspace(input.workspaceId)
+  const undoSnapshot = await readVerifiedWorkspaceSnapshotDetail({
+    workspaceId: workspace.id,
+    workspaceRoot: workspace.rootDir,
+    snapshotId: input.undoSnapshotId,
+  })
+  const runId = undoSnapshot.detail.turnId
+  if (!runId) {
+    return {
+      ok: false,
+      code: "undo_receipt_unavailable",
+      reason: "This undo point is not bound to a replace run.",
+      divergedPaths: [],
+    }
+  }
+
+  // The replace wrote through the canonical mutation door, which recorded its
+  // own post-state snapshot under the same run id. That record — not anything
+  // the caller sends — is what "unchanged since the replace" is measured
+  // against.
+  const index = await readWorkspaceSnapshotIndex({
+    workspaceId: workspace.id,
+    workspaceRoot: workspace.rootDir,
+  })
+  const postSummaries = index.snapshots.filter((snapshot) =>
+    snapshot.turnId === runId && snapshot.id !== undoSnapshot.detail.id
+  )
+  if (postSummaries.length !== 1) {
+    return {
+      ok: false,
+      code: "undo_receipt_unavailable",
+      reason: "The post-replace state for this run is no longer available; undo cannot be proven safe.",
+      divergedPaths: [],
+    }
+  }
+  const postSnapshot = await readVerifiedWorkspaceSnapshotDetail({
+    workspaceId: workspace.id,
+    workspaceRoot: workspace.rootDir,
+    snapshotId: postSummaries[0]!.id,
+  })
+  const postContentByPath = new Map(
+    postSnapshot.detail.files.map((file) => [file.path, file.content]),
+  )
+
+  const conflicts: CodevalancheWorkspaceSnapshotConflictAuthority["conflicts"] = []
+  const divergedPaths: string[] = []
+  for (const file of undoSnapshot.detail.files) {
+    const currentContent = await readWorkspaceFileUtf8OrNull(workspace.rootDir, file.path)
+    const currentHash = hashNullableContent(currentContent)
+    if (currentHash !== hashNullableContent(file.content)) {
+      conflicts.push({ path: file.path, expectedCurrentContentSha256: currentHash })
+    }
+    if (currentContent !== (postContentByPath.get(file.path) ?? null)) {
+      divergedPaths.push(file.path)
+    }
+  }
+
+  if (divergedPaths.length > 0 && !input.acknowledgeExternalChanges) {
+    return {
+      ok: false,
+      code: "undo_stale",
+      reason: `${divergedPaths.length} file(s) changed after this replace; undo was refused.`,
+      divergedPaths: divergedPaths.sort(),
+    }
+  }
+
+  const restored = await restoreCodevalancheWorkspaceSnapshot({
+    workspaceId: workspace.id,
+    snapshotId: undoSnapshot.detail.id,
+    reviewedConflictAuthority: {
+      kind: "reviewed_snapshot_conflicts",
+      workspaceId: workspace.id,
+      snapshotId: undoSnapshot.detail.id,
+      snapshotDetailSha256: undoSnapshot.detailSha256,
+      conflicts: conflicts.sort((left, right) => left.path.localeCompare(right.path)),
+    },
+  })
+
+  return {
+    ok: true,
+    undoSnapshotId: undoSnapshot.detail.id,
+    restoredPaths: restored.fileChanges.map((change) => change.path),
+    createdAt: restored.createdAt,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Shared helpers
+// ---------------------------------------------------------------------------
+
+type WorkspaceTextRead =
+  | { state: "text"; content: string }
+  | { state: "absent" }
+  | { state: "unreadable" }
+
+/**
+ * A replaceable file must round-trip losslessly: decode utf8, re-encode, and
+ * compare. Anything else (binary, invalid utf8) is refused rather than written
+ * back through a lossy decode that would change bytes nobody selected.
+ */
+async function readReplaceableWorkspaceFile(
+  workspaceRoot: string,
+  relativePath: string,
+): Promise<WorkspaceTextRead> {
+  let filePath: string
+  try {
+    filePath = resolveWorkspaceFilePath(workspaceRoot, relativePath)
+  } catch {
+    return { state: "unreadable" }
+  }
+  try {
+    const stats = await fs.stat(/*turbopackIgnore: true*/ filePath)
+    if (!stats.isFile()) return { state: "unreadable" }
+    const buffer = await fs.readFile(/*turbopackIgnore: true*/ filePath)
+    if (buffer.includes(0)) return { state: "unreadable" }
+    const content = buffer.toString("utf8")
+    if (!Buffer.from(content, "utf8").equals(buffer)) return { state: "unreadable" }
+    return { state: "text", content }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return { state: "absent" }
+    return { state: "unreadable" }
+  }
+}
+
+/** Mirrors the store's own "read or null" so undo hashes agree with restore. */
+async function readWorkspaceFileUtf8OrNull(workspaceRoot: string, relativePath: string) {
+  try {
+    return await fs.readFile(/*turbopackIgnore: true*/ resolveWorkspaceFilePath(workspaceRoot, relativePath), "utf8")
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return null
+    throw error
+  }
+}
+
+function hashContent(content: string) {
+  return createHash("sha256").update(content, "utf8").digest("hex")
+}
+
+function hashNullableContent(content: string | null) {
+  return content === null ? "absent" as const : hashContent(content)
+}

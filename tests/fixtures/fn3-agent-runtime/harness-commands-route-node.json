@@ -1,0 +1,447 @@
+[
+ {
+  "name": "get-empty",
+  "method": "GET",
+  "query": {},
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "exact_harness_workspace_connection_required",
+    "issues": [
+     {
+      "code": "invalid_type",
+      "path": [
+       "workspaceRoot"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "harnessId"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "connectionId"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "driverId"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "get-blank-root",
+  "method": "GET",
+  "query": {
+   "workspaceRoot": "  ",
+   "harnessId": "codex",
+   "connectionId": "c",
+   "driverId": "openai-codex-cli"
+  },
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "exact_harness_workspace_connection_required",
+    "issues": [
+     {
+      "code": "too_small",
+      "path": [
+       "workspaceRoot"
+      ],
+      "message": "Too small: expected string to have >=1 characters"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "get-long-harness-and-missing-driver",
+  "method": "GET",
+  "query": {
+   "workspaceRoot": "<unregistered>",
+   "harnessId": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+   "connectionId": "c"
+  },
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "exact_harness_workspace_connection_required",
+    "issues": [
+     {
+      "code": "too_big",
+      "path": [
+       "harnessId"
+      ],
+      "message": "Too big: expected string to have <=128 characters"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "driverId"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "get-long-optional",
+  "method": "GET",
+  "query": {
+   "workspaceRoot": "<unregistered>",
+   "harnessId": "codex",
+   "connectionId": "c",
+   "driverId": "openai-codex-cli",
+   "modelConnectionId": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+   "nativeAccountRef": "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 "
+  },
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "exact_harness_workspace_connection_required",
+    "issues": [
+     {
+      "code": "too_big",
+      "path": [
+       "modelConnectionId"
+      ],
+      "message": "Too big: expected string to have <=512 characters"
+     },
+     {
+      "code": "too_big",
+      "path": [
+       "nativeAccountRef"
+      ],
+      "message": "Too big: expected string to have <=512 characters"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "get-unregistered",
+  "method": "GET",
+  "query": {
+   "workspaceRoot": "<unregistered>",
+   "harnessId": "codex",
+   "connectionId": "c",
+   "driverId": "openai-codex-cli"
+  },
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "workspace_root_not_registered"
+   }
+  }
+ },
+ {
+  "name": "get-missing-root",
+  "method": "GET",
+  "query": {
+   "workspaceRoot": "<missing>",
+   "harnessId": "codex",
+   "connectionId": "c",
+   "driverId": "openai-codex-cli"
+  },
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "workspace_root_unresolved"
+   }
+  }
+ },
+ {
+  "name": "get-relative-root",
+  "method": "GET",
+  "query": {
+   "workspaceRoot": "relative/root",
+   "harnessId": "codex",
+   "connectionId": "c",
+   "driverId": "openai-codex-cli"
+  },
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "workspace_root_not_registered"
+   }
+  }
+ },
+ {
+  "name": "post-array",
+  "method": "POST",
+  "body": "[]",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "prompt-input-invalid"
+   }
+  }
+ },
+ {
+  "name": "post-null",
+  "method": "POST",
+  "body": "null",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "prompt-input-invalid"
+   }
+  }
+ },
+ {
+  "name": "post-zero",
+  "method": "POST",
+  "body": "0",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "prompt-input-invalid"
+   }
+  }
+ },
+ {
+  "name": "post-malformed",
+  "method": "POST",
+  "body": "{",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "prompt-input-invalid"
+   }
+  }
+ },
+ {
+  "name": "post-empty",
+  "method": "POST",
+  "body": "",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "prompt-input-invalid"
+   }
+  }
+ },
+ {
+  "name": "post-missing-keys",
+  "method": "POST",
+  "body": "{\"workspaceRoot\":\"x\",\"command\":7}",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "prompt-input-invalid",
+    "issues": [
+     {
+      "code": "invalid_type",
+      "path": [
+       "driverId"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "harnessId"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "connectionId"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "command"
+      ],
+      "message": "Invalid input: expected string, received number"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "sourceId"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "arguments"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "post-unknown-key",
+  "method": "POST",
+  "body": "{\"workspaceRoot\":\"<unregistered>\",\"driverId\":\"openai-codex-cli\",\"harnessId\":\"codex\",\"connectionId\":\"c\",\"command\":\"x\",\"sourceId\":\"s\",\"arguments\":\"\",\"extra\":1,\"other\":2}",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "prompt-input-invalid",
+    "issues": [
+     {
+      "code": "unrecognized_keys",
+      "path": [],
+      "message": "Unrecognized keys: \"extra\", \"other\""
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "post-one-unknown-key-and-missing",
+  "method": "POST",
+  "body": "{\"workspaceRoot\":\"<unregistered>\",\"driverId\":\"openai-codex-cli\",\"harnessId\":\"codex\",\"connectionId\":\"c\",\"command\":\"x\",\"sourceId\":\"s\",\"a\\\"b\":1}",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "prompt-input-invalid",
+    "issues": [
+     {
+      "code": "invalid_type",
+      "path": [
+       "arguments"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "unrecognized_keys",
+      "path": [],
+      "message": "Unrecognized key: \"a\"b\""
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "post-null-optional",
+  "method": "POST",
+  "body": "{\"workspaceRoot\":\"<unregistered>\",\"driverId\":\"openai-codex-cli\",\"harnessId\":\"codex\",\"connectionId\":\"c\",\"command\":\"x\",\"sourceId\":\"s\",\"arguments\":\"\",\"modelConnectionId\":null,\"harnessVersion\":3}",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "prompt-input-invalid",
+    "issues": [
+     {
+      "code": "invalid_type",
+      "path": [
+       "harnessVersion"
+      ],
+      "message": "Invalid input: expected string, received number"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "post-unregistered",
+  "method": "POST",
+  "body": "{\"workspaceRoot\":\"<unregistered>\",\"driverId\":\"openai-codex-cli\",\"harnessId\":\"codex\",\"connectionId\":\"c\",\"command\":\"x\",\"sourceId\":\"s\",\"arguments\":\"\"}",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "workspace_root_not_registered"
+   }
+  }
+ },
+ {
+  "name": "post-bom",
+  "method": "POST",
+  "bodyBase64": "77u/eyJ3b3Jrc3BhY2VSb290IjoiPHVucmVnaXN0ZXJlZD4iLCJkcml2ZXJJZCI6Im9wZW5haS1jb2RleC1jbGkiLCJoYXJuZXNzSWQiOiJjb2RleCIsImNvbm5lY3Rpb25JZCI6ImMiLCJjb21tYW5kIjoieCIsInNvdXJjZUlkIjoicyIsImFyZ3VtZW50cyI6IiJ9",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "workspace_root_not_registered"
+   }
+  }
+ },
+ {
+  "name": "post-invalid-utf8",
+  "method": "POST",
+  "bodyBase64": "eyJ3b3Jrc3BhY2VSb290IjoiPHVucmVnaXN0ZXJlZD4iLCJkcml2ZXJJZCI6Im9wZW5haS1jb2RleC1jbGkiLCJoYXJuZXNzSWQiOiJjb2RleCIsImNvbm5lY3Rpb25JZCI6ImMiLCJjb21tYW5kIjoieCIsInNvdXJjZUlkIjoicyIsImFyZ3VtZW50cyI6Iv8ifQ==",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "workspace_root_not_registered"
+   }
+  }
+ },
+ {
+  "name": "post-content-length-too-large",
+  "method": "POST",
+  "body": "{\"workspaceRoot\":\"<unregistered>\",\"driverId\":\"openai-codex-cli\",\"harnessId\":\"codex\",\"connectionId\":\"c\",\"command\":\"x\",\"sourceId\":\"s\",\"arguments\":\"\"}",
+  "contentLength": "65537",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "error": "prompt-input-too-large"
+   }
+  }
+ }
+]

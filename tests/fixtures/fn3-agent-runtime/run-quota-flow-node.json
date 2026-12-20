@@ -1,0 +1,611 @@
+{
+  "cases": [
+    {
+      "variant": "fresh",
+      "state": {
+        "runId": "run_quota_flow",
+        "parentRunId": null,
+        "correlationId": "correlation_1",
+        "status": "running",
+        "startedAt": "2026-10-28T13:00:00.000Z",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": null,
+        "engine": null,
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null,
+        "effectivePermissions": [],
+        "toolCalls": [
+          {
+            "toolCallId": "original",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": [],
+            "output": {
+              "codevalancheSubscriptionQuota": {
+                "format": "codevalanche-agent-subscription-quota/v1",
+                "details": {
+                  "provider": "fixture-provider",
+                  "modelId": "fixture-model",
+                  "authRoute": "subscription",
+                  "resetAt": "2026-10-28T14:00:00.000Z",
+                  "rateLimitType": null,
+                  "observedAt": "2026-10-28T13:00:00.000Z",
+                  "promptAccepted": false,
+                  "partialOutput": false,
+                  "exactContinuationHandle": null,
+                  "continuity": null
+                }
+              }
+            }
+          }
+        ],
+        "planProposals": [],
+        "evidence": [],
+        "claimWaivers": [],
+        "budget": {
+          "entries": [],
+          "exhausted": false,
+          "blockingReasons": []
+        },
+        "externalDiffDecisions": [],
+        "pendingUserQuestion": null,
+        "pendingApprovalIds": [],
+        "cancelRequested": false,
+        "finishedAt": null,
+        "failedReason": null,
+        "recovery": null,
+        "degradedEvents": []
+      },
+      "checkpoint": {
+        "provider": "fixture-provider",
+        "modelId": "fixture-model",
+        "authRoute": "subscription",
+        "logicalScopeId": "desktop-agent-run:run_quota_flow",
+        "workspaceId": "workspace_fixture"
+      },
+      "expected": {
+        "source": "original",
+        "existing": null
+      }
+    },
+    {
+      "variant": "prepared",
+      "state": {
+        "runId": "run_quota_flow",
+        "parentRunId": null,
+        "correlationId": "correlation_1",
+        "status": "running",
+        "startedAt": "2026-10-28T13:00:00.000Z",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": null,
+        "engine": null,
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null,
+        "effectivePermissions": [],
+        "toolCalls": [
+          {
+            "toolCallId": "original",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": [],
+            "output": {
+              "codevalancheSubscriptionQuota": {
+                "format": "codevalanche-agent-subscription-quota/v1",
+                "details": {
+                  "provider": "fixture-provider",
+                  "modelId": "fixture-model",
+                  "authRoute": "subscription",
+                  "resetAt": "2026-10-28T14:00:00.000Z",
+                  "rateLimitType": null,
+                  "observedAt": "2026-10-28T13:00:00.000Z",
+                  "promptAccepted": false,
+                  "partialOutput": false,
+                  "exactContinuationHandle": null,
+                  "continuity": null
+                }
+              }
+            }
+          },
+          {
+            "toolCallId": "prepared",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "requested",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": []
+          }
+        ],
+        "planProposals": [],
+        "evidence": [],
+        "claimWaivers": [],
+        "budget": {
+          "entries": [],
+          "exhausted": false,
+          "blockingReasons": []
+        },
+        "externalDiffDecisions": [],
+        "pendingUserQuestion": null,
+        "pendingApprovalIds": [],
+        "cancelRequested": false,
+        "finishedAt": null,
+        "failedReason": null,
+        "recovery": null,
+        "degradedEvents": []
+      },
+      "checkpoint": {
+        "provider": "fixture-provider",
+        "modelId": "fixture-model",
+        "authRoute": "subscription",
+        "logicalScopeId": "desktop-agent-run:run_quota_flow",
+        "workspaceId": "workspace_fixture"
+      },
+      "expected": {
+        "source": "original",
+        "existing": "prepared"
+      }
+    },
+    {
+      "variant": "running",
+      "state": {
+        "runId": "run_quota_flow",
+        "parentRunId": null,
+        "correlationId": "correlation_1",
+        "status": "running",
+        "startedAt": "2026-10-28T13:00:00.000Z",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": null,
+        "engine": null,
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null,
+        "effectivePermissions": [],
+        "toolCalls": [
+          {
+            "toolCallId": "original",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": [],
+            "output": {
+              "codevalancheSubscriptionQuota": {
+                "format": "codevalanche-agent-subscription-quota/v1",
+                "details": {
+                  "provider": "fixture-provider",
+                  "modelId": "fixture-model",
+                  "authRoute": "subscription",
+                  "resetAt": "2026-10-28T14:00:00.000Z",
+                  "rateLimitType": null,
+                  "observedAt": "2026-10-28T13:00:00.000Z",
+                  "promptAccepted": false,
+                  "partialOutput": false,
+                  "exactContinuationHandle": null,
+                  "continuity": null
+                }
+              }
+            }
+          },
+          {
+            "toolCallId": "prepared",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "running",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": []
+          }
+        ],
+        "planProposals": [],
+        "evidence": [],
+        "claimWaivers": [],
+        "budget": {
+          "entries": [],
+          "exhausted": false,
+          "blockingReasons": []
+        },
+        "externalDiffDecisions": [],
+        "pendingUserQuestion": null,
+        "pendingApprovalIds": [],
+        "cancelRequested": false,
+        "finishedAt": null,
+        "failedReason": null,
+        "recovery": null,
+        "degradedEvents": []
+      },
+      "checkpoint": {
+        "provider": "fixture-provider",
+        "modelId": "fixture-model",
+        "authRoute": "subscription",
+        "logicalScopeId": "desktop-agent-run:run_quota_flow",
+        "workspaceId": "workspace_fixture"
+      },
+      "expected": {
+        "error": "codevalanche_agent_subscription_quota_retry_boundary_ambiguous"
+      }
+    },
+    {
+      "variant": "resolved",
+      "state": {
+        "runId": "run_quota_flow",
+        "parentRunId": null,
+        "correlationId": "correlation_1",
+        "status": "running",
+        "startedAt": "2026-10-28T13:00:00.000Z",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": null,
+        "engine": null,
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null,
+        "effectivePermissions": [],
+        "toolCalls": [
+          {
+            "toolCallId": "original",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": [],
+            "output": {
+              "codevalancheSubscriptionQuota": {
+                "format": "codevalanche-agent-subscription-quota/v1",
+                "details": {
+                  "provider": "fixture-provider",
+                  "modelId": "fixture-model",
+                  "authRoute": "subscription",
+                  "resetAt": "2026-10-28T14:00:00.000Z",
+                  "rateLimitType": null,
+                  "observedAt": "2026-10-28T13:00:00.000Z",
+                  "promptAccepted": false,
+                  "partialOutput": false,
+                  "exactContinuationHandle": null,
+                  "continuity": null
+                }
+              }
+            }
+          },
+          {
+            "toolCallId": "prepared",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": [],
+            "output": {
+              "assistantMessage": "already complete"
+            }
+          }
+        ],
+        "planProposals": [],
+        "evidence": [],
+        "claimWaivers": [],
+        "budget": {
+          "entries": [],
+          "exhausted": false,
+          "blockingReasons": []
+        },
+        "externalDiffDecisions": [],
+        "pendingUserQuestion": null,
+        "pendingApprovalIds": [],
+        "cancelRequested": false,
+        "finishedAt": null,
+        "failedReason": null,
+        "recovery": null,
+        "degradedEvents": []
+      },
+      "checkpoint": {
+        "provider": "fixture-provider",
+        "modelId": "fixture-model",
+        "authRoute": "subscription",
+        "logicalScopeId": "desktop-agent-run:run_quota_flow",
+        "workspaceId": "workspace_fixture"
+      },
+      "expected": {
+        "error": "codevalanche_agent_subscription_quota_retry_attempt_already_terminal"
+      }
+    },
+    {
+      "variant": "duplicate",
+      "state": {
+        "runId": "run_quota_flow",
+        "parentRunId": null,
+        "correlationId": "correlation_1",
+        "status": "running",
+        "startedAt": "2026-10-28T13:00:00.000Z",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": null,
+        "engine": null,
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null,
+        "effectivePermissions": [],
+        "toolCalls": [
+          {
+            "toolCallId": "original",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": [],
+            "output": {
+              "codevalancheSubscriptionQuota": {
+                "format": "codevalanche-agent-subscription-quota/v1",
+                "details": {
+                  "provider": "fixture-provider",
+                  "modelId": "fixture-model",
+                  "authRoute": "subscription",
+                  "resetAt": "2026-10-28T14:00:00.000Z",
+                  "rateLimitType": null,
+                  "observedAt": "2026-10-28T13:00:00.000Z",
+                  "promptAccepted": false,
+                  "partialOutput": false,
+                  "exactContinuationHandle": null,
+                  "continuity": null
+                }
+              }
+            }
+          },
+          {
+            "toolCallId": "prepared",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "requested",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": []
+          },
+          {
+            "toolCallId": "duplicate",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "requested",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": []
+          }
+        ],
+        "planProposals": [],
+        "evidence": [],
+        "claimWaivers": [],
+        "budget": {
+          "entries": [],
+          "exhausted": false,
+          "blockingReasons": []
+        },
+        "externalDiffDecisions": [],
+        "pendingUserQuestion": null,
+        "pendingApprovalIds": [],
+        "cancelRequested": false,
+        "finishedAt": null,
+        "failedReason": null,
+        "recovery": null,
+        "degradedEvents": []
+      },
+      "checkpoint": {
+        "provider": "fixture-provider",
+        "modelId": "fixture-model",
+        "authRoute": "subscription",
+        "logicalScopeId": "desktop-agent-run:run_quota_flow",
+        "workspaceId": "workspace_fixture"
+      },
+      "expected": {
+        "error": "codevalanche_agent_subscription_quota_retry_duplicate_prepared"
+      }
+    },
+    {
+      "variant": "mismatch",
+      "state": {
+        "runId": "run_quota_flow",
+        "parentRunId": null,
+        "correlationId": "correlation_1",
+        "status": "running",
+        "startedAt": "2026-10-28T13:00:00.000Z",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": null,
+        "engine": null,
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null,
+        "effectivePermissions": [],
+        "toolCalls": [
+          {
+            "toolCallId": "original",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "cancelPolicy": "best_effort",
+            "input": {
+              "prompt": "Exact original request",
+              "nativePermission": {
+                "key": "mode",
+                "value": "opaque"
+              }
+            },
+            "stdout": [],
+            "stderr": [],
+            "output": {
+              "codevalancheSubscriptionQuota": {
+                "format": "codevalanche-agent-subscription-quota/v1",
+                "details": {
+                  "provider": "fixture-provider",
+                  "modelId": "fixture-model",
+                  "authRoute": "subscription",
+                  "resetAt": "2026-10-28T14:00:00.000Z",
+                  "rateLimitType": null,
+                  "observedAt": "2026-10-28T13:00:00.000Z",
+                  "promptAccepted": false,
+                  "partialOutput": false,
+                  "exactContinuationHandle": null,
+                  "continuity": null
+                }
+              }
+            }
+          }
+        ],
+        "planProposals": [],
+        "evidence": [],
+        "claimWaivers": [],
+        "budget": {
+          "entries": [],
+          "exhausted": false,
+          "blockingReasons": []
+        },
+        "externalDiffDecisions": [],
+        "pendingUserQuestion": null,
+        "pendingApprovalIds": [],
+        "cancelRequested": false,
+        "finishedAt": null,
+        "failedReason": null,
+        "recovery": null,
+        "degradedEvents": []
+      },
+      "checkpoint": {
+        "provider": "other-provider",
+        "modelId": "fixture-model",
+        "authRoute": "subscription",
+        "logicalScopeId": "desktop-agent-run:run_quota_flow",
+        "workspaceId": "workspace_fixture"
+      },
+      "expected": {
+        "error": "codevalanche_agent_subscription_quota_retry_identity_mismatch"
+      }
+    }
+  ]
+}

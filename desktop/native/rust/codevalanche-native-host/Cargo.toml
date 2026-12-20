@@ -1,0 +1,36 @@
+[package]
+name = "codevalanche-native-host"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+codevalanche-platform-core = { path = "../codevalanche-platform/core" }
+codevalanche-native-protocol = { path = "../codevalanche-native-protocol" }
+codevalanche-host-runtime = { path = "../codevalanche-host-runtime" }
+codevalanche-cli-discovery = { path = "../codevalanche-cli-discovery" }
+codevalanche-process-supervisor = { path = "../process-supervisor" }
+# The containment authority for this repository. Reused, never re-derived: a
+# second reparse-point walk in this crate would be a THIRD implementation of one
+# decision, and the weakest of several implementations is the one an attacker
+# gets to choose. Library only -- this crate has no default binary.
+codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
+codevalanche-host-api = { path = "../kernel/codevalanche-host-api" }
+codevalanche-text-core = { path = "../kernel/codevalanche-text-core" }
+codevalanche-index-core = { path = "../kernel/codevalanche-index-core" }
+codevalanche-workspace-kernel = { path = "../kernel/codevalanche-workspace-kernel" }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+# The borrowed-handle offer's birth stamps: the share-lease addon writes them
+# through this same crate, and this host compares them byte for byte.
+codevalanche-process-birth = { path = "../codevalanche-process-birth" }
+codevalanche-sha256 = { path = "../downloader/codevalanche-sha256" }
+# The HTTP route domains, shared with the desktop shell. This host keeps the
+# ryu-js number writer it always had.
+codevalanche-desktop-route-domains = { path = "../codevalanche-desktop-route-domains", features = ["ryu-js"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["unbounded_depth"] }
+
+# Complete read-only release-history parser and date projection.
+regex = "=1.12.2"
+chrono.workspace = true
+chrono-tz.workspace = true
+regress = { version = "0.10.4", features = ["utf16"] }

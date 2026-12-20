@@ -1,0 +1,3939 @@
+{
+  "schemas": {
+    "review": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 260
+        },
+        "kind": {
+          "default": "decision",
+          "type": "string",
+          "enum": [
+            "decision",
+            "comment"
+          ]
+        },
+        "decision": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "accepted",
+                "rejected"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "comment": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "commentId": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "default": 1,
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "deleted": {
+          "default": false,
+          "type": "boolean"
+        },
+        "scope": {
+          "default": "file",
+          "type": "string",
+          "enum": [
+            "file",
+            "hunk",
+            "operation"
+          ]
+        },
+        "operationId": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hunkId": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^hunk_[a-f0-9]{32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "diffSha256": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "runId",
+        "path",
+        "createdAt"
+      ]
+    },
+    "payload": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "queuePayloadVersion": {
+          "type": "number",
+          "const": 2
+        },
+        "nativePermission": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "contractId": {
+                      "type": "string",
+                      "const": "codex"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "native": {
+                      "type": "object",
+                      "properties": {
+                        "permissions": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        }
+                      },
+                      "required": [
+                        "permissions"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "contractId",
+                    "value",
+                    "native"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "contractId": {
+                      "type": "string",
+                      "const": "claude-code"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "native": {
+                      "type": "object",
+                      "properties": {
+                        "permissionMode": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        }
+                      },
+                      "required": [
+                        "permissionMode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "contractId",
+                    "value",
+                    "native"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "contractId": {
+                      "type": "string",
+                      "const": "zcode"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "native": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        }
+                      },
+                      "required": [
+                        "mode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "contractId",
+                    "value",
+                    "native"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "contractId": {
+                      "type": "string",
+                      "const": "gemini-cli"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "native": {
+                      "type": "object",
+                      "properties": {
+                        "approvalMode": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        }
+                      },
+                      "required": [
+                        "approvalMode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "contractId",
+                    "value",
+                    "native"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80000
+        },
+        "references": {
+          "maxItems": 128,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "skills": {
+          "type": "object",
+          "properties": {
+            "providerId": {
+              "type": "string",
+              "enum": [
+                "codex",
+                "anthropic-cli"
+              ]
+            },
+            "harnessId": {
+              "type": "string",
+              "enum": [
+                "codex",
+                "claude-code"
+              ]
+            },
+            "skillIds": {
+              "minItems": 1,
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "skillSources": {
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "sourceId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "sourceId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "providerId",
+            "harnessId",
+            "skillIds"
+          ],
+          "additionalProperties": false
+        },
+        "displayBody": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceRevision": {
+          "type": "string"
+        },
+        "attachments": {
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "localId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,96}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "batchId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,96}$"
+              },
+              "fileName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mimeType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "image",
+                  "document"
+                ]
+              },
+              "previewUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "previewText": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "uploading",
+                  "ready",
+                  "error"
+                ]
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "localId",
+              "id",
+              "batchId",
+              "fileName",
+              "mimeType",
+              "sizeBytes",
+              "kind",
+              "previewUrl",
+              "status",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "modelId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modelChoice": {
+          "type": "object",
+          "properties": {
+            "connectionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "driverId": {
+              "type": "string",
+              "enum": [
+                "openai",
+                "codex",
+                "anthropic",
+                "anthropic-cli",
+                "gemini",
+                "deepseek",
+                "grok",
+                "zai",
+                "zai-plan",
+                "moonshot",
+                "meta",
+                "creator-local",
+                "lmstudio",
+                "openai-compatible-local"
+              ]
+            },
+            "modelId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "harnessId": {
+              "type": "string",
+              "enum": [
+                "claude-code",
+                "codex",
+                "deepseek-harness",
+                "gemini-cli",
+                "zcode",
+                "grok"
+              ]
+            },
+            "harnessConnectionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "options": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "connectionId",
+            "driverId",
+            "modelId"
+          ],
+          "additionalProperties": false
+        },
+        "reasoningEffort": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nativeParameter": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "required": [
+            "name",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "executionContext": {
+          "type": "object",
+          "properties": {
+            "additionalFolderPaths": {
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              }
+            },
+            "environment": {
+              "anyOf": [
+                {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "existing-worktree"
+                        },
+                        "path": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4096
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "path"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "new-worktree"
+                        },
+                        "branch": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        },
+                        "startPoint": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "branch",
+                        "startPoint"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "additionalFolderPaths",
+            "environment"
+          ],
+          "additionalProperties": false
+        },
+        "nativeParameterBindingKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 700
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "write",
+            "evaluate",
+            "plan",
+            "chat"
+          ]
+        },
+        "attachmentBatchId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,96}$"
+        },
+        "orchestrationRequested": {
+          "type": "boolean",
+          "const": true
+        },
+        "replaceRunId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "body",
+        "createdAt",
+        "attachments",
+        "modelId",
+        "reasoningEffort",
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "queue": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "draftTransfer": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "generation": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sequence": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "targetConversationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                }
+              },
+              "required": [
+                "generation",
+                "sequence",
+                "targetConversationId"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draftTransferReceipts": {
+          "default": [],
+          "maxItems": 64,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "generation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "targetConversationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              }
+            },
+            "required": [
+              "generation",
+              "sequence",
+              "targetConversationId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "materializationOrigin": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "sourceConversationId": {
+                  "type": "string",
+                  "const": "draft-new"
+                },
+                "generation": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "committed": {
+                  "default": false,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "sourceConversationId",
+                "generation"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 2
+            },
+            {
+              "type": "number",
+              "const": 3
+            },
+            {
+              "type": "number",
+              "const": 4
+            },
+            {
+              "type": "number",
+              "const": 5
+            },
+            {
+              "type": "number",
+              "const": 6
+            }
+          ]
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "queueGeneration": {
+          "type": "string",
+          "pattern": "^pqg_[a-f0-9-]+$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rows": {
+          "maxItems": 21,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "materializedConversationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "rowId": {
+                "type": "string",
+                "pattern": "^pqr_[A-Za-z0-9_-]+$"
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "snapshotSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "actor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "createdAt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "updatedAt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "delivery": {
+                "default": {
+                  "state": "pending"
+                },
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "const": "pending"
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "const": "claimed"
+                      },
+                      "claimId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "claimantId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "claimedAt": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "leaseExpiresAt": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "startedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "serverRunId": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "serverRunKind": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "agent_loop",
+                              "desktop_agent"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "claimId",
+                      "claimantId",
+                      "claimedAt",
+                      "leaseExpiresAt",
+                      "startedAt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "const": "steering"
+                      },
+                      "steerId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "deliveryId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "runId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "reservedAt": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "outcome": {
+                        "default": "reserved",
+                        "type": "string",
+                        "enum": [
+                          "reserved",
+                          "unknown",
+                          "unresolved"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "steerId",
+                      "deliveryId",
+                      "runId",
+                      "reservedAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "queuePayloadVersion": {
+                    "type": "number",
+                    "const": 2
+                  },
+                  "nativePermission": {
+                    "anyOf": [
+                      {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "contractId": {
+                                "type": "string",
+                                "const": "codex"
+                              },
+                              "value": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "native": {
+                                "type": "object",
+                                "properties": {
+                                  "permissions": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  }
+                                },
+                                "required": [
+                                  "permissions"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "contractId",
+                              "value",
+                              "native"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "contractId": {
+                                "type": "string",
+                                "const": "claude-code"
+                              },
+                              "value": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "native": {
+                                "type": "object",
+                                "properties": {
+                                  "permissionMode": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  }
+                                },
+                                "required": [
+                                  "permissionMode"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "contractId",
+                              "value",
+                              "native"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "contractId": {
+                                "type": "string",
+                                "const": "zcode"
+                              },
+                              "value": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "native": {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  }
+                                },
+                                "required": [
+                                  "mode"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "contractId",
+                              "value",
+                              "native"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "contractId": {
+                                "type": "string",
+                                "const": "gemini-cli"
+                              },
+                              "value": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "native": {
+                                "type": "object",
+                                "properties": {
+                                  "approvalMode": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  }
+                                },
+                                "required": [
+                                  "approvalMode"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "contractId",
+                              "value",
+                              "native"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "conversationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 96
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80000
+                  },
+                  "references": {
+                    "maxItems": 128,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "skills": {
+                    "type": "object",
+                    "properties": {
+                      "providerId": {
+                        "type": "string",
+                        "enum": [
+                          "codex",
+                          "anthropic-cli"
+                        ]
+                      },
+                      "harnessId": {
+                        "type": "string",
+                        "enum": [
+                          "codex",
+                          "claude-code"
+                        ]
+                      },
+                      "skillIds": {
+                        "minItems": 1,
+                        "maxItems": 32,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        }
+                      },
+                      "skillSources": {
+                        "maxItems": 32,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256
+                            },
+                            "sourceId": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "sourceId"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "providerId",
+                      "harnessId",
+                      "skillIds"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "displayBody": {
+                    "type": "string"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "workspaceRevision": {
+                    "type": "string"
+                  },
+                  "attachments": {
+                    "maxItems": 32,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "localId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,96}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "batchId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,96}$"
+                        },
+                        "fileName": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "mimeType": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "sizeBytes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "image",
+                            "document"
+                          ]
+                        },
+                        "previewUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "previewText": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "uploading",
+                            "ready",
+                            "error"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "localId",
+                        "id",
+                        "batchId",
+                        "fileName",
+                        "mimeType",
+                        "sizeBytes",
+                        "kind",
+                        "previewUrl",
+                        "status",
+                        "error"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "modelId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "modelChoice": {
+                    "type": "object",
+                    "properties": {
+                      "connectionId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "driverId": {
+                        "type": "string",
+                        "enum": [
+                          "openai",
+                          "codex",
+                          "anthropic",
+                          "anthropic-cli",
+                          "gemini",
+                          "deepseek",
+                          "grok",
+                          "zai",
+                          "zai-plan",
+                          "moonshot",
+                          "meta",
+                          "creator-local",
+                          "lmstudio",
+                          "openai-compatible-local"
+                        ]
+                      },
+                      "modelId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "harnessId": {
+                        "type": "string",
+                        "enum": [
+                          "claude-code",
+                          "codex",
+                          "deepseek-harness",
+                          "gemini-cli",
+                          "zcode",
+                          "grok"
+                        ]
+                      },
+                      "harnessConnectionId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "options": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "connectionId",
+                      "driverId",
+                      "modelId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "reasoningEffort": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nativeParameter": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "executionContext": {
+                    "type": "object",
+                    "properties": {
+                      "additionalFolderPaths": {
+                        "maxItems": 32,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4096
+                        }
+                      },
+                      "environment": {
+                        "anyOf": [
+                          {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "existing-worktree"
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 4096
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "path"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "new-worktree"
+                                  },
+                                  "branch": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  },
+                                  "startPoint": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "branch",
+                                  "startPoint"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "additionalFolderPaths",
+                      "environment"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "nativeParameterBindingKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 700
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "write",
+                      "evaluate",
+                      "plan",
+                      "chat"
+                    ]
+                  },
+                  "attachmentBatchId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,96}$"
+                  },
+                  "orchestrationRequested": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "replaceRunId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "body",
+                  "createdAt",
+                  "attachments",
+                  "modelId",
+                  "reasoningEffort",
+                  "mode"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "rowId",
+              "revision",
+              "snapshotSha256",
+              "actor",
+              "createdAt",
+              "updatedAt",
+              "idempotencyKey",
+              "payload"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "dispatchPaused": {
+          "default": false,
+          "type": "boolean"
+        },
+        "appliedRequests": {
+          "maxItems": 64,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "requestSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "intentKind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "rowId": {
+                "type": "string",
+                "pattern": "^pqr_[A-Za-z0-9_-]+$"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "outcomeSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "appliedAt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "disposition": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "conversation_cancelled"
+                      },
+                      "serverRunId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "removedRowIds": {
+                        "maxItems": 21,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^pqr_[A-Za-z0-9_-]+$"
+                        }
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "serverRunId",
+                      "removedRowIds"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "claim_settled_unknown"
+                      },
+                      "serverRunId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "rowId": {
+                        "type": "string",
+                        "pattern": "^pqr_[A-Za-z0-9_-]+$"
+                      },
+                      "claimId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "settledAt": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "evidence": {
+                        "type": "string",
+                        "const": "no_live_run"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "serverRunId",
+                      "rowId",
+                      "claimId",
+                      "settledAt",
+                      "evidence"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "idempotencyKey",
+              "sequence",
+              "outcomeSha256",
+              "appliedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "migration": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "importedAt": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "importedRowCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "sourceFingerprintSha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "receiptSha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "importedAt",
+                "importedRowCount",
+                "sourceFingerprintSha256",
+                "receiptSha256"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pathMigration": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "sourceSha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "migratedAt": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "sourceSha256",
+                "migratedAt"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "legacyConflict": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "legacy_advanced_after_migration",
+                    "legacy_appeared_after_live_rows"
+                  ]
+                },
+                "legacySourceSha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "observedAt": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quarantinedTo": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "legacySourceSha256",
+                "observedAt",
+                "quarantinedTo"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updatedAt": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "version",
+        "workspaceId",
+        "conversationId",
+        "queueGeneration",
+        "sequence",
+        "rows",
+        "appliedRequests",
+        "migration",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "recovery": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "refresh_context",
+            "continue_on_latest",
+            "run_rebased",
+            "answer_in_draft",
+            "stale_revision_advisory"
+          ]
+        },
+        "promptPreview": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "recommendationAction": {
+          "type": "string",
+          "enum": [
+            "continue_after_refresh",
+            "rebase_after_refresh",
+            "ask_user"
+          ]
+        },
+        "expectedRevision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "currentRevision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "selectedPath": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 260
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changedPaths": {
+          "default": [],
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 260
+          }
+        },
+        "overlappingPaths": {
+          "default": [],
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 260
+          }
+        },
+        "changedFileDiffs": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 260
+              },
+              "hunks": {
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "header": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "lines": {
+                      "maxItems": 12,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "context",
+                              "add",
+                              "remove"
+                            ]
+                          },
+                          "content": {
+                            "type": "string",
+                            "maxLength": 240
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "content"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "header",
+                    "lines"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "path",
+              "hunks"
+            ]
+          }
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "activityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        }
+      },
+      "required": [
+        "action"
+      ]
+    }
+  },
+  "recoveryCases": [
+    {
+      "recovery": {
+        "action": "refresh_context",
+        "promptPreview": "change source",
+        "changedPaths": [
+          "src/a.ts",
+          "src/b.ts"
+        ],
+        "overlappingPaths": []
+      },
+      "summary": "User refreshed context after a stale workspace pause. Relevant paths: src/a.ts, src/b.ts. Draft: change source."
+    },
+    {
+      "recovery": {
+        "action": "continue_on_latest",
+        "promptPreview": "change source",
+        "changedPaths": [
+          "src/a.ts",
+          "src/b.ts"
+        ],
+        "overlappingPaths": []
+      },
+      "summary": "User chose to continue the paused draft on the latest project state. Relevant paths: src/a.ts, src/b.ts. Draft: change source."
+    },
+    {
+      "recovery": {
+        "action": "run_rebased",
+        "promptPreview": "change source",
+        "changedPaths": [
+          "src/a.ts",
+          "src/b.ts"
+        ],
+        "overlappingPaths": []
+      },
+      "summary": "User chose to retry the paused draft on the latest project state. Relevant paths: src/a.ts, src/b.ts. Draft: change source."
+    },
+    {
+      "recovery": {
+        "action": "answer_in_draft",
+        "promptPreview": "change source",
+        "changedPaths": [
+          "src/a.ts",
+          "src/b.ts"
+        ],
+        "overlappingPaths": []
+      },
+      "summary": "User chose to revise the paused draft before another write run. Relevant paths: src/a.ts, src/b.ts. Draft: change source."
+    },
+    {
+      "recovery": {
+        "action": "stale_revision_advisory",
+        "promptPreview": "change source",
+        "changedPaths": [
+          "src/a.ts",
+          "src/b.ts"
+        ],
+        "overlappingPaths": []
+      },
+      "summary": "Workspace revision changed before execution; the agent continued with the latest context. Relevant paths: src/a.ts, src/b.ts. Draft: change source."
+    }
+  ],
+  "coordinationCases": [
+    {
+      "input": {},
+      "result": {
+        "status": "current",
+        "action": "continue",
+        "expectedRevision": null,
+        "currentRevision": "commit:none|updated:2026-10-29T00:00:00.000Z",
+        "reason": "no_baseline"
+      }
+    },
+    {
+      "input": {
+        "expectedRevision": " "
+      },
+      "result": {
+        "status": "current",
+        "action": "continue",
+        "expectedRevision": null,
+        "currentRevision": "commit:none|updated:2026-10-29T00:00:00.000Z",
+        "reason": "no_baseline"
+      }
+    },
+    {
+      "input": {
+        "expectedRevision": "commit:none|updated:2026-10-29T00:00:00.000Z"
+      },
+      "result": {
+        "status": "current",
+        "action": "continue",
+        "expectedRevision": "commit:none|updated:2026-10-29T00:00:00.000Z",
+        "currentRevision": "commit:none|updated:2026-10-29T00:00:00.000Z",
+        "reason": "revision_match"
+      }
+    },
+    {
+      "input": {
+        "expectedRevision": "commit:none|updated:2026-10-28T00:00:00.000Z"
+      },
+      "result": {
+        "status": "stale_workspace",
+        "action": "refresh_context",
+        "expectedRevision": "commit:none|updated:2026-10-28T00:00:00.000Z",
+        "currentRevision": "commit:none|updated:2026-10-29T00:00:00.000Z",
+        "reason": "workspace_changed_since_request",
+        "message": "Project changed since this chat draft was loaded. Refresh context before another write run.",
+        "selectedPath": null,
+        "changedPaths": [],
+        "overlappingPaths": [],
+        "changedFileDiffs": [],
+        "recommendation": {
+          "action": "continue_after_refresh",
+          "reason": "metadata_changed_only",
+          "summary": "Project changed since this chat draft was loaded. Refresh context before another write run."
+        }
+      }
+    },
+    {
+      "input": {
+        "expectedRevision": "old",
+        "selectedPath": "src/a.ts",
+        "changedPaths": [
+          "src/a.ts"
+        ]
+      },
+      "result": {
+        "status": "stale_workspace",
+        "action": "refresh_context",
+        "expectedRevision": "old",
+        "currentRevision": "commit:none|updated:2026-10-29T00:00:00.000Z",
+        "reason": "workspace_changed_since_request",
+        "message": "Project changed in src/a.ts tied to the active file. Refresh context and ask before another write run.",
+        "selectedPath": "src/a.ts",
+        "changedPaths": [
+          "src/a.ts"
+        ],
+        "overlappingPaths": [
+          "src/a.ts"
+        ],
+        "changedFileDiffs": [],
+        "recommendation": {
+          "action": "ask_user",
+          "reason": "selected_path_changed",
+          "summary": "Project changed in src/a.ts tied to the active file. Refresh context and ask before another write run."
+        }
+      }
+    },
+    {
+      "input": {
+        "expectedRevision": "old",
+        "selectedPath": "src/a.ts",
+        "changedPaths": [
+          "src/b.ts"
+        ]
+      },
+      "result": {
+        "status": "stale_workspace",
+        "action": "refresh_context",
+        "expectedRevision": "old",
+        "currentRevision": "commit:none|updated:2026-10-29T00:00:00.000Z",
+        "reason": "workspace_changed_since_request",
+        "message": "Project changed in src/b.ts. Refresh context and rebase the next write on the latest project state.",
+        "selectedPath": "src/a.ts",
+        "changedPaths": [
+          "src/b.ts"
+        ],
+        "overlappingPaths": [],
+        "changedFileDiffs": [],
+        "recommendation": {
+          "action": "rebase_after_refresh",
+          "reason": "independent_paths_changed",
+          "summary": "Project changed in src/b.ts. Refresh context and rebase the next write on the latest project state."
+        }
+      }
+    }
+  ],
+  "queueCases": [
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "enqueue",
+        "payload": {
+          "id": "draft-1",
+          "conversationId": "default",
+          "body": "hello",
+          "createdAt": "2026-10-29T00:00:00.000Z",
+          "attachments": [],
+          "modelId": "opaque/model",
+          "reasoningEffort": null,
+          "mode": "write"
+        },
+        "priority": "back",
+        "actor": "user-fixture",
+        "idempotencyKey": "key-0"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture1",
+            "revision": 1,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-0",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture1",
+            "revision": 1,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-0",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "enqueue",
+        "payload": {
+          "id": "draft-2",
+          "conversationId": "default",
+          "body": "hello",
+          "createdAt": "2026-10-29T00:00:00.000Z",
+          "attachments": [],
+          "modelId": "opaque/model",
+          "reasoningEffort": null,
+          "mode": "write"
+        },
+        "priority": "back",
+        "actor": "user-fixture",
+        "idempotencyKey": "key-1"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture1",
+            "revision": 1,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-0",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          },
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture1",
+            "revision": 1,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-0",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          },
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "claim",
+        "rowId": "pqr_fixture1",
+        "claimId": "claim-1",
+        "claimantId": "client-1",
+        "actor": "user-fixture",
+        "idempotencyKey": "key-2"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture1",
+            "revision": 2,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-0",
+            "delivery": {
+              "state": "claimed",
+              "claimId": "claim-1",
+              "claimantId": "client-1",
+              "claimedAt": "2026-10-29T00:00:00.000Z",
+              "leaseExpiresAt": "2026-10-29T00:01:00.000Z",
+              "startedAt": null,
+              "serverRunId": null,
+              "serverRunKind": null
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          },
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture1",
+            "revision": 2,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-0",
+            "delivery": {
+              "state": "claimed",
+              "claimId": "claim-1",
+              "claimantId": "client-1",
+              "claimedAt": "2026-10-29T00:00:00.000Z",
+              "leaseExpiresAt": "2026-10-29T00:01:00.000Z",
+              "startedAt": null,
+              "serverRunId": null,
+              "serverRunKind": null
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          },
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "start_claim",
+        "rowId": "pqr_fixture1",
+        "claimId": "claim-1",
+        "claimantId": "client-1",
+        "serverRunId": "run-1",
+        "serverRunKind": "desktop_agent",
+        "actor": "user-fixture",
+        "idempotencyKey": "key-3"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture1",
+            "revision": 3,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-0",
+            "delivery": {
+              "state": "claimed",
+              "claimId": "claim-1",
+              "claimantId": "client-1",
+              "claimedAt": "2026-10-29T00:00:00.000Z",
+              "leaseExpiresAt": "2026-10-29T00:01:00.000Z",
+              "startedAt": "2026-10-29T00:00:00.000Z",
+              "serverRunId": "run-1",
+              "serverRunKind": "desktop_agent"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          },
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture1",
+            "revision": 3,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-0",
+            "delivery": {
+              "state": "claimed",
+              "claimId": "claim-1",
+              "claimantId": "client-1",
+              "claimedAt": "2026-10-29T00:00:00.000Z",
+              "leaseExpiresAt": "2026-10-29T00:01:00.000Z",
+              "startedAt": "2026-10-29T00:00:00.000Z",
+              "serverRunId": "run-1",
+              "serverRunKind": "desktop_agent"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          },
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "release_claim",
+        "rowId": "pqr_fixture1",
+        "claimId": "claim-1",
+        "claimantId": "client-1",
+        "serverRunId": "run-1",
+        "actor": "user-fixture",
+        "idempotencyKey": "key-4"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": true,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": true,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "claim",
+        "rowId": "pqr_fixture2",
+        "claimId": "claim-2",
+        "claimantId": "client-1",
+        "actor": "user-fixture",
+        "idempotencyKey": "key-5"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "refusal": "queue_paused"
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": true,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "retry",
+        "rowId": "pqr_fixture2",
+        "actor": "user-fixture",
+        "idempotencyKey": "key-6"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_0",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_fixture2",
+            "revision": 1,
+            "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-1",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-2",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "clear",
+        "actor": "user-fixture",
+        "idempotencyKey": "key-7"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 1,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "reserve_steer",
+        "rowId": "pqr_extra",
+        "promptId": "draft-1",
+        "steerId": "steer-1",
+        "deliveryId": "delivery-1",
+        "runId": "run-1",
+        "actor": "user-fixture",
+        "idempotencyKey": "extra-8"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 2,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "steering",
+              "steerId": "steer-1",
+              "deliveryId": "delivery-1",
+              "runId": "run-1",
+              "reservedAt": "2026-10-29T00:00:00.000Z",
+              "outcome": "reserved"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 2,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "steering",
+              "steerId": "steer-1",
+              "deliveryId": "delivery-1",
+              "runId": "run-1",
+              "reservedAt": "2026-10-29T00:00:00.000Z",
+              "outcome": "reserved"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "settle_steer",
+        "rowId": "pqr_extra",
+        "steerId": "steer-1",
+        "deliveryId": "delivery-1",
+        "resolution": "unknown",
+        "actor": "user-fixture",
+        "idempotencyKey": "extra-9"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 3,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "steering",
+              "steerId": "steer-1",
+              "deliveryId": "delivery-1",
+              "runId": "run-1",
+              "reservedAt": "2026-10-29T00:00:00.000Z",
+              "outcome": "unknown"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 3,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "steering",
+              "steerId": "steer-1",
+              "deliveryId": "delivery-1",
+              "runId": "run-1",
+              "reservedAt": "2026-10-29T00:00:00.000Z",
+              "outcome": "unknown"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "settle_steer",
+        "rowId": "pqr_extra",
+        "steerId": "steer-1",
+        "deliveryId": "delivery-1",
+        "resolution": "unresolved",
+        "actor": "user-fixture",
+        "idempotencyKey": "extra-10"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 4,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "steering",
+              "steerId": "steer-1",
+              "deliveryId": "delivery-1",
+              "runId": "run-1",
+              "reservedAt": "2026-10-29T00:00:00.000Z",
+              "outcome": "unresolved"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 4,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "steering",
+              "steerId": "steer-1",
+              "deliveryId": "delivery-1",
+              "runId": "run-1",
+              "reservedAt": "2026-10-29T00:00:00.000Z",
+              "outcome": "unresolved"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "reserve_steer",
+        "rowId": "pqr_extra",
+        "promptId": "draft-1",
+        "steerId": "steer-2",
+        "deliveryId": "delivery-2",
+        "runId": "run-1",
+        "actor": "user-fixture",
+        "idempotencyKey": "extra-11"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 5,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "steering",
+              "steerId": "steer-2",
+              "deliveryId": "delivery-2",
+              "runId": "run-1",
+              "reservedAt": "2026-10-29T00:00:00.000Z",
+              "outcome": "reserved"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 5,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "steering",
+              "steerId": "steer-2",
+              "deliveryId": "delivery-2",
+              "runId": "run-1",
+              "reservedAt": "2026-10-29T00:00:00.000Z",
+              "outcome": "reserved"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "settle_steer",
+        "rowId": "pqr_extra",
+        "steerId": "steer-2",
+        "deliveryId": "delivery-2",
+        "resolution": "refused",
+        "actor": "user-fixture",
+        "idempotencyKey": "extra-12"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 6,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 6,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "pending"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "claim",
+        "rowId": "pqr_extra",
+        "claimId": "claim-extra",
+        "claimantId": "client-extra",
+        "actor": "user-fixture",
+        "idempotencyKey": "extra-13"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 7,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "claimed",
+              "claimId": "claim-extra",
+              "claimantId": "client-extra",
+              "claimedAt": "2026-10-29T00:00:00.000Z",
+              "leaseExpiresAt": "2026-10-29T00:01:00.000Z",
+              "startedAt": null,
+              "serverRunId": null,
+              "serverRunKind": null
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 7,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "claimed",
+              "claimId": "claim-extra",
+              "claimantId": "client-extra",
+              "claimedAt": "2026-10-29T00:00:00.000Z",
+              "leaseExpiresAt": "2026-10-29T00:01:00.000Z",
+              "startedAt": null,
+              "serverRunId": null,
+              "serverRunKind": null
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "start_claim",
+        "rowId": "pqr_extra",
+        "claimId": "claim-extra",
+        "claimantId": "client-extra",
+        "serverRunId": "loop-old",
+        "serverRunKind": "agent_loop",
+        "actor": "user-fixture",
+        "idempotencyKey": "extra-14"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 8,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "claimed",
+              "claimId": "claim-extra",
+              "claimantId": "client-extra",
+              "claimedAt": "2026-10-29T00:00:00.000Z",
+              "leaseExpiresAt": "2026-10-29T00:01:00.000Z",
+              "startedAt": "2026-10-29T00:00:00.000Z",
+              "serverRunId": "loop-old",
+              "serverRunKind": "agent_loop"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    },
+    {
+      "before": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 8,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "claimed",
+              "claimId": "claim-extra",
+              "claimantId": "client-extra",
+              "claimedAt": "2026-10-29T00:00:00.000Z",
+              "leaseExpiresAt": "2026-10-29T00:01:00.000Z",
+              "startedAt": "2026-10-29T00:00:00.000Z",
+              "serverRunId": "loop-old",
+              "serverRunKind": "agent_loop"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      },
+      "intent": {
+        "kind": "rebind_claim",
+        "rowId": "pqr_extra",
+        "claimId": "claim-extra",
+        "claimantId": "client-extra",
+        "previousServerRunId": "loop-old",
+        "serverRunId": "loop-new",
+        "serverRunKind": "agent_loop",
+        "pausedRunId": "paused",
+        "resumeAttemptId": "attempt",
+        "actor": "user-fixture",
+        "idempotencyKey": "extra-15"
+      },
+      "status": "failed",
+      "now": "2026-10-29T00:00:00.000Z",
+      "result": {
+        "draftTransfer": null,
+        "draftTransferReceipts": [],
+        "materializationOrigin": null,
+        "version": 6,
+        "workspaceId": "workspace-fixture",
+        "conversationId": "default",
+        "queueGeneration": "pqg_11111111-1111-4111-8111-111111111111",
+        "sequence": 0,
+        "rows": [
+          {
+            "rowId": "pqr_extra",
+            "revision": 9,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "extra",
+            "delivery": {
+              "state": "claimed",
+              "claimId": "claim-extra",
+              "claimantId": "client-extra",
+              "claimedAt": "2026-10-29T00:00:00.000Z",
+              "leaseExpiresAt": "2026-10-29T00:01:00.000Z",
+              "startedAt": "2026-10-29T00:00:00.000Z",
+              "serverRunId": "loop-new",
+              "serverRunKind": "agent_loop"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          }
+        ],
+        "dispatchPaused": false,
+        "appliedRequests": [],
+        "migration": null,
+        "pathMigration": null,
+        "legacyConflict": null,
+        "updatedAt": "2026-10-29T00:00:00.000Z"
+      }
+    }
+  ],
+  "bindingCases": [
+    {
+      "payload": {
+        "id": "draft-1",
+        "conversationId": "default",
+        "body": "hello",
+        "createdAt": "2026-10-29T00:00:00.000Z",
+        "attachments": [],
+        "modelId": "opaque/model",
+        "reasoningEffort": null,
+        "mode": "write"
+      },
+      "request": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "opaque/model",
+        "mode": "write",
+        "attachmentIds": []
+      },
+      "result": true
+    },
+    {
+      "payload": {
+        "id": "draft-1",
+        "conversationId": "default",
+        "body": "  hello  ",
+        "createdAt": "2026-10-29T00:00:00.000Z",
+        "attachments": [],
+        "modelId": "opaque/model",
+        "reasoningEffort": null,
+        "mode": "write",
+        "displayBody": " display "
+      },
+      "request": {
+        "prompt": "  hello  ",
+        "displayPrompt": "display",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "opaque/model",
+        "mode": "write",
+        "attachmentIds": []
+      },
+      "result": true
+    },
+    {
+      "payload": {
+        "id": "draft-1",
+        "conversationId": "default",
+        "body": "hello",
+        "createdAt": "2026-10-29T00:00:00.000Z",
+        "attachments": [],
+        "modelId": "opaque/model",
+        "reasoningEffort": null,
+        "mode": "write",
+        "references": [
+          "file://src/a.ts?lines=1-4",
+          "thread://abc",
+          "quote://msg?range=0-3&text=hey",
+          "attachment://att?name=foo.txt"
+        ]
+      },
+      "request": {
+        "prompt": "hello\n\nReferenced context:\n1. file src/a.ts lines 1-4\n2. thread abc\n3. quote from message msg (chars 0-3):\n   > hey\n4. attachment foo.txt id=att",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "opaque/model",
+        "mode": "write",
+        "attachmentIds": []
+      },
+      "result": true
+    },
+    {
+      "payload": {
+        "id": "draft-1",
+        "conversationId": "default",
+        "body": "hello",
+        "createdAt": "2026-10-29T00:00:00.000Z",
+        "attachments": [],
+        "modelId": "opaque/model",
+        "reasoningEffort": null,
+        "mode": "write",
+        "references": [
+          "file://../secret"
+        ]
+      },
+      "request": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "opaque/model",
+        "mode": "write",
+        "attachmentIds": []
+      },
+      "result": false
+    },
+    {
+      "payload": {
+        "id": "draft-1",
+        "conversationId": "default",
+        "body": "hello",
+        "createdAt": "2026-10-29T00:00:00.000Z",
+        "attachments": [],
+        "modelId": "opaque/model",
+        "reasoningEffort": null,
+        "mode": "write",
+        "workspaceRevision": "v1"
+      },
+      "request": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "opaque/model",
+        "mode": "write",
+        "attachmentIds": []
+      },
+      "result": false
+    },
+    {
+      "payload": {
+        "id": "draft-1",
+        "conversationId": "default",
+        "body": "hello",
+        "createdAt": "2026-10-29T00:00:00.000Z",
+        "attachments": [],
+        "modelId": "opaque/model",
+        "reasoningEffort": null,
+        "mode": "write"
+      },
+      "request": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "opaque/model",
+        "mode": "write",
+        "attachmentIds": [],
+        "reasoningEffort": "high"
+      },
+      "result": false
+    }
+  ]
+}

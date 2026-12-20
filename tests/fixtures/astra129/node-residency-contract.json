@@ -1,0 +1,49 @@
+{
+  "schema": "astra129.node-residency-contract@1",
+  "description": "Shared published Node census and native residency join. A terminal count covers both reserved starts and open sessions.",
+  "nodeDefaults": {
+    "updateIdle": { "schema": "codevalanche.update-idle@1", "status": "idle", "liveWorkers": 0, "unknownWorkers": 0, "runnableQueues": 0, "pausedQueues": 0, "unknownSources": 0 },
+    "backgroundHealth": { "started": true, "state": { "phase": "running", "inFlight": false }, "notStartedReason": null },
+    "wakeResidency": { "initialized": true, "loadReliable": true, "pendingTimers": 0, "activeMonitors": 0 },
+    "scheduledAutomations": { "complete": true, "scheduledAutomations": 0 }
+  },
+  "nodeCensusDefaults": {
+    "schema": "codevalanche.node-lifecycle-idle@1", "status": "idle", "backgroundInFlight": false,
+    "pendingWakes": 0, "activeMonitors": 0, "scheduledAutomations": 0, "unknownSources": []
+  },
+  "nativeDefaults": { "ok": true, "observation": { "schema": "codevalanche.update-restart-activity@1", "activeTaskCount": 0 } },
+  "terminalCountDefault": 0,
+  "cases": [
+    { "name": "complete-empty-profile", "expectedRust": "Idle" },
+    {
+      "name": "running-worker-or-agent",
+      "node": { "updateIdle": { "status": "busy", "liveWorkers": 1 } },
+      "expectedNode": { "status": "busy" }, "expectedRust": "Busy"
+    },
+    { "name": "reserved-native-agent", "activeTaskCount": 1, "expectedRust": "Busy" },
+    {
+      "name": "enabled-scheduled-automation",
+      "node": { "scheduledAutomations": { "scheduledAutomations": 1 } },
+      "expectedNode": { "status": "busy", "scheduledAutomations": 1 }, "expectedRust": "Busy"
+    },
+    { "name": "open-pty", "terminalCount": 1, "expectedRust": "Busy" },
+    { "name": "starting-pty", "terminalCount": 1, "expectedRust": "Busy" },
+    {
+      "name": "pending-wake-and-process-monitor",
+      "node": { "wakeResidency": { "pendingTimers": 1, "activeMonitors": 1 } },
+      "expectedNode": { "status": "busy", "pendingWakes": 1, "activeMonitors": 1 }, "expectedRust": "Busy"
+    },
+    {
+      "name": "unknown-worker-coverage",
+      "node": { "updateIdle": { "status": "unknown", "unknownWorkers": 1 } },
+      "expectedNode": { "status": "unknown", "unknownSources": ["update_idle"] }, "expectedRust": "Unknown"
+    },
+    {
+      "name": "inconsistent-idle-with-live-worker",
+      "node": { "updateIdle": { "liveWorkers": 1 } },
+      "expectedNode": { "status": "unknown", "unknownSources": ["update_idle"] }, "expectedRust": "Unknown"
+    },
+    { "name": "unknown-native-activity", "activeTaskCount": null, "expectedRust": "Unknown" },
+    { "name": "unknown-terminal-coverage", "terminalCount": null, "expectedRust": "Unknown" }
+  ]
+}

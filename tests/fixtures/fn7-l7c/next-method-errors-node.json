@@ -1,0 +1,1039 @@
+{
+  "methods": [
+    "GET",
+    "HEAD",
+    "OPTIONS",
+    "POST",
+    "PUT",
+    "DELETE",
+    "PATCH"
+  ],
+  "cases": [
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "GET",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:GET"
+    },
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "HEAD",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:GET"
+    },
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "OPTIONS",
+      "status": 204,
+      "allow": "GET, HEAD, OPTIONS",
+      "headerNames": [
+        "allow"
+      ],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "POST",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "PUT",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "DELETE",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "PATCH",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "get",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "PROPFIND",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET"
+      ],
+      "method": "",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "GET",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "HEAD",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "OPTIONS",
+      "status": 204,
+      "allow": "OPTIONS, POST",
+      "headerNames": [
+        "allow"
+      ],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "POST",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:POST"
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "PUT",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "DELETE",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "PATCH",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "get",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "PROPFIND",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST"
+      ],
+      "method": "",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "GET",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:GET"
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "HEAD",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:GET"
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "OPTIONS",
+      "status": 204,
+      "allow": "GET, HEAD, OPTIONS, POST",
+      "headerNames": [
+        "allow"
+      ],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "POST",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:POST"
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "PUT",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "DELETE",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "PATCH",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "get",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "PROPFIND",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST"
+      ],
+      "method": "",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "GET",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "HEAD",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "OPTIONS",
+      "status": 204,
+      "allow": "DELETE, OPTIONS, POST",
+      "headerNames": [
+        "allow"
+      ],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "POST",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:POST"
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "PUT",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "DELETE",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:DELETE"
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "PATCH",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "get",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "PROPFIND",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "POST",
+        "DELETE"
+      ],
+      "method": "",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "GET",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:GET"
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "HEAD",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:GET"
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "OPTIONS",
+      "status": 204,
+      "allow": "DELETE, GET, HEAD, OPTIONS, POST",
+      "headerNames": [
+        "allow"
+      ],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "POST",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:POST"
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "PUT",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "DELETE",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:DELETE"
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "PATCH",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "get",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "PROPFIND",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "method": "",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "GET",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:GET"
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "HEAD",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:HEAD"
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "OPTIONS",
+      "status": 204,
+      "allow": "GET, HEAD, OPTIONS",
+      "headerNames": [
+        "allow"
+      ],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "POST",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "PUT",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "DELETE",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "PATCH",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "get",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "PROPFIND",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "GET",
+        "HEAD"
+      ],
+      "method": "",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "GET",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "HEAD",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "OPTIONS",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:OPTIONS"
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "POST",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:POST"
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "PUT",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "DELETE",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "PATCH",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "get",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "PROPFIND",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "OPTIONS",
+        "POST"
+      ],
+      "method": "",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "GET",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "HEAD",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "OPTIONS",
+      "status": 204,
+      "allow": "OPTIONS, PUT",
+      "headerNames": [
+        "allow"
+      ],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "POST",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "PUT",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:PUT"
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "DELETE",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "PATCH",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "get",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "PROPFIND",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PUT"
+      ],
+      "method": "",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "GET",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:GET"
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "HEAD",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:GET"
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "OPTIONS",
+      "status": 204,
+      "allow": "GET, HEAD, OPTIONS, PATCH",
+      "headerNames": [
+        "allow"
+      ],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "POST",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "PUT",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "DELETE",
+      "status": 405,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "PATCH",
+      "status": 200,
+      "allow": null,
+      "headerNames": [
+        "content-type"
+      ],
+      "body": "handler:PATCH"
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "get",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "PROPFIND",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    },
+    {
+      "exported": [
+        "PATCH",
+        "GET"
+      ],
+      "method": "",
+      "status": 400,
+      "allow": null,
+      "headerNames": [],
+      "body": ""
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "GET /api/codevalanche-desktop/codex/auth": {
+    "body": {
+      "auth": {
+        "authMode": "null",
+        "authenticated": "boolean",
+        "cliAvailable": "boolean",
+        "detail": "string",
+        "message": "string",
+        "providerId": "string",
+        "status": "string"
+      },
+      "ok": "boolean"
+    },
+    "status": 503
+  },
+  "GET /api/codevalanche-desktop/providers/qualification/updates/active": {
+    "body": {
+      "error": "string",
+      "ok": "boolean"
+    },
+    "status": 503
+  }
+}

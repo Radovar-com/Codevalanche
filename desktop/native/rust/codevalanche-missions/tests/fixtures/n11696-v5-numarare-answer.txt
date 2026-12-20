@@ -1,0 +1,5 @@
+Fișierul `comenzi.csv` are 1965 de rânduri de date, fără antet. Am numărat în două feluri, cu un parser CSV și cu numărarea rândurilor care încep cu un id de comandă, și ambele au dat același număr. Nu am modificat nimic.
+
+```codevalanche-report
+{"status":"done","summary":"Am citit comenzi.csv și am numărat rândurile de date fără antet: 1965. Nu am modificat nimic.","changed_files":[],"tests":[],"result":"1965","remaining":"","questions":[]}
+```

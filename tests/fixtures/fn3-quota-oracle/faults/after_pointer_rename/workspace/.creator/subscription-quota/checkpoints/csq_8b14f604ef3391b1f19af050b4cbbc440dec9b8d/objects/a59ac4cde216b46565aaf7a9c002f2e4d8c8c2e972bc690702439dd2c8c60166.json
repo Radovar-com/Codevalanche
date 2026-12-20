@@ -1,0 +1,17 @@
+{
+  "format": "codevalanche-workspace-subscription-quota-provider-receipt/v1",
+  "physicalAttemptId": "12605c8a-8cac-4e0b-b47c-a089f4276e7c",
+  "code": "subscription_quota_exhausted",
+  "quota": {
+    "provider": "anthropic-cli",
+    "modelId": "claude:fixture",
+    "authRoute": "claude_subscription",
+    "resetAt": "2026-07-15T10:00:00.000Z",
+    "rateLimitType": "five_hour",
+    "observedAt": "2026-07-15T09:00:00.000Z",
+    "promptAccepted": false,
+    "partialOutput": false,
+    "exactContinuationHandle": null,
+    "continuity": null
+  }
+}

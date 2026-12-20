@@ -1,0 +1,31 @@
+{
+  "text": "100%",
+  "rect": {
+    "width": 1000,
+    "height": 700
+  },
+  "controls": [
+    {
+      "text": "",
+      "label": "Download Sample image"
+    },
+    {
+      "text": "",
+      "label": "Close attachment preview"
+    },
+    {
+      "text": "",
+      "label": "Zoom out"
+    },
+    {
+      "text": "",
+      "label": "Zoom in"
+    }
+  ],
+  "style": [
+    "0px",
+    "0px",
+    "oklab(0 0 0 / 0.85)",
+    "rgb(255, 255, 255)"
+  ]
+}

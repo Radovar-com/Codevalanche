@@ -1,0 +1,17 @@
+{
+  "id": "H19",
+  "label": "Intel UHD UMA / RAM 16",
+  "totalRamBytes": 17179869184,
+  "availableRamBytes": 10737418240,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "Intel UHD Graphics shared pool",
+      "vramBytes": 8589934592,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 8589934592,
+  "shared": true,
+  "backend": "vulkan"
+}

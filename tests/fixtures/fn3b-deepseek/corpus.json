@@ -1,0 +1,1720 @@
+{
+  "evidenceLevel": "existing_synthetic_fixtures_with_boundary_extensions",
+  "capturedProviderVersions": [],
+  "protocol": [
+    {
+      "name": "copied legacy FakeAcpChild handshake and committed text",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "request": {
+              "method": "initialize",
+              "params": {
+                "protocolVersion": 1
+              }
+            }
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1}}\n"
+          },
+          {
+            "request": {
+              "method": "session/new",
+              "params": {
+                "cwd": "C:/fixture/workspace",
+                "mcpServers": []
+              }
+            }
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"sessionId\":\"session-1\"}}\n"
+          },
+          {
+            "request": {
+              "method": "session/prompt",
+              "params": {
+                "sessionId": "session-1",
+                "prompt": [
+                  {
+                    "type": "text",
+                    "text": "Inspect the workspace"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"session-1\",\"update\":{\"content\":{\"text\":\"OK\"}}}}\n"
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"stopReason\":\"end_turn\"}}\n"
+          }
+        ]
+      },
+      "assertions": {
+        "assistantText": "OK",
+        "permissionCount": 0
+      }
+    },
+    {
+      "name": "copied split UTF-8 regression extended to every byte",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunkBytes": [
+              123
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              106
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              111
+            ]
+          },
+          {
+            "chunkBytes": [
+              110
+            ]
+          },
+          {
+            "chunkBytes": [
+              114
+            ]
+          },
+          {
+            "chunkBytes": [
+              112
+            ]
+          },
+          {
+            "chunkBytes": [
+              99
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              58
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              50
+            ]
+          },
+          {
+            "chunkBytes": [
+              46
+            ]
+          },
+          {
+            "chunkBytes": [
+              48
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              44
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              109
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              116
+            ]
+          },
+          {
+            "chunkBytes": [
+              104
+            ]
+          },
+          {
+            "chunkBytes": [
+              111
+            ]
+          },
+          {
+            "chunkBytes": [
+              100
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              58
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              105
+            ]
+          },
+          {
+            "chunkBytes": [
+              111
+            ]
+          },
+          {
+            "chunkBytes": [
+              110
+            ]
+          },
+          {
+            "chunkBytes": [
+              47
+            ]
+          },
+          {
+            "chunkBytes": [
+              117
+            ]
+          },
+          {
+            "chunkBytes": [
+              112
+            ]
+          },
+          {
+            "chunkBytes": [
+              100
+            ]
+          },
+          {
+            "chunkBytes": [
+              97
+            ]
+          },
+          {
+            "chunkBytes": [
+              116
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              44
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              112
+            ]
+          },
+          {
+            "chunkBytes": [
+              97
+            ]
+          },
+          {
+            "chunkBytes": [
+              114
+            ]
+          },
+          {
+            "chunkBytes": [
+              97
+            ]
+          },
+          {
+            "chunkBytes": [
+              109
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              58
+            ]
+          },
+          {
+            "chunkBytes": [
+              123
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              105
+            ]
+          },
+          {
+            "chunkBytes": [
+              111
+            ]
+          },
+          {
+            "chunkBytes": [
+              110
+            ]
+          },
+          {
+            "chunkBytes": [
+              73
+            ]
+          },
+          {
+            "chunkBytes": [
+              100
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              58
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              105
+            ]
+          },
+          {
+            "chunkBytes": [
+              111
+            ]
+          },
+          {
+            "chunkBytes": [
+              110
+            ]
+          },
+          {
+            "chunkBytes": [
+              45
+            ]
+          },
+          {
+            "chunkBytes": [
+              49
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              44
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              117
+            ]
+          },
+          {
+            "chunkBytes": [
+              112
+            ]
+          },
+          {
+            "chunkBytes": [
+              100
+            ]
+          },
+          {
+            "chunkBytes": [
+              97
+            ]
+          },
+          {
+            "chunkBytes": [
+              116
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              58
+            ]
+          },
+          {
+            "chunkBytes": [
+              123
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              99
+            ]
+          },
+          {
+            "chunkBytes": [
+              111
+            ]
+          },
+          {
+            "chunkBytes": [
+              110
+            ]
+          },
+          {
+            "chunkBytes": [
+              116
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              110
+            ]
+          },
+          {
+            "chunkBytes": [
+              116
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              58
+            ]
+          },
+          {
+            "chunkBytes": [
+              123
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              116
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              120
+            ]
+          },
+          {
+            "chunkBytes": [
+              116
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              58
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              65
+            ]
+          },
+          {
+            "chunkBytes": [
+              109
+            ]
+          },
+          {
+            "chunkBytes": [
+              32
+            ]
+          },
+          {
+            "chunkBytes": [
+              103
+            ]
+          },
+          {
+            "chunkBytes": [
+              196
+            ]
+          },
+          {
+            "chunkBytes": [
+              131
+            ]
+          },
+          {
+            "chunkBytes": [
+              115
+            ]
+          },
+          {
+            "chunkBytes": [
+              105
+            ]
+          },
+          {
+            "chunkBytes": [
+              116
+            ]
+          },
+          {
+            "chunkBytes": [
+              32
+            ]
+          },
+          {
+            "chunkBytes": [
+              100
+            ]
+          },
+          {
+            "chunkBytes": [
+              111
+            ]
+          },
+          {
+            "chunkBytes": [
+              117
+            ]
+          },
+          {
+            "chunkBytes": [
+              196
+            ]
+          },
+          {
+            "chunkBytes": [
+              131
+            ]
+          },
+          {
+            "chunkBytes": [
+              32
+            ]
+          },
+          {
+            "chunkBytes": [
+              112
+            ]
+          },
+          {
+            "chunkBytes": [
+              114
+            ]
+          },
+          {
+            "chunkBytes": [
+              111
+            ]
+          },
+          {
+            "chunkBytes": [
+              98
+            ]
+          },
+          {
+            "chunkBytes": [
+              108
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              109
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              32
+            ]
+          },
+          {
+            "chunkBytes": [
+              226
+            ]
+          },
+          {
+            "chunkBytes": [
+              128
+            ]
+          },
+          {
+            "chunkBytes": [
+              148
+            ]
+          },
+          {
+            "chunkBytes": [
+              32
+            ]
+          },
+          {
+            "chunkBytes": [
+              114
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              122
+            ]
+          },
+          {
+            "chunkBytes": [
+              111
+            ]
+          },
+          {
+            "chunkBytes": [
+              108
+            ]
+          },
+          {
+            "chunkBytes": [
+              118
+            ]
+          },
+          {
+            "chunkBytes": [
+              97
+            ]
+          },
+          {
+            "chunkBytes": [
+              116
+            ]
+          },
+          {
+            "chunkBytes": [
+              101
+            ]
+          },
+          {
+            "chunkBytes": [
+              58
+            ]
+          },
+          {
+            "chunkBytes": [
+              32
+            ]
+          },
+          {
+            "chunkBytes": [
+              200
+            ]
+          },
+          {
+            "chunkBytes": [
+              153
+            ]
+          },
+          {
+            "chunkBytes": [
+              44
+            ]
+          },
+          {
+            "chunkBytes": [
+              32
+            ]
+          },
+          {
+            "chunkBytes": [
+              200
+            ]
+          },
+          {
+            "chunkBytes": [
+              155
+            ]
+          },
+          {
+            "chunkBytes": [
+              44
+            ]
+          },
+          {
+            "chunkBytes": [
+              32
+            ]
+          },
+          {
+            "chunkBytes": [
+              195
+            ]
+          },
+          {
+            "chunkBytes": [
+              174
+            ]
+          },
+          {
+            "chunkBytes": [
+              46
+            ]
+          },
+          {
+            "chunkBytes": [
+              32
+            ]
+          },
+          {
+            "chunkBytes": [
+              240
+            ]
+          },
+          {
+            "chunkBytes": [
+              159
+            ]
+          },
+          {
+            "chunkBytes": [
+              166
+            ]
+          },
+          {
+            "chunkBytes": [
+              128
+            ]
+          },
+          {
+            "chunkBytes": [
+              34
+            ]
+          },
+          {
+            "chunkBytes": [
+              125
+            ]
+          },
+          {
+            "chunkBytes": [
+              125
+            ]
+          },
+          {
+            "chunkBytes": [
+              125
+            ]
+          },
+          {
+            "chunkBytes": [
+              125
+            ]
+          },
+          {
+            "chunkBytes": [
+              10
+            ]
+          }
+        ]
+      },
+      "assertions": {
+        "assistantText": "Am găsit două probleme — rezolvate: ș, ț, î. 🦀"
+      }
+    },
+    {
+      "name": "diagnostic noise and opaque string response id do not complete numeric call",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "request": {
+              "method": "initialize",
+              "params": {}
+            }
+          },
+          {
+            "chunk": "\nBooting upstream…\n{bad json}\n"
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":{\"wrong\":true}}\n"
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"method\":\"vendor/notification\",\"params\":{\"text\":\"ignored\"}}\n"
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1,\"future\":{\"opaque\":[null,true,\"🦀\"]}}}\n"
+          }
+        ]
+      },
+      "assertions": {
+        "assistantText": ""
+      }
+    },
+    {
+      "name": "actual provider semantic evidence for tool call and update, redaction and explicit links",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "request": {
+              "method": "session/prompt",
+              "params": {
+                "sessionId": "session-1"
+              }
+            }
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"session-1\",\"update\":{\"sessionUpdate\":\"tool_call\",\"toolCallId\":\"call-✓\",\"title\":\"Read fixture\",\"kind\":\"read\",\"rawInput\":{\"path\":\"ANSWER.txt\",\"token\":\"fixture-secret-value\"},\"links\":[\"https://github.com/example/fixture/issues/7\"]}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"session-1\",\"update\":{\"sessionUpdate\":\"tool_call_update\",\"toolCallId\":\"call-✓\",\"status\":\"completed\",\"content\":[{\"type\":\"text\",\"text\":\"file read\"}],\"rawOutput\":{\"ok\":true}}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"session-1\",\"update\":{\"content\":{\"text\":\"TOKEN=getToken(); SECRET=settings.SECRET; API_KEY=process.env.TOKEN;\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"stopReason\":\"end_turn\"}}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "copied hyphen one-time allow",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow-once\",\"kind\":\"allow\"},{\"optionId\":\"reject-once\",\"kind\":\"reject\"}]}}\n"
+          },
+          {
+            "decision": "allow_once"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "copied deny selects reject_once",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow_once\",\"kind\":\"allow_once\"},{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}]}}\n"
+          },
+          {
+            "decision": "deny"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "copied allow_session degrades to one-time",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow_always\",\"kind\":\"allow_always\"},{\"optionId\":\"allow_once\",\"kind\":\"allow_once\"},{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}]}}\n"
+          },
+          {
+            "decision": "allow_session"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "copied absent once option never widens allow",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow_always\",\"kind\":\"allow_always\"},{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}]}}\n"
+          },
+          {
+            "decision": "allow_once"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "copied deny may select standing reject",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow_once\",\"kind\":\"allow_once\"},{\"optionId\":\"reject_always\",\"kind\":\"reject_always\"}]}}\n"
+          },
+          {
+            "decision": "deny"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "deny prefers later once over earlier standing refusal",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"reject_always\",\"kind\":\"reject_always\"},{\"optionId\":\"deny-once\",\"kind\":\"deny\"}]}}\n"
+          },
+          {
+            "decision": "deny"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "legacy plain allow id fallback",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow\"},{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}]}}\n"
+          },
+          {
+            "decision": "allow_once"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "allow kind with opaque id does not match plain allow fallback",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"opaque-choice\",\"kind\":\"allow\"},{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}]}}\n"
+          },
+          {
+            "decision": "allow_once"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "absent options cancel deny",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\"}}\n"
+          },
+          {
+            "decision": "deny"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "empty options cancel allow_session",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[]}}\n"
+          },
+          {
+            "decision": "allow_session"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "current TS contradictory option metadata behavior",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow_once\",\"kind\":\"allow_always\"}]}}\n"
+          },
+          {
+            "decision": "allow_once"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "copied resolver cancellation is denied",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow_once\",\"kind\":\"allow_once\"},{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}]}}\n"
+          },
+          {
+            "decision": "throw"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "copied concrete input and paths reaches exact question",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}],\"toolCall\":{\"title\":\"Write two files\",\"kind\":\"edit\",\"rawInput\":{\"content\":\"export const x = 1\"},\"locations\":[{\"path\":\"src/a.ts\"},{\"path\":\"src/b.ts\"}]}}}\n"
+          },
+          {
+            "decision": "deny"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "copied preview bound of 2000 characters",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":19,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}],\"toolCall\":{\"title\":\"Write a large file\",\"kind\":\"edit\",\"rawInput\":{\"content\":\"export const big = one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; one line of code; \"}}}}\n"
+          },
+          {
+            "decision": "deny"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "Unicode preview bound uses JavaScript UTF-16 units",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":\"unicode-preview\",\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}],\"toolCall\":{\"title\":\"Write Unicode file\",\"kind\":\"write\",\"rawInput\":\"🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀\",\"locations\":[\"fixture/unicode.txt\"]}}}\n"
+          },
+          {
+            "decision": "deny"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "string raw input, path variants and provider secret redaction",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":\"opaque/permission-ș\",\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow_once\",\"kind\":\"allow_once\"},{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}],\"toolCall\":{\"title\":\"Run fixture shell\",\"kind\":\"BaSh\",\"rawInput\":\"  echo TOKEN=fixture-literal-value  \",\"locations\":[\"fixture/one\",{\"path\":\" fixture/two \"},{\"path\":3},\"\",null]}}}\n"
+          },
+          {
+            "decision": "allow_once"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "zero request id and unknown tool kind remain opaque",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow_once\",\"kind\":\"allow_once\"},{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}],\"toolCall\":{\"title\":\"Opaque action\",\"kind\":\"provider.new_kind\",\"rawInput\":{\"x\":[null,false,0]}}}}\n"
+          },
+          {
+            "decision": "deny"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "untyped tool fields use existing defaults",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"session-1\",\"options\":[{\"optionId\":\"allow_once\",\"kind\":\"allow_once\"},{\"optionId\":\"reject_once\",\"kind\":\"reject_once\"}],\"toolCall\":{\"title\":7,\"kind\":false,\"rawInput\":0}}}\n"
+          },
+          {
+            "decision": "deny"
+          }
+        ]
+      },
+      "assertions": {
+        "permissionCount": 1
+      }
+    },
+    {
+      "name": "RPC failure settles call by normalized code",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "request": {
+              "method": "session/prompt",
+              "params": {}
+            }
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":500,\"message\":\"fixture RPC failure TOKEN=fixture-value\"}}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "copied deepseek_harness_child_exited settles every pending call",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "request": {
+              "method": "initialize",
+              "params": {}
+            }
+          },
+          {
+            "request": {
+              "method": "session/prompt",
+              "params": {}
+            }
+          },
+          {
+            "fail": "deepseek_harness_child_exited"
+          }
+        ]
+      }
+    },
+    {
+      "name": "copied deepseek_harness_child_failed settles every pending call",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "request": {
+              "method": "initialize",
+              "params": {}
+            }
+          },
+          {
+            "request": {
+              "method": "session/prompt",
+              "params": {}
+            }
+          },
+          {
+            "fail": "deepseek_harness_child_failed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "copied deepseek_harness_cancelled settles every pending call",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "request": {
+              "method": "initialize",
+              "params": {}
+            }
+          },
+          {
+            "request": {
+              "method": "session/prompt",
+              "params": {}
+            }
+          },
+          {
+            "fail": "deepseek_harness_cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "null result, empty content and partial terminal line keep exact semantics",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "request": {
+              "method": "session/new",
+              "params": {}
+            }
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"session-1\",\"update\":{\"content\":{\"text\":\"\"}}}}\n"
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"session-1\",\"update\":{\"content\":{\"type\":\"image\",\"data\":\"fixture\"}}}}\n"
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":null}\n"
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"session-1\",\"update\":{\"content\":{\"text\":\"first\"}}}}"
+          },
+          {
+            "chunk": "\n{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"update\":{\"content\":{\"text\":\"unfinished\"}}}}"
+          }
+        ]
+      },
+      "assertions": {
+        "assistantText": "first"
+      }
+    },
+    {
+      "name": "synchronous events precede resolved promise events within one chunk",
+      "input": {
+        "op": "protocol",
+        "runId": "run_dsh",
+        "actions": [
+          {
+            "request": {
+              "method": "initialize",
+              "params": {}
+            }
+          },
+          {
+            "chunk": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":1}}\n{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"session-1\",\"update\":{\"content\":{\"text\":\"after-result-frame\"}}}}\n"
+          }
+        ]
+      }
+    }
+  ],
+  "environment": [
+    {
+      "name": "native variables retained and app runtime withheld",
+      "input": {
+        "op": "env",
+        "source": {
+          "PATH": "C:/fixture/bin",
+          "HOME": "C:/fixture/home",
+          "CUSTOM": "my value",
+          "GITHUB_TOKEN": "fixture-user-github",
+          "AWS_SECRET_ACCESS_KEY": "fixture-user-aws",
+          "CODEVALANCHE_SESSION_SECRET": "fixture-app",
+          "creator_legacy": "fixture-app",
+          "AI_USAGE_DIGEST_SECRET": "fixture-app",
+          "NEXT_PRIVATE_TEST": "fixture-app",
+          "__NEXT_PRIVATE_STANDALONE_CONFIG": "{}",
+          "NODE_OPTIONS": "--require app",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "fixture-app",
+          "NODE_ENV": "development",
+          "PORT": "4455",
+          "EMPTY": "",
+          "OMITTED": null
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": true,
+        "custody": {}
+      }
+    },
+    {
+      "name": "Windows canonical uppercase aliases win",
+      "input": {
+        "op": "env",
+        "source": {
+          "path": "first",
+          "Path": "second",
+          "PATH": "canonical",
+          "custom": "first",
+          "CUSTOM": "canonical",
+          "dsh_model_id": "ambient",
+          "dsh_model_api_key": "ambient"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": true,
+        "custody": {}
+      }
+    },
+    {
+      "name": "Windows first noncanonical alias retains insertion order",
+      "input": {
+        "op": "env",
+        "source": {
+          "pAtH": "first",
+          "Path": "second",
+          "cUsTom": "first",
+          "Custom": "second"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": true,
+        "custody": {}
+      }
+    },
+    {
+      "name": "POSIX aliases remain distinct under trusted overlay",
+      "input": {
+        "op": "env",
+        "source": {
+          "path": "lower",
+          "PATH": "/fixture/bin",
+          "dsh_model_id": "lower-user-model",
+          "DSH_MODEL_ID": "upper-ambient"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": false,
+        "custody": {}
+      }
+    },
+    {
+      "name": "pending delta removes sidecar runtime and declared app credentials",
+      "input": {
+        "op": "env",
+        "source": {
+          "PATH": "fixture",
+          "NODE_ENV": "production",
+          "PORT": "3000",
+          "HOSTNAME": "app",
+          "OPENAI_API_KEY": "fixture-app-openai",
+          "ANTHROPIC_API_KEY": "fixture-user-anthropic",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"OPENAI_API_KEY\"],\"original\":{}}"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": true,
+        "custody": {}
+      }
+    },
+    {
+      "name": "credential custody restores original user spelling and value",
+      "input": {
+        "op": "env",
+        "source": {
+          "PATH": "fixture",
+          "OPENAI_API_KEY": "fixture-app-openai",
+          "DSH_MODEL_API_KEY": "fixture-app-dsh",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"OPENAI_API_KEY\",\"DSH_MODEL_API_KEY\"],\"original\":{}}"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": true,
+        "custody": {
+          "OPENAI_API_KEY": {
+            "name": "OpenAi_Api_Key",
+            "value": "fixture-user-original"
+          },
+          "DSH_MODEL_API_KEY": {
+            "name": "dsh_model_api_key",
+            "value": "fixture-user-old-engine"
+          }
+        }
+      }
+    },
+    {
+      "name": "null custody withholds app credential",
+      "input": {
+        "op": "env",
+        "source": {
+          "OPENAI_API_KEY": "fixture-app-openai",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"OPENAI_API_KEY\"],\"original\":{}}"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": true,
+        "custody": {
+          "OPENAI_API_KEY": null
+        }
+      }
+    },
+    {
+      "name": "unreadable delta retains native provider key but suppresses runtime",
+      "input": {
+        "op": "env",
+        "source": {
+          "OPENAI_API_KEY": "fixture-user-native",
+          "NODE_ENV": "sidecar",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{bad-json"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": true,
+        "custody": {}
+      }
+    },
+    {
+      "name": "wrong delta version does not establish app ownership",
+      "input": {
+        "op": "env",
+        "source": {
+          "OPENAI_API_KEY": "fixture-user-native",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":2,\"added\":[\"OPENAI_API_KEY\"],\"original\":{}}"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": true,
+        "custody": {}
+      }
+    },
+    {
+      "name": "POSIX exact-name credential ownership",
+      "input": {
+        "op": "env",
+        "source": {
+          "OPENAI_API_KEY": "fixture-app",
+          "openai_api_key": "fixture-user-lower",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"OPENAI_API_KEY\"],\"original\":{}}"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": false,
+        "custody": {}
+      }
+    },
+    {
+      "name": "Windows lower alias marker and credential ownership",
+      "input": {
+        "op": "env",
+        "source": {
+          "Openai_Api_Key": "fixture-app",
+          "codevalanche_desktop_shell_env_delta": "{\"v\":1,\"added\":[\"openai_api_key\"],\"original\":{}}"
+        },
+        "overlay": {
+          "DSH_MODEL_API_KEY": "fn3b-test-engine-grant",
+          "DSH_MODEL_BASE_URL": "http://127.0.0.1:18763/v1",
+          "DSH_MODEL_ID": "fn3b-qwen3-0.6b",
+          "DSH_WORKSPACE_ROOT": "C:/fixture/workspace",
+          "DSH_SESSIONS_ROOT": "C:/fixture/sessions",
+          "DSH_PERMISSION_MODE": "workspace-write"
+        },
+        "windows": true,
+        "custody": {}
+      }
+    }
+  ],
+  "models": [
+    null,
+    "",
+    "creator-local:qwen3.8:27b",
+    "grok-build:qwen3.8:27b",
+    " creator-local: exact Tag ✓ ",
+    "creator-local:",
+    "creator-local:  ",
+    "Creator-local:qwen",
+    "lmstudio:qwen",
+    "codex:gpt-5.6-sol",
+    "qwen",
+    "creator-local:namespace:model"
+  ],
+  "modes": [
+    null,
+    "",
+    "ask",
+    "plan",
+    "edit",
+    "auto",
+    "full",
+    "FULL",
+    "workspace-write",
+    "unknown"
+  ]
+}

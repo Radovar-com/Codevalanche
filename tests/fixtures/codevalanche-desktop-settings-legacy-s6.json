@@ -1,0 +1,107 @@
+[
+  {
+    "name": "profile-before-handle-and-voice",
+    "raw": {
+      "schemaVersion": "1.0.0",
+      "providerOrder": ["openai", "creator-local"],
+      "defaultProviderId": "openai",
+      "defaultModelId": "openai:gpt-4o",
+      "profile": {
+        "fullName": "  Ada Lovelace  ",
+        "avatarInitials": " a.l. ",
+        "preferredName": "old root preference",
+        "instructions": "old root instructions",
+        "accountProfiles": {
+          "local-dev/user-ada": {
+            "displayName": "Ada Lovelace",
+            "preferredName": "Ada",
+            "handle": "@Ada",
+            "avatarInitials": "AL",
+            "avatarImageDataUrl": "",
+            "avatarColorToken": "--codevalanche-teal",
+            "avatarUsesInitials": true
+          }
+        }
+      },
+      "providers": [
+        { "providerId": "creator-local", "enabled": true },
+        { "providerId": "openai", "enabled": true, "secretRef": { "secretName": "openai_fixture_ref", "version": "1" } }
+      ]
+    },
+    "expected": {
+      "defaultProviderId": "openai",
+      "profileFullName": "Ada Lovelace",
+      "avatarInitials": "AL",
+      "accountProfileKey": "local-dev/user-ada",
+      "accountProfileDisplayName": "Ada Lovelace",
+      "accountProfileAvatarInitials": "AL",
+      "providerId": "openai",
+      "voice": "absent"
+    }
+  },
+  {
+    "name": "subscription-provider-alias",
+    "raw": {
+      "schemaVersion": "1.0.0",
+      "providerOrder": ["claude-cli"],
+      "defaultProviderId": "claude-cli",
+      "defaultModelId": "claude:sonnet",
+      "profile": { "fullName": "  Bea  " },
+      "providers": [
+        { "providerId": "claude-cli", "enabled": true, "pinnedModelId": "claude:sonnet" }
+      ]
+    },
+    "expected": {
+      "defaultProviderId": "anthropic-cli",
+      "profileFullName": "Bea",
+      "providerId": "anthropic-cli",
+      "voice": "absent"
+    }
+  },
+  {
+    "name": "voice-and-account-profile",
+    "raw": {
+      "schemaVersion": "1.0.0",
+      "defaultProviderId": null,
+      "defaultModelId": null,
+      "profile": {
+        "fullName": "Cora",
+        "accountProfiles": {
+          "[\"tenant-1\",\"user-1\"]": {
+            "displayName": "Cora",
+            "preferredName": "C",
+            "handle": "@cora",
+            "avatarInitials": "C",
+            "avatarImageDataUrl": "",
+            "avatarColorToken": "--codevalanche-cyan",
+            "avatarUsesInitials": true
+          }
+        }
+      },
+      "voice": {
+        "route": "groq",
+        "cloudFallback": false,
+        "dictationLanguage": "ro",
+        "readRepliesAloud": false,
+        "voiceURI": "fixture-voice",
+        "speakingRate": 1.25,
+        "stopWhenInterrupted": false,
+        "conversationMode": true,
+        "turnEndSilenceMs": 1500
+      },
+      "providers": [
+        { "providerId": "creator-local", "enabled": true },
+        { "providerId": "codex", "activation": "auto", "enabled": false }
+      ]
+    },
+    "expected": {
+      "defaultProviderId": null,
+      "profileFullName": "Cora",
+      "accountProfileKey": "[\"tenant-1\",\"user-1\"]",
+      "accountProfileDisplayName": "Cora",
+      "accountProfileAvatarInitials": "C",
+      "providerId": "codex",
+      "voice": "groq"
+    }
+  }
+]

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'">
+<title>Codevalanche</title>
+<style>
+/* ==================================================================
+   THE FIRST FRAME OF THE STUDIO WINDOW.
+
+   WHY THIS FILE EXISTS, IN NUMBERS.
+
+   The Studio window used to be built hidden and shown only on
+   `PageLoadEvent::Finished` for `/studio` -- that is, after the
+   server render AND every stylesheet, chunk and font the page pulls
+   in. Measured on this machine, packaged-style shell, cold copy:
+
+       proxy.ready              4,105 ms
+       window.created           4,748 ms
+       studio.did-finish-load   7,226 ms   <- the splash lived until here
+
+   So the splash owned the last 2.5 seconds of the boot while a fully
+   built window sat hidden behind it with a document on its way. The
+   owner's report was simply true: 3-4 seconds of splash.
+
+   The window is now built on THIS document instead, shown the moment
+   it paints, and only then navigated to `/studio`. WebView2 keeps
+   painting the current document until the next one commits, so the
+   swap is this frame -> rendered Studio with no blank frame between
+   them, and the splash is gone at `window.created` instead of at
+   `did-finish-load`.
+
+   WHAT IT DRAWS, AND WHY IT NO LONGER DRAWS A SKELETON (owner,
+   2026-09-11).
+
+   It used to draw the Studio's chrome as unlabelled grey surfaces --
+   a title strip, a rail, a sidebar column, a main pane -- with a thin
+   accent rail sweeping the foot of the strip. The owner's report on
+   the shipped build: the launch shows "skeleton placeholders and a
+   loader at the top", then the real thing, and the ask is for one
+   picture instead. So the frame is now the window at its normal size
+   with the mark centred on it, breathing slowly. The native caption stays
+   reachable while that first picture is on screen.
+
+   The renderer's own boot cover picks the picture up unchanged --
+   `app/globals.css`, `.codevalanche-boot-gate`, same mark, same
+   168x101 box, same 1.6 s breath -- so the hand-off from this
+   document to the rendered Studio is a background tone settling, not
+   a cut to a different screen. The cover then fades and the whole
+   experience arrives at once.
+
+   CAPTION-ONLY STARTUP ACCESS.
+
+   The document still fetches nothing and runs no page script. The native
+   initialization script binds only the three caption buttons below on this
+   exact document; its separate local capability grants those commands and
+   window dragging. DesktopHost remains bound to the private proxy origin.
+   The 40 px strip and its theme colours match the Studio project tab bar.
+   Its 48 px buttons and 10 px glyphs reuse CodevalancheWindowControls, so the
+   caption stays available through boot without a titlebar jump.
+
+   The ground is the Studio's own page background, the colour its boot
+   cover paints (`--ui-bg-page`): dark `--codevalanche-dark-background`,
+   light `--codevalanche-light-background` in `app/globals.css`. The
+   native window is painted the same value (`CHROME_BACKGROUND` and the
+   light title bar in window/mod.rs) before this document ever exists.
+   Window, this frame and the Studio's first frame are one colour, in
+   both themes, so a compositor frame that lands between any two of
+   them is invisible instead of a flash.
+   ================================================================== */
+
+:root {
+  --skeleton-bg: #07090b;
+  /* The Studio bar's tone, `--codevalanche-studio-frame-chrome` in lib/ui/theme-tokens.ts
+     (K4, 13 Nov 2026); this document has no stylesheet of the app, so it carries the value. */
+  --tabs-bg: #070707;
+  /* THE CHROME AND ACCENT TONES ARE DECLARED, NOT DRAWN.
+
+     Nothing on this frame is painted with them any more: the strip they
+     grounded and the progress rail they coloured both went with the
+     skeleton above. They stay because they are this document's declared
+     palette and `tests/codevalanche-brand-assets.test.mts` reads them
+     straight out of this file -- it pins the accent pair to BRAND-SPEC
+     section 3 (cyan is the interaction accent; the brand purple "lives
+     inside the mark") and measures the rendered blend against the strip
+     tone. That test is not this lane's to rewrite, so the palette is
+     kept and the drawing is what changed. */
+  --skeleton-chrome: #12182b;
+  --skeleton-progress: #66efe6;
+  /* The mark's ink. #FFFFFF is public/codevalanche-mark.svg's own fill,
+     which is why the generated fragment below carries it as a literal;
+     the light theme needs the black master's #0B0F14 instead, and a CSS
+     `fill` beats the presentation attribute without touching a byte of
+     the generated region. */
+  --skeleton-mark: #ffffff;
+  --ui-text-muted: #9fadb4;
+  --ui-bg-surface-hover: #1a2226;
+  --cv-color-window-close-hover: #e81123;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --skeleton-bg: #f7f9fa;
+    --tabs-bg: #eeeeed;
+    --skeleton-chrome: #f1f3fa;
+    /* Spec section 3, light: "the mint reads as neon on white; use the deep
+       cyan for text and outlines". */
+    --skeleton-progress: #10373a;
+    --skeleton-mark: #0b0f14;
+    --ui-text-muted: #45565e;
+    --ui-bg-surface-hover: color-mix(in srgb, #10373a 6%, #ffffff);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--skeleton-bg);
+  overflow: hidden;
+}
+
+body {
+  display: grid;
+  place-items: center;
+}
+
+/* Static equivalent of the shared CodevalancheWindowControls caption. The
+   native initialization script owns its commands; no page script is allowed. */
+.skeleton-titlebar {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 40px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  background: var(--tabs-bg);
+  user-select: none;
+}
+.skeleton-window-controls { display: flex; align-items: stretch; }
+[data-skeleton-native-controls="true"] .skeleton-window-controls { display: none; }
+.skeleton-caption-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  /* The Studio bar's glyph line: 25 px down, the tabs' centre (16 Nov 2026). */
+  padding: 8px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ui-text-muted);
+}
+.skeleton-caption-button:hover { background: var(--ui-bg-surface-hover); }
+.skeleton-caption-button[data-window-command="window_close"]:hover {
+  background: var(--cv-color-window-close-hover);
+  color: white;
+}
+.skeleton-caption-button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* THE APP ICON. Inline vector markup rather than a raster image tag: the
+   CSP is `img-src 'none'` and this first frame fetches nothing, so the
+   mark has to be paths this document already owns rather than a
+   reference to one.
+
+   Until 2026-09-05 those paths were RETYPED on a 64 viewBox -- square
+   11x11 dots where the canonical ones are 154x142, and a 25% tile radius
+   where the app tile is 22% -- so the first frame of every launch showed a
+   mark that was not the taskbar's. The markup between the
+   `codevalanche-brand-mark` sentinels below is now written by
+   `scripts/generate-codevalanche-brand-assets.mjs` from
+   `public/codevalanche-mark.svg`, exactly like the ICOs, and
+   `tests/codevalanche-brand-assets.test.mts` fails if either drifts.
+
+   Its fills are literals because the generator writes the white master
+   verbatim. The rule below repaints them from `--skeleton-mark` so the
+   light theme gets the black master's ink instead of a white mark on a
+   near-white ground -- which is what this frame used to draw, in the
+   title strip, where nobody looking at a dark desktop would ever see it. */
+.mark {
+  width: 168px;
+  height: 101px;
+}
+
+.mark path {
+  fill: var(--skeleton-mark);
+}
+
+/* The one moving thing, and the renderer's cover repeats it exactly:
+   1.6 s, opacity to 0.58, scale to 0.972. A completely static mark reads
+   as a frozen application; a scale that moves by more than a few percent
+   reads as a button being pressed. */
+@media (prefers-reduced-motion: no-preference) {
+  .mark { animation: breathe 1.6s ease-in-out infinite; }
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.58; transform: scale(0.972); }
+}
+</style>
+</head>
+<body>
+<header class="skeleton-titlebar" data-testid="codevalanche-skeleton-titlebar" data-tauri-drag-region>
+  <div class="skeleton-window-controls">
+    <button class="skeleton-caption-button" type="button" aria-label="Minimize" title="Minimize" data-window-command="window_minimize">
+      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><line x1="0.5" y1="5" x2="9.5" y2="5" stroke="currentColor" stroke-width="1" /></svg>
+    </button>
+    <button class="skeleton-caption-button" type="button" aria-label="Maximize or restore" title="Maximize or restore" data-window-command="window_toggle_maximize">
+      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1" /></svg>
+    </button>
+    <button class="skeleton-caption-button" type="button" aria-label="Close" title="Close" data-window-command="window_close">
+      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><line x1="0.5" y1="0.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1" /><line x1="9.5" y1="0.5" x2="0.5" y2="9.5" stroke="currentColor" stroke-width="1" /></svg>
+    </button>
+  </div>
+</header>
+    <!-- codevalanche-brand-mark-begin -->
+    <svg class="mark" viewBox="193 146 1156 695" aria-hidden="true" focusable="false">
+      <path d="M 936.000 392.409 C 922.690 380.704 909.380 369.085 896.070 357.573 C 875.500 339.781 854.930 322.243 834.360 305.030 C 807.740 282.754 781.120 261.022 754.500 239.991 C 723.040 215.137 691.580 191.218 660.120 176.425 C 626.240 160.494 592.360 154.803 558.480 170.667 C 524.600 186.531 490.720 231.001 456.840 317.275 C 425.380 397.387 393.920 496.197 362.460 565.462 C 338.260 618.743 314.060 660.266 289.860 692.049 C 272.920 714.297 255.980 732.024 239.040 747.540 C 229.360 756.406 219.680 764.550 210.000 772.402 C 219.680 773.774 229.360 773.275 239.040 772.410 C 255.980 770.896 272.920 768.262 289.860 764.039 C 314.060 758.006 338.260 748.730 362.460 734.845 C 393.920 716.793 425.380 690.270 456.840 655.892 C 490.720 618.870 524.600 573.081 558.480 520.564 C 592.360 468.048 626.240 409.353 660.120 379.134 C 691.580 351.074 723.040 339.980 754.500 336.833 C 781.120 334.170 807.740 337.222 834.360 344.875 C 854.930 350.789 875.500 359.449 896.070 370.343 C 909.380 377.392 922.690 385.375 936.000 394.155 Z" fill="#FFFFFF"/>
+      <path d="M 1143.000 574.139 C 1130.900 564.624 1118.800 554.933 1106.700 545.231 C 1088.000 530.238 1069.300 515.219 1050.600 500.786 C 1026.400 482.107 1002.200 464.409 978.000 449.015 C 949.400 430.821 920.800 415.846 892.200 406.273 C 861.400 395.964 830.600 391.835 799.800 396.885 C 769.000 401.934 738.200 416.667 707.400 448.639 C 678.800 478.327 650.200 527.594 621.600 586.252 C 599.600 631.373 577.600 671.582 555.600 702.929 C 540.200 724.871 524.800 743.188 509.400 758.520 C 500.600 767.282 491.800 775.069 483.000 782.003 C 491.800 785.182 500.600 787.459 509.400 789.325 C 524.800 792.591 540.200 794.597 555.600 795.248 C 577.600 796.180 599.600 794.349 621.600 789.481 C 650.200 783.153 678.800 773.037 707.400 751.475 C 738.200 728.255 769.000 684.623 799.800 639.710 C 830.600 594.798 861.400 562.796 892.200 543.723 C 920.800 526.013 949.400 518.531 978.000 518.590 C 1002.200 518.639 1026.400 524.087 1050.600 532.685 C 1069.300 539.329 1088.000 547.853 1106.700 557.220 C 1118.800 563.281 1130.900 569.695 1143.000 576.181 Z" fill="#FFFFFF"/>
+      <path d="M 1333.000 740.999 C 1322.752 733.134 1312.503 725.199 1302.255 717.288 C 1286.417 705.061 1270.578 692.889 1254.740 681.113 C 1234.243 665.873 1213.747 651.295 1193.250 638.119 C 1169.027 622.547 1144.803 608.931 1120.580 598.490 C 1094.493 587.247 1068.407 579.629 1042.320 577.339 C 1016.233 575.048 990.147 578.445 964.060 592.579 C 939.837 605.703 915.613 629.412 891.390 663.212 C 872.757 689.213 854.123 719.331 835.490 745.700 C 822.447 764.158 809.403 780.779 796.360 792.864 C 788.907 799.769 781.453 805.194 774.000 808.633 C 781.453 812.265 788.907 813.605 796.360 814.920 C 809.403 817.222 822.447 819.447 835.490 821.188 C 854.123 823.674 872.757 825.170 891.390 824.483 C 915.613 823.591 939.837 819.137 964.060 807.818 C 990.147 795.629 1016.233 772.431 1042.320 752.177 C 1068.407 731.923 1094.493 717.346 1120.580 708.955 C 1144.803 701.164 1169.027 698.463 1193.250 700.548 C 1213.747 702.313 1234.243 707.496 1254.740 714.084 C 1270.578 719.174 1286.417 725.103 1302.255 730.940 C 1312.503 734.717 1322.752 738.455 1333.000 741.904 Z" fill="#FFFFFF"/>
+    </svg>
+<!-- codevalanche-brand-mark-end -->
+</body>
+</html>

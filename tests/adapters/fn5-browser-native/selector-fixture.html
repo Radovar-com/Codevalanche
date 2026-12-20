@@ -1,0 +1,7 @@
+<!doctype html><html><head><style>body{margin:12px;font:16px Arial}button,input{margin:5px;padding:8px}iframe{display:block;width:420px;height:240px;border:2px solid #555}#shadow{display:block;margin:10px}</style></head><body>
+<span id="name-one">Accessible one</span><button id="b1" class="action" aria-labelledby="name-one">First action</button><button id="b2" class="action">Second action</button>
+<div role="button" id="role-custom" aria-labelledby="label-a label-b" style="display:inline-block;padding:8px"><span>Ignored</span></div><span id="label-a">Compound</span><span id="label-b">Name</span>
+<label for="input">Your name</label><input id="input" placeholder="Type a value"><section id="card"><button id="inner">Nested quoted "action"</button></section>
+<div id="shadow"></div><iframe id="frame" srcdoc="<button id='frameButton' onclick='top.hit=&quot;frameButton&quot;'>Frame action</button>"></iframe>
+<script>window.hit=null;document.addEventListener('click',event=>{const el=event.composedPath().find(node=>node.id);window.hit=el?.id||null});document.querySelector('#shadow').attachShadow({mode:'open'}).innerHTML='<button id="shadowButton">Shadow action</button>';document.getElementById('frame').addEventListener('load',()=>{const doc=document.getElementById('frame').contentDocument;const child=doc.createElement('iframe');child.id='nested';child.style='display:block;height:80px';child.srcdoc='<button id="nestedButton" onclick="top.hit=\'nestedButton\'">Nested frame</button>';doc.body.append(child)},{once:true});</script>
+</body></html>

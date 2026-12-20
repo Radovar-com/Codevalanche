@@ -1,0 +1,45 @@
+{
+  "workspaceId": "w",
+  "conversations": [
+    {
+      "id": "a",
+      "workspaceId": "w",
+      "title": "General",
+      "archived": true,
+      "lastRunId": "run-a",
+      "lastReplyRecap": "Factură",
+      "createdAt": "2026-09-11T09:00:00Z",
+      "updatedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+      "id": "b",
+      "workspaceId": "w",
+      "title": "General",
+      "archived": true,
+      "lastRunId": "run-b",
+      "lastReplyRecap": false,
+      "createdAt": "2026-09-11T09:00:00Z",
+      "updatedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+      "id": "deleted",
+      "workspaceId": "w",
+      "title": "General",
+      "archived": true,
+      "lastRunId": "run-deleted",
+      "lastReplyRecap": "hidden",
+      "createdAt": "2026-09-11T09:00:00Z",
+      "updatedAt": "2026-12-01T10:00:00Z"
+    },
+    {
+      "id": "active",
+      "workspaceId": "w",
+      "title": "General",
+      "archived": false,
+      "lastRunId": "run-active",
+      "lastReplyRecap": "hidden",
+      "createdAt": "2026-09-11T09:00:00Z",
+      "updatedAt": "2026-12-01T10:00:00Z"
+    }
+  ]
+}

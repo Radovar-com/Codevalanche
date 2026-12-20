@@ -1,0 +1,89 @@
+{
+  "number": 4211,
+  "title": "Harden the sterile git door",
+  "state": "OPEN",
+  "isDraft": false,
+  "url": "https://github.com/example-dev/Codevalanche/pull/4211",
+  "author": {
+    "id": "MDQ6VXNlcjE=",
+    "is_bot": false,
+    "login": "example-dev",
+    "name": "Iris"
+  },
+  "headRefName": "lane-g/git-read-model",
+  "baseRefName": "main",
+  "createdAt": "2026-08-06T09:12:00Z",
+  "updatedAt": "2026-08-07T06:41:10Z",
+  "labels": [
+    {
+      "id": "LA_1",
+      "name": "area:git",
+      "description": "",
+      "color": "d73a4a"
+    },
+    {
+      "id": "LA_2",
+      "name": "size:m",
+      "description": "",
+      "color": "0e8a16"
+    }
+  ],
+  "body": "## What\r\nA read model.\r\n",
+  "mergeable": "MERGEABLE",
+  "reviewDecision": "CHANGES_REQUESTED",
+  "additions": 1420,
+  "deletions": 96,
+  "changedFiles": 13,
+  "commits": [
+    {
+      "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "oid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "oid": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+  ],
+  "statusCheckRollup": [
+    {
+      "__typename": "CheckRun",
+      "name": "gate / tests",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/example-dev/Codevalanche/runs/1",
+      "startedAt": "2026-08-07T06:00:00Z",
+      "completedAt": "2026-08-07T06:20:00Z",
+      "workflowName": "gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "name": "gate / typecheck",
+      "status": "IN_PROGRESS",
+      "conclusion": "",
+      "detailsUrl": "https://github.com/example-dev/Codevalanche/runs/2",
+      "startedAt": "2026-08-07T06:00:00Z",
+      "completedAt": "",
+      "workflowName": "gate"
+    },
+    {
+      "__typename": "CheckRun",
+      "name": "gate / lint",
+      "status": "COMPLETED",
+      "conclusion": "SKIPPED",
+      "detailsUrl": null,
+      "startedAt": "2026-08-07T06:00:00Z",
+      "completedAt": "2026-08-07T06:01:00Z",
+      "workflowName": "gate"
+    },
+    {
+      "__typename": "StatusContext",
+      "context": "legacy/ci",
+      "state": "FAILURE",
+      "targetUrl": "https://ci.example/legacy",
+      "createdAt": "2026-08-07T05:55:00Z"
+    }
+  ],
+  "baseRefOid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "headRefOid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T404 worker 1",
+      "instructions": "QA_T404_WORKER_1. Use the declared fixture behavior."
+    },
+    {
+      "title": "QA T404 worker 2",
+      "instructions": "QA_T404_WORKER_2. Use the declared fixture behavior."
+    },
+    {
+      "title": "QA T404 worker 3",
+      "instructions": "QA_T404_WORKER_3. Use the declared fixture behavior."
+    },
+    {
+      "title": "QA T404 worker 4",
+      "instructions": "QA_T404_WORKER_4. Use the declared fixture behavior."
+    },
+    {
+      "title": "QA T404 worker 5",
+      "instructions": "QA_T404_WORKER_5. Use the declared fixture behavior."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "QA_T404_WORKER_",
+      "mode": "barrier_worker"
+    },
+    {
+      "contains": "QA_DELEGATE_T404",
+      "mode": "delegate_hold"
+    }
+  ]
+}

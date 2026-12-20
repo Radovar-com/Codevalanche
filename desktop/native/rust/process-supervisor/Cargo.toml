@@ -1,0 +1,50 @@
+[package]
+name = "codevalanche-process-supervisor"
+edition.workspace = true
+version.workspace = true
+publish = false
+
+# Codevalanche Desktop's shipped Windows job-object process-containment authority.
+[[bin]]
+name = "codevalanche-process-supervisor"
+path = "src/main.rs"
+
+[dependencies]
+sha2 = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dependencies.windows-sys]
+version = "0.60"
+features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Console",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Diagnostics_ProcessSnapshotting",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Environment",
+  "Win32_System_IO",
+  "Win32_System_JobObjects",
+  "Win32_System_Kernel",
+  "Win32_System_Pipes",
+  "Win32_System_SystemInformation",
+  "Win32_System_StationsAndDesktops",
+  "Win32_System_Threading",
+  "Win32_System_WindowsProgramming",
+]
+
+[build-dependencies]
+sha2 = { workspace = true }
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+cast_possible_truncation = "warn"

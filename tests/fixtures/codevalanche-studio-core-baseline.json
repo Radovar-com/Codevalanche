@@ -1,0 +1,3885 @@
+{
+  "idle": {
+    "runId": null,
+    "status": "idle",
+    "summary": "No run is active.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": null,
+      "status": "empty",
+      "claims": []
+    },
+    "timeline": [],
+    "messageParts": [],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": null,
+    "codex": null,
+    "contextOccupancy": null,
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "running": {
+    "runId": "run_core_fixture",
+    "status": "running",
+    "summary": "Run is active.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": null,
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "external-running": {
+    "runId": "run_core_fixture",
+    "status": "running_external_agent",
+    "summary": "Run is active.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": "external_core",
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "remote-approval": {
+    "runId": "run_core_fixture",
+    "status": "waiting_remote_approval",
+    "summary": "Codevalanche needs permission to continue.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": {
+      "approvalId": "approval_remote_execute",
+      "scope": "remote.execute",
+      "expectedRequestEventRef": "native-request:run_core_fixture:4",
+      "expectedRequestRevision": 4
+    },
+    "pendingApproval": {
+      "expectedRequestEventRef": "native-request:run_core_fixture:4",
+      "expectedRequestRevision": 4,
+      "approvalId": "approval_remote_execute",
+      "scope": "remote.execute",
+      "commandPreview": null,
+      "cwd": null,
+      "timeoutMs": null
+    },
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:approval.requested:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "approval.requested",
+        "label": "Approval requested",
+        "detail": "remote.execute (approval_remote_execute)",
+        "tone": "waiting"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "approval",
+        "eventKind": "approval.requested",
+        "title": "remote.execute",
+        "body": null,
+        "status": "pending",
+        "relatedId": "approval_remote_execute",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "approvalId": "approval_remote_execute",
+          "grant": "ask",
+          "boundary": "run"
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": "external_core",
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "local-approval": {
+    "runId": "run_core_fixture",
+    "status": "running_external_agent",
+    "summary": "Run is active.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": {
+      "expectedRequestEventRef": "native-request:run_core_fixture:4",
+      "expectedRequestRevision": 4,
+      "approvalId": "approval_terminal",
+      "scope": "terminal.exec",
+      "commandPreview": null,
+      "cwd": null,
+      "timeoutMs": null
+    },
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:approval.requested:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "approval.requested",
+        "label": "Approval requested",
+        "detail": "terminal.exec (approval_terminal)",
+        "tone": "waiting"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "approval",
+        "eventKind": "approval.requested",
+        "title": "terminal.exec",
+        "body": null,
+        "status": "pending",
+        "relatedId": "approval_terminal",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "approvalId": "approval_terminal",
+          "grant": "ask",
+          "boundary": "run"
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": "external_core",
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "waiting-question": {
+    "runId": "run_core_fixture",
+    "status": "waiting_user_input",
+    "summary": "Codevalanche needs your answer to continue.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": {
+      "requestId": "question_core",
+      "toolCallId": "external_core",
+      "providerId": "external-agent",
+      "expiresAt": "2026-09-16T15:00:00.000Z",
+      "questions": [
+        {
+          "id": "q1",
+          "header": "Pick",
+          "question": "Which option?",
+          "multiSelect": false,
+          "options": [
+            {
+              "id": "a",
+              "label": "A"
+            },
+            {
+              "id": "b",
+              "label": "B"
+            }
+          ]
+        }
+      ],
+      "status": "waiting",
+      "requestedAt": "2026-09-16T12:00:04.000Z",
+      "answers": null,
+      "expectedRequestEventRef": "native-request:run_core_fixture:4",
+      "expectedRequestRevision": 4
+    },
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:user_question.requested:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "user_question.requested",
+        "label": "user_question.requested",
+        "detail": null,
+        "tone": "info"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "question",
+        "eventKind": "question.requested",
+        "title": "Question requested",
+        "body": null,
+        "status": "blocked",
+        "relatedId": "question_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "questionId": "question_core",
+          "questionCount": 1,
+          "blocksExecution": true
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": "external_core",
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "answered-question": {
+    "runId": "run_core_fixture",
+    "status": "running_external_agent",
+    "summary": "Run is active.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": {
+      "requestId": "question_core",
+      "toolCallId": "external_core",
+      "providerId": "external-agent",
+      "expiresAt": "2026-09-16T15:00:00.000Z",
+      "questions": [
+        {
+          "id": "q1",
+          "header": "Pick",
+          "question": "Which option?",
+          "multiSelect": false,
+          "options": [
+            {
+              "id": "a",
+              "label": "A"
+            },
+            {
+              "id": "b",
+              "label": "B"
+            }
+          ]
+        }
+      ],
+      "status": "answered",
+      "requestedAt": "2026-09-16T12:00:04.000Z",
+      "answers": {
+        "q1": {
+          "0": "a"
+        }
+      },
+      "expectedRequestEventRef": "native-request:run_core_fixture:4",
+      "expectedRequestRevision": 4
+    },
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:user_question.requested:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "user_question.requested",
+        "label": "user_question.requested",
+        "detail": null,
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:5:user_question.answered:0",
+        "seq": 5,
+        "ts": "2026-09-16T12:00:05.000Z",
+        "kind": "user_question.answered",
+        "label": "user_question.answered",
+        "detail": null,
+        "tone": "info"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "question",
+        "eventKind": "question.requested",
+        "title": "Question requested",
+        "body": null,
+        "status": "blocked",
+        "relatedId": "question_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "questionId": "question_core",
+          "questionCount": 1,
+          "blocksExecution": true
+        }
+      },
+      {
+        "id": "part:run_core_fixture:5",
+        "runId": "run_core_fixture",
+        "seq": 5,
+        "kind": "question",
+        "eventKind": "question.answered",
+        "title": "Question answered",
+        "body": null,
+        "status": "completed",
+        "relatedId": "question_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:05.000Z",
+        "metadata": {
+          "questionId": "question_core",
+          "answerCount": 1
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": "external_core",
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "interrupted": {
+    "runId": "run_core_fixture",
+    "status": "interrupted",
+    "summary": "Run interrupted. The last action needs verification before it is repeated.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:tool.failed:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "tool.failed",
+        "label": "Action outcome needs verification",
+        "detail": "The external agent was interrupted when Codevalanche restarted; no completion was assumed.",
+        "tone": "warning"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "tool_call",
+        "eventKind": "tool.failed",
+        "title": "external_agent.run",
+        "body": "external_agent_interrupted_by_runtime_restart",
+        "status": "failed",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:run-state",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "text",
+        "eventKind": "run.state",
+        "title": "Run interrupted",
+        "body": null,
+        "status": "warning",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "engineStatus": "interrupted"
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": null,
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": {
+      "interruptedAt": "2026-09-16T12:00:04.000Z",
+      "uncertainToolCallId": "external_core",
+      "lastConfirmedToolCallId": null,
+      "verification": "required",
+      "lastDecision": null
+    },
+    "recoveryChoices": [
+      "continue",
+      "verify",
+      "repeat",
+      "stop"
+    ]
+  },
+  "cancelling": {
+    "runId": "run_core_fixture",
+    "status": "cancel_requested",
+    "summary": "Run is cancelling.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:run.cancel.requested:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "run.cancel.requested",
+        "label": "Cancel requested",
+        "detail": "user_cancel",
+        "tone": "warning"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:run-state",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "text",
+        "eventKind": "run.state",
+        "title": "Cancel requested",
+        "body": null,
+        "status": "blocked",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "engineStatus": "cancel_requested"
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": true,
+      "phase": "waiting_safe_boundary",
+      "boundaryLabel": "Waiting for safe boundary",
+      "detail": "external_agent.run is running. Codevalanche will stop when the provider returns control."
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": "external_core",
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "diff-ready": {
+    "runId": "run_core_fixture",
+    "status": "running",
+    "summary": "Codevalanche proposed 1 file change. Verify first.",
+    "vercelResults": [],
+    "assistantMessage": "Updated fixture using OPENAI_API_KEY=[REDACTED]",
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": {
+      "approvalId": "external_diff_external_core",
+      "toolCallId": "external_core",
+      "artifactId": "diff_core",
+      "worktreePath": "C:/fixture/worktree",
+      "changedPaths": [
+        "src/main.ts"
+      ],
+      "unifiedDiff": "diff --git a/src/main.ts b/src/main.ts\n--- a/src/main.ts\n+++ b/src/main.ts\n@@ -1 +1 @@\n-old\n+new\n",
+      "unifiedDiffPreview": "diff --git a/src/main.ts b/src/main.ts\n--- a/src/main.ts\n+++ b/src/main.ts\n@@ -1 +1 @@\n-old\n+new\n",
+      "previewTruncated": false,
+      "addedLineCount": 1,
+      "deletedLineCount": 1,
+      "evidenceCount": 1,
+      "source": "external_agent"
+    },
+    "externalDiffDecision": null,
+    "changeSet": {
+      "applyStatus": "proposed",
+      "approvalKind": "missing",
+      "approvalLabel": "missing:server approval and diff sha not both present",
+      "changedPathCount": 1,
+      "evidenceRefs": [
+        "approval:external_diff_external_core",
+        "sha256:missing",
+        "artifact:diff_core"
+      ]
+    },
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        },
+        {
+          "id": "external_diff_artifact",
+          "claim": "Sandbox run produced proposed workspace changes.",
+          "status": "verified",
+          "evidenceRefs": [
+            "diff_core"
+          ],
+          "note": "1 changed path(s) extracted from diff."
+        },
+        {
+          "id": "external_diff_paths",
+          "claim": "Changed files are known before apply.",
+          "status": "verified",
+          "evidenceRefs": [
+            "src/main.ts"
+          ],
+          "note": null
+        },
+        {
+          "id": "external_agent_evidence",
+          "claim": "Workspace evidence was captured while changes were prepared.",
+          "status": "verified",
+          "evidenceRefs": [
+            "evidence_count:1"
+          ],
+          "note": null
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:tool.resolved:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "tool.resolved",
+        "label": "Action completed",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "info"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "tool_call",
+        "eventKind": "tool.completed",
+        "title": "external_agent.run",
+        "body": "completed",
+        "status": "completed",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": null,
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "diff-cancelling": {
+    "runId": "run_core_fixture",
+    "status": "cancel_requested",
+    "summary": "Run is cancelling.",
+    "vercelResults": [],
+    "assistantMessage": "Updated fixture using OPENAI_API_KEY=[REDACTED]",
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": {
+      "approvalId": "external_diff_external_core",
+      "toolCallId": "external_core",
+      "artifactId": "diff_core",
+      "worktreePath": "C:/fixture/worktree",
+      "changedPaths": [
+        "src/main.ts"
+      ],
+      "unifiedDiff": "diff --git a/src/main.ts b/src/main.ts\n--- a/src/main.ts\n+++ b/src/main.ts\n@@ -1 +1 @@\n-old\n+new\n",
+      "unifiedDiffPreview": "diff --git a/src/main.ts b/src/main.ts\n--- a/src/main.ts\n+++ b/src/main.ts\n@@ -1 +1 @@\n-old\n+new\n",
+      "previewTruncated": false,
+      "addedLineCount": 1,
+      "deletedLineCount": 1,
+      "evidenceCount": 1,
+      "source": "external_agent"
+    },
+    "externalDiffDecision": null,
+    "changeSet": {
+      "applyStatus": "proposed",
+      "approvalKind": "missing",
+      "approvalLabel": "missing:server approval and diff sha not both present",
+      "changedPathCount": 1,
+      "evidenceRefs": [
+        "approval:external_diff_external_core",
+        "sha256:missing",
+        "artifact:diff_core"
+      ]
+    },
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        },
+        {
+          "id": "external_diff_artifact",
+          "claim": "Sandbox run produced proposed workspace changes.",
+          "status": "verified",
+          "evidenceRefs": [
+            "diff_core"
+          ],
+          "note": "1 changed path(s) extracted from diff."
+        },
+        {
+          "id": "external_diff_paths",
+          "claim": "Changed files are known before apply.",
+          "status": "verified",
+          "evidenceRefs": [
+            "src/main.ts"
+          ],
+          "note": null
+        },
+        {
+          "id": "external_agent_evidence",
+          "claim": "Workspace evidence was captured while changes were prepared.",
+          "status": "verified",
+          "evidenceRefs": [
+            "evidence_count:1"
+          ],
+          "note": null
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:tool.resolved:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "tool.resolved",
+        "label": "Action completed",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:5:run.cancel.requested:0",
+        "seq": 5,
+        "ts": "2026-09-16T12:00:05.000Z",
+        "kind": "run.cancel.requested",
+        "label": "Cancel requested",
+        "detail": "user_cancel",
+        "tone": "warning"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "tool_call",
+        "eventKind": "tool.completed",
+        "title": "external_agent.run",
+        "body": "completed",
+        "status": "completed",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:run-state",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "text",
+        "eventKind": "run.state",
+        "title": "Cancel requested",
+        "body": null,
+        "status": "blocked",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "engineStatus": "cancel_requested"
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": true,
+      "phase": "diff_review_pending",
+      "boundaryLabel": "Diff review pending",
+      "detail": "Stop requested. Reject the proposed diff to discard the sandbox; the workspace is unchanged until Apply."
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": null,
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "diff-decided": {
+    "runId": "run_core_fixture",
+    "status": "running",
+    "summary": "Proposed changes were applied to the workspace.",
+    "vercelResults": [],
+    "assistantMessage": "Updated fixture using OPENAI_API_KEY=[REDACTED]",
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": {
+      "approvalId": "external_diff_external_core",
+      "toolCallId": "external_core",
+      "artifactId": "diff_core",
+      "worktreePath": "C:/fixture/worktree",
+      "changedPaths": [
+        "src/main.ts"
+      ],
+      "unifiedDiff": "diff --git a/src/main.ts b/src/main.ts\n--- a/src/main.ts\n+++ b/src/main.ts\n@@ -1 +1 @@\n-old\n+new\n",
+      "unifiedDiffPreview": "diff --git a/src/main.ts b/src/main.ts\n--- a/src/main.ts\n+++ b/src/main.ts\n@@ -1 +1 @@\n-old\n+new\n",
+      "previewTruncated": false,
+      "addedLineCount": 1,
+      "deletedLineCount": 1,
+      "evidenceCount": 1,
+      "source": "external_agent"
+    },
+    "externalDiffDecision": {
+      "approvalId": "external_diff_external_core",
+      "toolCallId": "external_core",
+      "artifactId": "diff_core",
+      "decision": "approve",
+      "result": "applied",
+      "applied": true,
+      "disposedSandbox": true,
+      "worktreePath": "C:/fixture/worktree",
+      "changedPaths": [
+        "src/main.ts"
+      ],
+      "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "requestedAt": null,
+      "decidedAt": "2026-09-16T12:00:05.000Z"
+    },
+    "changeSet": {
+      "applyStatus": "applied",
+      "approvalKind": "explicit",
+      "approvalLabel": "explicit:external_diff_external_core",
+      "changedPathCount": 1,
+      "evidenceRefs": [
+        "approval:external_diff_external_core",
+        "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "artifact:diff_core"
+      ]
+    },
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        },
+        {
+          "id": "external_diff_artifact",
+          "claim": "Sandbox run produced proposed workspace changes.",
+          "status": "verified",
+          "evidenceRefs": [
+            "diff_core"
+          ],
+          "note": "1 changed path(s) extracted from diff."
+        },
+        {
+          "id": "external_diff_paths",
+          "claim": "Changed files are known before apply.",
+          "status": "verified",
+          "evidenceRefs": [
+            "src/main.ts"
+          ],
+          "note": null
+        },
+        {
+          "id": "external_agent_evidence",
+          "claim": "Workspace evidence was captured while changes were prepared.",
+          "status": "verified",
+          "evidenceRefs": [
+            "evidence_count:1"
+          ],
+          "note": null
+        },
+        {
+          "id": "external_diff_decision",
+          "claim": "Change review decision was recorded in the run log.",
+          "status": "verified",
+          "evidenceRefs": [
+            "external_diff_external_core",
+            "diff_core",
+            "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ],
+          "note": "approve:applied; workspace changed; sandbox discarded"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:tool.resolved:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "tool.resolved",
+        "label": "Action completed",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:5:external_diff.decided:0",
+        "seq": 5,
+        "ts": "2026-09-16T12:00:05.000Z",
+        "kind": "external_diff.decided",
+        "label": "Change review recorded",
+        "detail": "approve | applied | 1 path(s)",
+        "tone": "success"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "tool_call",
+        "eventKind": "tool.completed",
+        "title": "external_agent.run",
+        "body": "completed",
+        "status": "completed",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:5",
+        "runId": "run_core_fixture",
+        "seq": 5,
+        "kind": "diff",
+        "eventKind": "diff_review.decided",
+        "title": "approved",
+        "body": null,
+        "status": "completed",
+        "relatedId": "diff_core",
+        "changedPaths": [
+          "src/main.ts"
+        ],
+        "createdAt": "2026-09-16T12:00:05.000Z",
+        "metadata": {
+          "approvalId": "external_diff_external_core",
+          "artifactId": "diff_core",
+          "decision": "approved",
+          "result": "applied",
+          "applied": true,
+          "diffSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "errorCode": null
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": null,
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "children-latest-24": {
+    "runId": "run_core_fixture",
+    "status": "running_external_agent",
+    "summary": "Run is active.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:15:tool.stdout:0",
+        "seq": 15,
+        "ts": "2026-09-16T12:00:15.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-11\",\"parentChildId\":null,\"label\":\"Child child-11 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:16:tool.stdout:0",
+        "seq": 16,
+        "ts": "2026-09-16T12:00:16.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-12\",\"parentChildId\":null,\"label\":\"Child child-12 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:17:tool.stdout:0",
+        "seq": 17,
+        "ts": "2026-09-16T12:00:17.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-13\",\"parentChildId\":null,\"label\":\"Child child-13 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:18:tool.stdout:0",
+        "seq": 18,
+        "ts": "2026-09-16T12:00:18.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-14\",\"parentChildId\":null,\"label\":\"Child child-14 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:19:tool.stdout:0",
+        "seq": 19,
+        "ts": "2026-09-16T12:00:19.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-15\",\"parentChildId\":null,\"label\":\"Child child-15 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:20:tool.stdout:0",
+        "seq": 20,
+        "ts": "2026-09-16T12:00:20.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-16\",\"parentChildId\":null,\"label\":\"Child child-16 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:21:tool.stdout:0",
+        "seq": 21,
+        "ts": "2026-09-16T12:00:21.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-17\",\"parentChildId\":null,\"label\":\"Child child-17 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:22:tool.stdout:0",
+        "seq": 22,
+        "ts": "2026-09-16T12:00:22.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-18\",\"parentChildId\":null,\"label\":\"Child child-18 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:23:tool.stdout:0",
+        "seq": 23,
+        "ts": "2026-09-16T12:00:23.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-19\",\"parentChildId\":null,\"label\":\"Child child-19 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:24:tool.stdout:0",
+        "seq": 24,
+        "ts": "2026-09-16T12:00:24.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-20\",\"parentChildId\":null,\"label\":\"Child child-20 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:25:tool.stdout:0",
+        "seq": 25,
+        "ts": "2026-09-16T12:00:25.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-21\",\"parentChildId\":null,\"label\":\"Child child-21 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:26:tool.stdout:0",
+        "seq": 26,
+        "ts": "2026-09-16T12:00:26.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-22\",\"parentChildId\":null,\"label\":\"Child child-22 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:27:tool.stdout:0",
+        "seq": 27,
+        "ts": "2026-09-16T12:00:27.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-23\",\"parentChildId\":null,\"label\":\"Child child-23 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:28:tool.stdout:0",
+        "seq": 28,
+        "ts": "2026-09-16T12:00:28.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-24\",\"parentChildId\":null,\"label\":\"Child child-24 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:29:tool.stdout:0",
+        "seq": 29,
+        "ts": "2026-09-16T12:00:29.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-25\",\"parentChildId\":null,\"label\":\"Child child-25 ...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:30:tool.stdout:0",
+        "seq": 30,
+        "ts": "2026-09-16T12:00:30.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\"child-25\",\"parentChildId\":null,\"label\":\"Child child-25 ...",
+        "tone": "running"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:5",
+        "runId": "run_core_fixture",
+        "seq": 5,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:05.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:6",
+        "runId": "run_core_fixture",
+        "seq": 6,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:06.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:7",
+        "runId": "run_core_fixture",
+        "seq": 7,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:07.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:8",
+        "runId": "run_core_fixture",
+        "seq": 8,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:08.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:9",
+        "runId": "run_core_fixture",
+        "seq": 9,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:09.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:10",
+        "runId": "run_core_fixture",
+        "seq": 10,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:10.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:11",
+        "runId": "run_core_fixture",
+        "seq": 11,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:11.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:12",
+        "runId": "run_core_fixture",
+        "seq": 12,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:12.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:13",
+        "runId": "run_core_fixture",
+        "seq": 13,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:13.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:14",
+        "runId": "run_core_fixture",
+        "seq": 14,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:14.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:15",
+        "runId": "run_core_fixture",
+        "seq": 15,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:15.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:16",
+        "runId": "run_core_fixture",
+        "seq": 16,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:16.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:17",
+        "runId": "run_core_fixture",
+        "seq": 17,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:17.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:18",
+        "runId": "run_core_fixture",
+        "seq": 18,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:18.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:19",
+        "runId": "run_core_fixture",
+        "seq": 19,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:19.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:20",
+        "runId": "run_core_fixture",
+        "seq": 20,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:20.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:21",
+        "runId": "run_core_fixture",
+        "seq": 21,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:21.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:22",
+        "runId": "run_core_fixture",
+        "seq": 22,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:22.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:23",
+        "runId": "run_core_fixture",
+        "seq": 23,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:23.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:24",
+        "runId": "run_core_fixture",
+        "seq": 24,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:24.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:25",
+        "runId": "run_core_fixture",
+        "seq": 25,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:25.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:26",
+        "runId": "run_core_fixture",
+        "seq": 26,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:26.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:27",
+        "runId": "run_core_fixture",
+        "seq": 27,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:27.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:28",
+        "runId": "run_core_fixture",
+        "seq": 28,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:28.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:29",
+        "runId": "run_core_fixture",
+        "seq": 29,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:29.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:30",
+        "runId": "run_core_fixture",
+        "seq": 30,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:30.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      }
+    ],
+    "childActivities": [
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-2",
+        "parentChildId": null,
+        "label": "Child child-2 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-3",
+        "parentChildId": null,
+        "label": "Child child-3 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-4",
+        "parentChildId": null,
+        "label": "Child child-4 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-5",
+        "parentChildId": null,
+        "label": "Child child-5 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-6",
+        "parentChildId": null,
+        "label": "Child child-6 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-7",
+        "parentChildId": null,
+        "label": "Child child-7 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-8",
+        "parentChildId": null,
+        "label": "Child child-8 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-9",
+        "parentChildId": null,
+        "label": "Child child-9 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-10",
+        "parentChildId": null,
+        "label": "Child child-10 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-11",
+        "parentChildId": null,
+        "label": "Child child-11 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-12",
+        "parentChildId": null,
+        "label": "Child child-12 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-13",
+        "parentChildId": null,
+        "label": "Child child-13 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-14",
+        "parentChildId": null,
+        "label": "Child child-14 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-15",
+        "parentChildId": null,
+        "label": "Child child-15 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-16",
+        "parentChildId": null,
+        "label": "Child child-16 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-17",
+        "parentChildId": null,
+        "label": "Child child-17 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-18",
+        "parentChildId": null,
+        "label": "Child child-18 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-19",
+        "parentChildId": null,
+        "label": "Child child-19 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-20",
+        "parentChildId": null,
+        "label": "Child child-20 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-21",
+        "parentChildId": null,
+        "label": "Child child-21 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-22",
+        "parentChildId": null,
+        "label": "Child child-22 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-23",
+        "parentChildId": null,
+        "label": "Child child-23 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-24",
+        "parentChildId": null,
+        "label": "Child child-24 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "working"
+      },
+      {
+        "format": "codevalanche.child_activity.v1",
+        "source": "codex_app_server",
+        "childId": "child-25",
+        "parentChildId": null,
+        "label": "Child child-25 OPENAI_API_KEY=[REDACTED]",
+        "role": "Review OPENAI_API_KEY=[REDACTED]",
+        "status": "finished"
+      }
+    ],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": "external_core",
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "confirmed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "plan-updated": {
+    "runId": "run_core_fixture",
+    "status": "running_external_agent",
+    "summary": "Run is active.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:tool.stdout:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"codex_app_server\",\"planId\":\"plan-core\",\"steps\":[{\"id\":\"step1\",\"title\":\"Previous\",\"state\"...",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:5:tool.stdout:0",
+        "seq": 5,
+        "ts": "2026-09-16T12:00:05.000Z",
+        "kind": "tool.stdout",
+        "label": "Output received",
+        "detail": "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"codex_app_server\",\"planId\":\"plan-core\",\"steps\":[{\"id\":\"step1\",\"title\":\"Inspect OPENAI_AP...",
+        "tone": "running"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:4",
+        "runId": "run_core_fixture",
+        "seq": 4,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:5",
+        "runId": "run_core_fixture",
+        "seq": 5,
+        "kind": "tool_call",
+        "eventKind": "tool.output",
+        "title": "external_agent.run",
+        "body": "stdout",
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:05.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": {
+      "format": "codevalanche.agent_plan.v1",
+      "source": "codex_app_server",
+      "planId": "plan-core",
+      "steps": [
+        {
+          "id": "step1",
+          "title": "Inspect OPENAI_API_KEY=[REDACTED]",
+          "state": "in_progress"
+        }
+      ],
+      "currentStepId": "step1",
+      "activity": {
+        "kind": "read",
+        "target": "OPENAI_API_KEY=[REDACTED]"
+      },
+      "updatedAt": "2026-09-16T12:00:00.000Z"
+    },
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": "external_core",
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "confirmed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "finished": {
+    "runId": "run_core_fixture",
+    "status": "finished",
+    "summary": "Run finished; proof is incomplete.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:run.finished:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "run.finished",
+        "label": "Run finished",
+        "detail": null,
+        "tone": "info"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:run-state",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.state",
+        "title": "Run finished",
+        "body": null,
+        "status": "completed",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "engineStatus": "finished"
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": null,
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  },
+  "failed": {
+    "runId": "run_core_fixture",
+    "status": "failed",
+    "summary": "Run failed.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "failed",
+      "claims": [
+        {
+          "id": "run_failed",
+          "claim": "Run failed.",
+          "status": "failed",
+          "evidenceRefs": [],
+          "note": "OPENAI_API_KEY=[REDACTED]"
+        },
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:run.failed:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "run.failed",
+        "label": "Run failed",
+        "detail": null,
+        "tone": "error"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:run-state",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.state",
+        "title": "Run failed",
+        "body": "OPENAI_API_KEY=[REDACTED]",
+        "status": "failed",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "engineStatus": "failed"
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "none",
+      "boundaryLabel": null,
+      "detail": null
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": null,
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "workspaceMutationAudit": null,
+    "failedReason": "OPENAI_API_KEY=sk-secret123456",
+    "recovery": null
+  },
+  "cancelled": {
+    "runId": "run_core_fixture",
+    "status": "cancelled",
+    "summary": "Run was cancelled.",
+    "vercelResults": [],
+    "assistantMessage": null,
+    "planProposal": null,
+    "pendingRemoteApproval": null,
+    "pendingApproval": null,
+    "pendingUserQuestion": null,
+    "externalDiff": null,
+    "externalDiffDecision": null,
+    "changeSet": null,
+    "externalDiffVerified": false,
+    "proofCard": {
+      "runId": "run_core_fixture",
+      "status": "partial",
+      "claims": [
+        {
+          "id": "verification_command",
+          "claim": "Verification command completed after the agent run.",
+          "status": "unverified",
+          "evidenceRefs": [],
+          "note": "No build, test, preview, or terminal verification evidence is attached yet."
+        },
+        {
+          "id": "engine_selected",
+          "claim": "Selected engine and cost posture were recorded when the run started.",
+          "status": "verified",
+          "evidenceRefs": [
+            "engine:codex:gpt-5.4"
+          ],
+          "note": "manual"
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "id": "run_core_fixture:1:run.started:0",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Run started",
+        "detail": "workspace:workspace-core",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:1:run.started:1",
+        "seq": 1,
+        "ts": "2026-09-16T12:00:01.000Z",
+        "kind": "run.started",
+        "label": "Engine selected",
+        "detail": "codex:gpt-5.4 (manual)",
+        "tone": "info"
+      },
+      {
+        "id": "run_core_fixture:2:tool.requested:0",
+        "seq": 2,
+        "ts": "2026-09-16T12:00:02.000Z",
+        "kind": "tool.requested",
+        "label": "Action queued",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "waiting"
+      },
+      {
+        "id": "run_core_fixture:3:tool.started:0",
+        "seq": 3,
+        "ts": "2026-09-16T12:00:03.000Z",
+        "kind": "tool.started",
+        "label": "Action started",
+        "detail": "external_agent.run | external-agent | external_core",
+        "tone": "running"
+      },
+      {
+        "id": "run_core_fixture:4:run.cancelled:0",
+        "seq": 4,
+        "ts": "2026-09-16T12:00:04.000Z",
+        "kind": "run.cancelled",
+        "label": "Run cancelled",
+        "detail": "user_cancel",
+        "tone": "warning"
+      }
+    ],
+    "messageParts": [
+      {
+        "id": "part:run_core_fixture:1",
+        "runId": "run_core_fixture",
+        "seq": 1,
+        "kind": "text",
+        "eventKind": "run.started",
+        "title": "Run started",
+        "body": null,
+        "status": "running",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:01.000Z",
+        "metadata": {}
+      },
+      {
+        "id": "part:run_core_fixture:2",
+        "runId": "run_core_fixture",
+        "seq": 2,
+        "kind": "tool_call",
+        "eventKind": "tool.requested",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "pending",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:02.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:3",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "tool_call",
+        "eventKind": "tool.started",
+        "title": "external_agent.run",
+        "body": null,
+        "status": "running",
+        "relatedId": "external_core",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:03.000Z",
+        "metadata": {
+          "toolCallId": "external_core",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "exitCode": null
+        }
+      },
+      {
+        "id": "part:run_core_fixture:run-state",
+        "runId": "run_core_fixture",
+        "seq": 3,
+        "kind": "text",
+        "eventKind": "run.state",
+        "title": "Run cancelled",
+        "body": null,
+        "status": "failed",
+        "relatedId": "run_core_fixture",
+        "changedPaths": [],
+        "createdAt": "2026-09-16T12:00:04.000Z",
+        "metadata": {
+          "engineStatus": "cancelled"
+        }
+      }
+    ],
+    "childActivities": [],
+    "agentPlan": null,
+    "cancellation": {
+      "requested": false,
+      "phase": "cancelled",
+      "boundaryLabel": "Cancelled",
+      "detail": "Run stopped at a safe boundary."
+    },
+    "budget": {
+      "entries": [],
+      "exhausted": false,
+      "blockingReasons": []
+    },
+    "runningExternalToolCallId": "external_core",
+    "codex": null,
+    "contextOccupancy": null,
+    "runFolder": "C:/fixture",
+    "handoff": "handed",
+    "workspaceMutationAudit": null,
+    "failedReason": null,
+    "recovery": null
+  }
+}

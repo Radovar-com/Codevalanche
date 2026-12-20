@@ -1,0 +1,17 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body><script>
+(function () {
+  var MAX = 270336;
+  function onMessage(event) {
+    if (event.source !== window.parent) return;
+    var data = event.data;
+    if (!data || data.type !== "cv-visual-render" || typeof data.document !== "string" || data.document.length > MAX) return;
+    window.removeEventListener("message", onMessage);
+    document.open();
+    document.write(data.document);
+    document.close();
+  }
+  window.addEventListener("message", onMessage);
+})();
+</script></body></html>

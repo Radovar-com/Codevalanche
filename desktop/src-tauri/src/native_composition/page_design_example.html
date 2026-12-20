@@ -1,0 +1,132 @@
+<!doctype html>
+<!-- This working example gives page authors a compact, responsive service review to adapt. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First response times</title>
+<style>
+:root { font: 15px/1.5 var(--page-font,system-ui); color:var(--page-text); background:var(--page-bg); --hair:1px solid var(--page-border); }
+* { box-sizing:border-box }
+body { background:var(--page-bg); color:var(--page-text) }
+body,h1,h2,p,figure,dl,dd { margin:0 }
+main { width:min(820px,calc(100% - 36px)); margin:auto; padding:clamp(20px,4vw,36px) 0 }
+header,.section-head,.period,.switch,.numbers,.key,.tag { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+header,.period,.section-head { justify-content:space-between }
+.period,.caption,dt,.metric-note,footer,.method { color:var(--page-text-2); font-size:.86rem }
+.period { width:100%; font-weight:500; margin-bottom:2px }
+.tag::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--page-accent) }
+h1 { font-size:clamp(1.48rem,3.8vw,2rem); font-weight:640; line-height:1.18; letter-spacing:-.035em }
+h2 { font-size:1.05rem; font-weight:620; letter-spacing:-.018em }
+.answer { display:grid; grid-template-columns: minmax(124px,.85fr) minmax(0,1.3fr); gap:8px; align-items:center; margin:21px 0 16px }
+.metric { display:block; font-size:clamp(2.85rem,8vw,4.4rem); line-height:1; font-weight:570; letter-spacing:-.065em; font-variant-numeric:tabular-nums }
+.unit { font-size:.42em; letter-spacing:-.028em; font-weight:500; color:var(--page-text-2) }
+.metric-note { display:block; margin-top:5px }
+.trend svg { display:block; width:100%; height:72px; overflow:visible }
+.key { font-size:.76rem; color:var(--page-text-2); justify-content:space-between; margin-top:3px }
+.takeaway { max-width:66ch; font-size:.96rem; text-wrap:pretty }
+.takeaway strong { font-weight:620; color:color-mix(in srgb,var(--page-good) 48%,var(--page-text)) }
+.numbers { margin:20px 0 24px; padding:14px 0; border-top:var(--hair); border-bottom:var(--hair); align-items:stretch; gap:0 }
+.numbers div { flex:1; padding-inline:clamp(8px,2.4vw,22px) 0 }
+.numbers div:first-child { padding:0 }
+.numbers div+div { border-inline-start:var(--hair) }
+dd { font-size:clamp(1.15rem,4vw,1.45rem); font-weight:580; letter-spacing:-.03em; font-variant-numeric:tabular-nums }
+section+section { margin-top:26px }
+.chart { padding:clamp(14px,2.5vw,20px); border:var(--hair); border-radius:var(--page-radius-lg,14px); background:var(--page-surface) }
+.switch { gap:2px; padding:3px; border-radius:var(--page-radius,8px); background:var(--page-muted-bg) }
+button { font:inherit; font-size:.82rem; padding:5px 10px; min-height:28px; font-weight:520; color:var(--page-text-2); border:0; border-radius:calc(var(--page-radius,8px) - 2px); background:transparent; cursor:pointer }
+button[aria-pressed=true] { color:var(--page-text); background:var(--page-surface); box-shadow:0 0 0 1px var(--page-border) }
+:focus-visible { outline:2px solid var(--page-accent); outline-offset:3px }
+.bar { display:grid; grid-template-columns:60px 1fr 54px; align-items:center; gap:10px; margin-top:16px; font-size:.9rem }
+.bar svg { width:100%; height:10px; border-radius:4px; background:var(--page-muted-bg) }
+.bar rect { transition:width .24s ease }
+.goal { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; margin-top:14px; border-top:var(--hair); padding-top:12px; font-size:.86rem }
+.goal input { min-width:90px; flex:1; accent-color:var(--page-accent) }
+.goal output { width:100%; color:var(--page-text-2); font-variant-numeric:tabular-nums }
+.bar strong { text-align:end; font-weight:580; font-variant-numeric:tabular-nums }
+figcaption { margin-top:16px }
+.table-wrap { overflow:auto }
+table { width:100%; border-collapse:collapse; margin-top:6px; font-size:.92rem; font-variant-numeric:tabular-nums }
+th,td { border-bottom:var(--hair); padding:10px 0 10px 8px; text-align:right; font-weight:450 }
+th:first-child { padding-left:0; text-align:left }
+thead th { color:var(--page-text-2); font-size:.86rem }
+tbody tr:hover { background:var(--page-muted-bg) }
+details { padding:12px 0; border-bottom:var(--hair); font-size:.94rem }
+summary { cursor:pointer; font-weight:550 }
+details p { color:var(--page-text-2); margin-top:6px; max-width:66ch }
+footer { margin-top:22px }
+@media (max-width:440px) { :root { font-size:14px } .section-head { gap:12px } .trend svg { height:54px } }
+@media (max-width:310px) { .answer { grid-template-columns:1fr } .numbers { flex-direction:column; gap:8px } .numbers div+div { padding:0; border:0 } }
+@media (prefers-reduced-motion:reduce) { .bar rect { transition:none } }
+</style>
+</head>
+<body>
+<main>
+<header data-cv-anchor="report-heading">
+  <div class="period"><span class="tag">Support operations</span><span>Week 24 · 8–14 June</span></div>
+  <h1>First response times</h1>
+</header>
+<div class="answer">
+  <div data-cv-anchor="median-response"><strong class="metric">18 <span class="unit">min</span></strong><span class="metric-note">Median response</span></div>
+  <figure class="trend" data-cv-anchor="daily-trend">
+    <svg role="img" aria-label="Daily median minutes from Monday to Sunday: 24, 21, 22, 16, 19, 14 and 12" viewBox="0 0 240 78" preserveAspectRatio="none">
+      <defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--page-accent)" stop-opacity=".23"/><stop offset="1" stop-color="var(--page-accent)" stop-opacity="0"/></linearGradient></defs>
+      <path d="M2 14 L41 26 L80 22 L119 46 L158 34 L197 54 L236 62 V78 H2 Z" fill="url(#wash)"/>
+      <path d="M2 14 L41 26 L80 22 L119 46 L158 34 L197 54 L236 62" fill="none" stroke="var(--page-accent)" stroke-width="2.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="236" cy="62" r="4" fill="var(--page-accent)"/>
+    </svg>
+    <div class="key"><span>Mon · 24 min</span><span>Sun · 12 min</span></div>
+  </figure>
+</div>
+<p class="takeaway">Customers received a first reply <strong>7 minutes sooner</strong> than last week. Billing still takes the longest, at 31 minutes.</p>
+<dl class="numbers" data-cv-anchor="weekly-figures">
+  <div><dt>Requests</dt><dd>120</dd></div><div><dt>Within target</dt><dd>75%</dd></div><div><dt>Reply target</dt><dd>20 min</dd></div>
+</dl>
+<section class="chart" data-cv-anchor="queue-times">
+  <div class="section-head"><h2>Time by queue</h2><div class="switch" aria-label="Chart period" role="group"><button type="button" aria-pressed="true">This week</button><button type="button" aria-pressed="false">Last week</button></div></div>
+  <figure aria-live="polite"><div class="bar"><span>Account</span><svg aria-hidden="true" viewBox="0 0 40 1" preserveAspectRatio="none"><rect width="12" height="1" fill="var(--page-accent)"/></svg><strong>12 min</strong></div>
+  <div class="bar"><span>Product</span><svg aria-hidden="true" viewBox="0 0 40 1" preserveAspectRatio="none"><rect width="18" height="1" fill="color-mix(in srgb,var(--page-accent) 80%,var(--page-text))"/></svg><strong>18 min</strong></div>
+  <div class="bar"><span>Billing</span><svg aria-hidden="true" viewBox="0 0 40 1" preserveAspectRatio="none"><rect width="31" height="1" fill="color-mix(in srgb,var(--page-accent) 65%,var(--page-text))"/></svg><strong>31 min</strong></div>
+  <figcaption class="caption">Median minutes to first reply this week. Shorter is faster.</figcaption></figure>
+  <div class="goal" data-cv-anchor="goal-test">
+    <label for="target">Try a target</label>
+    <input id="target" type="range" min="5" max="40" step="1" value="20" data-cv-adjust="Target (min)">
+    <output for="target" aria-live="polite"></output>
+  </div>
+</section>
+<section data-cv-anchor="queue-table"><h2>Requests within target</h2>
+  <div class="table-wrap"><table aria-label="Requests answered within twenty minutes in week 24"><thead><tr><th scope="col">Queue</th><th scope="col">Requests</th><th scope="col">Within 20 min</th></tr></thead><tbody>
+  <tr data-cv-anchor="account"><th scope="row">Account</th><td>60</td><td>54 of 60</td></tr>
+  <tr data-cv-anchor="product"><th scope="row">Product</th><td>40</td><td>30 of 40</td></tr>
+  <tr data-cv-anchor="billing"><th scope="row">Billing</th><td>20</td><td>6 of 20</td></tr></tbody></table></div>
+</section>
+<section data-cv-anchor="observations"><h2>What changed</h2>
+  <details data-cv-anchor="account-coverage"><summary>Account coverage improved</summary><p>The morning shift picked up overnight requests before the queue opened. Median response time fell from 20 to 12 minutes.</p></details>
+  <details data-cv-anchor="billing-coverage"><summary>Billing still has a coverage gap</summary><p>Fourteen of twenty billing requests waited beyond the target. The next review will compare waits before and after the afternoon handover.</p></details>
+</section>
+<footer data-cv-anchor="method"><strong>Method.</strong> Illustrative service data. Waiting time runs from the first customer message to the first human reply.</footer>
+</main>
+<script>
+const periods = [[12, 18, 31], [20, 25, 36]];
+const target = document.getElementById('target');
+function showTarget() {
+  const minutes = Number(target.value);
+  const met = [...document.querySelectorAll('.bar strong')].filter(el => parseInt(el.textContent, 10) <= minutes).length;
+  document.querySelector('.goal output').textContent = met + ' of 3 queues have a median of ' + minutes + ' min or less.';
+}
+target.addEventListener('input', showTarget);
+showTarget();
+const buttons = [...document.querySelectorAll('.switch button')];
+buttons.forEach((button, period) => button.addEventListener('click', () => {
+  buttons.forEach((item, index) => item.setAttribute('aria-pressed', String(index === period)));
+  document.querySelectorAll('.bar').forEach((bar, index) => {
+    const minutes = periods[period][index];
+    bar.querySelector('rect').setAttribute('width', String(minutes));
+    bar.querySelector('strong').textContent = minutes + ' min';
+  });
+  showTarget();
+  document.querySelector('figcaption').textContent = 'Median minutes to first reply ' + (period ? 'last week' : 'this week') + '. Shorter is faster.';
+}));
+</script>
+</body>
+</html>

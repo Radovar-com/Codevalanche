@@ -1,0 +1,23 @@
+{
+  "text": "CodevalancheVersion 1.0.1Released Oct 20, 2026© RadovarOK",
+  "rect": {
+    "width": 380,
+    "height": 344
+  },
+  "controls": [
+    {
+      "text": "Radovar",
+      "label": null
+    },
+    {
+      "text": "OK",
+      "label": null
+    }
+  ],
+  "style": [
+    "0px",
+    "14px",
+    "rgb(255, 255, 255)",
+    "rgb(12, 21, 24)"
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "sourceCommit": "3cb7ffb1a1f612d5e4a46244ae5a3c77ad934a70",
+  "method": "ggml_new_tensor_3d + ggml_nbytes, no_alloc=true",
+  "models": {
+    "M01": {
+      "weightTensorBytes": 1615314944,
+      "cacheRowBytes": {
+        "f16": 1024,
+        "q8_0": 544,
+        "q4_0": 288
+      }
+    },
+    "M02": {
+      "weightTensorBytes": 3225939968,
+      "cacheRowBytes": {
+        "f16": 1024,
+        "q8_0": 544,
+        "q4_0": 288
+      }
+    },
+    "M03": {
+      "weightTensorBytes": 4299677696,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M04": {
+      "weightTensorBytes": 5374468096,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M05": {
+      "weightTensorBytes": 8598724608,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M06": {
+      "weightTensorBytes": 5373378560,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M07": {
+      "weightTensorBytes": 8594591744,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M08": {
+      "weightTensorBytes": 10743183360,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M09": {
+      "weightTensorBytes": 16115011584,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M10": {
+      "weightTensorBytes": 18258305024,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M11": {
+      "weightTensorBytes": 23628095488,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M12": {
+      "weightTensorBytes": 45101748224,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M13": {
+      "weightTensorBytes": 30069235712,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M14": {
+      "weightTensorBytes": 38660218880,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    },
+    "M15": {
+      "weightTensorBytes": 68727349248,
+      "cacheRowBytes": {
+        "f16": 2048,
+        "q8_0": 1088,
+        "q4_0": 576
+      }
+    }
+  }
+}

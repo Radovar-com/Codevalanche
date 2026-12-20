@@ -1,0 +1,47 @@
+Exact synthetic fixture excerpts retained when their unused ACP owner was retired.
+Original source: tests/codevalanche-desktop-acp-session-runtime.test.mts
+Original source SHA-256: f4c38ebe8e59af9d7d5fdfccff65dface2917a350977ac317f5b7d5c6aa6c6e1
+These excerpts preserve provenance for the unchanged protocol corpus; they are not executable tests.
+
+Case: micro-agent initialize defaults
+protocolVersion: this.options.protocolVersion ?? 1
+
+Case: micro-agent authenticate response
+if (method === "authenticate") {
+      this.respond(frame.id, {})
+
+Case: micro-agent session new
+this.respond(frame.id, { sessionId: this.sessionId, ...this.options.sessionNewExtra })
+
+Case: session load response
+agent.respond(frame.id, {})
+
+Case: prompt completion
+{ stopReason: "end_turn" }
+
+Case: prompt cancellation
+{ stopReason: "cancelled" }
+
+Case: verbatim nested usage
+const usageFixture = { inputTokens: 41, outputTokens: 7, nested: { cacheReadTokens: 3 } }
+
+Case: reported model identity
+currentModelId: "agent-actual-model"
+
+Case: replayed user message
+{ sessionUpdate: "user_message_chunk", content: { type: "text", text: "replayed-1" } }
+
+Case: plan update
+{ sessionUpdate: "plan", entries: [] }
+
+Case: tool diff artifact
+{ type: "diff", path: "src/example.ts", oldText: "const a = 1", newText: "const a = 2" }
+
+Case: permission with provider option IDs
+{ optionId: "agent-opaque-11", name: "Allow", kind: "allow_once" }
+
+Case: cancel permission option
+options: [{ optionId: "opt-reject", name: "Reject", kind: "reject_once" }]
+
+Case: auth required RPC error
+agent.respondError(frame.id, 401, "auth required")

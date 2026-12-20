@@ -1,0 +1,968 @@
+{
+  "parseCases": [
+    {
+      "body": "{}",
+      "result": null
+    },
+    {
+      "body": "null",
+      "result": null
+    },
+    {
+      "body": "[]",
+      "result": null
+    },
+    {
+      "body": "broken",
+      "result": null
+    },
+    {
+      "body": "{\"tests\":\"unknown\",\"changed\":false,\"failed\":false}",
+      "result": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": false
+      }
+    },
+    {
+      "body": "{\"failed\":true,\"changed\":true,\"tests\":\"passed\"}",
+      "result": {
+        "tests": "passed",
+        "changed": true,
+        "failed": true
+      }
+    },
+    {
+      "body": "{\"tests\":\"failed\",\"changed\":0,\"failed\":false}",
+      "result": null
+    },
+    {
+      "body": "{\"tests\":\"failed\",\"changed\":false,\"failed\":false,\"secret\":\"never echoed\"}",
+      "result": null
+    },
+    {
+      "body": "{\"tests\":\"failed\",\"changed\":false,\"failed\":false}",
+      "result": {
+        "tests": "failed",
+        "changed": false,
+        "failed": false
+      }
+    },
+    {
+      "body": "{\"tests\":\"Passed\",\"changed\":false,\"failed\":false}",
+      "result": null
+    }
+  ],
+  "rules": [
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": false
+      },
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": true
+      },
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": false
+      },
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": true
+      },
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": false
+      },
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": true
+      },
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": false
+      },
+      "result": "commit"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": true
+      },
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": false
+      },
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": true
+      },
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": true
+      },
+      "result": "review"
+    }
+  ],
+  "resolutions": [
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "commit",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "unexpected",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": null,
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "commit",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "unexpected",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": null,
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "commit",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "unexpected",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": null,
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "commit",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "unexpected",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "failed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": null,
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "commit",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "unexpected",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": null,
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "commit",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "unexpected",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": null,
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "commit",
+      "result": "commit"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "unexpected",
+      "result": "commit"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": null,
+      "result": "commit"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "commit",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "unexpected",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "passed",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": null,
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "commit",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": "unexpected",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": false
+      },
+      "predicted": null,
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "commit",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": "unexpected",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": false,
+        "failed": true
+      },
+      "predicted": null,
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "commit",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": "unexpected",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "predicted": null,
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "fix_tests",
+      "result": "fix_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "run_tests",
+      "result": "run_tests"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "commit",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "review",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": "unexpected",
+      "result": "review"
+    },
+    {
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": true
+      },
+      "predicted": null,
+      "result": "review"
+    }
+  ],
+  "availability": [
+    {
+      "preference": null,
+      "tags": [],
+      "result": {
+        "installed": false,
+        "enabled": false
+      }
+    },
+    {
+      "preference": null,
+      "tags": [
+        "person-defined-model"
+      ],
+      "result": {
+        "installed": true,
+        "enabled": true
+      }
+    },
+    {
+      "preference": false,
+      "tags": [],
+      "result": {
+        "installed": false,
+        "enabled": false
+      }
+    },
+    {
+      "preference": false,
+      "tags": [
+        "person-defined-model"
+      ],
+      "result": {
+        "installed": true,
+        "enabled": false
+      }
+    },
+    {
+      "preference": true,
+      "tags": [],
+      "result": {
+        "installed": false,
+        "enabled": false
+      }
+    },
+    {
+      "preference": true,
+      "tags": [
+        "person-defined-model"
+      ],
+      "result": {
+        "installed": true,
+        "enabled": true
+      }
+    }
+  ],
+  "service": [
+    {
+      "config": {
+        "preference": true,
+        "tags": [],
+        "predicted": "commit"
+      },
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "result": null
+    },
+    {
+      "config": {
+        "preference": false,
+        "tags": [
+          "person-model"
+        ],
+        "predicted": "review"
+      },
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "result": null
+    },
+    {
+      "config": {
+        "preference": null,
+        "tags": [
+          "person-model"
+        ],
+        "predicted": "commit"
+      },
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "result": "run_tests"
+    },
+    {
+      "config": {
+        "preference": true,
+        "tags": [
+          "person-model"
+        ],
+        "predicted": null
+      },
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "result": "run_tests"
+    },
+    {
+      "config": {
+        "preference": true,
+        "tags": [
+          "person-model"
+        ],
+        "predicted": "review",
+        "predictError": true
+      },
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "result": "run_tests"
+    },
+    {
+      "config": {
+        "preference": true,
+        "tags": [
+          "person-model"
+        ],
+        "predicted": "review",
+        "metadataError": true
+      },
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "result": null
+    },
+    {
+      "config": {
+        "preference": true,
+        "tags": [
+          "person-model"
+        ],
+        "predicted": "review",
+        "cancelled": true
+      },
+      "facts": {
+        "tests": "unknown",
+        "changed": true,
+        "failed": false
+      },
+      "result": null
+    }
+  ]
+}

@@ -1,0 +1,715 @@
+{
+ "units": {
+  "astral": "😀",
+  "cjk": "中",
+  "combining": "é",
+  "ascii": "a"
+ },
+ "cases": [
+  {
+   "id": "fn2.accounts.alias",
+   "limit": 1024,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 1024,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 1025,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 1024,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 1025,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 512,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 513,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 1024,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 1025,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "fn2.plugins.query.workspaceId",
+   "limit": 4096,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 4096,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 4097,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 4096,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 4097,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 2048,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 2049,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 4096,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 4097,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "fn2.models.fresh",
+   "limit": 8,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 8,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 9,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 8,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 9,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 4,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 5,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 8,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 9,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "fn3.route-input.max",
+   "limit": 3,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 3,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 4,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 3,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 4,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 1,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 2,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 3,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 4,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "fn3.run-id",
+   "limit": 512,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 512,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 513,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 512,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 513,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 256,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 257,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 512,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 513,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "fn3.code-search.query",
+   "limit": 160,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 160,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 161,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 160,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 161,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 80,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 81,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 160,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 161,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "projects.git.query.path",
+   "limit": 4096,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 4096,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 4097,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 4096,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 4097,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 2048,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 2049,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 4096,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 4097,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "projects.model-preference.modelId",
+   "limit": 200,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 200,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 201,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 200,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 201,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 100,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 101,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 200,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 201,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "projects.git-settings.branchPrefix",
+   "limit": 64,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 64,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 65,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 64,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 65,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 32,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 33,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 64,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 65,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "projects.start-screenshot.fileName",
+   "limit": 240,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 240,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 241,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 240,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 241,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 120,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 121,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 240,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 241,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "publishing.prepare.name",
+   "limit": 100,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 100,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 101,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 100,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 101,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 50,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 51,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 100,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 101,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "publishing.publish.token",
+   "limit": 64,
+   "kind": "length",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 64,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 65,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 64,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 65,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 32,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 33,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 64,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 65,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "publishing.vercel.token.min",
+   "limit": 8,
+   "kind": "min",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 7,
+     "ok": false
+    },
+    {
+     "unit": "astral",
+     "count": 8,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 7,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 8,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 3,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 4,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 7,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 8,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "conversations.message.title",
+   "limit": 160,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 160,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 161,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 160,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 161,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 80,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 81,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 160,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 161,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "conversations.summary.title",
+   "limit": 120,
+   "kind": "max",
+   "values": [
+    {
+     "unit": "astral",
+     "count": 120,
+     "ok": true
+    },
+    {
+     "unit": "astral",
+     "count": 121,
+     "ok": false
+    },
+    {
+     "unit": "cjk",
+     "count": 120,
+     "ok": true
+    },
+    {
+     "unit": "cjk",
+     "count": 121,
+     "ok": false
+    },
+    {
+     "unit": "combining",
+     "count": 60,
+     "ok": true
+    },
+    {
+     "unit": "combining",
+     "count": 61,
+     "ok": false
+    },
+    {
+     "unit": "ascii",
+     "count": 120,
+     "ok": true
+    },
+    {
+     "unit": "ascii",
+     "count": 121,
+     "ok": false
+    }
+   ]
+  }
+ ]
+}

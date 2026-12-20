@@ -1,0 +1,22 @@
+{
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA4eOPkTx/ybjHPAEZZAbpq7SDtOVpEFAF1irDJv+FZFg=\n-----END PUBLIC KEY-----\n",
+  "canonical": "{\"array\":[true,null,\"ș漢\\n\"],\"large\":1e+21,\"negativeZero\":0,\"small\":1e-7,\"version\":\"1.2.0\",\"𐀀\":2,\"\":1}",
+  "document": {
+    "version": "1.2.0",
+    "": 1,
+    "𐀀": 2,
+    "large": 1e+21,
+    "small": 1e-7,
+    "negativeZero": 0,
+    "array": [
+      true,
+      null,
+      "ș漢\n"
+    ],
+    "feedSignature": {
+      "schema": "codevalanche.desktop-update-feed-signature@1",
+      "keyId": "ed25519-83e4b1f453d354c3",
+      "signature": "iaW/ixxyKNsRhgfY2tVILm2sb0foStazw8WP/kUUMYh9RXBYDW2H++tl66Q4wWqoKvz81Vm0o/HkAMRL+9LuDQ=="
+    }
+  }
+}

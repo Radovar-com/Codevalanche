@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "studio-skeleton-controls"
+description = "Allows only the three caption actions while the exact bundled Studio startup document is displayed."
+commands.allow = ["window_close", "window_minimize", "window_toggle_maximize"]

@@ -1,0 +1,5 @@
+# Contact details for the desktop project
+Contact: mailto:security@radovar.com
+Expires: 2027-10-16T00:00:00.000Z
+Preferred-Languages: en
+Policy: https://github.com/Radovar-com/Codevalanche/blob/main/SECURITY.md

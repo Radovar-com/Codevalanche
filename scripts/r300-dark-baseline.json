@@ -1,0 +1,5 @@
+{
+  "format": "r300-dark-test-baseline/v1",
+  "note": "Test files that exist on disk but that no npm lane runs. This set may only SHRINK. Regenerate with: node scripts/r300-dark-baseline.mjs --write. Reducing it is backlog (North Star plan, Phase 0.2), never a release gate.",
+  "darkTestFiles": []
+}

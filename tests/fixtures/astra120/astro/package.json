@@ -1,0 +1,11 @@
+{
+  "name": "astra120-astro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev"
+  },
+  "dependencies": {
+    "astro": "5.13.5"
+  }
+}

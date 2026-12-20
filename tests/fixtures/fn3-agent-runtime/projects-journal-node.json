@@ -1,0 +1,7368 @@
+{
+ "source": "lib/projects/codevalancheProjectsControlValidation.ts, lib/projects/codevalancheProjectsControlJournal.ts, lib/agent/codevalancheAgentEventLogValidation.ts",
+ "canonical": [
+  {
+   "value": null,
+   "canonical": "null",
+   "hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+  },
+  {
+   "value": true,
+   "canonical": "true",
+   "hash": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+  },
+  {
+   "value": false,
+   "canonical": "false",
+   "hash": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+  },
+  {
+   "value": 0,
+   "canonical": "0",
+   "hash": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+  },
+  {
+   "value": 0,
+   "canonical": "0",
+   "hash": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+  },
+  {
+   "value": 1,
+   "canonical": "1",
+   "hash": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+  },
+  {
+   "value": -1.5,
+   "canonical": "-1.5",
+   "hash": "37c2b212b94e5372b33df924ea2a91182d90c237d0bf942c1768e794ebef2376"
+  },
+  {
+   "value": 0.1,
+   "canonical": "0.1",
+   "hash": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310"
+  },
+  {
+   "value": 1e+21,
+   "canonical": "1e+21",
+   "hash": "241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c"
+  },
+  {
+   "value": 1.5e-7,
+   "canonical": "1.5e-7",
+   "hash": "bbe54b73760f9025086de0202c3caa81352dc0260869890c9dca3cda39ba767f"
+  },
+  {
+   "value": 123456789012345680000,
+   "canonical": "123456789012345680000",
+   "hash": "725abf175290195635e55a971cf88e02a46d6d56e964ec2d8bc47614b9559062"
+  },
+  {
+   "value": 9007199254740992,
+   "canonical": "9007199254740992",
+   "hash": "c681da39d7273a6a24c15c9cac3a75526ff2ecf8ba4ee60346a0c70c8163bdb2"
+  },
+  {
+   "value": "",
+   "canonical": "\"\"",
+   "hash": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+  },
+  {
+   "value": "a\"b\\c",
+   "canonical": "\"a\\\"b\\\\c\"",
+   "hash": "29e409e74462be098277d1428e52e22cd782e73a9f50b4f4f26e6527ab583eca"
+  },
+  {
+   "value": "\u0000\u001f  ",
+   "canonical": "\"\\u0000\\u001f  \"",
+   "hash": "20250f65f91885f26c6963687e899a06824bb2d578e1142b36973ba1ef72b181"
+  },
+  {
+   "value": "é😀",
+   "canonical": "\"é😀\"",
+   "hash": "5120b0dbdd5539f03b48389a6740c87aa497758ca96b3d69165453c9e01f3235"
+  },
+  {
+   "value": [],
+   "canonical": "[]",
+   "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  {
+   "value": [
+    1,
+    "x",
+    null,
+    [
+     2,
+     {}
+    ]
+   ],
+   "canonical": "[1,\"x\",null,[2,{}]]",
+   "hash": "22dc8b0d13d8ddae40ffea31884b73d0993e4c9c1d3dc6d94b510d488bfafa0e"
+  },
+  {
+   "value": {},
+   "canonical": "{}",
+   "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  {
+   "value": {
+    "9": 5,
+    "10": 4,
+    "b": 1,
+    "a": 2,
+    "A": 3,
+    "é": 6,
+    "￿": 7,
+    "😀": 8,
+    "": 9
+   },
+   "canonical": "{\"\":9,\"10\":4,\"9\":5,\"A\":3,\"a\":2,\"b\":1,\"é\":6,\"😀\":8,\"￿\":7}",
+   "hash": "7d0bd1edebfba2d78f87b74e655db58561670135ad4e6bf9fdc2913aed7e5858"
+  },
+  {
+   "value": {
+    "kind": "projects.transition",
+    "change": {
+     "threads": {
+      "t2": {
+       "status": "working",
+       "runIds": [
+        "r2",
+        "r1"
+       ]
+      },
+      "t1": {
+       "status": "pending"
+      }
+     }
+    }
+   },
+   "canonical": "{\"change\":{\"threads\":{\"t1\":{\"status\":\"pending\"},\"t2\":{\"runIds\":[\"r2\",\"r1\"],\"status\":\"working\"}}},\"kind\":\"projects.transition\"}",
+   "hash": "f110045a6ed0a26133dfb7171dc94cf0711d3a8c9d74574afbdd88104611efa6"
+  },
+  {
+   "value": {
+    "nested": {
+     "z": [
+      {
+       "y": 1,
+       "x": 2
+      }
+     ],
+     "a": {
+      "c": {
+       "e": 1,
+       "d": 2
+      }
+     }
+    }
+   },
+   "canonical": "{\"nested\":{\"a\":{\"c\":{\"d\":2,\"e\":1}},\"z\":[{\"x\":2,\"y\":1}]}}",
+   "hash": "9dbddefaabd2fb23cc30e935a45757bd22920b17aa2915348bde6fbcc976d515"
+  }
+ ],
+ "ids": [
+  {
+   "domain": "operation",
+   "parts": [
+    "a",
+    1,
+    null
+   ],
+   "id": "operation:0ae764bffd3a17b6454c8d9ebf712311d9b92efce67a4e4ea4f095fc05ed0122"
+  },
+  {
+   "domain": "thread",
+   "parts": [],
+   "id": "thread:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  {
+   "domain": "x",
+   "parts": [
+    {
+     "b": 1,
+     "a": [
+      2
+     ]
+    },
+    "é"
+   ],
+   "id": "x:8a8ea4499f2b54a8345bd50a09e900732890249ae4fd0dd34dd0fccf7eae8647"
+  }
+ ],
+ "streamIds": [
+  {
+   "scope": {
+    "tenantId": "t1",
+    "principalId": "p1",
+    "projectId": "ws1"
+   },
+   "ok": true,
+   "value": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc"
+  },
+  {
+   "scope": {
+    "projectId": "ws1",
+    "principalId": "p1",
+    "tenantId": "t1"
+   },
+   "ok": true,
+   "value": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc"
+  },
+  {
+   "scope": {
+    "tenantId": "t\"é😀",
+    "principalId": "p\n",
+    "projectId": "w "
+   },
+   "ok": true,
+   "value": "project-control:9e4aecdfbf9874baf81dbcb04aae2a23411193c1a4ce48516923cdfb1f43af97"
+  },
+  {
+   "scope": {
+    "tenantId": "",
+    "principalId": "p",
+    "projectId": "w"
+   },
+   "ok": false,
+   "error": "project_control_invalid_scope"
+  },
+  {
+   "scope": {
+    "tenantId": "  ",
+    "principalId": "p",
+    "projectId": "w"
+   },
+   "ok": false,
+   "error": "project_control_invalid_scope"
+  },
+  {
+   "scope": {
+    "tenantId": "t",
+    "principalId": "p"
+   },
+   "ok": false,
+   "error": "project_control_invalid_scope"
+  },
+  {
+   "scope": {
+    "tenantId": 1,
+    "principalId": "p",
+    "projectId": "w"
+   },
+   "ok": false,
+   "error": "project_control_invalid_scope"
+  },
+  {
+   "scope": null,
+   "ok": false,
+   "error": "project_control_invalid_scope"
+  },
+  {
+   "scope": [],
+   "ok": false,
+   "error": "project_control_invalid_scope"
+  },
+  {
+   "scope": "t",
+   "ok": false,
+   "error": "project_control_invalid_scope"
+  },
+  {
+   "scope": {
+    "tenantId": " ﻿",
+    "principalId": "p",
+    "projectId": "w"
+   },
+   "ok": false,
+   "error": "project_control_invalid_scope"
+  }
+ ],
+ "validation": [
+  {
+   "name": "valid",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": true,
+    "errors": []
+   }
+  },
+  {
+   "name": "single",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": true,
+    "errors": []
+   }
+  },
+  {
+   "name": "payload_v2",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 2,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "unsupported_payload_version:project.transition:2",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "payload_v_missing",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "unsupported_payload_version:project.transition:undefined",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "payload_v_string",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": "1",
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "unsupported_payload_version:project.transition:1",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "ts_missing",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "missing_ts:2",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "ts_empty",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "missing_ts:3"
+    ]
+   }
+  },
+  {
+   "name": "ts_zero",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": 0,
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "missing_ts:3"
+    ]
+   }
+  },
+  {
+   "name": "first_transition",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "first_event_must_be_project_created",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "duplicate_created",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "duplicate_project_created",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "payload_null",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": null
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_payload",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "payload_array",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": [
+      1
+     ]
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_scope",
+     "project_control_invalid_revision",
+     "project_control_invalid_expectedRevision",
+     "project_control_invalid_controllerTerm",
+     "project_control_invalid_expectedControllerTerm",
+     "project_control_stale_revision",
+     "project_control_invalid_revision",
+     "project_control_stale_term",
+     "project_control_invalid_term",
+     "project_control_invalid_operation",
+     "project_control_invalid_request_hash",
+     "project_control_data_not_json",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "payload_string",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": "x"
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_payload",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "scope_other",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws2"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_scope_mismatch",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "scope_missing",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_scope",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "scope_blank",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": " ",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_scope",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "revision_negative",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": -1,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_revision",
+     "project_control_invalid_revision",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "revision_fraction",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2.5,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_revision",
+     "project_control_invalid_revision",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "revision_string",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": "2",
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_revision",
+     "project_control_invalid_revision",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "revision_unsafe",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 9007199254740992,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_revision",
+     "project_control_invalid_revision",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "revision_float_integer",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": true,
+    "errors": []
+   }
+  },
+  {
+   "name": "expected_revision_wrong",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 5,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_stale_revision",
+     "project_control_invalid_revision",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "expected_revision_null",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": null,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_expectedRevision",
+     "project_control_stale_revision",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "expected_revision_string",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": "0",
+      "revision": "01",
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_revision",
+     "project_control_invalid_expectedRevision",
+     "project_control_stale_revision",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "expected_revision_bool",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": true,
+      "revision": 2,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_expectedRevision",
+     "project_control_stale_revision",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "expected_revision_array",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": [
+       0
+      ],
+      "revision": "01",
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_revision",
+     "project_control_invalid_expectedRevision",
+     "project_control_stale_revision",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "expected_revision_object",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": {},
+      "revision": "[object Object]1",
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_revision",
+     "project_control_invalid_expectedRevision",
+     "project_control_stale_revision",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "expected_revision_missing",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_expectedRevision",
+     "project_control_stale_revision",
+     "project_control_invalid_revision",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "term_jump",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 3,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_term",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "term_next",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 2,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 2,
+      "controllerTerm": 2,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": true,
+    "errors": []
+   }
+  },
+  {
+   "name": "term_back",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 2,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 2,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_term"
+    ]
+   }
+  },
+  {
+   "name": "term_first_zero",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 0,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "term_first_two",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 2,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "expected_term_wrong",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_stale_term",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "operation_empty",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_operation",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "operation_blank",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": " \t",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_operation",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "operation_missing",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_operation",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "operation_number",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": 7,
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_operation",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "operation_duplicate",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_duplicate_operation"
+    ]
+   }
+  },
+  {
+   "name": "hash_upper",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6CA4E81E6866D9ADD8FCFA334A5FC7FBE4EA6FB82A4FE7B3634C60D63E8880E0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_request_hash",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "hash_short",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "abc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_request_hash",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "hash_missing",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_request_hash",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "hash_newline",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0\n",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_request_hash",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "data_array",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": []
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_data_not_json",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "data_null",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": null
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_data_not_json",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "data_string",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": "x"
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_data_not_json",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "data_missing",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0"
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_data_not_json",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "data_unknown_kind",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "something.else",
+       "n": 1
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": true,
+    "errors": []
+   }
+  },
+  {
+   "name": "grant_takeover",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      },
+      "leaseGrant": {
+       "ownerId": "o2",
+       "previousOwnerId": "o1",
+       "acquiredAt": "2026-11-01T00:00:00.000Z",
+       "heartbeatAt": "2026-11-01T00:00:00.000Z",
+       "expiresAt": "2026-11-01T00:00:30.000Z",
+       "previousHeartbeatAt": "2026-10-31T00:00:00.000Z",
+       "previousExpiresAt": "2026-10-31T00:00:30.000Z",
+       "reason": "takeover"
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": true,
+    "errors": []
+   }
+  },
+  {
+   "name": "grant_first_event",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      },
+      "leaseGrant": {
+       "ownerId": "o2",
+       "previousOwnerId": "o1",
+       "acquiredAt": "2026-11-01T00:00:00.000Z",
+       "heartbeatAt": "2026-11-01T00:00:00.000Z",
+       "expiresAt": "2026-11-01T00:00:30.000Z",
+       "previousHeartbeatAt": "2026-10-31T00:00:00.000Z",
+       "previousExpiresAt": "2026-10-31T00:00:30.000Z",
+       "reason": "takeover"
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_lease_takeover",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term",
+     "first_event_must_be_project_created",
+     "project_control_stale_revision",
+     "project_control_stale_term"
+    ]
+   }
+  },
+  {
+   "name": "grant_null",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      },
+      "leaseGrant": null
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "invalid_codevalanche_run_lease_grant:2",
+     "project_control_invalid_lease_takeover",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "grant_renewed",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      },
+      "leaseGrant": {
+       "ownerId": "o2",
+       "previousOwnerId": "o1",
+       "acquiredAt": "2026-11-01T00:00:00.000Z",
+       "heartbeatAt": "2026-11-01T00:00:00.000Z",
+       "expiresAt": "2026-11-01T00:00:30.000Z",
+       "previousHeartbeatAt": "2026-10-31T00:00:00.000Z",
+       "previousExpiresAt": "2026-10-31T00:00:30.000Z",
+       "reason": "renewed"
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_lease_takeover",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "grant_empty_object",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      },
+      "leaseGrant": {}
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "missing_lease_owner:2",
+     "missing_lease_acquired_at:2",
+     "missing_lease_heartbeat_at:2",
+     "missing_lease_expires_at:2",
+     "invalid_lease_reason:2",
+     "project_control_invalid_lease_takeover",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "grant_no_previous_owner",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      },
+      "leaseGrant": {
+       "ownerId": "o2",
+       "previousOwnerId": null,
+       "acquiredAt": "2026-11-01T00:00:00.000Z",
+       "heartbeatAt": "2026-11-01T00:00:00.000Z",
+       "expiresAt": "2026-11-01T00:00:30.000Z",
+       "previousHeartbeatAt": "2026-10-31T00:00:00.000Z",
+       "previousExpiresAt": "2026-10-31T00:00:30.000Z",
+       "reason": "takeover"
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "missing_takeover_previous_owner:2",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "grant_blank_fields",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      },
+      "leaseGrant": {
+       "ownerId": " ",
+       "previousOwnerId": "o1",
+       "acquiredAt": "",
+       "heartbeatAt": 1,
+       "expiresAt": null,
+       "previousHeartbeatAt": "2026-10-31T00:00:00.000Z",
+       "previousExpiresAt": "2026-10-31T00:00:30.000Z",
+       "reason": 0
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "missing_lease_owner:2",
+     "missing_lease_acquired_at:2",
+     "missing_lease_heartbeat_at:2",
+     "missing_lease_expires_at:2",
+     "invalid_lease_reason:2",
+     "project_control_invalid_lease_takeover",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "grant_array",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      },
+      "leaseGrant": []
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "missing_lease_owner:2",
+     "missing_lease_acquired_at:2",
+     "missing_lease_heartbeat_at:2",
+     "missing_lease_expires_at:2",
+     "invalid_lease_reason:2",
+     "project_control_invalid_lease_takeover",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "seq_gap",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 5,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "non_contiguous_seq:5"
+    ]
+   }
+  },
+  {
+   "name": "seq_string",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": "2",
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "non_contiguous_seq:2"
+    ]
+   }
+  },
+  {
+   "name": "envelope_v2",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 2,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "unsupported_envelope_version:2"
+    ]
+   }
+  },
+  {
+   "name": "mixed_native_event",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "run.checkpointed",
+     "payloadV": 1,
+     "payload": {}
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "mixed_native_project_domain",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "other_run_id",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:0000000000000000000000000000000000000000000000000000000000000000",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "mixed_run_ids",
+     "project_control_scope_mismatch"
+    ]
+   }
+  },
+  {
+   "name": "several_errors",
+   "domain": "project",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.created",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 0,
+      "revision": 1,
+      "expectedControllerTerm": 0,
+      "controllerTerm": 1,
+      "operationId": "op1",
+      "requestHash": "a47aac447e3b317bdaaab01db2875063987819c642a56576bc658085dda4c2cc",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 1
+        }
+       }
+      }
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": null,
+      "expectedRevision": 1,
+      "revision": -1,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "",
+      "requestHash": 1,
+      "data": null
+     }
+    },
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 3,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 2,
+      "revision": 3,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op3",
+      "requestHash": "86dc99cf2540f3414552c5c98f93596831f577043602718e35fe29add02a3912",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 3
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "project_control_invalid_scope",
+     "project_control_invalid_revision",
+     "project_control_invalid_revision",
+     "project_control_invalid_operation",
+     "project_control_invalid_request_hash",
+     "project_control_data_not_json",
+     "project_control_stale_revision"
+    ]
+   }
+  },
+  {
+   "name": "native_with_control_id",
+   "domain": "native",
+   "events": [
+    {
+     "v": 1,
+     "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "run.started",
+     "payloadV": 1,
+     "payload": {
+      "actor": {
+       "id": "u1",
+       "kind": "local_user"
+      },
+      "workspace": {
+       "id": "w1"
+      },
+      "permissionSnapshot": []
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "mixed_native_project_domain"
+    ]
+   }
+  },
+  {
+   "name": "native_then_project_event",
+   "domain": "native",
+   "events": [
+    {
+     "v": 1,
+     "runId": "run_1",
+     "seq": 1,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "run.started",
+     "payloadV": 1,
+     "payload": {
+      "actor": {
+       "id": "u1",
+       "kind": "local_user"
+      },
+      "workspace": {
+       "id": "w1"
+      },
+      "permissionSnapshot": []
+     }
+    },
+    {
+     "v": 1,
+     "runId": "run_1",
+     "seq": 2,
+     "ts": "2026-11-01T00:00:00.000Z",
+     "kind": "project.transition",
+     "payloadV": 1,
+     "payload": {
+      "scope": {
+       "tenantId": "t1",
+       "principalId": "p1",
+       "projectId": "ws1"
+      },
+      "expectedRevision": 1,
+      "revision": 2,
+      "expectedControllerTerm": 1,
+      "controllerTerm": 1,
+      "operationId": "op2",
+      "requestHash": "6ca4e81e6866d9add8fcfa334a5fc7fbe4ea6fb82a4fe7b3634c60d63e8880e0",
+      "data": {
+       "kind": "projects.transition",
+       "change": {
+        "project": {
+         "mode": "coordinator",
+         "lifecycle": "active",
+         "n": 2
+        }
+       }
+      }
+     }
+    }
+   ],
+   "verdict": {
+    "ok": false,
+    "errors": [
+     "mixed_native_project_domain"
+    ]
+   }
+  }
+ ],
+ "journal": {
+  "scope": {
+   "tenantId": "t1",
+   "principalId": "p1",
+   "projectId": "ws1"
+  },
+  "now": "2026-11-01T00:00:01.000Z",
+  "appends": [
+   {
+    "request": {
+     "operationId": "op1",
+     "expectedRevision": 0,
+     "expectedControllerTerm": 0,
+     "data": {
+      "kind": "projects.transition",
+      "change": {
+       "project": {
+        "mode": "coordinator",
+        "lifecycle": "active",
+        "coordinatorThreadId": "thread:c"
+       }
+      }
+     }
+    },
+    "ok": true,
+    "value": {
+     "streamId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "eventId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc:1",
+     "seq": 1,
+     "revision": 1,
+     "controllerTerm": 1,
+     "operationId": "op1",
+     "requestHash": "652668decb2020f3c9581f040659b2092bbeb719d51f97ad87c4a0f41ad12a4c"
+    }
+   },
+   {
+    "request": {
+     "operationId": "op1",
+     "expectedRevision": 0,
+     "expectedControllerTerm": 0,
+     "data": {
+      "kind": "projects.transition",
+      "change": {
+       "project": {
+        "mode": "coordinator",
+        "lifecycle": "active",
+        "coordinatorThreadId": "thread:c"
+       }
+      }
+     }
+    },
+    "ok": true,
+    "value": {
+     "streamId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "eventId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc:1",
+     "seq": 1,
+     "revision": 1,
+     "controllerTerm": 1,
+     "operationId": "op1",
+     "requestHash": "652668decb2020f3c9581f040659b2092bbeb719d51f97ad87c4a0f41ad12a4c"
+    }
+   },
+   {
+    "request": {
+     "operationId": "op1",
+     "expectedRevision": 1,
+     "expectedControllerTerm": 1,
+     "data": {
+      "kind": "projects.transition",
+      "change": {
+       "project": {
+        "mode": "coordinator",
+        "lifecycle": "active",
+        "coordinatorThreadId": "thread:c"
+       }
+      },
+      "other": true
+     }
+    },
+    "ok": false,
+    "error": "project_control_idempotency_conflict"
+   },
+   {
+    "request": {
+     "operationId": "op2",
+     "expectedRevision": 0,
+     "expectedControllerTerm": 1,
+     "data": {
+      "kind": "projects.transition",
+      "change": {}
+     }
+    },
+    "ok": false,
+    "error": "project_control_stale_revision"
+   },
+   {
+    "request": {
+     "operationId": "op2",
+     "expectedRevision": 1,
+     "expectedControllerTerm": 0,
+     "data": {
+      "kind": "projects.transition",
+      "change": {}
+     }
+    },
+    "ok": false,
+    "error": "project_control_stale_term"
+   },
+   {
+    "request": {
+     "operationId": "op2",
+     "expectedRevision": 1,
+     "expectedControllerTerm": 1,
+     "controllerTerm": 2,
+     "data": {
+      "kind": "projects.transition",
+      "change": {
+       "threads": {
+        "b": {
+         "z": 1,
+         "a": "é"
+        },
+        "a": {
+         "n": 1.5e-7
+        }
+       }
+      }
+     }
+    },
+    "ok": true,
+    "value": {
+     "streamId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "eventId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc:2",
+     "seq": 2,
+     "revision": 2,
+     "controllerTerm": 2,
+     "operationId": "op2",
+     "requestHash": "a2501eb5e4a136eea3e515452c4d0d203188fd1fe5dafc8360e22f5cd78711ab"
+    }
+   },
+   {
+    "request": {
+     "operationId": "op3",
+     "expectedRevision": 2,
+     "expectedControllerTerm": 2,
+     "data": {
+      "zeta": [
+       3,
+       {
+        "y": null,
+        "x": 0
+       }
+      ],
+      "alpha": "x"
+     }
+    },
+    "ok": true,
+    "value": {
+     "streamId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "eventId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc:3",
+     "seq": 3,
+     "revision": 3,
+     "controllerTerm": 2,
+     "operationId": "op3",
+     "requestHash": "dbb0d18a87b46d58b6271fcdc468017fe437c709bbaa35f531dd6cd70da6e0e0"
+    }
+   },
+   {
+    "request": {
+     "operationId": "op4",
+     "expectedRevision": 3,
+     "expectedControllerTerm": 2,
+     "data": {
+      "kind": "projects.transition",
+      "change": {}
+     },
+     "leaseGrant": {
+      "ownerId": "o2",
+      "previousOwnerId": "o1",
+      "acquiredAt": "2026-11-01T00:00:00.000Z",
+      "heartbeatAt": "2026-11-01T00:00:00.000Z",
+      "expiresAt": "2026-11-01T00:00:30.000Z",
+      "previousHeartbeatAt": "2026-10-31T00:00:00.000Z",
+      "previousExpiresAt": "2026-10-31T00:00:30.000Z",
+      "reason": "takeover"
+     }
+    },
+    "ok": true,
+    "value": {
+     "streamId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "eventId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc:4",
+     "seq": 4,
+     "revision": 4,
+     "controllerTerm": 2,
+     "operationId": "op4",
+     "requestHash": "3755695d46fae8f3f550abc911239c6924c440445941c989379b5d9575c430e0"
+    }
+   },
+   {
+    "request": {
+     "operationId": "op4",
+     "expectedRevision": 3,
+     "expectedControllerTerm": 2,
+     "data": {
+      "kind": "projects.transition",
+      "change": {}
+     }
+    },
+    "ok": true,
+    "value": {
+     "streamId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+     "eventId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc:4",
+     "seq": 4,
+     "revision": 4,
+     "controllerTerm": 2,
+     "operationId": "op4",
+     "requestHash": "3755695d46fae8f3f550abc911239c6924c440445941c989379b5d9575c430e0"
+    }
+   },
+   {
+    "request": {
+     "operationId": "op5",
+     "expectedRevision": 4,
+     "expectedControllerTerm": 2,
+     "data": {
+      "kind": "projects.transition",
+      "change": {}
+     },
+     "leaseGrant": {
+      "ownerId": "o2",
+      "previousOwnerId": "o1",
+      "acquiredAt": "2026-11-01T00:00:00.000Z",
+      "heartbeatAt": "2026-11-01T00:00:00.000Z",
+      "expiresAt": "2026-11-01T00:00:30.000Z",
+      "previousHeartbeatAt": "2026-10-31T00:00:00.000Z",
+      "previousExpiresAt": "2026-10-31T00:00:30.000Z",
+      "reason": "renewed"
+     }
+    },
+    "ok": false,
+    "error": "invalid_codevalanche_agent_event_log:project_control_invalid_lease_takeover"
+   },
+   {
+    "request": {
+     "operationId": "op5",
+     "expectedRevision": 4,
+     "expectedControllerTerm": 2,
+     "controllerTerm": 4,
+     "data": {
+      "kind": "x"
+     }
+    },
+    "ok": false,
+    "error": "invalid_codevalanche_agent_event_log:project_control_invalid_term"
+   },
+   {
+    "request": {
+     "operationId": "op5",
+     "expectedRevision": 4,
+     "expectedControllerTerm": 0,
+     "data": {
+      "kind": "x"
+     }
+    },
+    "ok": false,
+    "error": "project_control_stale_term"
+   }
+  ],
+  "committed": [
+   {
+    "v": 1,
+    "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+    "seq": 1,
+    "ts": "2026-11-01T00:00:01.000Z",
+    "kind": "project.created",
+    "payloadV": 1,
+    "payload": {
+     "scope": {
+      "tenantId": "t1",
+      "principalId": "p1",
+      "projectId": "ws1"
+     },
+     "expectedRevision": 0,
+     "revision": 1,
+     "expectedControllerTerm": 0,
+     "controllerTerm": 1,
+     "operationId": "op1",
+     "requestHash": "652668decb2020f3c9581f040659b2092bbeb719d51f97ad87c4a0f41ad12a4c",
+     "data": {
+      "change": {
+       "project": {
+        "coordinatorThreadId": "thread:c",
+        "lifecycle": "active",
+        "mode": "coordinator"
+       }
+      },
+      "kind": "projects.transition"
+     }
+    }
+   },
+   {
+    "v": 1,
+    "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+    "seq": 2,
+    "ts": "2026-11-01T00:00:01.000Z",
+    "kind": "project.transition",
+    "payloadV": 1,
+    "payload": {
+     "scope": {
+      "tenantId": "t1",
+      "principalId": "p1",
+      "projectId": "ws1"
+     },
+     "expectedRevision": 1,
+     "revision": 2,
+     "expectedControllerTerm": 1,
+     "controllerTerm": 2,
+     "operationId": "op2",
+     "requestHash": "a2501eb5e4a136eea3e515452c4d0d203188fd1fe5dafc8360e22f5cd78711ab",
+     "data": {
+      "change": {
+       "threads": {
+        "a": {
+         "n": 1.5e-7
+        },
+        "b": {
+         "a": "é",
+         "z": 1
+        }
+       }
+      },
+      "kind": "projects.transition"
+     }
+    }
+   },
+   {
+    "v": 1,
+    "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+    "seq": 3,
+    "ts": "2026-11-01T00:00:01.000Z",
+    "kind": "project.transition",
+    "payloadV": 1,
+    "payload": {
+     "scope": {
+      "tenantId": "t1",
+      "principalId": "p1",
+      "projectId": "ws1"
+     },
+     "expectedRevision": 2,
+     "revision": 3,
+     "expectedControllerTerm": 2,
+     "controllerTerm": 2,
+     "operationId": "op3",
+     "requestHash": "dbb0d18a87b46d58b6271fcdc468017fe437c709bbaa35f531dd6cd70da6e0e0",
+     "data": {
+      "alpha": "x",
+      "zeta": [
+       3,
+       {
+        "x": 0,
+        "y": null
+       }
+      ]
+     }
+    }
+   },
+   {
+    "v": 1,
+    "runId": "project-control:49bedd7c82c5beb4758311ad1851f2b2c9bb08e342eb709df57c7931a59fbcdc",
+    "seq": 4,
+    "ts": "2026-11-01T00:00:01.000Z",
+    "kind": "project.transition",
+    "payloadV": 1,
+    "payload": {
+     "scope": {
+      "tenantId": "t1",
+      "principalId": "p1",
+      "projectId": "ws1"
+     },
+     "expectedRevision": 3,
+     "revision": 4,
+     "expectedControllerTerm": 2,
+     "controllerTerm": 2,
+     "operationId": "op4",
+     "requestHash": "3755695d46fae8f3f550abc911239c6924c440445941c989379b5d9575c430e0",
+     "data": {
+      "change": {},
+      "kind": "projects.transition"
+     },
+     "leaseGrant": {
+      "acquiredAt": "2026-11-01T00:00:00.000Z",
+      "expiresAt": "2026-11-01T00:00:30.000Z",
+      "heartbeatAt": "2026-11-01T00:00:00.000Z",
+      "ownerId": "o2",
+      "previousExpiresAt": "2026-10-31T00:00:30.000Z",
+      "previousHeartbeatAt": "2026-10-31T00:00:00.000Z",
+      "previousOwnerId": "o1",
+      "reason": "takeover"
+     }
+    }
+   }
+  ],
+  "read": [
+   {
+    "scope": {
+     "tenantId": "t1",
+     "principalId": "p1",
+     "projectId": "ws1"
+    },
+    "expectedRevision": 0,
+    "revision": 1,
+    "expectedControllerTerm": 0,
+    "controllerTerm": 1,
+    "operationId": "op1",
+    "requestHash": "652668decb2020f3c9581f040659b2092bbeb719d51f97ad87c4a0f41ad12a4c",
+    "data": {
+     "change": {
+      "project": {
+       "coordinatorThreadId": "thread:c",
+       "lifecycle": "active",
+       "mode": "coordinator"
+      }
+     },
+     "kind": "projects.transition"
+    }
+   },
+   {
+    "scope": {
+     "tenantId": "t1",
+     "principalId": "p1",
+     "projectId": "ws1"
+    },
+    "expectedRevision": 1,
+    "revision": 2,
+    "expectedControllerTerm": 1,
+    "controllerTerm": 2,
+    "operationId": "op2",
+    "requestHash": "a2501eb5e4a136eea3e515452c4d0d203188fd1fe5dafc8360e22f5cd78711ab",
+    "data": {
+     "change": {
+      "threads": {
+       "a": {
+        "n": 1.5e-7
+       },
+       "b": {
+        "a": "é",
+        "z": 1
+       }
+      }
+     },
+     "kind": "projects.transition"
+    }
+   },
+   {
+    "scope": {
+     "tenantId": "t1",
+     "principalId": "p1",
+     "projectId": "ws1"
+    },
+    "expectedRevision": 2,
+    "revision": 3,
+    "expectedControllerTerm": 2,
+    "controllerTerm": 2,
+    "operationId": "op3",
+    "requestHash": "dbb0d18a87b46d58b6271fcdc468017fe437c709bbaa35f531dd6cd70da6e0e0",
+    "data": {
+     "alpha": "x",
+     "zeta": [
+      3,
+      {
+       "x": 0,
+       "y": null
+      }
+     ]
+    }
+   },
+   {
+    "scope": {
+     "tenantId": "t1",
+     "principalId": "p1",
+     "projectId": "ws1"
+    },
+    "expectedRevision": 3,
+    "revision": 4,
+    "expectedControllerTerm": 2,
+    "controllerTerm": 2,
+    "operationId": "op4",
+    "requestHash": "3755695d46fae8f3f550abc911239c6924c440445941c989379b5d9575c430e0",
+    "data": {
+     "change": {},
+     "kind": "projects.transition"
+    },
+    "leaseGrant": {
+     "acquiredAt": "2026-11-01T00:00:00.000Z",
+     "expiresAt": "2026-11-01T00:00:30.000Z",
+     "heartbeatAt": "2026-11-01T00:00:00.000Z",
+     "ownerId": "o2",
+     "previousExpiresAt": "2026-10-31T00:00:30.000Z",
+     "previousHeartbeatAt": "2026-10-31T00:00:00.000Z",
+     "previousOwnerId": "o1",
+     "reason": "takeover"
+    }
+   }
+  ],
+  "invalidHistory": {
+   "ok": false,
+   "error": "project_control_invalid_history:non_contiguous_seq:9"
+  }
+ }
+}

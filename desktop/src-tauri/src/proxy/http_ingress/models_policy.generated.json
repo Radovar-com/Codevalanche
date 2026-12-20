@@ -1,0 +1,148 @@
+{
+  "catalogue": [
+    {
+      "id": "auto",
+      "label": "Auto",
+      "provider": "auto",
+      "tier": "auto"
+    },
+    {
+      "id": "gemini:gemini-2.5-flash-lite",
+      "label": "Gemini 2.5 Flash-Lite",
+      "provider": "gemini",
+      "tier": "fast"
+    },
+    {
+      "id": "gemini:gemini-2.5-flash",
+      "label": "Gemini 2.5 Flash",
+      "provider": "gemini",
+      "tier": "fast"
+    },
+    {
+      "id": "gemini:gemini-3.1-pro",
+      "label": "Gemini 3.1 Pro",
+      "provider": "gemini",
+      "tier": "advanced"
+    },
+    {
+      "id": "gemini:gemini-3.5-flash",
+      "label": "Gemini 3.5 Flash",
+      "provider": "gemini",
+      "tier": "fast"
+    },
+    {
+      "id": "openai:gpt-4o-mini",
+      "label": "GPT-4o Mini",
+      "provider": "openai",
+      "tier": "fast"
+    },
+    {
+      "id": "openai:gpt-5-mini",
+      "label": "GPT-5 Mini",
+      "provider": "openai",
+      "tier": "quality"
+    },
+    {
+      "id": "openai:gpt-5.4",
+      "label": "GPT-5.4",
+      "provider": "openai",
+      "tier": "advanced"
+    },
+    {
+      "id": "openai:gpt-5.5",
+      "label": "GPT-5.5",
+      "provider": "openai",
+      "tier": "advanced"
+    },
+    {
+      "id": "deepseek:deepseek-flash",
+      "label": "DeepSeek Flash",
+      "provider": "deepseek",
+      "tier": "quality"
+    },
+    {
+      "id": "deepseek:deepseek-v4-pro",
+      "label": "DeepSeek V4 Pro",
+      "provider": "deepseek",
+      "tier": "advanced"
+    }
+  ],
+  "allowedIds": [
+    "openai:gpt-4o-mini",
+    "openai:gpt-5-mini",
+    "openai:gpt-5.4",
+    "openai:gpt-5.5",
+    "openai:gpt-6-astra",
+    "openai:gpt-6-sol",
+    "openai:gpt-6-luna",
+    "gemini:gemini-2.5-flash-lite",
+    "gemini:gemini-2.5-flash",
+    "gemini:gemini-3.5-flash",
+    "gemini:gemini-3.1-pro",
+    "deepseek:deepseek-flash",
+    "deepseek:deepseek-v4-pro",
+    "deepseek:deepseek-chat",
+    "deepseek:deepseek-reasoner",
+    "zai:glm-5.2",
+    "zai:glm-5-turbo"
+  ],
+  "geminiIds": [
+    "gemini:gemini-2.5-flash-lite",
+    "gemini:gemini-2.5-flash",
+    "gemini:gemini-3.5-flash",
+    "gemini:gemini-3.1-pro"
+  ],
+  "openaiIds": [
+    "openai:gpt-4o-mini",
+    "openai:gpt-5-mini",
+    "openai:gpt-5.4",
+    "openai:gpt-5.5",
+    "openai:gpt-6-astra",
+    "openai:gpt-6-sol",
+    "openai:gpt-6-luna"
+  ],
+  "driverIds": [
+    "openai",
+    "codex",
+    "anthropic",
+    "anthropic-cli",
+    "gemini",
+    "deepseek",
+    "grok",
+    "zai",
+    "zai-plan",
+    "moonshot",
+    "meta",
+    "creator-local",
+    "lmstudio",
+    "openai-compatible-local",
+    "openai-compatible-cloud",
+    "acp",
+    "opencode",
+    "pi",
+    "muse"
+  ],
+  "aliases": [
+    {
+      "alias": "claude-cli",
+      "driverId": "anthropic-cli",
+      "kind": "persisted"
+    },
+    {
+      "alias": "claude",
+      "driverId": "anthropic-cli",
+      "kind": "model-prefix"
+    },
+    {
+      "alias": "codevalanche-local",
+      "driverId": "creator-local",
+      "kind": "persisted"
+    },
+    {
+      "alias": "codevalanche-local",
+      "driverId": "creator-local",
+      "kind": "model-prefix"
+    }
+  ],
+  "defaultModelId": "gemini:gemini-2.5-flash"
+}

@@ -1,0 +1,1828 @@
+{
+  "missing": {
+    "providers": [
+      {
+        "providerId": "openai",
+        "label": "OpenAI",
+        "enabled": true,
+        "status": "not_signed_in",
+        "isLocal": false,
+        "modelCount": 8,
+        "degraded": false,
+        "authMode": null,
+        "message": "The API credential is not loaded in the current Codevalanche runtime. Reconnect the provider or restart Codevalanche.",
+        "connection": {
+          "kind": "needs-auth",
+          "providerId": "openai",
+          "authMode": "api_key",
+          "remediation": "The API credential is not loaded in the current Codevalanche runtime. Reconnect the provider or restart Codevalanche."
+        }
+      }
+    ]
+  },
+  "loaded": {
+    "providers": [
+      {
+        "providerId": "openai",
+        "label": "OpenAI",
+        "enabled": true,
+        "status": "ready",
+        "isLocal": false,
+        "modelCount": 8,
+        "degraded": false,
+        "authMode": "api_key",
+        "message": "API credential is loaded in the current Codevalanche runtime.",
+        "connection": {
+          "kind": "runnable",
+          "providerId": "openai",
+          "authMode": "api_key",
+          "capabilities": {
+            "textChat": true,
+            "externalAgent": false
+          },
+          "detail": "API credential is loaded in the current Codevalanche runtime."
+        }
+      }
+    ]
+  },
+  "inventoryLocal": {
+    "providerId": "lmstudio",
+    "label": "LM Studio Local",
+    "kind": "local_http",
+    "connectionMethod": "local",
+    "catalog": {
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "capabilities": [
+        "chat",
+        "streaming",
+        "json_mode",
+        "model_discovery"
+      ]
+    },
+    "settings": {
+      "activation": "enabled",
+      "configured": true,
+      "effectiveEnabled": true,
+      "secretConfigured": false
+    },
+    "effectiveReadiness": {
+      "providerId": "lmstudio",
+      "label": "LM Studio Local",
+      "status": "unavailable",
+      "isLocal": true,
+      "requiresSecret": false,
+      "message": "Live local runtime status is unavailable; refresh Local Models before using this provider.",
+      "authMode": null,
+      "connection": {
+        "kind": "checking",
+        "providerId": "lmstudio",
+        "reason": "no-evidence"
+      }
+    },
+    "runtime": null,
+    "cli": null
+  },
+  "inventoryTimeline": [
+    {
+      "delta": 0,
+      "source": "observed",
+      "ageMs": 0,
+      "observedDelta": 0,
+      "observations": 1,
+      "writes": 1
+    },
+    {
+      "delta": 1000,
+      "source": "observed",
+      "ageMs": 1000,
+      "observedDelta": 0,
+      "observations": 1,
+      "writes": 1
+    },
+    {
+      "delta": 2001,
+      "source": "cache",
+      "ageMs": 2001,
+      "observedDelta": 0,
+      "observations": 1,
+      "writes": 1
+    },
+    {
+      "delta": 61001,
+      "source": "cache",
+      "ageMs": 61001,
+      "observedDelta": 0,
+      "observations": 1,
+      "writes": 1
+    },
+    {
+      "delta": 63002,
+      "source": "observed",
+      "ageMs": 0,
+      "observedDelta": 63002,
+      "observations": 2,
+      "writes": 2
+    }
+  ],
+  "inventoryRetries": [
+    {
+      "delta": 0,
+      "source": "observed",
+      "full": 1,
+      "scoped": 0,
+      "qualifications": 1
+    },
+    {
+      "delta": 10001,
+      "source": "observed",
+      "full": 1,
+      "scoped": 1,
+      "qualifications": 1
+    },
+    {
+      "delta": 40002,
+      "source": "observed",
+      "full": 1,
+      "scoped": 2,
+      "qualifications": 1
+    },
+    {
+      "delta": 100003,
+      "source": "observed",
+      "full": 1,
+      "scoped": 3,
+      "qualifications": 1
+    },
+    {
+      "delta": 170004,
+      "source": "cache",
+      "full": 1,
+      "scoped": 3,
+      "qualifications": 1
+    }
+  ],
+  "shippedDefaults": {
+    "schemaVersion": "1.0.0",
+    "providerOrder": [],
+    "defaultProviderId": null,
+    "defaultModelId": null,
+    "localAiRoleDefaults": {},
+    "localAiCodingModelIds": [],
+    "modelFavorites": {
+      "version": 1,
+      "items": []
+    },
+    "notifications": {
+      "enabled": true,
+      "approvalRequests": "always",
+      "agentFinished": "unfocused",
+      "failures": "always",
+      "systemNotifications": true,
+      "phoneNotifications": true,
+      "phoneNotificationsDefaultMigration": "20261011-on",
+      "sound": false,
+      "hideSensitiveDetails": true
+    },
+    "profile": {
+      "fullName": "",
+      "handle": "",
+      "avatarInitials": "",
+      "avatarImageDataUrl": "",
+      "avatarColorToken": "",
+      "avatarUsesInitials": false,
+      "accountProfiles": {},
+      "guestAdoptionPolicy": "ask"
+    },
+    "composer": {
+      "nextMessageSuggestion": null,
+      "conversationTitleInstructions": "",
+      "followUpBehavior": "steer",
+      "autoContinueNonCriticalQuestions": false,
+      "autoContinueWaitMinutes": 5,
+      "runMaxSteps": null,
+      "runMaxTokens": null
+    },
+    "terminal": {
+      "integratedShell": "auto",
+      "cursorStyle": "block",
+      "cursorBlink": true,
+      "copyOnSelect": false,
+      "scrollbackLines": 10000
+    },
+    "diff": {
+      "ignoreWhitespaceByDefault": false
+    },
+    "git": {
+      "branchPrefix": "",
+      "pullRequestMergeMethod": "merge",
+      "forcePushWithLease": false,
+      "createDraftPullRequests": false,
+      "watchAndFixPullRequests": false,
+      "autoMergeWhenReady": false,
+      "watchInstructions": "",
+      "commitInstructions": "",
+      "pullRequestInstructions": ""
+    },
+    "projects": {
+      "lastAddProjectDirectory": ""
+    },
+    "localization": {
+      "uiLocale": "system",
+      "timeFormat": "system"
+    },
+    "power": {
+      "keepAwakeDuringActiveTasks": false
+    },
+    "quickAsk": {
+      "enabled": true,
+      "shortcut": "Ctrl+Alt+Space"
+    },
+    "computerUse": {
+      "enabled": false
+    },
+    "browser": {
+      "webLinkDestination": "in_app",
+      "localLinkDestination": "in_app",
+      "showFullUrl": false,
+      "annotationScreenshots": "always",
+      "downloadDirectory": "",
+      "askWhereToSaveDownloads": false,
+      "openWebsites": "allow",
+      "downloads": "block",
+      "siteOverrides": []
+    },
+    "companion": {
+      "enabled": true,
+      "petId": "crownling",
+      "sounds": false,
+      "customSprite": null,
+      "scores": [],
+      "position": {
+        "mode": "composer-edge"
+      }
+    },
+    "archive": {
+      "autoArchiveInactiveConversations": false,
+      "archiveAfterDays": 7
+    },
+    "automations": {
+      "showAutomationRunsInTasks": true
+    },
+    "updates": {
+      "automaticDownload": true,
+      "automaticDownloadMigration": "default-on-2026-10-10"
+    },
+    "onboarding": {
+      "progress": {
+        "version": 3,
+        "status": "not_started",
+        "currentStepId": "welcome",
+        "visitedStepIds": [],
+        "completedStepIds": [],
+        "skippedStepIds": [],
+        "startedAt": null,
+        "updatedAt": null,
+        "completedAt": null,
+        "migratedFromVersion": null
+      },
+      "privacyAcknowledgedAt": null,
+      "modelPathId": null,
+      "apiKeyProviderId": null
+    },
+    "providers": [
+      {
+        "providerId": "acp",
+        "enabled": false
+      },
+      {
+        "providerId": "pi",
+        "enabled": false
+      },
+      {
+        "providerId": "opencode",
+        "enabled": false
+      },
+      {
+        "providerId": "muse",
+        "enabled": false
+      },
+      {
+        "providerId": "creator-local",
+        "enabled": true
+      },
+      {
+        "providerId": "lmstudio",
+        "enabled": true
+      },
+      {
+        "providerId": "openai-compatible-local",
+        "enabled": true
+      },
+      {
+        "providerId": "openai-compatible-cloud",
+        "enabled": false
+      },
+      {
+        "providerId": "openai",
+        "enabled": false
+      },
+      {
+        "providerId": "codex",
+        "activation": "auto",
+        "enabled": false
+      },
+      {
+        "providerId": "anthropic",
+        "enabled": false
+      },
+      {
+        "providerId": "anthropic-cli",
+        "activation": "auto",
+        "enabled": false
+      },
+      {
+        "providerId": "gemini",
+        "enabled": false
+      },
+      {
+        "providerId": "deepseek",
+        "enabled": false
+      },
+      {
+        "providerId": "grok",
+        "enabled": false
+      },
+      {
+        "providerId": "zai",
+        "enabled": false
+      },
+      {
+        "providerId": "moonshot",
+        "enabled": false
+      },
+      {
+        "providerId": "meta",
+        "enabled": false
+      },
+      {
+        "providerId": "zai-plan",
+        "activation": "auto",
+        "enabled": true
+      }
+    ]
+  },
+  "modelVerdicts": {
+    "creator-local:empty": {
+      "source": "fallback",
+      "degraded": false,
+      "fallbackReason": "empty_live_discovery"
+    },
+    "creator-local:failed": {
+      "source": "fallback",
+      "degraded": true,
+      "fallbackReason": "empty_live_discovery"
+    },
+    "lmstudio:empty": {
+      "source": "fallback",
+      "degraded": false,
+      "fallbackReason": "empty_live_discovery"
+    },
+    "lmstudio:failed": {
+      "source": "fallback",
+      "degraded": false,
+      "fallbackReason": "empty_live_discovery"
+    },
+    "openai-compatible-local:empty": {
+      "source": "fallback",
+      "degraded": false,
+      "fallbackReason": "empty_live_discovery"
+    },
+    "openai-compatible-local:failed": {
+      "source": "fallback",
+      "degraded": false,
+      "fallbackReason": "empty_live_discovery"
+    }
+  },
+  "defaultSubstitutions": [
+    {
+      "requestedModelId": "missing:model",
+      "resolvedModelId": "",
+      "reason": "saved_default_not_offered",
+      "explanation": "Your saved selection missing:model is not available right now. Codevalanche did not substitute another model."
+    },
+    {
+      "requestedModelId": "auto",
+      "resolvedModelId": "",
+      "reason": "auto_routing_unavailable",
+      "explanation": "Auto is unavailable. Select an exact model and harness before sending."
+    },
+    {
+      "requestedModelId": "auto",
+      "resolvedModelId": "",
+      "reason": "auto_routing_unavailable",
+      "explanation": "Auto is unavailable. Select an exact model and harness before sending."
+    },
+    {
+      "requestedModelId": "missing:model",
+      "resolvedModelId": "",
+      "reason": "saved_default_not_offered",
+      "explanation": "Your saved selection missing:model is not available right now. Codevalanche did not substitute another model."
+    }
+  ],
+  "providerResource": [
+    {
+      "label": "first-success",
+      "state": "fresh",
+      "value": [
+        "known-model"
+      ],
+      "error": null,
+      "observedAtMs": 0
+    },
+    {
+      "label": "failed-refresh-keeps-known",
+      "state": "stale",
+      "value": [
+        "known-model"
+      ],
+      "error": "lmstudio_discovery_degraded",
+      "observedAtMs": 0
+    },
+    {
+      "label": "new-authority-retires-known",
+      "state": "error",
+      "value": null,
+      "error": "lmstudio_discovery_degraded",
+      "observedAtMs": null
+    },
+    {
+      "label": "pending",
+      "state": "loading",
+      "value": null,
+      "error": null,
+      "observedAtMs": null
+    },
+    {
+      "label": "late-success",
+      "state": "fresh",
+      "value": [
+        "new-model"
+      ],
+      "error": null,
+      "observedAtMs": 61000
+    }
+  ],
+  "modelUnsettled": [
+    {
+      "payload": {
+        "providerCatalogs": [
+          {
+            "state": "loading"
+          }
+        ],
+        "degraded": false,
+        "source": "fallback"
+      },
+      "expected": true
+    },
+    {
+      "payload": {
+        "providerCatalogs": [
+          {
+            "state": "error"
+          }
+        ],
+        "degraded": true,
+        "source": "fallback"
+      },
+      "expected": true
+    },
+    {
+      "payload": {
+        "providerCatalogs": [
+          {
+            "state": "error"
+          }
+        ],
+        "degraded": false,
+        "source": "fallback"
+      },
+      "expected": false
+    }
+  ],
+  "nativeFastModes": [
+    {
+      "raw": {
+        "nativeFastMode": {
+          "parameter_name": "serviceTierForTurn",
+          "parameter_value": "priority",
+          "supported_efforts_when_enabled": [
+            "high",
+            " max ",
+            "",
+            1
+          ],
+          "default_effort_when_enabled": "high",
+          "description": " Native fast mode "
+        }
+      },
+      "expected": {
+        "parameterName": "serviceTierForTurn",
+        "parameterValue": "priority",
+        "supportedEffortsWhenEnabled": [
+          "high"
+        ],
+        "defaultEffortWhenEnabled": "high",
+        "description": " Native fast mode "
+      }
+    },
+    {
+      "raw": {
+        "serviceTiers": [
+          {},
+          {
+            "id": "priority",
+            "name": "Fast",
+            "description": " Faster "
+          }
+        ],
+        "additionalSpeedTiers": [
+          "fast"
+        ]
+      },
+      "expected": {
+        "parameterName": "serviceTierForTurn",
+        "parameterValue": "priority",
+        "description": " Faster "
+      }
+    },
+    {
+      "raw": {
+        "nativeFastMode": {
+          "parameterName": "",
+          "parameterValue": "invalid"
+        },
+        "serviceTiers": [
+          {
+            "id": "priority",
+            "name": "Fast"
+          }
+        ],
+        "additionalSpeedTiers": [
+          "FAST"
+        ]
+      },
+      "expected": {
+        "parameterName": "serviceTierForTurn",
+        "parameterValue": "priority"
+      }
+    },
+    {
+      "raw": {
+        "nativeFastMode": {
+          "parameterName": "speed",
+          "parameterValue": "fast",
+          "supportedEffortsWhenEnabled": [],
+          "defaultEffortWhenEnabled": " bad ",
+          "description": "﻿Readable﻿"
+        }
+      },
+      "expected": {
+        "parameterName": "speed",
+        "parameterValue": "fast",
+        "supportedEffortsWhenEnabled": [],
+        "description": "﻿Readable﻿"
+      }
+    }
+  ],
+  "claudeAuthEnvironments": [
+    {
+      "raw": {
+        "CUSTOM_USER_VALUE": "owner custom value",
+        "GITHUB_TOKEN": "fixture user token",
+        "DATABASE_URL": "fixture user database",
+        "SUPABASE_SERVICE_ROLE_KEY": "fixture user value",
+        "PATH": "canonical path",
+        "Path": "alias path",
+        "HOME": "explicit isolated home",
+        "CLAUDE_CONFIG_DIR": "explicit isolated claude home",
+        "NODE_ENV": "development",
+        "PORT": "43123",
+        "NODE_OPTIONS": "--require forbidden",
+        "CLAUDE_CODE_MESSAGING_TOKEN": "app inherited messaging",
+        "CODEVALANCHE_ENTITLEMENTS_API_TOKEN": "app private fixture",
+        "CREATOR_DESKTOP_UPDATE_TOKEN": "app update fixture",
+        "NEXT_PRIVATE_WORKER": "app runtime fixture",
+        "OPENAI_API_KEY": "unselected openai fixture",
+        "ANTHROPIC_API_KEY": "unselected anthropic fixture",
+        "ANTHROPIC_AUTH_TOKEN": "owner auth token",
+        "GROQ_API_KEY": "unselected speech fixture",
+        "OPENROUTER_API_KEY": "unselected openrouter fixture",
+        "CLAUDE_CODE_OAUTH_TOKEN": "unselected oauth fixture",
+        "GOOGLE_API_KEY": "user-owned google key",
+        "ZAI_API_KEY": "app-provided zai key"
+      },
+      "expected": {
+        "CUSTOM_USER_VALUE": "owner custom value",
+        "GITHUB_TOKEN": "fixture user token",
+        "DATABASE_URL": "fixture user database",
+        "SUPABASE_SERVICE_ROLE_KEY": "fixture user value",
+        "PATH": "canonical path",
+        "HOME": "explicit isolated home",
+        "CLAUDE_CONFIG_DIR": "explicit isolated claude home",
+        "NODE_ENV": "development",
+        "PORT": "43123",
+        "ANTHROPIC_AUTH_TOKEN": "owner auth token",
+        "GOOGLE_API_KEY": "user-owned google key"
+      }
+    },
+    {
+      "raw": {
+        "CUSTOM_USER_VALUE": "owner custom value",
+        "GITHUB_TOKEN": "fixture user token",
+        "DATABASE_URL": "fixture user database",
+        "SUPABASE_SERVICE_ROLE_KEY": "fixture user value",
+        "PATH": "canonical path",
+        "Path": "alias path",
+        "HOME": "explicit isolated home",
+        "CLAUDE_CONFIG_DIR": "explicit isolated claude home",
+        "NODE_ENV": "development",
+        "PORT": "43123",
+        "NODE_OPTIONS": "--require forbidden",
+        "CLAUDE_CODE_MESSAGING_TOKEN": "app inherited messaging",
+        "CODEVALANCHE_ENTITLEMENTS_API_TOKEN": "app private fixture",
+        "CREATOR_DESKTOP_UPDATE_TOKEN": "app update fixture",
+        "NEXT_PRIVATE_WORKER": "app runtime fixture",
+        "OPENAI_API_KEY": "unselected openai fixture",
+        "ANTHROPIC_API_KEY": "unselected anthropic fixture",
+        "ANTHROPIC_AUTH_TOKEN": "owner auth token",
+        "GROQ_API_KEY": "unselected speech fixture",
+        "OPENROUTER_API_KEY": "unselected openrouter fixture",
+        "CLAUDE_CODE_OAUTH_TOKEN": "unselected oauth fixture",
+        "GOOGLE_API_KEY": "user-owned google key",
+        "ZAI_API_KEY": "app-provided zai key",
+        "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"GOOGLE_API_KEY\"],\"original\":{}}"
+      },
+      "expected": {
+        "CUSTOM_USER_VALUE": "owner custom value",
+        "GITHUB_TOKEN": "fixture user token",
+        "DATABASE_URL": "fixture user database",
+        "SUPABASE_SERVICE_ROLE_KEY": "fixture user value",
+        "PATH": "canonical path",
+        "HOME": "explicit isolated home",
+        "CLAUDE_CONFIG_DIR": "explicit isolated claude home",
+        "ANTHROPIC_AUTH_TOKEN": "owner auth token"
+      }
+    }
+  ],
+  "harnessProofs": [
+    {
+      "raw": {
+        "cliId": "codex",
+        "state": "error",
+        "executablePath": "fixture.exe",
+        "compatibility": {
+          "kind": "supported"
+        }
+      },
+      "expected": {
+        "harnessId": "codex",
+        "executable": false,
+        "reason": "not_executable"
+      }
+    },
+    {
+      "raw": {
+        "cliId": "codex",
+        "state": "unsupported",
+        "executablePath": "fixture.exe",
+        "compatibility": {
+          "kind": "supported"
+        }
+      },
+      "expected": {
+        "harnessId": "codex",
+        "executable": false,
+        "reason": "unsupported_platform"
+      }
+    },
+    {
+      "raw": {
+        "cliId": "codex",
+        "state": "installed",
+        "executablePath": "fixture.exe",
+        "compatibility": {
+          "kind": "not_asserted"
+        }
+      },
+      "expected": {
+        "harnessId": "codex",
+        "executable": true,
+        "reason": null
+      }
+    },
+    {
+      "raw": {
+        "cliId": "codex",
+        "state": "ready",
+        "executablePath": "fixture.exe",
+        "compatibility": {
+          "kind": "unsupported"
+        }
+      },
+      "expected": {
+        "harnessId": "codex",
+        "executable": false,
+        "reason": "stale"
+      }
+    },
+    {
+      "raw": {
+        "cliId": "codex",
+        "state": "missing",
+        "executablePath": null,
+        "compatibility": {
+          "kind": "not_asserted"
+        }
+      },
+      "expected": {
+        "harnessId": "codex",
+        "executable": false,
+        "reason": "absent"
+      }
+    }
+  ],
+  "catalogSubtraction": [
+    {
+      "raw": {
+        "availability": [
+          {
+            "harnessId": "codex",
+            "executable": true,
+            "reason": null
+          }
+        ],
+        "liveCatalogsByHarnessId": {
+          "codex": [
+            "codex:gpt-fixture"
+          ]
+        },
+        "modelId": "openai:gpt-missing"
+      },
+      "expected": [
+        {
+          "harnessId": "codex",
+          "executable": false,
+          "reason": "model_not_in_harness_catalog"
+        }
+      ]
+    },
+    {
+      "raw": {
+        "availability": [
+          {
+            "harnessId": "codex",
+            "executable": true,
+            "reason": null
+          }
+        ],
+        "liveCatalogsByHarnessId": {
+          "codex": [
+            "codex:gpt-fixture"
+          ]
+        },
+        "modelId": "codex:gpt-fixture"
+      },
+      "expected": [
+        {
+          "harnessId": "codex",
+          "executable": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "raw": {
+        "availability": [
+          {
+            "harnessId": "codex",
+            "executable": true,
+            "reason": null
+          }
+        ],
+        "liveCatalogsByHarnessId": {
+          "codex": [
+            "codex:gpt-fixture"
+          ]
+        },
+        "modelId": "openai:GPT-FIXTURE"
+      },
+      "expected": [
+        {
+          "harnessId": "codex",
+          "executable": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "raw": {
+        "availability": [
+          {
+            "harnessId": "codex",
+            "executable": true,
+            "reason": null
+          }
+        ],
+        "liveCatalogsByHarnessId": {
+          "codex": [
+            "codex:gpt-fixture"
+          ]
+        },
+        "modelId": "creator-local:local-fixture"
+      },
+      "expected": [
+        {
+          "harnessId": "codex",
+          "executable": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "raw": {
+        "availability": [
+          {
+            "harnessId": "codex",
+            "executable": true,
+            "reason": null
+          }
+        ],
+        "liveCatalogsByHarnessId": {
+          "codex": [
+            "codex:gpt-fixture"
+          ]
+        },
+        "modelId": "grok:gpt-missing"
+      },
+      "expected": [
+        {
+          "harnessId": "codex",
+          "executable": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "raw": {
+        "availability": [
+          {
+            "harnessId": "codex",
+            "executable": true,
+            "reason": null
+          }
+        ],
+        "liveCatalogsByHarnessId": {
+          "codex": [
+            "codex:gpt-fixture"
+          ]
+        },
+        "modelId": "codex:codevalanche-harness-default"
+      },
+      "expected": [
+        {
+          "harnessId": "codex",
+          "executable": true,
+          "reason": null
+        }
+      ]
+    }
+  ],
+  "localProtocols": [
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 200,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "protocol_mismatch",
+        "code": "local_server_responses_unsupported",
+        "message": "Codex requires the native OpenAI Responses API. This local server did not confirm that protocol; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 400,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "confirmed",
+        "code": "",
+        "message": ""
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 401,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "auth_required",
+        "code": "local_server_authentication_required",
+        "message": "This local server requires authentication that this connection has not supplied."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 403,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "auth_required",
+        "code": "local_server_authentication_required",
+        "message": "This local server requires authentication that this connection has not supplied."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 404,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "capability_absent",
+        "code": "local_server_responses_unsupported",
+        "message": "Codex requires the native OpenAI Responses API. This local server does not serve that endpoint; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 405,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "capability_absent",
+        "code": "local_server_responses_unsupported",
+        "message": "Codex requires the native OpenAI Responses API. This local server does not serve that endpoint; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 408,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_responses_unconfirmed",
+        "message": "Codex requires the native OpenAI Responses API. This local server answered 408 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 425,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_responses_unconfirmed",
+        "message": "Codex requires the native OpenAI Responses API. This local server answered 425 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 429,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_responses_unconfirmed",
+        "message": "Codex requires the native OpenAI Responses API. This local server answered 429 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 500,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_responses_unconfirmed",
+        "message": "Codex requires the native OpenAI Responses API. This local server answered 500 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "responses",
+        "status": 501,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_responses_unconfirmed",
+        "message": "Codex requires the native OpenAI Responses API. This local server answered 501 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 200,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "protocol_mismatch",
+        "code": "local_server_messages_unsupported",
+        "message": "Claude Code requires the native Anthropic Messages API. This local server did not confirm that protocol; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 400,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "confirmed",
+        "code": "",
+        "message": ""
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 401,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "auth_required",
+        "code": "local_server_authentication_required",
+        "message": "This local server requires authentication that this connection has not supplied."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 403,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "auth_required",
+        "code": "local_server_authentication_required",
+        "message": "This local server requires authentication that this connection has not supplied."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 404,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "capability_absent",
+        "code": "local_server_messages_unsupported",
+        "message": "Claude Code requires the native Anthropic Messages API. This local server does not serve that endpoint; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 405,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "capability_absent",
+        "code": "local_server_messages_unsupported",
+        "message": "Claude Code requires the native Anthropic Messages API. This local server does not serve that endpoint; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 408,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_messages_unconfirmed",
+        "message": "Claude Code requires the native Anthropic Messages API. This local server answered 408 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 425,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_messages_unconfirmed",
+        "message": "Claude Code requires the native Anthropic Messages API. This local server answered 425 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 429,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_messages_unconfirmed",
+        "message": "Claude Code requires the native Anthropic Messages API. This local server answered 429 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 500,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_messages_unconfirmed",
+        "message": "Claude Code requires the native Anthropic Messages API. This local server answered 500 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    },
+    {
+      "raw": {
+        "protocol": "messages",
+        "status": 501,
+        "body": {
+          "error": {
+            "type": "invalid_request_error",
+            "param": "model",
+            "message": "model must be a string"
+          }
+        }
+      },
+      "expected": {
+        "kind": "unsettled",
+        "reason": "temporarily_unavailable",
+        "code": "local_server_messages_unconfirmed",
+        "message": "Claude Code requires the native Anthropic Messages API. This local server answered 501 instead of confirming or refusing the protocol, so nothing was concluded about what it supports; no chat or cloud fallback was used."
+      }
+    }
+  ],
+  "localInventoryFingerprints": [
+    {
+      "ids": [
+        "a",
+        "b"
+      ],
+      "expected": "2:36e65dea"
+    },
+    {
+      "ids": [
+        "b",
+        "a"
+      ],
+      "expected": "2:36e65dea"
+    },
+    {
+      "ids": [
+        "a",
+        "a"
+      ],
+      "expected": "2:b6ded8a5"
+    },
+    {
+      "ids": [
+        "😀",
+        "é",
+        "A",
+        "𐐀"
+      ],
+      "expected": "4:e11eb811"
+    }
+  ],
+  "apiCatalogs": [
+    {
+      "raw": {
+        "loaded": false,
+        "enabled": true
+      },
+      "models": [],
+      "catalog": [
+        {
+          "id": "openai:gpt-4o-mini",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-5-mini",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-5.4",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-5.5",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-6-astra",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-6-sol",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-6-luna",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-6.1-sol",
+          "status": "degraded"
+        }
+      ]
+    },
+    {
+      "raw": {
+        "loaded": true,
+        "enabled": true
+      },
+      "models": [
+        "openai:gpt-4o-mini",
+        "openai:gpt-5-mini",
+        "openai:gpt-5.4",
+        "openai:gpt-5.5",
+        "openai:gpt-6-astra",
+        "openai:gpt-6-sol",
+        "openai:gpt-6-luna"
+      ],
+      "catalog": [
+        {
+          "id": "openai:gpt-4o-mini",
+          "status": "ready"
+        },
+        {
+          "id": "openai:gpt-5-mini",
+          "status": "ready"
+        },
+        {
+          "id": "openai:gpt-5.4",
+          "status": "ready"
+        },
+        {
+          "id": "openai:gpt-5.5",
+          "status": "ready"
+        },
+        {
+          "id": "openai:gpt-6-astra",
+          "status": "ready"
+        },
+        {
+          "id": "openai:gpt-6-sol",
+          "status": "ready"
+        },
+        {
+          "id": "openai:gpt-6-luna",
+          "status": "ready"
+        },
+        {
+          "id": "openai:gpt-6.1-sol",
+          "status": "degraded"
+        }
+      ]
+    },
+    {
+      "raw": {
+        "loaded": false,
+        "enabled": false
+      },
+      "models": [],
+      "catalog": [
+        {
+          "id": "openai:gpt-4o-mini",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-5-mini",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-5.4",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-5.5",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-6-astra",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-6-sol",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-6-luna",
+          "status": "degraded"
+        },
+        {
+          "id": "openai:gpt-6.1-sol",
+          "status": "degraded"
+        }
+      ]
+    }
+  ],
+  "localModelParsing": [
+    {
+      "provider": "lmstudio",
+      "payload": {
+        "data": [
+          {
+            "id": " z ",
+            "label": "Z"
+          },
+          {
+            "id": "a",
+            "label": "ä"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          },
+          {
+            "id": "lmstudio:qualified",
+            "label": "a"
+          },
+          {
+            "id": "a",
+            "label": "A duplicate"
+          },
+          {
+            "name": "ignored"
+          },
+          {
+            "id": "﻿trimmed﻿",
+            "label": "﻿ É ﻿"
+          }
+        ]
+      },
+      "native": {
+        "data": [
+          {
+            "id": "a",
+            "state": "loaded",
+            "loaded_context_length": 8192,
+            "max_context_length": 131072
+          },
+          {
+            "id": "b",
+            "state": "not-loaded",
+            "loaded_context_length": 4096,
+            "max_context_length": 65536
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "lmstudio:lmstudio:qualified",
+          "rawId": "lmstudio:qualified",
+          "label": "a",
+          "providerId": "lmstudio",
+          "requiresApiKey": false,
+          "isLocalOfflineCapable": true,
+          "isStaticPlaceholder": false
+        },
+        {
+          "id": "lmstudio:a",
+          "rawId": "a",
+          "label": "ä",
+          "providerId": "lmstudio",
+          "requiresApiKey": false,
+          "isLocalOfflineCapable": true,
+          "isStaticPlaceholder": false,
+          "loadedContextWindowTokens": 8192,
+          "maxContextWindowTokens": 131072
+        },
+        {
+          "id": "lmstudio:a",
+          "rawId": "a",
+          "label": "A duplicate",
+          "providerId": "lmstudio",
+          "requiresApiKey": false,
+          "isLocalOfflineCapable": true,
+          "isStaticPlaceholder": false,
+          "loadedContextWindowTokens": 8192,
+          "maxContextWindowTokens": 131072
+        },
+        {
+          "id": "lmstudio:b",
+          "rawId": "b",
+          "label": "B",
+          "providerId": "lmstudio",
+          "requiresApiKey": false,
+          "isLocalOfflineCapable": true,
+          "isStaticPlaceholder": false,
+          "maxContextWindowTokens": 65536
+        },
+        {
+          "id": "lmstudio:trimmed",
+          "rawId": "trimmed",
+          "label": "É",
+          "providerId": "lmstudio",
+          "requiresApiKey": false,
+          "isLocalOfflineCapable": true,
+          "isStaticPlaceholder": false
+        },
+        {
+          "id": "lmstudio:z",
+          "rawId": "z",
+          "label": "Z",
+          "providerId": "lmstudio",
+          "requiresApiKey": false,
+          "isLocalOfflineCapable": true,
+          "isStaticPlaceholder": false
+        }
+      ]
+    },
+    {
+      "provider": "creator-local",
+      "payload": {
+        "models": [
+          {
+            "name": "qwen-GGUF:latest",
+            "label": "  Qwen GGUF  "
+          },
+          {
+            "name": "é"
+          },
+          {
+            "name": "a",
+            "label": "A"
+          }
+        ],
+        "lifecycle": {
+          "status": "ready",
+          "modelReady": true,
+          "contextWindowTokens": 8192,
+          "tag": "a"
+        }
+      },
+      "native": null,
+      "expected": [
+        {
+          "id": "creator-local:a",
+          "rawId": "a",
+          "label": "A",
+          "providerId": "creator-local",
+          "requiresApiKey": false,
+          "isLocalOfflineCapable": true,
+          "isStaticPlaceholder": false,
+          "loadedContextWindowTokens": 8192
+        },
+        {
+          "id": "creator-local:é",
+          "rawId": "é",
+          "label": "é",
+          "providerId": "creator-local",
+          "requiresApiKey": false,
+          "isLocalOfflineCapable": true,
+          "isStaticPlaceholder": false
+        },
+        {
+          "id": "creator-local:qwen-GGUF:latest",
+          "rawId": "qwen-GGUF:latest",
+          "label": "Qwen",
+          "providerId": "creator-local",
+          "requiresApiKey": false,
+          "isLocalOfflineCapable": true,
+          "isStaticPlaceholder": false
+        }
+      ]
+    }
+  ],
+  "claudeDiscovery": [
+    {
+      "name": "native-installer-priority",
+      "files": [
+        "home/.local/bin/claude.exe",
+        "appdata/Claude/claude-code/2.10.0/claude.exe"
+      ],
+      "expected": "home/.local/bin/claude.exe"
+    },
+    {
+      "name": "desktop-numeric-version",
+      "files": [
+        "appdata/Claude/claude-code/2.9.0/claude.exe",
+        "appdata/Claude/claude-code/2.10.0/claude.exe"
+      ],
+      "expected": "appdata/Claude/claude-code/2.10.0/claude.exe"
+    },
+    {
+      "name": "npm-global-platform",
+      "files": [
+        "appdata/npm/node_modules/@anthropic-ai/claude-code-win32-x64/claude.exe"
+      ],
+      "expected": "appdata/npm/node_modules/@anthropic-ai/claude-code-win32-x64/claude.exe"
+    },
+    {
+      "name": "npm-transient-install",
+      "files": [
+        "appdata/npm/node_modules/@anthropic-ai/.claude-code-fixture/node_modules/@anthropic-ai/claude-code-win32-x64/claude.exe"
+      ],
+      "expected": "appdata/npm/node_modules/@anthropic-ai/.claude-code-fixture/node_modules/@anthropic-ai/claude-code-win32-x64/claude.exe"
+    },
+    {
+      "name": "npm-native-bin",
+      "files": [
+        "appdata/npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe"
+      ],
+      "expected": "appdata/npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe"
+    },
+    {
+      "name": "programs-native",
+      "files": [
+        "localappdata/Programs/claude/claude.exe"
+      ],
+      "expected": "localappdata/Programs/claude/claude.exe"
+    },
+    {
+      "name": "configured-ecma-trim",
+      "files": [
+        "custom/native.exe"
+      ],
+      "override": "﻿custom/native.exe﻿",
+      "expected": "custom/native.exe"
+    },
+    {
+      "name": "configured-missing-must-not-fallback",
+      "files": [
+        "home/.local/bin/claude.exe"
+      ],
+      "override": "missing/native.exe",
+      "expected": null
+    }
+  ],
+  "codexAuthEnvironments": [
+    {
+      "mode": "command",
+      "raw": {
+        "HOME": "<ROOT>\\home",
+        "USERPROFILE": "<ROOT>\\home",
+        "PATH": "fixture-existing-path",
+        "NODE_ENV": "fixture-development",
+        "CODEX_HOME": "<ROOT>\\source-codex",
+        "CUSTOM_USER_VALUE": "fixture owner value",
+        "GITHUB_TOKEN": "fixture user token",
+        "OPENAI_API_KEY": "fixture user openai",
+        "ANTHROPIC_API_KEY": "fixture user anthropic",
+        "GEMINI_API_KEY": "fixture user gemini",
+        "DEEPSEEK_API_KEY": "fixture user deepseek",
+        "CLAUDE_CODE_OAUTH_TOKEN": "fixture user oauth",
+        "NODE_OPTIONS": "--require fixture-user-node-options",
+        "npm_config_userconfig": "fixture npm config",
+        "ELECTRON_RUN_AS_NODE": "1",
+        "CODEVALANCHE_PUBLIC_FIXTURE": "declared nonsecret app value",
+        "CODEVALANCHE_ENTITLEMENTS_API_TOKEN": "app private fixture",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>"
+      },
+      "expected": {
+        "HOME": "<ROOT>\\home",
+        "USERPROFILE": "<ROOT>\\home",
+        "PATH": "<ROOT>\\runtime\\codex-cli\\codex-path;fixture-existing-path",
+        "NODE_ENV": "fixture-development",
+        "CODEX_HOME": "<ROOT>\\source-codex",
+        "CUSTOM_USER_VALUE": "fixture owner value",
+        "GITHUB_TOKEN": "fixture user token",
+        "OPENAI_API_KEY": "fixture user openai",
+        "ANTHROPIC_API_KEY": "fixture user anthropic",
+        "GEMINI_API_KEY": "fixture user gemini",
+        "DEEPSEEK_API_KEY": "fixture user deepseek",
+        "CLAUDE_CODE_OAUTH_TOKEN": "fixture user oauth",
+        "NODE_OPTIONS": "--require fixture-user-node-options",
+        "npm_config_userconfig": "fixture npm config",
+        "CODEVALANCHE_PUBLIC_FIXTURE": "declared nonsecret app value",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>",
+        "CODEX_MANAGED_BY_NPM": "1",
+        "CODEX_MANAGED_PACKAGE_ROOT": "<ROOT>\\node_modules\\@openai\\codex"
+      }
+    },
+    {
+      "mode": "login",
+      "raw": {
+        "HOME": "<ROOT>\\home",
+        "USERPROFILE": "<ROOT>\\home",
+        "PATH": "fixture-existing-path",
+        "NODE_ENV": "fixture-development",
+        "CODEX_HOME": "<ROOT>\\source-codex",
+        "CUSTOM_USER_VALUE": "fixture owner value",
+        "GITHUB_TOKEN": "fixture user token",
+        "OPENAI_API_KEY": "fixture user openai",
+        "ANTHROPIC_API_KEY": "fixture user anthropic",
+        "GEMINI_API_KEY": "fixture user gemini",
+        "DEEPSEEK_API_KEY": "fixture user deepseek",
+        "CLAUDE_CODE_OAUTH_TOKEN": "fixture user oauth",
+        "NODE_OPTIONS": "--require fixture-user-node-options",
+        "npm_config_userconfig": "fixture npm config",
+        "ELECTRON_RUN_AS_NODE": "1",
+        "CODEVALANCHE_PUBLIC_FIXTURE": "declared nonsecret app value",
+        "CODEVALANCHE_ENTITLEMENTS_API_TOKEN": "app private fixture",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>"
+      },
+      "expected": {
+        "HOME": "<ROOT>\\home",
+        "USERPROFILE": "<ROOT>\\home",
+        "PATH": "<ROOT>\\runtime\\codex-cli\\codex-path;fixture-existing-path",
+        "NODE_ENV": "fixture-development",
+        "CUSTOM_USER_VALUE": "fixture owner value",
+        "GITHUB_TOKEN": "fixture user token",
+        "DEEPSEEK_API_KEY": "fixture user deepseek",
+        "CODEVALANCHE_PUBLIC_FIXTURE": "declared nonsecret app value",
+        "CODEX_MANAGED_BY_NPM": "1",
+        "CODEX_MANAGED_PACKAGE_ROOT": "<ROOT>\\node_modules\\@openai\\codex",
+        "CODEX_HOME": "<ROOT>\\providers\\codex-subscription"
+      }
+    }
+  ],
+  "codexForcedFailure": {
+    "counts": [
+      1,
+      2,
+      3
+    ],
+    "reason": "codex_model_discovery_failed:invalid_protocol"
+  },
+  "codexExpirations": [
+    {
+      "exp": "2000000000",
+      "selected": true
+    },
+    {
+      "exp": "2000000000.0",
+      "selected": true
+    },
+    {
+      "exp": "2e9",
+      "selected": true
+    },
+    {
+      "exp": "9007199254741",
+      "selected": false
+    },
+    {
+      "exp": "0",
+      "selected": false
+    },
+    {
+      "exp": "2000000000.5",
+      "selected": false
+    },
+    {
+      "exp": "null",
+      "selected": false
+    }
+  ]
+}

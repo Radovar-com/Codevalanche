@@ -1,0 +1,268 @@
+{
+ "despre": "Siguranțe pe panourile ecranului. Fiecare panou mare montat la nivelul ferestrei stă într-o limită de eroare, ca un defect de desenare să scoată doar acel panou. `ferestre`: fișierele care montează panouri la nivelul ferestrei. `suprafete`: celelalte intrări de ecran (page/layout, intrarea Browser Remote), fiecare cu motivul pentru care e acoperită fără să fie urmărită aici; o intrare nouă care nu e în niciuna din cele două oprește poarta. `panou`: ce nume de componentă înseamnă panou (plus orice componentă adusă cu dynamic() sau lazy()). `faraSiguranta`: excepții, fiecare cu motiv. `minim` poate doar să crească. În montari, fiecare nume de limită trebuie să apară exact o dată și să conțină componenta sau expresia JSX indicată. Verificarea se aplică și în componente aflate în interiorul ferestrei. Limita altui panou părinte nu este suficientă. Pentru limitele din resurse este obligatorie o cheie resetKey dinamică.",
+ "siguranta": [
+  "CodevalancheStudioPanelBoundary",
+  "PanelErrorBoundary",
+  "WebRemotePart"
+ ],
+ "panou": "(Panel|Dialog|Sidebar|Palette|PaneContent|PaneBar|Notice|Gate|ChatHeader|Indicator|CoordinatorFrame|ChatContainer|Approvals|Toaster|Picker|PageHeartbeat|StorageHost|View)$",
+ "ferestre": [
+  "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx",
+  "app/studio/_components/CodevalancheStudioChatPanel.tsx",
+  "app/studio/_components/CodevalancheStudioPaneHost.tsx",
+  "app/studio/layout.tsx",
+  "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx",
+  "web-remote/ui/WebRemoteApp.tsx",
+  "desktop/studio-static/app/studio/layout.tsx",
+  "app/studio/_components/CodevalancheStudioCoordinatorWorkspace.tsx",
+  "web-remote/ui/WebRemoteConversationView.tsx"
+ ],
+ "suprafete": {
+  "app/layout.tsx": "rădăcina documentului: doar furnizori globali, fără panouri; o cădere aici e prinsă de app/global-error.tsx",
+  "app/page.tsx": "doar redirecționare spre /studio",
+  "app/studio/page.tsx": "încarcă datele pe server și montează CodevalancheStudioShell; panourile ferestrei sunt urmărite în CodevalancheStudioShellWorkspaceView.tsx și CodevalancheStudioChatPanel.tsx",
+  "app/studio/settings/page.tsx": "doar redirecționare spre /studio (setările sunt panoul urmărit CodevalancheDesktopSettingsPanel.tsx)",
+  "app/studio/quick-ask/layout.tsx": "doar trece copiii mai departe",
+  "app/studio/quick-ask/page.tsx": "fereastra Quick Ask păstrează ciorna deasupra limitei QuickAskField",
+  "app/studio/computer-use-bar/page.tsx": "fereastră cu o singură suprafață (bara de control); o cădere e prinsă de app/studio/error.tsx, cu reîncercare",
+  "app/studio/computer-use-glow/page.tsx": "fereastră cu o singură suprafață (conturul ecranului); o cădere e prinsă de app/studio/error.tsx, cu reîncercare",
+  "app/studio/computer-use-pip/page.tsx": "fereastră cu o singură suprafață (imaginea mică); o cădere e prinsă de app/studio/error.tsx, cu reîncercare",
+  "app/account/page.tsx": "pagină de cont cu o singură suprafață; o cădere e prinsă de app/global-error.tsx",
+  "app/internal/design-tokens/page.tsx": "pagină internă de referință, nu ajunge la utilizator",
+  "app/vitrina/page.tsx": "vitrina componentelor, doar pentru dezvoltare",
+  "web-remote/browserEntry.tsx": "montează doar WebRemoteApp; părțile lui sunt urmărite în web-remote/ui/WebRemoteApp.tsx",
+  "desktop/studio-static/app/account/page.tsx": "pagina de cont separată, alege un singur formular de autentificare",
+  "desktop/studio-static/app/internal/design-tokens/page.tsx": "referință internă indisponibilă în producție",
+  "desktop/studio-static/app/layout.tsx": "documentul static și furnizorii aplicației",
+  "desktop/studio-static/app/page.tsx": "redirecționare spre Studio",
+  "desktop/studio-static/app/studio/page.tsx": "pornește CodevalancheStaticStudioPage și Shell, urmărite prin montările de mai jos",
+  "desktop/studio-static/app/studio/settings/page.tsx": "redirecționare, panoul de setări e urmărit separat",
+  "desktop/studio-static/app/studio/quick-ask/page.tsx": "reexportă pagina Quick Ask cu protecție în CodevalancheQuickAskSurface",
+  "desktop/studio-static/app/studio/computer-use-bar/page.tsx": "bară de control într-o fereastră separată cu o singură suprafață",
+  "desktop/studio-static/app/studio/computer-use-glow/page.tsx": "contur într-o fereastră separată transparentă, fără interacțiuni",
+  "desktop/studio-static/app/studio/computer-use-pip/page.tsx": "previzualizare într-o fereastră separată cu o singură suprafață"
+ },
+ "faraSiguranta": {},
+ "minim": 93,
+ "montari": {
+  "desktop/studio-static/app/studio/layout.tsx": {
+   "error-reports": "CodevalancheErrorReportsBoot",
+   "onboarding": "CodevalancheOnboardingGate",
+   "quit": "CodevalancheStudioQuitGate",
+   "page-heartbeat": "CodevalancheStudioPageHeartbeat",
+   "toasts": "AppToaster",
+   "storage": "CodevalancheStorageHost",
+   "ui-state-picker": "CodevalancheStudioUiStatePicker"
+  },
+  "desktop/studio-static/components/StaticStudioLayoutChrome.tsx": {
+   "preferences-mirror": "CodevalancheDurableRendererPreferencesMirror"
+  },
+  "app/studio/layout.tsx": {
+   "error-reports": "CodevalancheErrorReportsBoot",
+   "onboarding": "CodevalancheOnboardingGate",
+   "quit": "CodevalancheStudioQuitGate",
+   "page-heartbeat": "CodevalancheStudioPageHeartbeat",
+   "toasts": "AppToaster",
+   "storage": "CodevalancheStorageHost",
+   "ui-state-picker": "CodevalancheStudioUiStatePicker",
+   "web-remote-approvals": "CodevalancheWebRemoteApprovals",
+   "preferences-mirror": "CodevalancheDurableRendererPreferencesMirror"
+  },
+  "app/studio/_components/StudioLayoutChrome.tsx": {
+   "offline": "CodevalancheStudioOfflineBanner",
+   "global-sidebar": "GlobalSidebar",
+   "damaged-settings": "CodevalancheDamagedSettingsBanner",
+   "page-sidebar": "GlobalSidebar",
+   "page-settings-notice": "CodevalancheDamagedSettingsBanner"
+  },
+  "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx": {
+   "title-bar": "desktopTitleBar",
+   "running-work": "CodevalancheStudioRunningWorkNotice",
+   "sidebar": "CodevalancheStudioConversationSidebar",
+   "coordinator": "CodevalancheStudioCoordinatorFrame",
+   "pane-bar": "CodevalancheStudioPaneBar",
+   "subscriptions": "CodevalancheSubscriptionRings",
+   "session-recovery": "CodevalancheSessionRecoveryPanel",
+   "session-save": "CodevalancheSessionSaveIndicator",
+   "conversation": "AgentChatContainer",
+   "chat-header": "CodevalancheStudioCoordinatorChatHeader",
+   "snapshot-restore": "CodevalancheStudioSnapshotRestoreDialog",
+   "settings": "CodevalancheStudioSettingsDialog",
+   "whats-new": "CodevalancheDesktopWhatsNewGate",
+   "automations": "CodevalancheStudioAutomationsDialog",
+   "command-palette": "CodevalancheStudioCommandPalette"
+  },
+  "app/studio/_components/CodevalancheStudioShellEmptyState.tsx": {
+   "settings": "CodevalancheStudioSettingsDialog",
+   "title-bar": "desktopTitleBar",
+   "running-work": "CodevalancheStudioRunningWorkNotice",
+   "sidebar": "CodevalancheStudioConversationSidebar",
+   "start": "startScreen"
+  },
+  "app/studio/_components/CodevalancheStudioShellChrome.tsx": {
+   "desktop-actions": "CodevalancheStudioDesktopTitleBar",
+   "project-tabs": "projectTabBar",
+   "new-project": "newProjectHost"
+  },
+  "app/studio/_components/CodevalancheStudioCoordinatorWorkspace.tsx": {
+   "project-settings": "CodevalancheStudioProjectSettingsWindow"
+  },
+  "app/studio/_components/CodevalancheStudioPaneHost.tsx": {
+   "pane-host": "PaneRegion",
+   "pane": "PaneBody"
+  },
+  "app/studio/_components/CodevalancheStudioPaneContent.tsx": {
+   "file-editor": "FileEditorContainer",
+   "side-chat": "SideChatBody"
+  },
+  "app/studio/_components/CodevalancheStudioChatPanel.tsx": {
+   "recipe-dialog": "CodevalancheUseRecipeDialog",
+   "backdrop": "ConversationBackdrop",
+   "transcript": "CodevalancheStudioChatTranscriptView",
+   "continue-local": "CodevalancheStudioContinueLocalOffer",
+   "continue-alternate": "CodevalancheStudioContinueAlternateModelOffer",
+   "connected-services": "ConnectedServiceConversation",
+   "quota-recovery": "CodevalancheQuotaRecoveryRow",
+   "plan-ready": "CodevalanchePlanReadyRow",
+   "project-links": "CodevalancheStudioProjectsAgentLinks",
+   "composer": "CodevalancheStudioChatComposerView",
+   "recipe-editor": "CodevalancheRecipeEditor"
+  },
+  "app/studio/_components/CodevalancheStudioChatComposerView.tsx": {
+   "agent-bands": "CodevalancheStudioAgentBands",
+   "coordinator-finished": "CodevalancheStudioCoordinatorFinishedBar",
+   "conversation-links": "CodevalancheComposerConversationLinks",
+   "github-task": "CodevalancheGithubTaskCard",
+   "composer-notices": "CodevalancheStudioComposerBannerStack",
+   "attachment-preview": "CodevalancheStudioChatAttachmentPreviewDialog",
+   "add-menu": "CodevalancheStudioComposerAddMenu"
+  },
+  "app/studio/_components/CodevalancheQuickAskSurface.tsx": {
+   "quick-ask": "QuickAskField"
+  },
+  "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx": {
+   "settings-search": "TransientPanel",
+   "settings-section": "CodevalancheDesktopSettingsGeneralSection",
+   "settings-logout": "CodevalancheLogoutConfirmDialog"
+  },
+  "web-remote/ui/WebRemoteApp.tsx": {
+   "viewer-settings": "ViewerSettingsButton",
+   "notice": "ErrorBanner",
+   "main": "WebRemoteConversationView",
+   "preferences": "WebRemotePreferences"
+  },
+  "web-remote/ui/WebRemoteConversationView.tsx": {
+   "list": "CodevalancheStudioConversationRowView",
+   "header": "CodevalancheStudioConversationHeaderView",
+   "messages": "CodevalancheStudioTranscriptSurface",
+   "editor": "CodevalancheStudioComposerForm"
+  },
+  "app/studio/_components/CodevalancheStudioShell.tsx": {
+   "command-palette": "CodevalancheStudioCommandPalette"
+  },
+  "app/studio/_components/CodevalancheStudioSidebarOverlays.tsx": {
+   "search": "SidebarSearch",
+   "automations-board": "CodevalancheStudioAutomationsBoard",
+   "automations-dialog": "CodevalancheStudioAutomationsDialog",
+   "rename-project": "Dialog",
+   "archived-delete-conversation": "ConfirmDialog",
+   "remove-project": "ConfirmDialog",
+   "archive-project-chats": "ConfirmDialog",
+   "logout": "CodevalancheLogoutConfirmDialog",
+   "search-results": "SidebarSearchResults"
+  },
+  "app/studio/_components/CodevalancheStudioHomeBoards.tsx": {
+   "board-projects": "ProjectsPanel",
+   "board-conversations": "TasksPanel",
+   "board-open": "OpenPanel"
+  }
+ },
+ "resurse": {
+  "app/studio/_components/StudioLayoutChrome.tsx": [
+   "global-sidebar",
+   "page-sidebar",
+   "page-settings-notice"
+  ],
+  "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx": [
+   "title-bar",
+   "sidebar",
+   "coordinator",
+   "subscriptions",
+   "conversation",
+   "chat-header",
+   "snapshot-restore",
+   "settings",
+   "automations",
+   "command-palette"
+  ],
+  "app/studio/_components/CodevalancheStudioShellEmptyState.tsx": [
+   "settings",
+   "title-bar",
+   "sidebar",
+   "start"
+  ],
+  "app/studio/_components/CodevalancheStudioShellChrome.tsx": [
+   "desktop-actions",
+   "project-tabs",
+   "new-project"
+  ],
+  "app/studio/_components/CodevalancheStudioCoordinatorWorkspace.tsx": [
+   "project-settings"
+  ],
+  "app/studio/_components/CodevalancheStudioPaneHost.tsx": [
+   "pane-host",
+   "pane"
+  ],
+  "app/studio/_components/CodevalancheStudioPaneContent.tsx": [
+   "file-editor",
+   "side-chat"
+  ],
+  "app/studio/_components/CodevalancheStudioChatPanel.tsx": [
+   "recipe-dialog",
+   "recipe-editor",
+   "backdrop",
+   "transcript",
+   "continue-local",
+   "continue-alternate",
+   "connected-services",
+   "quota-recovery",
+   "plan-ready",
+   "project-links",
+   "composer"
+  ],
+  "app/studio/_components/CodevalancheStudioChatComposerView.tsx": [
+   "composer-notices",
+   "agent-bands",
+   "coordinator-finished",
+   "conversation-links",
+   "github-task",
+   "add-menu",
+   "attachment-preview"
+  ],
+  "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx": [
+   "settings-search",
+   "settings-section"
+  ],
+  "web-remote/ui/WebRemoteApp.tsx": [
+   "notice",
+   "main"
+  ],
+  "web-remote/ui/WebRemoteConversationView.tsx": [
+   "list",
+   "header",
+   "messages",
+   "editor"
+  ],
+  "app/studio/_components/CodevalancheStudioSidebarOverlays.tsx": [
+   "search",
+   "automations-board",
+   "automations-dialog",
+   "rename-project",
+   "archived-delete-conversation",
+   "remove-project",
+   "archive-project-chats",
+   "logout",
+   "search-results"
+  ]
+ }
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T415 reopen worker",
+      "instructions": "QA_T415_INITIAL. Use the normal fixture response."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "Codevalanche: a message from the conversation",
+      "mode": "normal"
+    },
+    {
+      "contains": "QA_DELEGATE_T415",
+      "mode": "delegate"
+    }
+  ]
+}

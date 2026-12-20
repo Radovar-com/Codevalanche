@@ -1,0 +1,23 @@
+[package]
+name = "codevalanche-agent-control"
+version.workspace = true
+edition.workspace = true
+description = "Shared queue, steer receipt, user question and Stop policies for native agent adapters"
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2.workspace = true
+chrono = { workspace = true, features = ["std"] }
+
+[[test]]
+name = "fn3b-control-contracts"
+path = "../../../../tests/agents/fn3b-control-contracts.rs"
+
+[[test]]
+name = "fn3b-control-questions-stop"
+path = "../../../../tests/agents/fn3b-control-questions-stop.rs"
+
+[[test]]
+name = "fn3b-control-receipt-ports"
+path = "../../../../tests/agents/fn3b-control-receipt-ports.rs"

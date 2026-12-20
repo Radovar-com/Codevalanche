@@ -1,0 +1,16 @@
+[package]
+name = "codevalanche-harness-registry"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The one native owner of the harness registry, provider driver tables and harness runtime identity."
+
+[dependencies]
+host_json = { package = "serde_json", version = "1" }
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tempfile = "3"

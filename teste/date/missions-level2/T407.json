@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T407 quota worker",
+      "instructions": "QA_T407_USAGE_LIMIT. Wait for the simulated provider quota to clear."
+    }
+  ],
+  "rules": [
+    { "contains": "QA_T407_USAGE_LIMIT", "mode": "quota_limit" },
+    { "contains": "QA_DELEGATE_T407", "mode": "delegate" }
+  ]
+}

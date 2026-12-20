@@ -1,0 +1,34 @@
+{
+  "format": "codevalanche-workspace-subscription-quota-terminal-receipt/v1",
+  "checkpointId": "csq_8b14f604ef3391b1f19af050b4cbbc440dec9b8d",
+  "claimToken": "ab1e3d9d-0253-4df7-ae7c-330c52a6ea12",
+  "generation": 1,
+  "provider": "anthropic-cli",
+  "modelId": "claude:fixture",
+  "authRoute": "claude_subscription",
+  "dispatchId": "synthetic-dispatch",
+  "continuity": null,
+  "terminal": true,
+  "providerError": false,
+  "providerTerminalReceipt": {
+    "path": "terminal/provider/d568206357a133f1ce14fef603ed3d155e31bcdc1b9e61a83f5bf3ed05d38f30.json",
+    "sha256": "d568206357a133f1ce14fef603ed3d155e31bcdc1b9e61a83f5bf3ed05d38f30",
+    "bytes": 31
+  },
+  "output": {
+    "path": "terminal/output/fdfbb9b08c68f23724acc85fc54cc5bf7b17d319702cef4023d6f239d9a46d7f.json",
+    "sha256": "fdfbb9b08c68f23724acc85fc54cc5bf7b17d319702cef4023d6f239d9a46d7f",
+    "bytes": 33
+  },
+  "effectLedger": {
+    "path": "terminal/effects/364b37738032a28a72829f4d2192b70bd9353c9ee8dddfc5b70c2785f995d6ac.json",
+    "sha256": "364b37738032a28a72829f4d2192b70bd9353c9ee8dddfc5b70c2785f995d6ac",
+    "bytes": 20
+  },
+  "toolLedger": {
+    "path": "terminal/tools/364b37738032a28a72829f4d2192b70bd9353c9ee8dddfc5b70c2785f995d6ac.json",
+    "sha256": "364b37738032a28a72829f4d2192b70bd9353c9ee8dddfc5b70c2785f995d6ac",
+    "bytes": 20
+  },
+  "completedAt": "2026-07-15T10:00:01.000Z"
+}

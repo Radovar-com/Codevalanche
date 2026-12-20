@@ -1,0 +1,10 @@
+## The harness self-tests build this binary on every run. Keep it dependency-free.
+
+[package]
+name = "codevalanche-harness-probe"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "codevalanche-harness-probe"
+path = "src/main.rs"

@@ -1,0 +1,26 @@
+{
+ "revizieInitiala": "5fbf4f69c9fbe06b93db4a89de088c9051c647a5",
+ "apeluri": {
+  "app/studio/_components/CodevalancheStudioCompanionGames.tsx|setInterval|18472a9ab75901e2567f": 1,
+  "app/studio/_components/CodevalancheStudioConversationPullRequestBar.tsx|setInterval|cf52082c4ced33eb51e2": 1,
+  "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx|setInterval|b91eee15f42ac20c08d1": 1,
+  "app/studio/_components/codevalancheVoiceModeWarmth.ts|setInterval|fc1f701a56469df6715f": 1,
+  "app/studio/_components/useCodevalancheDesktopPowerActivity.ts|setInterval|6ed45d02b45411241ca3": 1,
+  "app/studio/_components/useCodevalancheDesktopPowerActivity.ts|setInterval|dfba50fce3f4ace8b2e0": 1,
+  "app/studio/settings/_components/AiConnectionAntigravityLimits.tsx|setInterval|b17abc03645c33fe03f4": 1,
+  "app/studio/settings/_components/AiConnectionsSubscriptionUsage.tsx|setInterval|41e30dbd5c35f8e3aa7f": 1,
+  "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx|setInterval|3e010dd53192161bc948": 1,
+  "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx|setInterval|8d0d5c14d034389179b4": 2,
+  "app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx|setInterval|a7779b2ab94be578f3ee": 1,
+  "app/studio/settings/_components/CodevalancheNaturalVoicePanel.tsx|setInterval|0f09c98c05b38be3e863": 1,
+  "app/studio/vitrina/_components/CodevalancheUiGallery.tsx|setInterval|8a979596eff1a5430a2f": 1,
+  "app/studio/vitrina/_components/CodevalancheUiGallery.tsx|setInterval|c5b3c66f64cbbf24da19": 1,
+  "lib/agent/codevalancheAgentRunLease.ts|setInterval|8bac1010d4bd117f3450": 1,
+  "lib/agent/codevalancheAgentRunOwnerStopBeforeStart.ts|setInterval|64d05749ab104469b9f4": 1,
+  "lib/agent/codevalancheAgentRunWorkerLease.ts|setInterval|61b04c86f57125802a88": 1,
+  "lib/agent/codevalancheAgentRunWorkerLeaseAwaitable.ts|setInterval|20a9283787f739ce0738": 1,
+  "lib/codevalanche/workspace/workspaceProcessTree.ts|setInterval|6664ec2e7306c15ca202": 1,
+  "lib/desktop/codevalancheDesktopComputerUseHost.ts|setInterval|bc64380b5f73a6139645": 1,
+  "lib/desktop/codevalancheDesktopLiveStatePublisher.ts|setInterval|bfd34a3c2a9c586326d2": 1
+ }
+}

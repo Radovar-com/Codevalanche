@@ -1,0 +1,3542 @@
+{
+ "binding": {
+  "rowId": "pqr_1",
+  "claimantId": "backend-prompt-queue",
+  "claimId": "background_abc",
+  "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "metadata": [
+  {
+   "selectedModelId": "auto",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "auto",
+    "source": "manual",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed"
+   }
+  },
+  {
+   "selectedModelId": "auto",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "auto",
+    "source": "manual",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "auto",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "auto",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed"
+   }
+  },
+  {
+   "selectedModelId": "auto",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "auto",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": " Codevalanche-Auto ",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "Codevalanche-Auto",
+    "source": "manual",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed"
+   }
+  },
+  {
+   "selectedModelId": " Codevalanche-Auto ",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "Codevalanche-Auto",
+    "source": "manual",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": " Codevalanche-Auto ",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "Codevalanche-Auto",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed"
+   }
+  },
+  {
+   "selectedModelId": " Codevalanche-Auto ",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "Codevalanche-Auto",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "AUTO",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "AUTO",
+    "source": "manual",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed"
+   }
+  },
+  {
+   "selectedModelId": "AUTO",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "AUTO",
+    "source": "manual",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "AUTO",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "AUTO",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed"
+   }
+  },
+  {
+   "selectedModelId": "AUTO",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "AUTO",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "auto",
+    "engineKind": "auto",
+    "costPosture": "routed",
+    "privacyPosture": "routed",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "gemini:gemini-2.5-pro",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "gemini:gemini-2.5-pro",
+    "source": "manual",
+    "providerId": "gemini",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "gemini:gemini-2.5-pro",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "gemini:gemini-2.5-pro",
+    "source": "manual",
+    "providerId": "gemini",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "gemini:gemini-2.5-pro",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "gemini:gemini-2.5-pro",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "gemini",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "gemini:gemini-2.5-pro",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "gemini:gemini-2.5-pro",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "gemini",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": " GEMINI:Flash ",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "GEMINI:Flash",
+    "source": "manual",
+    "providerId": "gemini",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": " GEMINI:Flash ",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "GEMINI:Flash",
+    "source": "manual",
+    "providerId": "gemini",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": " GEMINI:Flash ",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "GEMINI:Flash",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "gemini",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": " GEMINI:Flash ",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "GEMINI:Flash",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "gemini",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "claude:sonnet",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "claude:sonnet",
+    "source": "manual",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "claude:sonnet",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "claude:sonnet",
+    "source": "manual",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "claude:sonnet",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "claude:sonnet",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "claude:sonnet",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "claude:sonnet",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "claude-cli:opus",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "claude-cli:opus",
+    "source": "manual",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "claude-cli:opus",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "claude-cli:opus",
+    "source": "manual",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "claude-cli:opus",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "claude-cli:opus",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "claude-cli:opus",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "claude-cli:opus",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "anthropic-cli:claude-sonnet-4",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "anthropic-cli:claude-sonnet-4",
+    "source": "manual",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "anthropic-cli:claude-sonnet-4",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "anthropic-cli:claude-sonnet-4",
+    "source": "manual",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "anthropic-cli:claude-sonnet-4",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "anthropic-cli:claude-sonnet-4",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "anthropic-cli:claude-sonnet-4",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "anthropic-cli:claude-sonnet-4",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "anthropic-cli:-bad",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:-bad",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:-bad",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:-bad",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:has space",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:has space",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:has space",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:has space",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "anthropic-cli:",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "anthropic-cli:",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "anthropic-cli:",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "anthropic-cli:",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "anthropic-cli:",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "anthropic-cli:",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "anthropic-cli:",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "claude:",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "claude:",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "claude:",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "claude:",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "claude:",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "claude:",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "claude:",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "claude:",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "openai:",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "openai:",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "openai:",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "openai:",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "openai:",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "openai:",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "openai:",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "openai:",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "foo:bar",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "foo:bar",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "foo:bar",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "foo:bar",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "foo:bar",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "foo:bar",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "foo:bar",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "foo:bar",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "plain-model",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "plain-model",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "plain-model",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "plain-model",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "plain-model",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "plain-model",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "plain-model",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "plain-model",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": null
+  },
+  {
+   "selectedModelId": "",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": null
+  },
+  {
+   "selectedModelId": "",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": null
+  },
+  {
+   "selectedModelId": "",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": null
+  },
+  {
+   "selectedModelId": "   ",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": null
+  },
+  {
+   "selectedModelId": "   ",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": null
+  },
+  {
+   "selectedModelId": "   ",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": null
+  },
+  {
+   "selectedModelId": "   ",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": null
+  },
+  {
+   "selectedModelId": "lmstudio:qwen",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "lmstudio:qwen",
+    "source": "manual",
+    "providerId": "lmstudio",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private"
+   }
+  },
+  {
+   "selectedModelId": "lmstudio:qwen",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "lmstudio:qwen",
+    "source": "manual",
+    "providerId": "lmstudio",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "lmstudio:qwen",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "lmstudio:qwen",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "lmstudio",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private"
+   }
+  },
+  {
+   "selectedModelId": "lmstudio:qwen",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "lmstudio:qwen",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "lmstudio",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "creator-local:m",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "creator-local:m",
+    "source": "manual",
+    "providerId": "creator-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private"
+   }
+  },
+  {
+   "selectedModelId": "creator-local:m",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "creator-local:m",
+    "source": "manual",
+    "providerId": "creator-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "creator-local:m",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "creator-local:m",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "creator-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private"
+   }
+  },
+  {
+   "selectedModelId": "creator-local:m",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "creator-local:m",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "creator-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "codevalanche-local:m",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "codevalanche-local:m",
+    "source": "manual",
+    "providerId": "creator-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private"
+   }
+  },
+  {
+   "selectedModelId": "codevalanche-local:m",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "codevalanche-local:m",
+    "source": "manual",
+    "providerId": "creator-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "codevalanche-local:m",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "codevalanche-local:m",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "creator-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private"
+   }
+  },
+  {
+   "selectedModelId": "codevalanche-local:m",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "codevalanche-local:m",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "creator-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "codex:gpt-5",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "codex:gpt-5",
+    "source": "manual",
+    "providerId": "codex",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "codex:gpt-5",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "codex:gpt-5",
+    "source": "manual",
+    "providerId": "codex",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "codex:gpt-5",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "codex:gpt-5",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "codex",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "codex:gpt-5",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "codex:gpt-5",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "codex",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "openai-compatible-local:x",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "openai-compatible-local:x",
+    "source": "manual",
+    "providerId": "openai-compatible-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private"
+   }
+  },
+  {
+   "selectedModelId": "openai-compatible-local:x",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "openai-compatible-local:x",
+    "source": "manual",
+    "providerId": "openai-compatible-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "openai-compatible-local:x",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "openai-compatible-local:x",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "openai-compatible-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private"
+   }
+  },
+  {
+   "selectedModelId": "openai-compatible-local:x",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "openai-compatible-local:x",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "openai-compatible-local",
+    "engineKind": "local",
+    "costPosture": "local_runtime",
+    "privacyPosture": "local_private",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "deepseek:chat",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "deepseek:chat",
+    "source": "manual",
+    "providerId": "deepseek",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "deepseek:chat",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "deepseek:chat",
+    "source": "manual",
+    "providerId": "deepseek",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "deepseek:chat",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "deepseek:chat",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "deepseek",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "deepseek:chat",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "deepseek:chat",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "deepseek",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "grok:4",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "grok:4",
+    "source": "manual",
+    "providerId": "grok",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "grok:4",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "grok:4",
+    "source": "manual",
+    "providerId": "grok",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "grok:4",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "grok:4",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "grok",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "grok:4",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "grok:4",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "grok",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "anthropic:claude",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "anthropic:claude",
+    "source": "manual",
+    "providerId": "anthropic",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "anthropic:claude",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "anthropic:claude",
+    "source": "manual",
+    "providerId": "anthropic",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "anthropic:claude",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "anthropic:claude",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "anthropic:claude",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "anthropic:claude",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "ANTHROPIC-CLI:Opus",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "ANTHROPIC-CLI:Opus",
+    "source": "manual",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "ANTHROPIC-CLI:Opus",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "ANTHROPIC-CLI:Opus",
+    "source": "manual",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "ANTHROPIC-CLI:Opus",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "ANTHROPIC-CLI:Opus",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api"
+   }
+  },
+  {
+   "selectedModelId": "ANTHROPIC-CLI:Opus",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "ANTHROPIC-CLI:Opus",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "anthropic-cli",
+    "engineKind": "remote",
+    "costPosture": "provider_billing",
+    "privacyPosture": "remote_api",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "anthropic-cli:a\tb",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:a\tb",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:a\tb",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "anthropic-cli:a\tb",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "claude:x\u0007",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "claude:x\u0007",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "claude:x\u0007",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "claude:x\u0007",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "throws": "ClaudeCliModelIdValidationError"
+  },
+  {
+   "selectedModelId": "zai-plan:glm",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "zai-plan:glm",
+    "source": "manual",
+    "providerId": "zai-plan",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "zai-plan:glm",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "zai-plan:glm",
+    "source": "manual",
+    "providerId": "zai-plan",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "zai-plan:glm",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "zai-plan:glm",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "zai-plan",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "zai-plan:glm",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "zai-plan:glm",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "zai-plan",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "meta:llama",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "meta:llama",
+    "source": "manual",
+    "providerId": "meta",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "meta:llama",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "meta:llama",
+    "source": "manual",
+    "providerId": "meta",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": "meta:llama",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": "meta:llama",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "meta",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": "meta:llama",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": "meta:llama",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "meta",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": ":nothing",
+   "reasoningEffort": null,
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": ":nothing",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": ":nothing",
+   "reasoningEffort": null,
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": ":nothing",
+    "source": "manual",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  },
+  {
+   "selectedModelId": ":nothing",
+   "reasoningEffort": "high",
+   "modelChoice": null,
+   "engine": {
+    "selectedModelId": ":nothing",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown"
+   }
+  },
+  {
+   "selectedModelId": ":nothing",
+   "reasoningEffort": "high",
+   "modelChoice": {
+    "connectionId": "c",
+    "driverId": "gemini",
+    "modelId": "m",
+    "harnessId": "gemini-cli"
+   },
+   "engine": {
+    "selectedModelId": ":nothing",
+    "source": "manual",
+    "reasoningEffort": "high",
+    "providerId": "unknown",
+    "engineKind": "unknown",
+    "costPosture": "unknown",
+    "privacyPosture": "unknown",
+    "modelChoice": {
+     "connectionId": "c",
+     "driverId": "gemini",
+     "modelId": "m",
+     "harnessId": "gemini-cli"
+    }
+   }
+  }
+ ],
+ "executions": [
+  {
+   "name": "plain",
+   "script": "ok",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "write",
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "runId": "run_7"
+   }
+  },
+  {
+   "name": "plain",
+   "script": "start_refused",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": false,
+   "outcome": {
+    "throws": "queue_run_admission_unconfirmed"
+   }
+  },
+  {
+   "name": "plain",
+   "script": "start_without_run",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": false,
+   "outcome": {
+    "throws": "queue_run_admission_unconfirmed"
+   }
+  },
+  {
+   "name": "plain",
+   "script": "input_refused",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "write",
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": false,
+   "outcome": {
+    "throws": "queue_run_input_unconfirmed"
+   }
+  },
+  {
+   "name": "plain",
+   "script": "run_refused",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "write",
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "throws": "queue_run_execution_unconfirmed"
+   }
+  },
+  {
+   "name": "plain",
+   "script": "odd_run_id",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": false,
+   "outcome": {
+    "throws": "queue_dispatch_route_refused"
+   }
+  },
+  {
+   "name": "effort_and_display",
+   "script": "ok",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "shown",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": "high",
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "shown",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "shown",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": "high",
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "reasoningEffort": "high",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "reasoningEffort": "high",
+       "mode": "write",
+       "prompt": "hello",
+       "displayPrompt": "shown",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "runId": "run_7"
+   }
+  },
+  {
+   "name": "versioned_permission",
+   "script": "ok",
+   "request": {
+    "queuePayloadVersion": 2,
+    "nativePermission": {
+     "contractId": "codex",
+     "value": "workspace-write",
+     "native": {
+      "permissions": "workspace-write"
+     }
+    },
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "queuePayloadVersion": 2,
+        "nativePermission": {
+         "contractId": "codex",
+         "value": "workspace-write",
+         "native": {
+          "permissions": "workspace-write"
+         }
+        },
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "write",
+       "nativePermission": {
+        "contractId": "codex",
+        "value": "workspace-write",
+        "native": {
+         "permissions": "workspace-write"
+        }
+       },
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "runId": "run_7"
+   }
+  },
+  {
+   "name": "versioned_null_permission",
+   "script": "ok",
+   "request": {
+    "queuePayloadVersion": 2,
+    "nativePermission": null,
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "queuePayloadVersion": 2,
+        "nativePermission": null,
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "write",
+       "nativePermission": null,
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "runId": "run_7"
+   }
+  },
+  {
+   "name": "attachments",
+   "script": "ok",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": [
+     "att_1",
+     " att_2 "
+    ],
+    "attachmentBatchId": "b1"
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentBatchId": "b1",
+        "attachmentIds": [
+         "att_1",
+         " att_2 "
+        ]
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "write",
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z",
+       "attachmentBatchId": "b1",
+       "attachmentIds": [
+        "att_1",
+        "att_2"
+       ]
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "runId": "run_7"
+   }
+  },
+  {
+   "name": "revision_and_context",
+   "script": "ok",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": [],
+    "executionContext": {
+     "kind": "local"
+    },
+    "nativeParameter": {
+     "name": "fast",
+     "value": "on"
+    },
+    "workspaceRevision": "rev-1"
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "nativeParameter": {
+         "name": "fast",
+         "value": "on"
+        },
+        "executionContext": {
+         "kind": "local"
+        },
+        "mode": "write",
+        "attachmentIds": [],
+        "workspaceRevision": "rev-1"
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "write",
+       "nativeParameter": {
+        "name": "fast",
+        "value": "on"
+       },
+       "executionContext": {
+        "kind": "local"
+       },
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "runId": "run_7"
+   }
+  },
+  {
+   "name": "plan_mode",
+   "script": "ok",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "gemini:gemini-2.5-pro",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "plan",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "gemini:gemini-2.5-pro",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "plan",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "source": "manual",
+       "providerId": "gemini",
+       "engineKind": "remote",
+       "costPosture": "provider_billing",
+       "privacyPosture": "remote_api",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "gemini:gemini-2.5-pro",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "plan",
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "runId": "run_7"
+   }
+  },
+  {
+   "name": "auto_model",
+   "script": "ok",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "auto",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "auto",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      },
+      "engine": {
+       "selectedModelId": "auto",
+       "source": "manual",
+       "providerId": "auto",
+       "engineKind": "auto",
+       "costPosture": "routed",
+       "privacyPosture": "routed",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "auto",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "write",
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "runId": "run_7"
+   }
+  },
+  {
+   "name": "claude_bad_model",
+   "script": "ok",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "anthropic-cli:-x",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [],
+   "handedOff": false,
+   "outcome": {
+    "throws": "claude_model_id_invalid"
+   }
+  },
+  {
+   "name": "blank_model",
+   "script": "ok",
+   "request": {
+    "prompt": "hello",
+    "displayPrompt": "hello",
+    "submittedAt": "2026-10-29T00:00:00.000Z",
+    "modelId": "  ",
+    "modelChoice": {
+     "connectionId": "conn",
+     "driverId": "gemini",
+     "modelId": "gemini-2.5-pro",
+     "harnessId": "gemini-cli"
+    },
+    "reasoningEffort": null,
+    "mode": "write",
+    "attachmentIds": []
+   },
+   "calls": [
+    {
+     "path": "/api/codevalanche-desktop/agent/runs",
+     "body": {
+      "id": "req_start_<uuid>",
+      "admissionKey": "background_abc",
+      "acceptedPrompt": "hello",
+      "workspace": {
+       "id": "ws_1",
+       "rootRef": "local:/w/root",
+       "conversationId": "conv-1",
+       "queueClaim": {
+        "rowId": "pqr_1",
+        "claimantId": "backend-prompt-queue",
+        "claimId": "background_abc",
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       },
+       "queueRequest": {
+        "prompt": "hello",
+        "displayPrompt": "hello",
+        "submittedAt": "2026-10-29T00:00:00.000Z",
+        "modelId": "  ",
+        "modelChoice": {
+         "connectionId": "conn",
+         "driverId": "gemini",
+         "modelId": "gemini-2.5-pro",
+         "harnessId": "gemini-cli"
+        },
+        "reasoningEffort": null,
+        "mode": "write",
+        "attachmentIds": []
+       }
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/input",
+     "body": {
+      "id": "req_tool_<uuid>",
+      "capabilityId": "external_agent.run",
+      "providerId": "external-agent",
+      "toolCallId": "external_run_7",
+      "toolInput": {
+       "workspaceRoot": "/w/root",
+       "selectedModelId": "",
+       "modelChoice": {
+        "connectionId": "conn",
+        "driverId": "gemini",
+        "modelId": "gemini-2.5-pro",
+        "harnessId": "gemini-cli"
+       },
+       "mode": "write",
+       "prompt": "hello",
+       "displayPrompt": "hello",
+       "submittedAt": "2026-10-29T00:00:00.000Z"
+      }
+     },
+     "handedOffBefore": false
+    },
+    {
+     "path": "/api/codevalanche-desktop/agent/runs/run_7/run",
+     "body": {},
+     "handedOffBefore": false
+    }
+   ],
+   "handedOff": true,
+   "outcome": {
+    "runId": "run_7"
+   }
+  }
+ ]
+}

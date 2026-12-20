@@ -1,0 +1,3678 @@
+{
+  "generatedBy": "scripts/astra131/generate-route-vectors.mts",
+  "apiPolicy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+  "varyEvidence": "audit/ASTRA-126/http-final.json",
+  "generatedRequestId": "^req_[0-9a-f]{12}$",
+  "routes": [
+    {
+      "route": "Health",
+      "module": "app/api/health/route.ts",
+      "path": "/api/health",
+      "aliases": [],
+      "action": null,
+      "resource": null,
+      "ownsContentSecurityPolicy": false
+    },
+    {
+      "route": "VisualFrame",
+      "module": "app/api/codevalanche-desktop/visual-frame/route.ts",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "aliases": [
+        {
+          "path": "/api/creator-desktop/visual-frame",
+          "legacyPrefix": "/api/creator-desktop"
+        }
+      ],
+      "action": "workspace.read",
+      "resource": "tenant",
+      "ownsContentSecurityPolicy": true
+    },
+    {
+      "route": "ThirdPartyNotices",
+      "module": "app/api/codevalanche-desktop/third-party-notices/route.ts",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "aliases": [
+        {
+          "path": "/api/creator-desktop/third-party-notices",
+          "legacyPrefix": "/api/creator-desktop"
+        }
+      ],
+      "action": "desktop.settings_read",
+      "resource": "admin",
+      "ownsContentSecurityPolicy": false
+    },
+    {
+      "route": "FeatureFlags",
+      "module": "app/api/codevalanche-desktop/feature-flags/route.ts",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "aliases": [
+        {
+          "path": "/api/creator-desktop/feature-flags",
+          "legacyPrefix": "/api/creator-desktop"
+        }
+      ],
+      "action": "desktop.settings_read",
+      "resource": "admin",
+      "ownsContentSecurityPolicy": false
+    },
+    {
+      "route": "StudioUiState",
+      "module": "app/api/codevalanche/studio-ui-state/route.ts",
+      "path": "/api/codevalanche/studio-ui-state",
+      "aliases": [
+        {
+          "path": "/api/creator/studio-ui-state",
+          "legacyPrefix": "/api/creator"
+        }
+      ],
+      "action": "workspace.read",
+      "resource": "tenant",
+      "ownsContentSecurityPolicy": false
+    },
+    {
+      "route": "AiUsage",
+      "module": "app/api/ai-usage/route.ts",
+      "path": "/api/ai-usage",
+      "aliases": [],
+      "action": "workspace.read",
+      "resource": "tenant",
+      "ownsContentSecurityPolicy": false
+    },
+    {
+      "route": "Profile",
+      "module": "app/api/codevalanche/profile/route.ts",
+      "path": "/api/codevalanche/profile",
+      "aliases": [
+        {
+          "path": "/api/creator/profile",
+          "legacyPrefix": "/api/creator"
+        }
+      ],
+      "action": "workspace.read",
+      "resource": "tenant",
+      "ownsContentSecurityPolicy": false
+    },
+    {
+      "route": "ReleaseHistory",
+      "module": "app/api/codevalanche-desktop/release-history/route.ts",
+      "path": "/api/codevalanche-desktop/release-history",
+      "aliases": [
+        {
+          "path": "/api/creator-desktop/release-history",
+          "legacyPrefix": "/api/creator-desktop"
+        }
+      ],
+      "action": "desktop.settings_read",
+      "resource": "admin",
+      "ownsContentSecurityPolicy": false
+    },
+    {
+      "route": "Models",
+      "module": "app/api/codevalanche/models/route.ts",
+      "path": "/api/codevalanche/models",
+      "aliases": [
+        {
+          "path": "/api/creator/models",
+          "legacyPrefix": "/api/creator"
+        }
+      ],
+      "action": "workspace.read",
+      "resource": "tenant",
+      "ownsContentSecurityPolicy": false
+    }
+  ],
+  "envelope": [
+    {
+      "name": "/api/health valid",
+      "route": "Health",
+      "path": "/api/health",
+      "legacyPrefix": null,
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/health nbsp-padded",
+      "route": "Health",
+      "path": "/api/health",
+      "legacyPrefix": null,
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/health invalid-character",
+      "route": "Health",
+      "path": "/api/health",
+      "legacyPrefix": null,
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/health empty",
+      "route": "Health",
+      "path": "/api/health",
+      "legacyPrefix": null,
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/health 128-characters",
+      "route": "Health",
+      "path": "/api/health",
+      "legacyPrefix": null,
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/health 129-characters",
+      "route": "Health",
+      "path": "/api/health",
+      "legacyPrefix": null,
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/health absent",
+      "route": "Health",
+      "path": "/api/health",
+      "legacyPrefix": null,
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/health duplicated",
+      "route": "Health",
+      "path": "/api/health",
+      "legacyPrefix": null,
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/visual-frame valid",
+      "route": "VisualFrame",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "legacyPrefix": null,
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/visual-frame nbsp-padded",
+      "route": "VisualFrame",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "legacyPrefix": null,
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/visual-frame invalid-character",
+      "route": "VisualFrame",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "legacyPrefix": null,
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/visual-frame empty",
+      "route": "VisualFrame",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "legacyPrefix": null,
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/visual-frame 128-characters",
+      "route": "VisualFrame",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "legacyPrefix": null,
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/visual-frame 129-characters",
+      "route": "VisualFrame",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "legacyPrefix": null,
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/visual-frame absent",
+      "route": "VisualFrame",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "legacyPrefix": null,
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/visual-frame duplicated",
+      "route": "VisualFrame",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "legacyPrefix": null,
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/visual-frame valid",
+      "route": "VisualFrame",
+      "path": "/api/creator-desktop/visual-frame",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/visual-frame nbsp-padded",
+      "route": "VisualFrame",
+      "path": "/api/creator-desktop/visual-frame",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/visual-frame invalid-character",
+      "route": "VisualFrame",
+      "path": "/api/creator-desktop/visual-frame",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/visual-frame empty",
+      "route": "VisualFrame",
+      "path": "/api/creator-desktop/visual-frame",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/visual-frame 128-characters",
+      "route": "VisualFrame",
+      "path": "/api/creator-desktop/visual-frame",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/visual-frame 129-characters",
+      "route": "VisualFrame",
+      "path": "/api/creator-desktop/visual-frame",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/visual-frame absent",
+      "route": "VisualFrame",
+      "path": "/api/creator-desktop/visual-frame",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/visual-frame duplicated",
+      "route": "VisualFrame",
+      "path": "/api/creator-desktop/visual-frame",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/third-party-notices valid",
+      "route": "ThirdPartyNotices",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "legacyPrefix": null,
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/third-party-notices nbsp-padded",
+      "route": "ThirdPartyNotices",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "legacyPrefix": null,
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/third-party-notices invalid-character",
+      "route": "ThirdPartyNotices",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "legacyPrefix": null,
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/third-party-notices empty",
+      "route": "ThirdPartyNotices",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "legacyPrefix": null,
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/third-party-notices 128-characters",
+      "route": "ThirdPartyNotices",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "legacyPrefix": null,
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/third-party-notices 129-characters",
+      "route": "ThirdPartyNotices",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "legacyPrefix": null,
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/third-party-notices absent",
+      "route": "ThirdPartyNotices",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "legacyPrefix": null,
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/third-party-notices duplicated",
+      "route": "ThirdPartyNotices",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "legacyPrefix": null,
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/third-party-notices valid",
+      "route": "ThirdPartyNotices",
+      "path": "/api/creator-desktop/third-party-notices",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/third-party-notices nbsp-padded",
+      "route": "ThirdPartyNotices",
+      "path": "/api/creator-desktop/third-party-notices",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/third-party-notices invalid-character",
+      "route": "ThirdPartyNotices",
+      "path": "/api/creator-desktop/third-party-notices",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/third-party-notices empty",
+      "route": "ThirdPartyNotices",
+      "path": "/api/creator-desktop/third-party-notices",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/third-party-notices 128-characters",
+      "route": "ThirdPartyNotices",
+      "path": "/api/creator-desktop/third-party-notices",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/third-party-notices 129-characters",
+      "route": "ThirdPartyNotices",
+      "path": "/api/creator-desktop/third-party-notices",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/third-party-notices absent",
+      "route": "ThirdPartyNotices",
+      "path": "/api/creator-desktop/third-party-notices",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/third-party-notices duplicated",
+      "route": "ThirdPartyNotices",
+      "path": "/api/creator-desktop/third-party-notices",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/feature-flags valid",
+      "route": "FeatureFlags",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "legacyPrefix": null,
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/feature-flags nbsp-padded",
+      "route": "FeatureFlags",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "legacyPrefix": null,
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/feature-flags invalid-character",
+      "route": "FeatureFlags",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "legacyPrefix": null,
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/feature-flags empty",
+      "route": "FeatureFlags",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "legacyPrefix": null,
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/feature-flags 128-characters",
+      "route": "FeatureFlags",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "legacyPrefix": null,
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/feature-flags 129-characters",
+      "route": "FeatureFlags",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "legacyPrefix": null,
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/feature-flags absent",
+      "route": "FeatureFlags",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "legacyPrefix": null,
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/feature-flags duplicated",
+      "route": "FeatureFlags",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "legacyPrefix": null,
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/feature-flags valid",
+      "route": "FeatureFlags",
+      "path": "/api/creator-desktop/feature-flags",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/feature-flags nbsp-padded",
+      "route": "FeatureFlags",
+      "path": "/api/creator-desktop/feature-flags",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/feature-flags invalid-character",
+      "route": "FeatureFlags",
+      "path": "/api/creator-desktop/feature-flags",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/feature-flags empty",
+      "route": "FeatureFlags",
+      "path": "/api/creator-desktop/feature-flags",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/feature-flags 128-characters",
+      "route": "FeatureFlags",
+      "path": "/api/creator-desktop/feature-flags",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/feature-flags 129-characters",
+      "route": "FeatureFlags",
+      "path": "/api/creator-desktop/feature-flags",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/feature-flags absent",
+      "route": "FeatureFlags",
+      "path": "/api/creator-desktop/feature-flags",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/feature-flags duplicated",
+      "route": "FeatureFlags",
+      "path": "/api/creator-desktop/feature-flags",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/studio-ui-state valid",
+      "route": "StudioUiState",
+      "path": "/api/codevalanche/studio-ui-state",
+      "legacyPrefix": null,
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/codevalanche/studio-ui-state nbsp-padded",
+      "route": "StudioUiState",
+      "path": "/api/codevalanche/studio-ui-state",
+      "legacyPrefix": null,
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/codevalanche/studio-ui-state invalid-character",
+      "route": "StudioUiState",
+      "path": "/api/codevalanche/studio-ui-state",
+      "legacyPrefix": null,
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/studio-ui-state empty",
+      "route": "StudioUiState",
+      "path": "/api/codevalanche/studio-ui-state",
+      "legacyPrefix": null,
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/studio-ui-state 128-characters",
+      "route": "StudioUiState",
+      "path": "/api/codevalanche/studio-ui-state",
+      "legacyPrefix": null,
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/codevalanche/studio-ui-state 129-characters",
+      "route": "StudioUiState",
+      "path": "/api/codevalanche/studio-ui-state",
+      "legacyPrefix": null,
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/studio-ui-state absent",
+      "route": "StudioUiState",
+      "path": "/api/codevalanche/studio-ui-state",
+      "legacyPrefix": null,
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/studio-ui-state duplicated",
+      "route": "StudioUiState",
+      "path": "/api/codevalanche/studio-ui-state",
+      "legacyPrefix": null,
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/studio-ui-state valid",
+      "route": "StudioUiState",
+      "path": "/api/creator/studio-ui-state",
+      "legacyPrefix": "/api/creator",
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/creator/studio-ui-state nbsp-padded",
+      "route": "StudioUiState",
+      "path": "/api/creator/studio-ui-state",
+      "legacyPrefix": "/api/creator",
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/creator/studio-ui-state invalid-character",
+      "route": "StudioUiState",
+      "path": "/api/creator/studio-ui-state",
+      "legacyPrefix": "/api/creator",
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/studio-ui-state empty",
+      "route": "StudioUiState",
+      "path": "/api/creator/studio-ui-state",
+      "legacyPrefix": "/api/creator",
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/studio-ui-state 128-characters",
+      "route": "StudioUiState",
+      "path": "/api/creator/studio-ui-state",
+      "legacyPrefix": "/api/creator",
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/creator/studio-ui-state 129-characters",
+      "route": "StudioUiState",
+      "path": "/api/creator/studio-ui-state",
+      "legacyPrefix": "/api/creator",
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/studio-ui-state absent",
+      "route": "StudioUiState",
+      "path": "/api/creator/studio-ui-state",
+      "legacyPrefix": "/api/creator",
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/studio-ui-state duplicated",
+      "route": "StudioUiState",
+      "path": "/api/creator/studio-ui-state",
+      "legacyPrefix": "/api/creator",
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/ai-usage valid",
+      "route": "AiUsage",
+      "path": "/api/ai-usage",
+      "legacyPrefix": null,
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/ai-usage nbsp-padded",
+      "route": "AiUsage",
+      "path": "/api/ai-usage",
+      "legacyPrefix": null,
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/ai-usage invalid-character",
+      "route": "AiUsage",
+      "path": "/api/ai-usage",
+      "legacyPrefix": null,
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/ai-usage empty",
+      "route": "AiUsage",
+      "path": "/api/ai-usage",
+      "legacyPrefix": null,
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/ai-usage 128-characters",
+      "route": "AiUsage",
+      "path": "/api/ai-usage",
+      "legacyPrefix": null,
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/ai-usage 129-characters",
+      "route": "AiUsage",
+      "path": "/api/ai-usage",
+      "legacyPrefix": null,
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/ai-usage absent",
+      "route": "AiUsage",
+      "path": "/api/ai-usage",
+      "legacyPrefix": null,
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/ai-usage duplicated",
+      "route": "AiUsage",
+      "path": "/api/ai-usage",
+      "legacyPrefix": null,
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/profile valid",
+      "route": "Profile",
+      "path": "/api/codevalanche/profile",
+      "legacyPrefix": null,
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/codevalanche/profile nbsp-padded",
+      "route": "Profile",
+      "path": "/api/codevalanche/profile",
+      "legacyPrefix": null,
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/codevalanche/profile invalid-character",
+      "route": "Profile",
+      "path": "/api/codevalanche/profile",
+      "legacyPrefix": null,
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/profile empty",
+      "route": "Profile",
+      "path": "/api/codevalanche/profile",
+      "legacyPrefix": null,
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/profile 128-characters",
+      "route": "Profile",
+      "path": "/api/codevalanche/profile",
+      "legacyPrefix": null,
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/codevalanche/profile 129-characters",
+      "route": "Profile",
+      "path": "/api/codevalanche/profile",
+      "legacyPrefix": null,
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/profile absent",
+      "route": "Profile",
+      "path": "/api/codevalanche/profile",
+      "legacyPrefix": null,
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/profile duplicated",
+      "route": "Profile",
+      "path": "/api/codevalanche/profile",
+      "legacyPrefix": null,
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/profile valid",
+      "route": "Profile",
+      "path": "/api/creator/profile",
+      "legacyPrefix": "/api/creator",
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/creator/profile nbsp-padded",
+      "route": "Profile",
+      "path": "/api/creator/profile",
+      "legacyPrefix": "/api/creator",
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/creator/profile invalid-character",
+      "route": "Profile",
+      "path": "/api/creator/profile",
+      "legacyPrefix": "/api/creator",
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/profile empty",
+      "route": "Profile",
+      "path": "/api/creator/profile",
+      "legacyPrefix": "/api/creator",
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/profile 128-characters",
+      "route": "Profile",
+      "path": "/api/creator/profile",
+      "legacyPrefix": "/api/creator",
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/creator/profile 129-characters",
+      "route": "Profile",
+      "path": "/api/creator/profile",
+      "legacyPrefix": "/api/creator",
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/profile absent",
+      "route": "Profile",
+      "path": "/api/creator/profile",
+      "legacyPrefix": "/api/creator",
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/profile duplicated",
+      "route": "Profile",
+      "path": "/api/creator/profile",
+      "legacyPrefix": "/api/creator",
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/release-history valid",
+      "route": "ReleaseHistory",
+      "path": "/api/codevalanche-desktop/release-history",
+      "legacyPrefix": null,
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/release-history nbsp-padded",
+      "route": "ReleaseHistory",
+      "path": "/api/codevalanche-desktop/release-history",
+      "legacyPrefix": null,
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/release-history invalid-character",
+      "route": "ReleaseHistory",
+      "path": "/api/codevalanche-desktop/release-history",
+      "legacyPrefix": null,
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/release-history empty",
+      "route": "ReleaseHistory",
+      "path": "/api/codevalanche-desktop/release-history",
+      "legacyPrefix": null,
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/release-history 128-characters",
+      "route": "ReleaseHistory",
+      "path": "/api/codevalanche-desktop/release-history",
+      "legacyPrefix": null,
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/release-history 129-characters",
+      "route": "ReleaseHistory",
+      "path": "/api/codevalanche-desktop/release-history",
+      "legacyPrefix": null,
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/release-history absent",
+      "route": "ReleaseHistory",
+      "path": "/api/codevalanche-desktop/release-history",
+      "legacyPrefix": null,
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche-desktop/release-history duplicated",
+      "route": "ReleaseHistory",
+      "path": "/api/codevalanche-desktop/release-history",
+      "legacyPrefix": null,
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/release-history valid",
+      "route": "ReleaseHistory",
+      "path": "/api/creator-desktop/release-history",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/release-history nbsp-padded",
+      "route": "ReleaseHistory",
+      "path": "/api/creator-desktop/release-history",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/release-history invalid-character",
+      "route": "ReleaseHistory",
+      "path": "/api/creator-desktop/release-history",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/release-history empty",
+      "route": "ReleaseHistory",
+      "path": "/api/creator-desktop/release-history",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/release-history 128-characters",
+      "route": "ReleaseHistory",
+      "path": "/api/creator-desktop/release-history",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/release-history 129-characters",
+      "route": "ReleaseHistory",
+      "path": "/api/creator-desktop/release-history",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/release-history absent",
+      "route": "ReleaseHistory",
+      "path": "/api/creator-desktop/release-history",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator-desktop/release-history duplicated",
+      "route": "ReleaseHistory",
+      "path": "/api/creator-desktop/release-history",
+      "legacyPrefix": "/api/creator-desktop",
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator-desktop",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/models valid",
+      "route": "Models",
+      "path": "/api/codevalanche/models",
+      "legacyPrefix": null,
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/codevalanche/models nbsp-padded",
+      "route": "Models",
+      "path": "/api/codevalanche/models",
+      "legacyPrefix": null,
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/codevalanche/models invalid-character",
+      "route": "Models",
+      "path": "/api/codevalanche/models",
+      "legacyPrefix": null,
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/models empty",
+      "route": "Models",
+      "path": "/api/codevalanche/models",
+      "legacyPrefix": null,
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/models 128-characters",
+      "route": "Models",
+      "path": "/api/codevalanche/models",
+      "legacyPrefix": null,
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/codevalanche/models 129-characters",
+      "route": "Models",
+      "path": "/api/codevalanche/models",
+      "legacyPrefix": null,
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/models absent",
+      "route": "Models",
+      "path": "/api/codevalanche/models",
+      "legacyPrefix": null,
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/codevalanche/models duplicated",
+      "route": "Models",
+      "path": "/api/codevalanche/models",
+      "legacyPrefix": null,
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/models valid",
+      "route": "Models",
+      "path": "/api/creator/models",
+      "legacyPrefix": "/api/creator",
+      "requestId": "valid",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131.route:vector-01"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "astra131.route:vector-01"
+      }
+    },
+    {
+      "name": "/api/creator/models nbsp-padded",
+      "route": "Models",
+      "path": "/api/creator/models",
+      "legacyPrefix": "/api/creator",
+      "requestId": "nbsp-padded",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          " astra131-nbsp "
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "astra131-nbsp"
+      }
+    },
+    {
+      "name": "/api/creator/models invalid-character",
+      "route": "Models",
+      "path": "/api/creator/models",
+      "legacyPrefix": "/api/creator",
+      "requestId": "invalid-character",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131/route"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/models empty",
+      "route": "Models",
+      "path": "/api/creator/models",
+      "legacyPrefix": "/api/creator",
+      "requestId": "empty",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          ""
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/models 128-characters",
+      "route": "Models",
+      "path": "/api/creator/models",
+      "legacyPrefix": "/api/creator",
+      "requestId": "128-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+      }
+    },
+    {
+      "name": "/api/creator/models 129-characters",
+      "route": "Models",
+      "path": "/api/creator/models",
+      "legacyPrefix": "/api/creator",
+      "requestId": "129-characters",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/models absent",
+      "route": "Models",
+      "path": "/api/creator/models",
+      "legacyPrefix": "/api/creator",
+      "requestId": "absent",
+      "requestHeaders": [],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    },
+    {
+      "name": "/api/creator/models duplicated",
+      "route": "Models",
+      "path": "/api/creator/models",
+      "legacyPrefix": "/api/creator",
+      "requestId": "duplicated",
+      "requestHeaders": [
+        [
+          "x-request-id",
+          "astra131-first"
+        ],
+        [
+          "x-request-id",
+          "astra131-second"
+        ]
+      ],
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "x-codevalanche-legacy-route": "/api/creator",
+        "x-request-id": "<generated>"
+      }
+    }
+  ],
+  "handlers": [
+    {
+      "route": "Health",
+      "lane": "ok",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    {
+      "route": "VisualFrame",
+      "lane": "ok",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-security-policy": "default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob: https:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; sandbox allow-scripts",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-resource-policy": "same-origin",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "route": "ThirdPartyNotices",
+      "lane": "unavailable",
+      "status": 404,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      }
+    },
+    {
+      "route": "ThirdPartyNotices",
+      "lane": "ok",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/plain; charset=utf-8"
+      }
+    },
+    {
+      "route": "FeatureFlags",
+      "lane": "ok",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      }
+    },
+    {
+      "route": "StudioUiState",
+      "lane": "ok",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      }
+    },
+    {
+      "route": "AiUsage",
+      "lane": "ok",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    {
+      "route": "Profile",
+      "lane": "ok",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      }
+    },
+    {
+      "route": "ReleaseHistory",
+      "lane": "ok",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      }
+    }
+  ],
+  "httpFinal": [
+    {
+      "route": "Health",
+      "path": "/api/health",
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "content-type": "application/json",
+        "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+        "x-request-id": "astra126-http-contract"
+      }
+    },
+    {
+      "route": "VisualFrame",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "headers": {
+        "cache-control": "no-store",
+        "content-security-policy": "default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob: https:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; sandbox allow-scripts",
+        "content-type": "text/html; charset=utf-8",
+        "cross-origin-resource-policy": "same-origin",
+        "referrer-policy": "no-referrer",
+        "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+        "x-content-type-options": "nosniff",
+        "x-request-id": "astra126-http-contract"
+      }
+    },
+    {
+      "route": "AiUsage",
+      "path": "/api/ai-usage",
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "content-type": "application/json",
+        "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+        "x-request-id": "astra126-http-contract"
+      }
+    },
+    {
+      "route": "Profile",
+      "path": "/api/codevalanche/profile",
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "content-type": "application/json",
+        "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+        "x-request-id": "astra126-http-contract"
+      }
+    },
+    {
+      "route": "ReleaseHistory",
+      "path": "/api/codevalanche-desktop/release-history",
+      "headers": {
+        "cache-control": "no-store",
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "content-type": "application/json",
+        "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+        "x-request-id": "astra126-http-contract"
+      }
+    },
+    {
+      "route": "Models",
+      "path": "/api/codevalanche/models",
+      "headers": {
+        "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "content-type": "application/json",
+        "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+        "x-request-id": "astra126-http-contract"
+      }
+    }
+  ],
+  "spellings": [
+    {
+      "name": "canonical Health",
+      "method": "GET",
+      "path": "/api/health",
+      "headers": [],
+      "native": {
+        "route": "Health",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "canonical VisualFrame",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "headers": [],
+      "native": {
+        "route": "VisualFrame",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "canonical ThirdPartyNotices",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "headers": [],
+      "native": {
+        "route": "ThirdPartyNotices",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "canonical FeatureFlags",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "headers": [],
+      "native": {
+        "route": "FeatureFlags",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "canonical StudioUiState",
+      "method": "GET",
+      "path": "/api/codevalanche/studio-ui-state",
+      "headers": [],
+      "native": {
+        "route": "StudioUiState",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "canonical AiUsage",
+      "method": "GET",
+      "path": "/api/ai-usage",
+      "headers": [],
+      "native": {
+        "route": "AiUsage",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "canonical Profile",
+      "method": "GET",
+      "path": "/api/codevalanche/profile",
+      "headers": [],
+      "native": {
+        "route": "Profile",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "canonical ReleaseHistory",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/release-history",
+      "headers": [],
+      "native": {
+        "route": "ReleaseHistory",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "canonical Models",
+      "method": "GET",
+      "path": "/api/codevalanche/models",
+      "headers": [],
+      "native": {
+        "route": "Models",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "alias /api/creator-desktop/visual-frame",
+      "method": "GET",
+      "path": "/api/creator-desktop/visual-frame",
+      "headers": [],
+      "native": {
+        "route": "VisualFrame",
+        "legacyPrefix": "/api/creator-desktop"
+      },
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/visual-frame",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "alias /api/creator-desktop/third-party-notices",
+      "method": "GET",
+      "path": "/api/creator-desktop/third-party-notices",
+      "headers": [],
+      "native": {
+        "route": "ThirdPartyNotices",
+        "legacyPrefix": "/api/creator-desktop"
+      },
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/third-party-notices",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "alias /api/creator-desktop/feature-flags",
+      "method": "GET",
+      "path": "/api/creator-desktop/feature-flags",
+      "headers": [],
+      "native": {
+        "route": "FeatureFlags",
+        "legacyPrefix": "/api/creator-desktop"
+      },
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/feature-flags",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "alias /api/creator/studio-ui-state",
+      "method": "GET",
+      "path": "/api/creator/studio-ui-state",
+      "headers": [],
+      "native": {
+        "route": "StudioUiState",
+        "legacyPrefix": "/api/creator"
+      },
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche/studio-ui-state",
+        "legacyRoute": "/api/creator"
+      }
+    },
+    {
+      "name": "alias /api/creator/profile",
+      "method": "GET",
+      "path": "/api/creator/profile",
+      "headers": [],
+      "native": {
+        "route": "Profile",
+        "legacyPrefix": "/api/creator"
+      },
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche/profile",
+        "legacyRoute": "/api/creator"
+      }
+    },
+    {
+      "name": "alias /api/creator-desktop/release-history",
+      "method": "GET",
+      "path": "/api/creator-desktop/release-history",
+      "headers": [],
+      "native": {
+        "route": "ReleaseHistory",
+        "legacyPrefix": "/api/creator-desktop"
+      },
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/release-history",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "alias /api/creator/models",
+      "method": "GET",
+      "path": "/api/creator/models",
+      "headers": [],
+      "native": {
+        "route": "Models",
+        "legacyPrefix": "/api/creator"
+      },
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche/models",
+        "legacyRoute": "/api/creator"
+      }
+    },
+    {
+      "name": "query on a canonical path",
+      "method": "GET",
+      "path": "/api/codevalanche/profile?timeZone=UTC",
+      "headers": [],
+      "native": {
+        "route": "Profile",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "query on an alias",
+      "method": "GET",
+      "path": "/api/creator-desktop/feature-flags?x=1",
+      "headers": [],
+      "native": {
+        "route": "FeatureFlags",
+        "legacyPrefix": "/api/creator-desktop"
+      },
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/feature-flags",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "empty query",
+      "method": "GET",
+      "path": "/api/health?",
+      "headers": [],
+      "native": {
+        "route": "Health",
+        "legacyPrefix": null
+      },
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "upper-case prefix",
+      "method": "GET",
+      "path": "/API/health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "upper-case leaf",
+      "method": "GET",
+      "path": "/api/HEALTH",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "upper-case alias prefix",
+      "method": "GET",
+      "path": "/api/Creator/profile",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "upper-case alias family",
+      "method": "GET",
+      "path": "/api/CREATOR-DESKTOP/feature-flags",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "trailing slash",
+      "method": "GET",
+      "path": "/api/health/",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "alias trailing slash",
+      "method": "GET",
+      "path": "/api/creator/profile/",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche/profile/",
+        "legacyRoute": "/api/creator"
+      }
+    },
+    {
+      "name": "leading double slash",
+      "method": "GET",
+      "path": "//api/health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "inner double slash",
+      "method": "GET",
+      "path": "/api//health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "alias double slash",
+      "method": "GET",
+      "path": "/api/creator//profile",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche//profile",
+        "legacyRoute": "/api/creator"
+      }
+    },
+    {
+      "name": "dot segment",
+      "method": "GET",
+      "path": "/api/./health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "dot-dot segment",
+      "method": "GET",
+      "path": "/api/x/../health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "trailing dot segment",
+      "method": "GET",
+      "path": "/api/health/.",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "percent-encoded letter",
+      "method": "GET",
+      "path": "/api/heal%74h",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "percent-encoded hyphen",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/visual%2Dframe",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "encoded slash",
+      "method": "GET",
+      "path": "/api%2Fhealth",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "alias encoded slash",
+      "method": "GET",
+      "path": "/api/creator%2Fprofile",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "encoded trailing slash",
+      "method": "GET",
+      "path": "/api/health%2F",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "matrix parameter",
+      "method": "GET",
+      "path": "/api/health;x",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "legacy family for a desktop route",
+      "method": "GET",
+      "path": "/api/creator/visual-frame",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche/visual-frame",
+        "legacyRoute": "/api/creator"
+      }
+    },
+    {
+      "name": "desktop family for a workspace route",
+      "method": "GET",
+      "path": "/api/creator-desktop/profile",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/profile",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "unrelated desktop models route",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/models",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "unrelated desktop models alias",
+      "method": "GET",
+      "path": "/api/creator-desktop/models",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/models",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "bare legacy prefix",
+      "method": "GET",
+      "path": "/api/creator",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche",
+        "legacyRoute": "/api/creator"
+      }
+    },
+    {
+      "name": "bare legacy desktop prefix",
+      "method": "GET",
+      "path": "/api/creator-desktop",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "ai-usage has no alias",
+      "method": "GET",
+      "path": "/api/creator/ai-usage",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche/ai-usage",
+        "legacyRoute": "/api/creator"
+      }
+    },
+    {
+      "name": "health has no alias",
+      "method": "GET",
+      "path": "/api/creator-desktop/health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/health",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "nested below a route",
+      "method": "GET",
+      "path": "/api/codevalanche/profile/extra",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "workspace policy",
+      "method": "GET",
+      "path": "/api/codevalanche/profile",
+      "headers": [
+        [
+          "x-browser-workspace-policy",
+          "1"
+        ]
+      ],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "workspace policy other value",
+      "method": "GET",
+      "path": "/api/creator-desktop/feature-flags",
+      "headers": [
+        [
+          "x-browser-workspace-policy",
+          "0"
+        ]
+      ],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/feature-flags",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "workspace policy empty",
+      "method": "GET",
+      "path": "/api/health",
+      "headers": [
+        [
+          "x-browser-workspace-policy",
+          ""
+        ]
+      ],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "rsc request",
+      "method": "GET",
+      "path": "/api/codevalanche/studio-ui-state",
+      "headers": [
+        [
+          "rsc",
+          "1"
+        ]
+      ],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "router state tree",
+      "method": "GET",
+      "path": "/api/health",
+      "headers": [
+        [
+          "next-router-state-tree",
+          "%5B%22%22%5D"
+        ]
+      ],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "router prefetch",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "headers": [
+        [
+          "next-router-prefetch",
+          "1"
+        ]
+      ],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "router segment prefetch",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "headers": [
+        [
+          "next-router-segment-prefetch",
+          "/_tree"
+        ]
+      ],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "HEAD canonical",
+      "method": "HEAD",
+      "path": "/api/health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "HEAD alias",
+      "method": "HEAD",
+      "path": "/api/creator-desktop/feature-flags",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/feature-flags",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "POST canonical",
+      "method": "POST",
+      "path": "/api/health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "POST alias",
+      "method": "POST",
+      "path": "/api/creator-desktop/feature-flags",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/feature-flags",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "PUT canonical",
+      "method": "PUT",
+      "path": "/api/health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "PUT alias",
+      "method": "PUT",
+      "path": "/api/creator-desktop/feature-flags",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/feature-flags",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "PATCH canonical",
+      "method": "PATCH",
+      "path": "/api/health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "PATCH alias",
+      "method": "PATCH",
+      "path": "/api/creator-desktop/feature-flags",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/feature-flags",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "DELETE canonical",
+      "method": "DELETE",
+      "path": "/api/health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "DELETE alias",
+      "method": "DELETE",
+      "path": "/api/creator-desktop/feature-flags",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/feature-flags",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    },
+    {
+      "name": "OPTIONS canonical",
+      "method": "OPTIONS",
+      "path": "/api/health",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": null,
+        "legacyRoute": null
+      }
+    },
+    {
+      "name": "OPTIONS alias",
+      "method": "OPTIONS",
+      "path": "/api/creator-desktop/feature-flags",
+      "headers": [],
+      "native": null,
+      "node": {
+        "status": 200,
+        "rewrite": "/api/codevalanche-desktop/feature-flags",
+        "legacyRoute": "/api/creator-desktop"
+      }
+    }
+  ],
+  "authorization": [
+    {
+      "route": "VisualFrame",
+      "session": "local-owner",
+      "tenantId": "local-dev",
+      "userId": "local-user",
+      "allowed": true
+    },
+    {
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "tenantId": "local-dev",
+      "userId": "local-user",
+      "allowed": true
+    },
+    {
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "tenantId": "local-dev",
+      "userId": "local-user",
+      "allowed": true
+    },
+    {
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "tenantId": "local-dev",
+      "userId": "local-user",
+      "allowed": true
+    },
+    {
+      "route": "AiUsage",
+      "session": "local-owner",
+      "tenantId": "local-dev",
+      "userId": "local-user",
+      "allowed": true
+    },
+    {
+      "route": "Profile",
+      "session": "local-owner",
+      "tenantId": "local-dev",
+      "userId": "local-user",
+      "allowed": true
+    },
+    {
+      "route": "ReleaseHistory",
+      "session": "local-owner",
+      "tenantId": "local-dev",
+      "userId": "local-user",
+      "allowed": true
+    },
+    {
+      "route": "Models",
+      "session": "local-owner",
+      "tenantId": "local-dev",
+      "userId": "local-user",
+      "allowed": true
+    },
+    {
+      "route": "VisualFrame",
+      "session": "offline-account",
+      "tenantId": "acct-1363a51739dc55a9",
+      "userId": "account-subject-0001",
+      "allowed": true
+    },
+    {
+      "route": "ThirdPartyNotices",
+      "session": "offline-account",
+      "tenantId": "acct-1363a51739dc55a9",
+      "userId": "account-subject-0001",
+      "allowed": true
+    },
+    {
+      "route": "FeatureFlags",
+      "session": "offline-account",
+      "tenantId": "acct-1363a51739dc55a9",
+      "userId": "account-subject-0001",
+      "allowed": true
+    },
+    {
+      "route": "StudioUiState",
+      "session": "offline-account",
+      "tenantId": "acct-1363a51739dc55a9",
+      "userId": "account-subject-0001",
+      "allowed": true
+    },
+    {
+      "route": "AiUsage",
+      "session": "offline-account",
+      "tenantId": "acct-1363a51739dc55a9",
+      "userId": "account-subject-0001",
+      "allowed": true
+    },
+    {
+      "route": "Profile",
+      "session": "offline-account",
+      "tenantId": "acct-1363a51739dc55a9",
+      "userId": "account-subject-0001",
+      "allowed": true
+    },
+    {
+      "route": "ReleaseHistory",
+      "session": "offline-account",
+      "tenantId": "acct-1363a51739dc55a9",
+      "userId": "account-subject-0001",
+      "allowed": true
+    },
+    {
+      "route": "Models",
+      "session": "offline-account",
+      "tenantId": "acct-1363a51739dc55a9",
+      "userId": "account-subject-0001",
+      "allowed": true
+    }
+  ],
+  "tenantQueries": [
+    {
+      "name": "absent",
+      "query": "",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "other parameter",
+      "query": "limit=10",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "same tenant",
+      "query": "tenantId=local-dev",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "space padded",
+      "query": "tenantId=%20local-dev%20",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "plus padded",
+      "query": "tenantId=+local-dev+",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "no-break space padded",
+      "query": "tenantId=%C2%A0local-dev",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "byte order mark",
+      "query": "tenantId=%EF%BB%BFlocal-dev",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "encoded hyphen",
+      "query": "tenantId=local%2Ddev",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "empty value",
+      "query": "tenantId=",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "no equals sign",
+      "query": "tenantId",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "only spaces",
+      "query": "tenantId=%20%20",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "other tenant",
+      "query": "tenantId=other-tenant",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "other-tenant",
+      "allowed": false
+    },
+    {
+      "name": "case variant tenant",
+      "query": "tenantId=LOCAL-DEV",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "LOCAL-DEV",
+      "allowed": false
+    },
+    {
+      "name": "nul suffix",
+      "query": "tenantId=local-dev%00",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "local-dev\u0000",
+      "allowed": false
+    },
+    {
+      "name": "invalid utf-8",
+      "query": "tenantId=%FF",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "�",
+      "allowed": false
+    },
+    {
+      "name": "unencodable percent",
+      "query": "tenantId=local-dev%",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "local-dev%",
+      "allowed": false
+    },
+    {
+      "name": "bad percent escape",
+      "query": "tenantId=local%zzdev",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "local%zzdev",
+      "allowed": false
+    },
+    {
+      "name": "first wins allowed",
+      "query": "tenantId=local-dev&tenantId=other-tenant",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "first wins refused",
+      "query": "tenantId=other-tenant&tenantId=local-dev",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "other-tenant",
+      "allowed": false
+    },
+    {
+      "name": "empty first then other",
+      "query": "tenantId=&tenantId=other-tenant",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "leading empty pair",
+      "query": "&tenantId=other-tenant",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "other-tenant",
+      "allowed": false
+    },
+    {
+      "name": "lower-case name",
+      "query": "tenantid=other-tenant",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "encoded name",
+      "query": "tenant%49d=other-tenant",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "other-tenant",
+      "allowed": false
+    },
+    {
+      "name": "plus in name",
+      "query": "tenant+Id=other-tenant",
+      "sessionTenant": "local-dev",
+      "status": 200,
+      "resourceTenant": "local-dev",
+      "allowed": true
+    },
+    {
+      "name": "value with equals",
+      "query": "tenantId=local-dev=x",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "local-dev=x",
+      "allowed": false
+    },
+    {
+      "name": "account tenant",
+      "query": "tenantId=acct-1363a51739dc55a9",
+      "sessionTenant": "local-dev",
+      "status": 404,
+      "resourceTenant": "acct-1363a51739dc55a9",
+      "allowed": false
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T403 long-response worker",
+      "instructions": "QA_T403_LONG. Use the declared fixture behavior."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "QA_DELEGATE_T403",
+      "mode": "delegate"
+    },
+    {
+      "contains": "QA_T403_LONG",
+      "mode": "long"
+    }
+  ]
+}

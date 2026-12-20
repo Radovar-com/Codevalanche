@@ -1,0 +1,111 @@
+{
+  "artifacts": {
+    "text-search.schema.json": "d7862f23050c07f8d5544777646ef43cbf97b8cea3ead33e6b4b5144d2ae01b1",
+    "text-search.ts": "6fec2830a555b498a5aa9759e9e81bdd4192fa858047bf7fe7071ef00c0d8b89",
+    "text-search.validators.d.ts": "cc47c9c1e03aecbe71bf23a7c82e0b3bdda866d3ab537805f2366bea530cd778",
+    "text-search.validators.js": "18b2fc9c8992e5e5a3c3ffcf6e365cc400ef636d04f354bf25a0369dd486e088"
+  },
+  "channelProfile": {
+    "integerBounds": [
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiMatchesResponse/properties/steps"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiTextSearchRequest/properties/maxMatches"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/column"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/end"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/line"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/start"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/utf16Column"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/utf16End"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/utf16Start"
+      }
+    ],
+    "rule": "integers are finite, whole and within +/-Number.MAX_SAFE_INTEGER on the JS channel; annotations (description, default, title) are not enforced, so nothing is defaulted; no coercion; unknown fields follow Serde (accepted unless deny_unknown_fields)"
+  },
+  "contract": "host-api/text-search",
+  "format": "codevalanche.generated-contract-manifest@1",
+  "generator": {
+    "ajv": "8.20.0",
+    "script": "scripts/contracts/generate-host-api-contracts.mjs",
+    "typeEmitter": "scripts/contracts/generate-host-api-contracts.mjs (pilot subset; anything else is refused)"
+  },
+  "owner": {
+    "crate": "desktop/native/rust/kernel/codevalanche-host-api",
+    "exporter": "desktop/native/rust/kernel/codevalanche-host-api/tests/contract_schema_export.rs",
+    "feature": "contract-schema",
+    "schemaGenerator": "schemars 0.8.22 (draft-07, default settings)",
+    "types": [
+      "HostResponse::Matches",
+      "HostRequest::TextSearch"
+    ]
+  },
+  "receptionPolicy": {
+    "HostApiMatchesResponse": "enforce: every supported host build is proven by tests/fixtures/contracts/host-api-text-search-host-corpus.json",
+    "HostApiTextSearchRequest": "enforce: refused before an id is allocated, after the capability check"
+  },
+  "roots": {
+    "HostApiMatchesResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::Matches",
+      "tag": "result",
+      "value": "matches"
+    },
+    "HostApiTextSearchRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::TextSearch",
+      "tag": "type",
+      "value": "textSearch"
+    }
+  },
+  "validatorClosure": {
+    "globals": [
+      "Array",
+      "isFinite",
+      "isNaN",
+      "undefined"
+    ],
+    "imports": []
+  }
+}

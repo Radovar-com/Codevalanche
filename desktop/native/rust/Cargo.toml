@@ -1,0 +1,213 @@
+[workspace]
+# Union of every satellite's membership. Dropping a name here does not fail the
+# build -- it silently removes that crate from `cargo test`, which is the same
+# shape as a suite that skips: green, and proving nothing.
+members = [
+  "codevalanche-platform",
+  "codevalanche-platform/core",
+  "codevalanche-platform/journal",
+  "codevalanche-agent-process",
+  "codevalanche-redaction",
+  "codevalanche-codex-adapter",
+  "codevalanche-claude-adapter",
+  "codevalanche-claude-permission-bridge",
+  "codevalanche-agent-durable-writer",
+  "codevalanche-agent-runtime",
+  "codevalanche-acp-client",
+  "codevalanche-agent-control",
+  "codevalanche-deepseek-launcher",
+  "codevalanche-ai-connections",
+  "codevalanche-native-secret-store",
+  "codevalanche-account-credential-authority",
+  "codevalanche-automation-delivery",
+  "codevalanche-bridge-tls",
+  "codevalanche-phone-bridge",
+  "codevalanche-cli-discovery",
+  "codevalanche-device-preview",
+  "codevalanche-cli-update",
+  "codevalanche-github",
+  "codevalanche-harness-registry",
+  "codevalanche-static-preview",
+  "codevalanche-preview-node",
+  "codevalanche-contained-fs",
+  "codevalanche-desktop-route-domains",
+  "codevalanche-conversation-import",
+  "codevalanche-conversations",
+  "codevalanche-host-runtime",
+  "codevalanche-native-host",
+  "codevalanche-native-protocol",
+  "codevalanche-static-pages",
+  "codevalanche-process-birth",
+  "codevalanche-own-processes",
+  "codevalanche-projects",
+  "codevalanche-projects-lead",
+  "codevalanche-missions",
+  "codevalanche-safe-reset",
+  "codevalanche-share-lease-addon",
+  "codevalanche-store",
+  "codevalanche-portable",
+  "codevalanche-windows-power",
+  "codevalanche-host-load",
+  "codevalanche-voice",
+  "codevalanche-workspace-web-core",
+  "codevalanche-workspace-github",
+  "codevalanche-workspace-preview",
+  "codevalanche-workspace-publishing",
+  "codevalanche-workspace-web",
+  "process-supervisor",
+  "../../domains/api",
+  "../../domains/automations",
+  "../../domains/computer-use",
+  "../../domains/host",
+  "../../domains/local-host",
+  "../../domains/settings",
+  "../../domains/updates",
+  "browser-bootstrap",
+  "browser-cdp",
+  "browser-consent",
+  "browser-data",
+  "browser-runtime",
+  "computer-use/codevalanche-computer-use-host",
+  "computer-use/codevalanche-computer-use-protocol",
+  "downloader/codevalanche-download-protocol",
+  "downloader/codevalanche-downloader",
+  "downloader/codevalanche-sha256",
+  "engine-host/codevalanche-engine-control",
+  "engine-host/codevalanche-engine-host",
+  "engine-host/codevalanche-loopback-http",
+  "engine-host/fake-engine",
+  "harness-probe",
+  "kernel/codevalanche-fs-journal",
+  "kernel/codevalanche-host-api",
+  "kernel/codevalanche-index-core",
+  "kernel/codevalanche-text-core",
+  "kernel/codevalanche-workspace-kernel",
+  "pty-host/codevalanche-pty-host",
+  "pty-host/codevalanche-pty-protocol",
+  "updater-verification/codevalanche-updater-verification",
+]
+resolver = "2"
+
+exclude = ["vendor/codevalanche-ai-json"]
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+cast_possible_truncation = "warn"
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+[workspace.dependencies]
+fancy-regex = "0.16"
+regex = "1"
+url = "2"
+windows-sys = "0.61"
+aes = "0.9.3"
+aes-gcm = "0.10"
+cbc = "0.2.1"
+chrono = { version = "=0.4.45", default-features = false }
+chrono-tz = "=0.10.4"
+napi = { version = "=3.15.0", default-features = false }
+napi-build = "=2.6.0"
+napi-derive = { version = "=3.6.12", default-features = false }
+libc = "0.2"
+pbkdf2 = "0.12"
+pem = "4.0.0"
+rand = "0.8"
+rcgen = "0.14.10"
+rustix = "=1.1.6"
+# ECMAScript shortest-decimal/tie rules for opaque persisted JSON numbers.
+ryu-js = "=1.0.3"
+ring = "=0.17.14"
+schemars = "=1.2.2"
+serde = "1"
+serde_json = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+tempfile = "3"
+time = "0.3"
+
+base64 = "0.23.1"
+block2 = "0.6.2"
+cap-fs-ext = "=4.0.3"
+cap-std = "=4.0.3"
+fs2 = "0.4.3"
+getrandom = "=0.4.3"
+native-tls = "0.2"
+objc2 = "0.6.4"
+objc2-app-kit = "0.3.2"
+objc2-application-services = "0.3.2"
+objc2-core-foundation = "0.3.2"
+objc2-core-graphics = "0.3.2"
+objc2-foundation = "0.3.2"
+objc2-image-io = "0.3.2"
+objc2-screen-capture-kit = "0.3.2"
+thiserror = "2"
+tiny_http = "0.12"
+unicode-general-category = "1"
+unicode-normalization = "0.1"
+ureq = { version = "2", default-features = false }
+windows = "0.62.2"
+windows-capture = "2.0.1"
+
+[profile.release]
+opt-level = 2
+
+# Keep the former standalone crates' release optimization levels.
+
+[profile.release.package.browser-bootstrap]
+opt-level = 3
+
+[profile.release.package.codevalanche-automations-domain]
+opt-level = 3
+
+[profile.release.package.codevalanche-browser-cdp]
+opt-level = 3
+
+[profile.release.package.codevalanche-browser-consent]
+opt-level = 3
+
+[profile.release.package.codevalanche-browser-data]
+opt-level = 3
+
+[profile.release.package.codevalanche-browser-runtime]
+opt-level = 3
+
+[profile.release.package.codevalanche-computer-use-domain]
+opt-level = 3
+
+[profile.release.package.codevalanche-computer-use-host]
+opt-level = 3
+
+[profile.release.package.codevalanche-computer-use-protocol]
+opt-level = 3
+
+[profile.release.package.codevalanche-desktop-domain-api]
+opt-level = 3
+
+[profile.release.package.codevalanche-desktop-host-domain]
+opt-level = 3
+
+[profile.release.package.codevalanche-local-host-domain]
+opt-level = 3
+
+[profile.release.package.codevalanche-settings-domain]
+opt-level = 3
+
+[profile.release.package.creator-native-updates]
+opt-level = 3
+
+[profile.release.package.codevalanche-harness-probe]
+opt-level = 1
+
+# Build size (owner, 13 Nov 2026: builds were filling C:). Test and dev builds
+# keep file:line in backtraces for our own code and drop the rest of the debug
+# info; release builds are unchanged.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

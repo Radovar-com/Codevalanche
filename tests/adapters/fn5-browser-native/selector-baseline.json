@@ -1,0 +1,232 @@
+[
+  {
+    "selector": ":nth-match(button.action, 2)",
+    "node": ":nth-match(button.action, 2)",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "button:text-matches(\"second\\\\s+action\", \"i\")",
+    "node": "button:text-matches(\"second\\\\s+action\", \"i\")",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "button:text-is(\"Second action\")",
+    "node": "button:text-is(\"Second action\")",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "button:has-text(\"second\")",
+    "node": "button:has-text(\"second\")",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "text=/SECOND\\s+action/i",
+    "node": "text=/SECOND\\s+action/i",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "text=\"Second action\"",
+    "node": "text=\"Second action\"",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "css=button.action >> nth=1",
+    "node": "css=button.action >> nth=1",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "css=section:has(button#inner) >> css=button",
+    "node": "css=section:has(button#inner) >> css=button",
+    "expected": {
+      "ok": true,
+      "selectedId": "inner",
+      "hit": "inner"
+    }
+  },
+  {
+    "selector": "role=button[name=\"Accessible one\"]",
+    "node": "role=button[name=\"Accessible one\"]",
+    "expected": {
+      "ok": true,
+      "selectedId": "b1",
+      "hit": "b1"
+    }
+  },
+  {
+    "selector": "role=button[name=\"Compound Name\"]",
+    "node": "role=button[name=\"Compound Name\"]",
+    "expected": {
+      "ok": true,
+      "selectedId": "role-custom",
+      "hit": "role-custom"
+    }
+  },
+  {
+    "selector": "role=button[name=/second\\s+action/i]",
+    "node": "role=button[name=/second\\s+action/i]",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "internal:role=button[name=\"second action\"i]",
+    "node": "internal:role=button[name=\"second action\"i]",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "internal:label=\"Your name\"s",
+    "node": "internal:label=\"Your name\"s",
+    "expected": {
+      "ok": true,
+      "selectedId": "input",
+      "hit": "input"
+    }
+  },
+  {
+    "selector": "internal:attr=[placeholder=\"Type a value\"s]",
+    "node": "internal:attr=[placeholder=\"Type a value\"s]",
+    "expected": {
+      "ok": true,
+      "selectedId": "input",
+      "hit": "input"
+    }
+  },
+  {
+    "selector": "xpath=//*[@id=\"b2\"]",
+    "node": "xpath=//*[@id=\"b2\"]",
+    "expected": {
+      "ok": true,
+      "selectedId": "b2",
+      "hit": "b2"
+    }
+  },
+  {
+    "selector": "css:light=#b1",
+    "node": "css:light=#b1",
+    "expected": {
+      "ok": true,
+      "selectedId": "b1",
+      "hit": "b1"
+    }
+  },
+  {
+    "selector": "#shadow >> role=button[name=\"Shadow action\"]",
+    "node": "#shadow >> role=button[name=\"Shadow action\"]",
+    "expected": {
+      "ok": true,
+      "selectedId": "shadowButton",
+      "hit": "shadowButton"
+    }
+  },
+  {
+    "selector": "#shadow >> button",
+    "node": "#shadow >> button",
+    "expected": {
+      "ok": true,
+      "selectedId": "shadowButton",
+      "hit": "shadowButton"
+    }
+  },
+  {
+    "selector": "#frame >> internal:control=enter-frame >> role=button[name=\"Frame action\"]",
+    "node": "#frame >> internal:control=enter-frame >> role=button[name=\"Frame action\"]",
+    "expected": {
+      "ok": true,
+      "selectedId": "frameButton",
+      "hit": "frameButton"
+    }
+  },
+  {
+    "selector": "#frame >> internal:control=enter-frame >> #nested >> internal:control=enter-frame >> text=\"Nested frame\"",
+    "node": "#frame >> internal:control=enter-frame >> #nested >> internal:control=enter-frame >> text=\"Nested frame\"",
+    "expected": {
+      "ok": true,
+      "selectedId": "nestedButton",
+      "hit": "nestedButton"
+    }
+  },
+  {
+    "selector": "[",
+    "node": "[",
+    "expected": {
+      "ok": false,
+      "code": "BrowserUnknownFailure"
+    }
+  },
+  {
+    "selector": "##bad",
+    "node": "##bad",
+    "expected": {
+      "ok": false,
+      "code": "BrowserUnknownFailure"
+    }
+  },
+  {
+    "selector": "unknownengine=button",
+    "node": "unknownengine=button",
+    "expected": {
+      "ok": false,
+      "code": "BrowserInvalidSelector"
+    }
+  },
+  {
+    "selector": ":nth-match(button, wrong)",
+    "node": ":nth-match(button, wrong)",
+    "expected": {
+      "ok": false,
+      "code": "BrowserUnknownFailure"
+    }
+  },
+  {
+    "selector": "#frame >>> #frameButton",
+    "node": "#frame >> internal:control=enter-frame >> #frameButton",
+    "expected": {
+      "ok": true,
+      "selectedId": "frameButton",
+      "hit": "frameButton"
+    }
+  },
+  {
+    "selector": "#shadow >>> #shadowButton",
+    "node": "#shadow >> #shadowButton",
+    "expected": {
+      "ok": true,
+      "selectedId": "shadowButton",
+      "hit": "shadowButton"
+    }
+  }
+]

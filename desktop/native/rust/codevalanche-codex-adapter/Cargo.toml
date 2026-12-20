@@ -1,0 +1,56 @@
+[package]
+name = "codevalanche-codex-adapter"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+codevalanche-agent-durable-writer = { path = "../codevalanche-agent-durable-writer" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+sha2.workspace = true
+chrono = { workspace = true, features = ["std"] }
+url.workspace = true
+ryu-js.workspace = true
+codevalanche-agent-process = { path = "../codevalanche-agent-process" }
+
+[dev-dependencies]
+tempfile.workspace = true
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+
+[[test]]
+name = "projection"
+path = "../../../../tests/agents/fn3a-codex-projection.rs"
+
+[[test]]
+name = "wire"
+path = "../../../../tests/agents/fn3a-codex-wire.rs"
+
+[[test]]
+name = "session"
+path = "../../../../tests/agents/fn3a-codex-session.rs"
+
+[[test]]
+name = "notification"
+path = "../../../../tests/agents/fn3a-codex-notification.rs"
+
+[[test]]
+name = "subagent"
+path = "../../../../tests/agents/fn3a-codex-subagent.rs"
+
+[[test]]
+name = "coalescer"
+path = "../../../../tests/agents/fn3a-codex-coalescer.rs"
+
+[[test]]
+name = "output"
+path = "../../../../tests/agents/fn3a-codex-output.rs"
+
+[[test]]
+name = "adapter"
+path = "../../../../tests/agents/fn3a-codex-adapter.rs"
+
+
+[[test]]
+name = "notices"
+path = "../../../../tests/agents/fn3a-codex-notices.rs"

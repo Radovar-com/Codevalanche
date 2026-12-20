@@ -1,0 +1,9 @@
+<!doctype html><html lang="ro"><meta charset="utf-8"><title>FN-5 browser fixture</title>
+<style>*{box-sizing:border-box}body{margin:0;padding:24px;background:#f2eee7;color:#24221f;font:16px Arial,sans-serif}h1{font-size:24px;margin:0 0 20px}button,input{font:inherit;padding:8px;border:1px solid #555;border-radius:0;background:white;color:#24221f}section{margin:8px 0}.space{height:640px}iframe{width:320px;height:80px;border:1px solid #888}</style>
+<h1>Previzualizare — FN-5</h1><section><button id="save" onclick="document.querySelector('#result').textContent='Salvat'">Salvează</button> <input id="name" aria-label="Nume" placeholder="Nume"></section><p id="result">Pregătit</p>
+<section id="deep"><div><div><div><div><div><div><div><div><button onclick="this.textContent='Adânc OK'">Adânc</button></div></div></div></div></div></div></div></div></section>
+<div id="shadow"></div><iframe srcdoc="<button id='framed' onclick='this.textContent=&quot;Cadru OK&quot;'>Cadru</button>"></iframe>
+<button id="dialog" onclick="alert('Mesaj');document.querySelector('#result').textContent=confirm('Confirmare')?'Acceptat':'Refuzat'">Dialog</button>
+<a id="next" href="/next">Pagina următoare</a> <a id="download" href="/download" download="fixture.txt">Descarcă</a>
+<div class="space"></div><p>Sfârșitul paginii</p>
+<script>document.querySelector('#shadow').attachShadow({mode:'open'}).innerHTML='<button id="shadow-save" onclick="this.textContent=\'Shadow OK\'">Shadow</button>';</script></html>

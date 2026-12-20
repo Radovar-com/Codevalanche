@@ -1,0 +1,39 @@
+[package]
+name = "codevalanche-workspace-publishing"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[features]
+default = ["ryu-js"]
+ryu-js = []
+
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-redaction = { path = "../codevalanche-redaction" }
+codevalanche-workspace-web-core = { path = "../codevalanche-workspace-web-core" }
+codevalanche-projects = { path = "../codevalanche-projects" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+regex = "1"
+regress = { version = "0.10.4", features = ["utf16"] }
+ryu-js = "=1.0.3"
+sha2.workspace = true
+sha1 = "0.10"
+rand.workspace = true
+base64 = "0.22"
+tempfile.workspace = true
+chrono = { workspace = true, features = ["clock"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+
+[target.'cfg(windows)'.dependencies]
+codevalanche-account-credential-authority = { path = "../codevalanche-account-credential-authority" }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Storage_FileSystem"] }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[[test]]
+name = "fn6-publish-native"
+path = "../../../../tests/git/fn6-publish-native.rs"
+

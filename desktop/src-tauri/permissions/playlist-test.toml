@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "playlist-test"
+description = "Isolated playlist health and value-free actions, admitted only in explicit test mode."
+commands.allow = ["playlist_health", "playlist_action"]

@@ -1,0 +1,972 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "HostApiAtomicStagedResponse": {
+      "description": "Test-only crash seam: the exact payload is synced beside the target but intentionally remains unpublished for restart recovery to sweep.",
+      "properties": {
+        "bytes": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "result": {
+          "enum": [
+            "atomicStaged"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "bytes",
+        "result"
+      ],
+      "type": "object"
+    },
+    "HostApiAtomicTempsSweptResponse": {
+      "description": "Absolute paths removed by one bounded atomic-temp sweep.",
+      "properties": {
+        "removedPaths": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "result": {
+          "enum": [
+            "atomicTempsSwept"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "removedPaths",
+        "result"
+      ],
+      "type": "object"
+    },
+    "HostApiAtomicWrittenResponse": {
+      "description": "One exact payload was durably published at its authorized target.",
+      "properties": {
+        "bytes": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "result": {
+          "enum": [
+            "atomicWritten"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "bytes",
+        "result"
+      ],
+      "type": "object"
+    },
+    "HostApiBorrowAcceptedResponse": {
+      "description": "The receiver duplicated and validated the exact sender handles but has not performed the authorized content effect.",
+      "properties": {
+        "anchorIdentity": {
+          "type": "string"
+        },
+        "birth": {
+          "type": "string"
+        },
+        "operationId": {
+          "type": "string"
+        },
+        "pid": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "protocolSha256": {
+          "type": "string"
+        },
+        "requestSha256": {
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "borrowAccepted"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "anchorIdentity",
+        "birth",
+        "operationId",
+        "pid",
+        "protocolSha256",
+        "requestSha256",
+        "result"
+      ],
+      "type": "object"
+    },
+    "HostApiFileMatchesResponse": {
+      "description": "Matches across files.",
+      "properties": {
+        "files": {
+          "items": {
+            "$ref": "#/definitions/WireFileMatches"
+          },
+          "type": "array"
+        },
+        "result": {
+          "enum": [
+            "fileMatches"
+          ],
+          "type": "string"
+        },
+        "totalMatches": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "files",
+        "result",
+        "totalMatches",
+        "truncated"
+      ],
+      "type": "object"
+    },
+    "HostApiFsBorrowCommitRequest": {
+      "description": "Consume one accepted borrowed guard and execute its bound atomic write. `request_sha256` must exactly match the digest in the accepted offer; exact retries replay the native receipt and changed retries refuse.",
+      "properties": {
+        "operationId": {
+          "type": "string"
+        },
+        "requestSha256": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "fsBorrowCommit"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "operationId",
+        "requestSha256",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiFsLockHeartbeatRequest": {
+      "description": "Refresh one host-owned lease. The opaque id is minted by this host and cannot be reconstructed from the path.",
+      "properties": {
+        "leaseId": {
+          "type": "string"
+        },
+        "nowMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "fsLockHeartbeat"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "leaseId",
+        "nowMs",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiFsLockReleaseRequest": {
+      "description": "Release exactly one host-owned lease.",
+      "properties": {
+        "leaseId": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "fsLockRelease"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "leaseId",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiFsLockTryAcquireRequest": {
+      "description": "One non-blocking attempt to acquire the existing `proper-lockfile` directory protocol. Busy is a result; malformed or compromised state is a refusal. Waiting and AbortSignal ownership stay with the caller.",
+      "properties": {
+        "nowMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        },
+        "staleMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "fsLockTryAcquire"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "nowMs",
+        "path",
+        "staleMs",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiFsSweepAtomicTempsRequest": {
+      "description": "Remove only stale staging files from the two atomic-publication temp families. Traversal never follows links or Windows reparse points.",
+      "properties": {
+        "root": {
+          "type": "string"
+        },
+        "staleBeforeMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "fsSweepAtomicTemps"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "root",
+        "staleBeforeMs",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiFsWriteAtomicRequest": {
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "encoding": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "retainStaging": {
+          "default": false,
+          "description": "Test-only crash seam. Production hosts refuse this flag; under `NODE_ENV=test` the staged, synced payload is intentionally left unpublished so the caller can hard-exit and exercise recovery.",
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "fsWriteAtomic"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "content",
+        "encoding",
+        "path",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiIndexGrepRequest": {
+      "description": "Search across files.",
+      "properties": {
+        "exclude": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "include": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "maxMatches": {
+          "default": null,
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "maxMatchesPerFile": {
+          "default": null,
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "needle": {
+          "$ref": "#/definitions/WireNeedle"
+        },
+        "root": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "indexGrep"
+          ],
+          "type": "string"
+        },
+        "useWorkspaceIgnoreFiles": {
+          "default": false,
+          "description": "Apply the workspace's own `.gitignore` / `.ignore` / `.creatorignore`.\n\nDefaulted OFF because the TypeScript search this replaces cannot read them at all. Switching it on silently would mean the two implementations are looking at different workspaces, and every parity measurement between them would be measuring the wrong thing.",
+          "type": "boolean"
+        },
+        "wholeWord": {
+          "default": false,
+          "description": "Keep only matches that stand alone as a word.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "needle",
+        "root",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiLockAcquiredResponse": {
+      "description": "The compatibility directory was acquired and is held by this host.",
+      "properties": {
+        "leaseId": {
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "lockAcquired"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "leaseId",
+        "result"
+      ],
+      "type": "object"
+    },
+    "HostApiLockBusyResponse": {
+      "description": "A live or not-yet-stale compatibility holder remains in the way.",
+      "properties": {
+        "result": {
+          "enum": [
+            "lockBusy"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object"
+    },
+    "HostApiLockHeartbeatResponse": {
+      "description": "The named lease refreshed its compatibility mtime.",
+      "properties": {
+        "leaseId": {
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "lockHeartbeat"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "leaseId",
+        "result"
+      ],
+      "type": "object"
+    },
+    "HostApiLockReleasedResponse": {
+      "description": "The named lease released its exact directory.",
+      "properties": {
+        "leaseId": {
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "lockReleased"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "leaseId",
+        "result"
+      ],
+      "type": "object"
+    },
+    "HostApiTextApplyEditsRequest": {
+      "description": "Apply an explicit batch of byte-addressed edits to an in-memory document.",
+      "properties": {
+        "edits": {
+          "items": {
+            "$ref": "#/definitions/WireTextEdit"
+          },
+          "type": "array"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "textApplyEdits"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "edits",
+        "subject",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiTextSearchBatchRequest": {
+      "description": "Bounded read-only search over up to four in-memory subjects.",
+      "properties": {
+        "maxMatches": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "needle": {
+          "$ref": "#/definitions/WireNeedle"
+        },
+        "subjects": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "textSearchBatch"
+          ],
+          "type": "string"
+        },
+        "wholeWord": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "maxMatches",
+        "needle",
+        "subjects",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiWorkspaceRecoverRequest": {
+      "description": "Run restart recovery over the durable-write state directory.",
+      "properties": {
+        "nowMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "root": {
+          "type": "string"
+        },
+        "stateDir": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "workspaceRecover"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "nowMs",
+        "root",
+        "stateDir",
+        "type"
+      ],
+      "type": "object"
+    },
+    "HostApiWorkspaceTurnRequest": {
+      "description": "Capture, finish, restore, recover or sweep an externally-written agent turn.",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "custodyProofs": {
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/WireAgentTurnCustodyProofToken"
+          },
+          "type": "array"
+        },
+        "custodyRefs": {
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/WireAgentTurnCustodyRef"
+          },
+          "type": "array"
+        },
+        "deadOwnerPids": {
+          "default": [],
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "nowMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "ownerBirth": {
+          "default": "",
+          "type": "string"
+        },
+        "ownerPid": {
+          "default": null,
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "previousId": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recoveryRequiresContainment": {
+          "default": false,
+          "type": "boolean"
+        },
+        "root": {
+          "type": "string"
+        },
+        "stateBase": {
+          "type": "string"
+        },
+        "turnId": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "enum": [
+            "workspaceTurn"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "nowMs",
+        "root",
+        "stateBase",
+        "type"
+      ],
+      "type": "object"
+    },
+    "WireAgentTurnCustodyBinding": {
+      "additionalProperties": false,
+      "description": "Durable custody references are scoped to one physical native writer instance.",
+      "properties": {
+        "generation": {
+          "type": "string"
+        },
+        "operationId": {
+          "type": "string"
+        },
+        "requestSha256": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "generation",
+        "operationId",
+        "requestSha256",
+        "runId"
+      ],
+      "type": "object"
+    },
+    "WireAgentTurnCustodyProofToken": {
+      "additionalProperties": false,
+      "properties": {
+        "proofToken": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "proofToken",
+        "turnId"
+      ],
+      "type": "object"
+    },
+    "WireAgentTurnCustodyRef": {
+      "additionalProperties": false,
+      "properties": {
+        "binding": {
+          "$ref": "#/definitions/WireAgentTurnCustodyBinding"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "ticket": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "binding",
+        "kind",
+        "ticket",
+        "turnId"
+      ],
+      "type": "object"
+    },
+    "WireFileMatches": {
+      "description": "One file's matches.",
+      "properties": {
+        "matches": {
+          "items": {
+            "$ref": "#/definitions/WireMatch"
+          },
+          "type": "array"
+        },
+        "path": {
+          "type": "string"
+        },
+        "truncated": {
+          "description": "True when this file had more matches than the per-file cap.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "matches",
+        "path",
+        "truncated"
+      ],
+      "type": "object"
+    },
+    "WireMatch": {
+      "description": "One match, on the wire.",
+      "properties": {
+        "column": {
+          "description": "1-based column in Unicode scalar values.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end": {
+          "description": "Byte offset one past the match.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "line": {
+          "description": "1-based line of the match start.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start": {
+          "description": "Byte offset of the match in the decoded document.\n\nBytes, not JavaScript string indices. The distinction is invisible on ASCII and load-bearing everywhere else, which is why `utf16Start` exists beside it rather than instead of it.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "description": "The matched text, truncated to 400 bytes so one pathological match cannot dominate a response.",
+          "type": "string"
+        },
+        "utf16Column": {
+          "description": "`column` in UTF-16 code units, 1-based. Differs from `column` only where astral characters precede the match on its line.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "utf16End": {
+          "description": "`end` in UTF-16 code units.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "utf16Start": {
+          "description": "`start` in UTF-16 code units — a JavaScript string index.\n\nThe reason this crosses the wire at all: the consumer is TypeScript, and the product's search-replace splices edits at string indices. A byte offset used as a string index lands in the wrong place on any line with a non-ASCII character, and the result is a corrupted file rather than a wrong search result. Carrying both sets means neither side has to guess which one it was handed.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "column",
+        "end",
+        "line",
+        "start",
+        "text",
+        "utf16Column",
+        "utf16End",
+        "utf16Start"
+      ],
+      "type": "object"
+    },
+    "WireNeedle": {
+      "description": "How a search should interpret its needle.",
+      "oneOf": [
+        {
+          "properties": {
+            "caseInsensitive": {
+              "default": false,
+              "description": "Fold case before comparing, the way the product's search does.\n\nDefaulted rather than required so an existing caller keeps its exact present behaviour: a search that silently became case-insensitive would return more results than the caller asked for, and \"more\" is the direction in which a rename touches an identifier it should not.",
+              "type": "boolean"
+            },
+            "kind": {
+              "enum": [
+                "literal"
+              ],
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Bounded regex: no lookaround, no backreferences, step-capped.",
+          "properties": {
+            "caseInsensitive": {
+              "type": "boolean"
+            },
+            "kind": {
+              "enum": [
+                "regex"
+              ],
+              "type": "string"
+            },
+            "multiLine": {
+              "type": "boolean"
+            },
+            "pattern": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caseInsensitive",
+            "kind",
+            "multiLine",
+            "pattern"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WireTextEdit": {
+      "additionalProperties": false,
+      "description": "One caller-checked edit against an in-memory UTF-8 document.",
+      "properties": {
+        "end": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "expected": {
+          "description": "Bytes the caller believes occupy `start..end` in that original subject.",
+          "type": "string"
+        },
+        "replacement": {
+          "type": "string"
+        },
+        "start": {
+          "description": "UTF-8 byte offsets into the original `subject`.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "end",
+        "expected",
+        "replacement",
+        "start"
+      ],
+      "type": "object"
+    }
+  },
+  "title": "CodevalancheHostApiSelectedOperationsContract",
+  "x-codevalanche-export": {
+    "crate": "codevalanche-host-api",
+    "format": "codevalanche.host-api-contract-export@1",
+    "hostApiVersion": 1,
+    "roots": {
+      "HostApiAtomicStagedResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::AtomicStaged",
+        "tag": "result",
+        "value": "atomicStaged"
+      },
+      "HostApiAtomicTempsSweptResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::AtomicTempsSwept",
+        "tag": "result",
+        "value": "atomicTempsSwept"
+      },
+      "HostApiAtomicWrittenResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::AtomicWritten",
+        "tag": "result",
+        "value": "atomicWritten"
+      },
+      "HostApiBorrowAcceptedResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::BorrowAccepted",
+        "tag": "result",
+        "value": "borrowAccepted"
+      },
+      "HostApiFileMatchesResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::FileMatches",
+        "tag": "result",
+        "value": "fileMatches"
+      },
+      "HostApiFsBorrowCommitRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::FsBorrowCommit",
+        "tag": "type",
+        "value": "fsBorrowCommit"
+      },
+      "HostApiFsLockHeartbeatRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::FsLockHeartbeat",
+        "tag": "type",
+        "value": "fsLockHeartbeat"
+      },
+      "HostApiFsLockReleaseRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::FsLockRelease",
+        "tag": "type",
+        "value": "fsLockRelease"
+      },
+      "HostApiFsLockTryAcquireRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::FsLockTryAcquire",
+        "tag": "type",
+        "value": "fsLockTryAcquire"
+      },
+      "HostApiFsSweepAtomicTempsRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::FsSweepAtomicTemps",
+        "tag": "type",
+        "value": "fsSweepAtomicTemps"
+      },
+      "HostApiFsWriteAtomicRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::FsWriteAtomic",
+        "tag": "type",
+        "value": "fsWriteAtomic"
+      },
+      "HostApiIndexGrepRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::IndexGrep",
+        "tag": "type",
+        "value": "indexGrep"
+      },
+      "HostApiLockAcquiredResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::LockAcquired",
+        "tag": "result",
+        "value": "lockAcquired"
+      },
+      "HostApiLockBusyResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::LockBusy",
+        "tag": "result",
+        "value": "lockBusy"
+      },
+      "HostApiLockHeartbeatResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::LockHeartbeat",
+        "tag": "result",
+        "value": "lockHeartbeat"
+      },
+      "HostApiLockReleasedResponse": {
+        "direction": "serialize",
+        "source": "HostResponse::LockReleased",
+        "tag": "result",
+        "value": "lockReleased"
+      },
+      "HostApiTextApplyEditsRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::TextApplyEdits",
+        "tag": "type",
+        "value": "textApplyEdits"
+      },
+      "HostApiTextSearchBatchRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::TextSearchBatch",
+        "tag": "type",
+        "value": "textSearchBatch"
+      },
+      "HostApiWorkspaceRecoverRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::WorkspaceRecover",
+        "tag": "type",
+        "value": "workspaceRecover"
+      },
+      "HostApiWorkspaceTurnRequest": {
+        "direction": "deserialize",
+        "source": "HostRequest::WorkspaceTurn",
+        "tag": "type",
+        "value": "workspaceTurn"
+      }
+    },
+    "schemaGenerator": "schemars 0.8.22 (draft-07, default settings)"
+  }
+}

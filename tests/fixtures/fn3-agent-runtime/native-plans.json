@@ -1,0 +1,862 @@
+{
+  "source": "actual incumbent construction helper calls",
+  "startup": {
+    "calls": [
+      {
+        "method": "permissionProfile/list",
+        "params": {
+          "cwd": "/workspace",
+          "limit": 100
+        }
+      },
+      {
+        "method": "config/read",
+        "params": {
+          "cwd": "/workspace"
+        }
+      }
+    ],
+    "offered": {
+      "id": "custom-mode",
+      "description": null,
+      "allowed": true
+    },
+    "config": {
+      "ok": true,
+      "config": {
+        "approval_policy": "never",
+        "approvals_reviewer": "user"
+      }
+    },
+    "restated": {
+      "approvalPolicy": "never",
+      "approvalsReviewer": "user"
+    },
+    "compactCases": [
+      {
+        "missing": false,
+        "frames": [
+          [
+            "turn/started",
+            {
+              "threadId": "thread",
+              "turn": {
+                "id": "turn"
+              }
+            }
+          ],
+          [
+            "item/started",
+            {
+              "threadId": "thread",
+              "turnId": "turn",
+              "item": {
+                "id": "compact",
+                "type": "contextCompaction"
+              }
+            }
+          ],
+          [
+            "item/completed",
+            {
+              "threadId": "thread",
+              "turnId": "turn",
+              "item": {
+                "id": "compact",
+                "type": "contextCompaction"
+              }
+            }
+          ],
+          [
+            "turn/completed",
+            {
+              "threadId": "thread",
+              "turn": {
+                "id": "turn",
+                "status": "completed"
+              }
+            }
+          ]
+        ],
+        "result": {
+          "ok": true,
+          "value": {
+            "threadId": "thread",
+            "turnId": "turn",
+            "itemId": "compact"
+          }
+        }
+      },
+      {
+        "missing": true,
+        "frames": [
+          [
+            "turn/started",
+            {
+              "threadId": "thread",
+              "turn": {
+                "id": "turn"
+              }
+            }
+          ],
+          [
+            "item/started",
+            {
+              "threadId": "thread",
+              "turnId": "turn",
+              "item": {
+                "id": "compact",
+                "type": "contextCompaction"
+              }
+            }
+          ],
+          [
+            "turn/completed",
+            {
+              "threadId": "thread",
+              "turn": {
+                "id": "turn",
+                "status": "completed"
+              }
+            }
+          ]
+        ],
+        "result": {
+          "ok": false,
+          "error": "codex_cli_compaction_completion_missing"
+        }
+      }
+    ]
+  },
+  "contexts": [
+    {
+      "input": {
+        "messages": [
+          {
+            "id": "m1",
+            "runId": "old",
+            "role": "user",
+            "body": "Earlier request.",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          },
+          {
+            "id": "m2",
+            "runId": "old",
+            "role": "assistant",
+            "body": "Earlier answer.",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          }
+        ],
+        "destination": {
+          "harnessId": "codex",
+          "connectionId": "account",
+          "driverId": "future-driver"
+        },
+        "currentRunId": "current",
+        "currentPrompt": "Now continue",
+        "windowTokens": 16384,
+        "nativeSessionId": null
+      },
+      "output": {
+        "currentPrompt": "Now continue",
+        "context": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-01\",\"text\":\"Earlier request.\"}\n{\"role\":\"assistant\",\"createdAt\":\"2026-10-02\",\"text\":\"Earlier answer.\"}\n[End of earlier conversation history]",
+        "budgetTokens": 4096,
+        "windowTokens": 16384,
+        "windowLabel": "observed",
+        "omittedMessages": 0,
+        "pendingMessages": 2,
+        "coveredMessageIds": [
+          "m1",
+          "m2"
+        ],
+        "omittedMessageIds": [],
+        "selectedMaterials": [],
+        "through": {
+          "createdAt": "2026-10-02",
+          "id": "m2"
+        }
+      }
+    },
+    {
+      "input": {
+        "messages": [
+          {
+            "id": "m1",
+            "runId": "old",
+            "role": "user",
+            "body": "Earlier request.",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          },
+          {
+            "id": "m2",
+            "runId": "old",
+            "role": "assistant",
+            "body": "Earlier answer.",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          }
+        ],
+        "destination": {
+          "harnessId": "codex",
+          "connectionId": "account",
+          "driverId": "future-driver"
+        },
+        "currentRunId": "current",
+        "currentPrompt": "Now continue",
+        "windowTokens": 50,
+        "nativeSessionId": null
+      },
+      "output": {
+        "currentPrompt": "Now continue",
+        "context": "",
+        "budgetTokens": 0,
+        "windowTokens": 50,
+        "windowLabel": "observed",
+        "omittedMessages": 0,
+        "pendingMessages": 2,
+        "coveredMessageIds": [],
+        "omittedMessageIds": [],
+        "selectedMaterials": [],
+        "through": {
+          "createdAt": "2026-10-02",
+          "id": "m2"
+        }
+      }
+    },
+    {
+      "input": {
+        "messages": [
+          {
+            "id": "m1",
+            "runId": "old",
+            "role": "user",
+            "body": "Earlier request.",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          },
+          {
+            "id": "m2",
+            "runId": "old",
+            "role": "assistant",
+            "body": "Earlier answer.",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          },
+          {
+            "id": "m3",
+            "runId": "mine",
+            "role": "user",
+            "body": "Own dispatch",
+            "createdAt": "2026-10-03",
+            "destination": {
+              "harnessId": "codex",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeSessionId": "native-thread",
+            "nativeAccepted": true
+          }
+        ],
+        "destination": {
+          "harnessId": "codex",
+          "connectionId": "account",
+          "driverId": "future-driver"
+        },
+        "currentRunId": "current",
+        "currentPrompt": "Next",
+        "windowTokens": 16384,
+        "nativeSessionId": "native-thread"
+      },
+      "output": {
+        "currentPrompt": "Next",
+        "context": "",
+        "budgetTokens": 4096,
+        "windowTokens": 16384,
+        "windowLabel": "observed",
+        "omittedMessages": 0,
+        "pendingMessages": 0,
+        "coveredMessageIds": [],
+        "omittedMessageIds": [],
+        "selectedMaterials": [],
+        "through": {
+          "createdAt": "2026-10-03",
+          "id": "m3"
+        }
+      }
+    },
+    {
+      "input": {
+        "messages": [
+          {
+            "id": "m1",
+            "runId": "old",
+            "role": "user",
+            "body": "First sentence. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Middle words. Last sentence.",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          }
+        ],
+        "destination": {
+          "harnessId": "codex",
+          "connectionId": "account",
+          "driverId": "creator-local"
+        },
+        "currentRunId": "current",
+        "currentPrompt": "Next",
+        "windowTokens": 2048,
+        "nativeSessionId": null
+      },
+      "output": {
+        "currentPrompt": "Next",
+        "context": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-01\",\"summary\":{\"excerpts\":[\"First sentence.\",\"Last sentence.\"],\"omittedText\":true}}\n[End of earlier conversation history]",
+        "budgetTokens": 512,
+        "windowTokens": 2048,
+        "windowLabel": "observed",
+        "omittedMessages": 1,
+        "pendingMessages": 1,
+        "coveredMessageIds": [],
+        "omittedMessageIds": [
+          "m1"
+        ],
+        "selectedMaterials": [],
+        "through": {
+          "createdAt": "2026-10-01",
+          "id": "m1"
+        }
+      }
+    },
+    {
+      "input": {
+        "messages": [
+          {
+            "id": "m1",
+            "runId": "old",
+            "role": "user",
+            "body": "Earlier request.",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          },
+          {
+            "id": "m2",
+            "runId": "old",
+            "role": "assistant",
+            "body": "Earlier answer.",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          },
+          {
+            "id": "dispatch",
+            "runId": "mine",
+            "role": "user",
+            "body": "My dispatch",
+            "createdAt": "2026-10-03",
+            "destination": {
+              "harnessId": "codex",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeSessionId": "native-thread",
+            "nativeAccepted": true,
+            "delivery": {
+              "format": "codevalanche.conversation_handoff_delivery.v2",
+              "nativeSessionId": "irrelevant",
+              "coveredMessageIds": [
+                "m1"
+              ],
+              "through": {
+                "id": "m1",
+                "createdAt": "2026-10-01"
+              }
+            }
+          }
+        ],
+        "destination": {
+          "harnessId": "codex",
+          "connectionId": "account",
+          "driverId": "future-driver"
+        },
+        "currentRunId": "current",
+        "currentPrompt": "Now",
+        "windowTokens": 16384,
+        "nativeSessionId": "native-thread"
+      },
+      "output": {
+        "currentPrompt": "Now",
+        "context": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-01\",\"text\":\"Earlier request.\"}\n{\"role\":\"assistant\",\"createdAt\":\"2026-10-02\",\"text\":\"Earlier answer.\"}\n{\"role\":\"user\",\"createdAt\":\"2026-10-03\",\"text\":\"My dispatch\"}\n[End of earlier conversation history]",
+        "budgetTokens": 4096,
+        "windowTokens": 16384,
+        "windowLabel": "observed",
+        "omittedMessages": 0,
+        "pendingMessages": 3,
+        "coveredMessageIds": [
+          "m1",
+          "m2",
+          "dispatch"
+        ],
+        "omittedMessageIds": [],
+        "selectedMaterials": [],
+        "through": {
+          "createdAt": "2026-10-03",
+          "id": "dispatch"
+        }
+      }
+    },
+    {
+      "input": {
+        "messages": [
+          {
+            "id": "material",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached file",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true,
+            "source": "material",
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "report.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "destination": {
+          "harnessId": "codex",
+          "connectionId": "account",
+          "driverId": "future-driver"
+        },
+        "currentRunId": "current",
+        "currentPrompt": "Now",
+        "windowTokens": 16384,
+        "nativeSessionId": null
+      },
+      "output": {
+        "currentPrompt": "Now",
+        "context": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-01\",\"text\":\"Attached file\",\"attachments\":[{\"fileName\":\"report.txt\",\"mimeType\":\"text/plain\",\"kind\":\"document\",\"sizeBytes\":42}]}\n[End of earlier conversation history]",
+        "budgetTokens": 4096,
+        "windowTokens": 16384,
+        "windowLabel": "observed",
+        "omittedMessages": 0,
+        "pendingMessages": 1,
+        "coveredMessageIds": [
+          "material"
+        ],
+        "omittedMessageIds": [],
+        "selectedMaterials": [
+          {
+            "toolCallId": "tool",
+            "snapshotDigest": "digest",
+            "source": {
+              "runId": "old"
+            },
+            "attachments": [
+              {
+                "fileName": "report.txt",
+                "mimeType": "text/plain",
+                "kind": "document",
+                "sizeBytes": 42
+              }
+            ],
+            "messageId": "material",
+            "runId": "old",
+            "acceptedAt": "2026-10-01"
+          }
+        ],
+        "through": {
+          "createdAt": "2026-10-01",
+          "id": "material"
+        }
+      }
+    },
+    {
+      "input": {
+        "messages": [
+          {
+            "id": "m1",
+            "runId": "old",
+            "role": "user",
+            "body": "Prima propoziție. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Text de mijloc. Ultima propoziție!",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          }
+        ],
+        "destination": {
+          "harnessId": "codex",
+          "connectionId": "account",
+          "driverId": "creator-local"
+        },
+        "currentRunId": "current",
+        "currentPrompt": "Next",
+        "windowTokens": 2048,
+        "nativeSessionId": null
+      },
+      "output": {
+        "currentPrompt": "Next",
+        "context": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-01\",\"summary\":{\"excerpts\":[\"Prima propoziție.\",\"Ultima propoziție!\"],\"omittedText\":true}}\n[End of earlier conversation history]",
+        "budgetTokens": 512,
+        "windowTokens": 2048,
+        "windowLabel": "observed",
+        "omittedMessages": 1,
+        "pendingMessages": 1,
+        "coveredMessageIds": [],
+        "omittedMessageIds": [
+          "m1"
+        ],
+        "selectedMaterials": [],
+        "through": {
+          "createdAt": "2026-10-01",
+          "id": "m1"
+        }
+      }
+    },
+    {
+      "input": {
+        "messages": [
+          {
+            "id": "m1",
+            "runId": "old",
+            "role": "user",
+            "body": "Earlier request.",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          },
+          {
+            "id": "m2",
+            "runId": "old",
+            "role": "assistant",
+            "body": "Earlier answer.",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "nativeAccepted": true
+          }
+        ],
+        "destination": {
+          "harnessId": "codex",
+          "connectionId": "account",
+          "driverId": "future-driver"
+        },
+        "currentRunId": "current",
+        "currentPrompt": "Now",
+        "windowTokens": null,
+        "activeContextTokens": 400000,
+        "nativeSessionId": null
+      },
+      "output": {
+        "currentPrompt": "Now",
+        "context": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-01\",\"text\":\"Earlier request.\"}\n{\"role\":\"assistant\",\"createdAt\":\"2026-10-02\",\"text\":\"Earlier answer.\"}\n[End of earlier conversation history]",
+        "budgetTokens": 4096,
+        "windowTokens": 16384,
+        "windowLabel": "estimated",
+        "omittedMessages": 0,
+        "pendingMessages": 2,
+        "coveredMessageIds": [
+          "m1",
+          "m2"
+        ],
+        "omittedMessageIds": [],
+        "selectedMaterials": [],
+        "through": {
+          "createdAt": "2026-10-02",
+          "id": "m2"
+        }
+      }
+    }
+  ],
+  "approvalSettings": [
+    {
+      "mode": ":read-only",
+      "settings": {
+        "approvalPolicy": "on-request",
+        "approvalsReviewer": "user"
+      }
+    },
+    {
+      "mode": ":workspace",
+      "settings": {
+        "approvalPolicy": "on-request",
+        "approvalsReviewer": "auto_review"
+      }
+    },
+    {
+      "mode": ":danger-full-access",
+      "settings": {
+        "approvalPolicy": "never",
+        "approvalsReviewer": "user"
+      }
+    },
+    {
+      "mode": "custom-mode",
+      "settings": null
+    }
+  ],
+  "codex": {
+    "args": [
+      "app-server",
+      "--stdio"
+    ],
+    "initialize": {
+      "clientInfo": {
+        "name": "codevalanche",
+        "title": "Codevalanche",
+        "version": "1.0.1"
+      },
+      "capabilities": {
+        "experimentalApi": true,
+        "requestAttestation": false
+      }
+    },
+    "attachments": {
+      "items": [
+        {
+          "type": "mention",
+          "name": "report.txt",
+          "path": "/workspace/report.txt"
+        },
+        {
+          "type": "localImage",
+          "path": "/workspace/picture.png"
+        }
+      ],
+      "fileReferenceText": "\"notes/report file.txt\"",
+      "localImageCount": 1,
+      "referencedFileCount": 1
+    },
+    "input": [
+      {
+        "type": "text",
+        "text": "Read these\n\n\"notes/report file.txt\"",
+        "text_elements": []
+      },
+      {
+        "type": "mention",
+        "name": "report.txt",
+        "path": "/workspace/report.txt"
+      },
+      {
+        "type": "localImage",
+        "path": "/workspace/picture.png"
+      }
+    ],
+    "threadCases": [
+      {
+        "method": "thread/start",
+        "params": {
+          "model": "future/model",
+          "cwd": "/workspace",
+          "runtimeWorkspaceRoots": [
+            "/workspace",
+            "/added"
+          ],
+          "ephemeral": false,
+          "dynamicTools": [
+            {
+              "name": "native-tool",
+              "inputSchema": {
+                "type": "object"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "method": "thread/resume",
+        "params": {
+          "threadId": "native-thread",
+          "model": "future/model",
+          "cwd": "/workspace",
+          "runtimeWorkspaceRoots": [
+            "/workspace",
+            "/added"
+          ],
+          "excludeTurns": true
+        }
+      },
+      {
+        "method": "thread/fork",
+        "params": {
+          "threadId": "source-thread",
+          "lastTurnId": "source-turn",
+          "model": "future/model",
+          "cwd": "/workspace",
+          "runtimeWorkspaceRoots": [
+            "/workspace",
+            "/added"
+          ],
+          "excludeTurns": true,
+          "ephemeral": false
+        }
+      }
+    ]
+  },
+  "claude": {
+    "options": {
+      "model": "future/vendor-model",
+      "reasoningEffort": "future-effort",
+      "skipReasoningValidation": true,
+      "sessionId": "e6402432-1044-4bd1-8de7-54f842e56492",
+      "resume": false,
+      "streamInput": true,
+      "permissionPromptTool": "stdio",
+      "permissionMode": "custom-mode",
+      "repositorySettingsTrusted": false
+    },
+    "args": [
+      "-p",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--input-format",
+      "stream-json",
+      "--setting-sources",
+      "user",
+      "--settings",
+      "{\"disableAllHooks\":true}",
+      "--strict-mcp-config",
+      "--mcp-config",
+      "{\"mcpServers\":{}}",
+      "--model",
+      "future/vendor-model",
+      "--permission-mode",
+      "custom-mode",
+      "--permission-prompt-tool",
+      "stdio",
+      "--session-id",
+      "e6402432-1044-4bd1-8de7-54f842e56492"
+    ],
+    "content": [
+      {
+        "type": "text",
+        "text": "Read these\n\n@\"notes/report file.txt\""
+      },
+      {
+        "type": "image",
+        "source": {
+          "type": "base64",
+          "media_type": "image/png",
+          "data": "AQID/w=="
+        }
+      }
+    ],
+    "frame": {
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Read these\n\n@\"notes/report file.txt\""
+          },
+          {
+            "type": "image",
+            "source": {
+              "type": "base64",
+              "media_type": "image/png",
+              "data": "AQID/w=="
+            }
+          }
+        ]
+      }
+    }
+  },
+  "resume": {
+    "requestId": "question_1",
+    "questions": [
+      {
+        "id": "q1",
+        "prompt": "Which?",
+        "options": [
+          {
+            "id": "one",
+            "label": "First"
+          }
+        ]
+      }
+    ],
+    "answers": {
+      "q1": {
+        "selectedOptionIds": [
+          "one"
+        ],
+        "freeText": "my words"
+      }
+    }
+  },
+  "answer": "Which?: First; my words"
+}

@@ -1,0 +1,4024 @@
+{
+ "origin": {
+  "sourceConversationId": "conv_src",
+  "sourceRunId": "run_src",
+  "destination": {
+   "harnessId": "claude-code",
+   "connectionId": "c",
+   "driverId": "anthropic-cli"
+  },
+  "claude": {
+   "sessionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+   "resumeAtEntryId": "11111111-1111-4111-8111-111111111111"
+  },
+  "codex": {
+   "threadId": "th_1",
+   "lastTurnId": "tu_1"
+  },
+  "notInMemory": 0,
+  "failedAttempts": {}
+ },
+ "resolutions": {
+  "unbound": "unbound",
+  "not-forked": {
+   "kind": "not_forked"
+  },
+  "throws": "throws",
+  "fresh-never-answered": {
+   "kind": "fresh",
+   "reason": "never_answered"
+  },
+  "fresh-unreadable": {
+   "kind": "fresh",
+   "reason": "lineage_unreadable"
+  },
+  "origin-claude": {
+   "kind": "origin",
+   "origin": {
+    "sourceConversationId": "conv_src",
+    "sourceRunId": "run_src",
+    "destination": {
+     "harnessId": "claude-code",
+     "connectionId": "c",
+     "driverId": "anthropic-cli"
+    },
+    "claude": {
+     "sessionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+     "resumeAtEntryId": "11111111-1111-4111-8111-111111111111"
+    },
+    "codex": {
+     "threadId": "th_1",
+     "lastTurnId": "tu_1"
+    },
+    "notInMemory": 0,
+    "failedAttempts": {}
+   }
+  },
+  "origin-claude-1-after": {
+   "kind": "origin",
+   "origin": {
+    "sourceConversationId": "conv_src",
+    "sourceRunId": "run_src",
+    "destination": {
+     "harnessId": "claude-code",
+     "connectionId": "c",
+     "driverId": "anthropic-cli"
+    },
+    "claude": {
+     "sessionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+     "resumeAtEntryId": "11111111-1111-4111-8111-111111111111"
+    },
+    "codex": {
+     "threadId": "th_1",
+     "lastTurnId": "tu_1"
+    },
+    "notInMemory": 1,
+    "failedAttempts": {}
+   }
+  },
+  "origin-claude-3-after": {
+   "kind": "origin",
+   "origin": {
+    "sourceConversationId": "conv_src",
+    "sourceRunId": "run_src",
+    "destination": {
+     "harnessId": "claude-code",
+     "connectionId": "c",
+     "driverId": "anthropic-cli"
+    },
+    "claude": {
+     "sessionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+     "resumeAtEntryId": "11111111-1111-4111-8111-111111111111"
+    },
+    "codex": {
+     "threadId": "th_1",
+     "lastTurnId": "tu_1"
+    },
+    "notInMemory": 3,
+    "failedAttempts": {}
+   }
+  },
+  "origin-codex": {
+   "kind": "origin",
+   "origin": {
+    "sourceConversationId": "conv_src",
+    "sourceRunId": "run_src",
+    "destination": {
+     "harnessId": "codex",
+     "connectionId": "c",
+     "driverId": "codex"
+    },
+    "claude": {
+     "sessionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+     "resumeAtEntryId": "11111111-1111-4111-8111-111111111111"
+    },
+    "codex": {
+     "threadId": "th_1",
+     "lastTurnId": "tu_1"
+    },
+    "notInMemory": 2,
+    "failedAttempts": {}
+   }
+  },
+  "origin-gemini": {
+   "kind": "origin",
+   "origin": {
+    "sourceConversationId": "conv_src",
+    "sourceRunId": "run_src",
+    "destination": {
+     "harnessId": "gemini-cli",
+     "connectionId": "c",
+     "driverId": "gemini"
+    },
+    "claude": {
+     "sessionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+     "resumeAtEntryId": "11111111-1111-4111-8111-111111111111"
+    },
+    "codex": {
+     "threadId": "th_1",
+     "lastTurnId": "tu_1"
+    },
+    "notInMemory": 0,
+    "failedAttempts": {}
+   }
+  },
+  "origin-other": {
+   "kind": "origin",
+   "origin": {
+    "sourceConversationId": "conv_src",
+    "sourceRunId": "run_src",
+    "destination": {
+     "harnessId": "zcode",
+     "connectionId": "c",
+     "driverId": "zai"
+    },
+    "claude": {
+     "sessionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+     "resumeAtEntryId": "11111111-1111-4111-8111-111111111111"
+    },
+    "codex": {
+     "threadId": "th_1",
+     "lastTurnId": "tu_1"
+    },
+    "notInMemory": 0,
+    "failedAttempts": {}
+   }
+  },
+  "origin-failed-claude-missing": {
+   "kind": "origin",
+   "origin": {
+    "sourceConversationId": "conv_src",
+    "sourceRunId": "run_src",
+    "destination": {
+     "harnessId": "claude-code",
+     "connectionId": "c",
+     "driverId": "anthropic-cli"
+    },
+    "claude": {
+     "sessionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+     "resumeAtEntryId": "11111111-1111-4111-8111-111111111111"
+    },
+    "codex": {
+     "threadId": "th_1",
+     "lastTurnId": "tu_1"
+    },
+    "notInMemory": 0,
+    "failedAttempts": {
+     "claude-code": "source_session_missing"
+    }
+   }
+  },
+  "origin-failed-codex-refused": {
+   "kind": "origin",
+   "origin": {
+    "sourceConversationId": "conv_src",
+    "sourceRunId": "run_src",
+    "destination": {
+     "harnessId": "codex",
+     "connectionId": "c",
+     "driverId": "codex"
+    },
+    "claude": {
+     "sessionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+     "resumeAtEntryId": "11111111-1111-4111-8111-111111111111"
+    },
+    "codex": {
+     "threadId": "th_1",
+     "lastTurnId": "tu_1"
+    },
+    "notInMemory": 0,
+    "failedAttempts": {
+     "codex": "fork_refused"
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "harnessId": "claude-code",
+   "resolution": "unbound",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "unbound",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "unbound",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "unbound",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "unbound",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "unbound",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "not-forked",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "not-forked",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "not-forked",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "not-forked",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "not-forked",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "not-forked",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "throws",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "throws",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "throws",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "throws",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "throws",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "throws",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-never-answered",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"never_answered\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: nothing copied into it was answered by an AI app, so there is no session to continue. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-never-answered",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-never-answered",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"never_answered\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: nothing copied into it was answered by an AI app, so there is no session to continue. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-never-answered",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-never-answered",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"never_answered\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: nothing copied into it was answered by an AI app, so there is no session to continue. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-never-answered",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-unreadable",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-unreadable",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-unreadable",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-unreadable",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-unreadable",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "fresh-unreadable",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": true,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"forked\",\"reason\":null,\"sourceRunId\":\"run_src\"}"
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_unavailable\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code on this account does not hold the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_unavailable\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code on this account does not hold the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-1-after",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": true,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"forked\",\"reason\":null,\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "Claude Code continues the original conversation's session up to its last answer. The 1 copied message after that answer is shown, but not in its memory."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-1-after",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-1-after",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_unavailable\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code on this account does not hold the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-1-after",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-1-after",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_unavailable\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code on this account does not hold the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-1-after",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-3-after",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": true,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"forked\",\"reason\":null,\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "Claude Code continues the original conversation's session up to its last answer. The 3 copied messages after that answer are shown, but not in its memory."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-3-after",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-3-after",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_unavailable\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code on this account does not hold the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-3-after",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-3-after",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_unavailable\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code on this account does not hold the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-claude-3-after",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-codex",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from Codex, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-codex",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-codex",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from Codex, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-codex",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-codex",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from Codex, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-codex",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-gemini",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from Gemini CLI, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-gemini",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-gemini",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from Gemini CLI, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-gemini",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-gemini",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from Gemini CLI, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-gemini",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-other",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from another AI app, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-other",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-other",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from another AI app, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-other",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-other",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from another AI app, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-other",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-claude-missing",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-claude-missing",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-claude-missing",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-claude-missing",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-claude-missing",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-claude-missing",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-codex-refused",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from Codex, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-codex-refused",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-codex-refused",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from Codex, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-codex-refused",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-codex-refused",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: its last answer came from Codex, and Claude Code cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"claude-code\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Claude Code session: Claude Code could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "claude-code",
+   "resolution": "origin-failed-codex-refused",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "unbound",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "unbound",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "unbound",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "unbound",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "unbound",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "unbound",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "not-forked",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "not-forked",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "not-forked",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "not-forked",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "not-forked",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "not-forked",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "throws",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "throws",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "throws",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "throws",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "throws",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "throws",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-never-answered",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"never_answered\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: nothing copied into it was answered by an AI app, so there is no session to continue. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-never-answered",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-never-answered",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"never_answered\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: nothing copied into it was answered by an AI app, so there is no session to continue. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-never-answered",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-never-answered",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"never_answered\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: nothing copied into it was answered by an AI app, so there is no session to continue. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-never-answered",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-unreadable",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-unreadable",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-unreadable",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-unreadable",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-unreadable",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"lineage_unreadable\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: the original conversation could not be read. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":null}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "fresh-unreadable",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-1-after",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-1-after",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-1-after",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-1-after",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-1-after",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-1-after",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-3-after",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-3-after",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-3-after",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-3-after",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-3-after",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-claude-3-after",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-codex",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": true,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"forked\",\"reason\":null,\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "Codex continues the original conversation's session up to its last answer. The 2 copied messages after that answer are shown, but not in its memory."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-codex",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-codex",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_unavailable\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex on this account does not hold the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-codex",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-codex",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 1,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_unavailable\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex on this account does not hold the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-codex",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-gemini",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Gemini CLI, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-gemini",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-gemini",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Gemini CLI, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-gemini",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-gemini",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Gemini CLI, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-gemini",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-other",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from another AI app, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-other",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-other",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from another AI app, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-other",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-other",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from another AI app, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-other",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-claude-missing",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-claude-missing",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-claude-missing",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-claude-missing",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-claude-missing",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"other_harness\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: its last answer came from Claude Code, and Codex cannot continue another app's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-claude-missing",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-codex-refused",
+   "source": "launch",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-codex-refused",
+   "source": "launch",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-codex-refused",
+   "source": "none",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-codex-refused",
+   "source": "none",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-codex-refused",
+   "source": "throws",
+   "hasNativeSession": false,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "source_session_missing": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"source_session_missing\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex no longer has the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ],
+    "fork_refused": [
+     {
+      "kind": "artifact",
+      "content": "{\"format\":\"codevalanche.native_fork.v1\",\"harnessId\":\"codex\",\"outcome\":\"fresh\",\"reason\":\"fork_refused\",\"sourceRunId\":\"run_src\"}"
+     },
+     {
+      "kind": "summary",
+      "content": "This fork started a new Codex session: Codex could not continue the original conversation's session. The messages copied from the original conversation are shown, but the agent does not remember them."
+     }
+    ]
+   }
+  },
+  {
+   "harnessId": "codex",
+   "resolution": "origin-failed-codex-refused",
+   "source": "throws",
+   "hasNativeSession": true,
+   "launch": false,
+   "reads": 0,
+   "announced": {
+    "none": [],
+    "source_session_missing": [],
+    "fork_refused": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+  "text": "Sample document\nSecond line",
+  "rect": {
+    "width": 1000,
+    "height": 700
+  },
+  "controls": [
+    {
+      "text": "",
+      "label": "Close attachment preview"
+    }
+  ],
+  "style": [
+    "0px",
+    "0px",
+    "oklab(0 0 0 / 0.85)",
+    "rgb(255, 255, 255)"
+  ]
+}

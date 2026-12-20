@@ -1,0 +1,13 @@
+[package]
+name = "astra129-static-contracts"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-static-pages = { path = "../../../desktop/native/rust/codevalanche-static-pages" }
+serde_json = "=1.0.149"
+sha2 = "=0.10.9"
+http = "=1.4.0"

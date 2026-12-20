@@ -1,0 +1,10 @@
+# The Microsoft C runtime is linked into every executable built here, so a
+# clean Windows (no Visual C++ Redistributable, e.g. Windows Sandbox) runs
+# them. Without it Windows shows "VCRUNTIME140.dll was not found" when a
+# helper starts. The shell gets the same from tauri-build; the bundle gate
+# (scripts/codevalanche-desktop-vc-runtime.mjs) refuses any regression.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -1,0 +1,84 @@
+{
+ "despre": "Cereri directe din ecrane (gardul Ș3, 28 nov 2026; extins 5 dec 2026). Ecranele cer doar prin ușa cu termen (lib/client-runtime/codevalancheRouteRequest.ts: requestCodevalancheRoute, codevalancheRouteFetch). „exceptii”: locurile unde o cerere directă e corectă, fiecare cu motivul ei. „faraTermen”: cererile prin ușă care renunță la termen (timeoutMs: null, ...CODEVALANCHE_ROUTE_NO_LIMIT, codevalancheRouteFetchWithin(null)), fiecare cu motiv. Datoria veche (61 de cereri directe în 42 de fișiere) a fost mutată pe ușă pe 5 dec 2026; secțiunea „datorie” e închisă: poarta oprește dacă primește vreo intrare. Poarta: scripts/disciplina/cereri-directe.mjs.",
+ "exceptii": {
+  "app/browser-remote/_components/BrowserRemoteStudio.tsx": {
+   "cate": 1,
+   "motiv": "Telecomanda din browser: aici se pune chiar granița ei de cereri, peste fetch-ul browserului."
+  },
+  "app/browser-remote/browserEntry.tsx": {
+   "cate": 1,
+   "motiv": "Telecomanda din browser: rulează în browserul de la distanță și vorbește cu propria adresă, nu cu motorul din desktop."
+  },
+  "app/studio/_components/codevalancheStudioShellActions.ts": {
+   "cate": 1,
+   "motiv": "Importul din GitHub: o clonare poate dura minute și are deja cheia ei de pornire; nu e pas zilnic (FINAL-17)."
+  },
+  "app/studio/vitrina/_components/CodevalancheCoverageGallery.tsx": {
+   "cate": 1,
+   "motiv": "Vitrina internă: citește un JSON static al aplicației, cu oprire la ieșire; nu e ecran zilnic."
+  },
+  "app/studio/vitrina/_components/CodevalancheIconComparisonPanel.tsx": {
+   "cate": 1,
+   "motiv": "Vitrina internă: citește un JSON static al aplicației, cu oprire la ieșire; nu e ecran zilnic."
+  },
+  "app/studio/vitrina/_components/CodevalancheVitrinaColorSources.tsx": {
+   "cate": 1,
+   "motiv": "Vitrina internă: citește un JSON static al aplicației, cu oprire la ieșire; nu e ecran zilnic."
+  },
+  "app/studio/_components/useCodevalancheAndroidDevice.ts": {
+   "cate": 1,
+   "motiv": "Fluxul de stare al telefonului Android (EventSource): e un flux deschis cât timp telefonul rulează, nu o cerere finită; se redeschide după 1 s, 2 s, 4 s … cel mult 30 s."
+  },
+  "web-remote/account.mjs": {
+   "cate": 1,
+   "motiv": "Telecomanda din browser: verificarea contului are termenul ei, AbortSignal.timeout(5 s), unit cu oprirea apelantului."
+  },
+  "web-remote/auth.mjs": {
+   "cate": 1,
+   "motiv": "Telecomanda din browser: fiecare cerere de autentificare se oprește singură după 5 s (setTimeout + AbortController), inclusiv citirea răspunsului."
+  },
+  "web-remote/browserEntry.tsx": {
+   "cate": 1,
+   "motiv": "Telecomanda din browser: citirea configurării are termen de 5 s (deadline + AbortController) și vorbește doar cu propria adresă."
+  }
+ },
+ "datorie": {},
+ "faraTermen": {
+  "app/studio/_components/codevalancheStudioAutomationsData.ts": {
+   "cate": 1,
+   "motiv": "Scrierile automatizărilor (salvare, pornire, oprire, ștergere) așteaptă serverul: un termen care expiră pe ecran ar spune „a eșuat” despre o scriere care poate s-a făcut."
+  },
+  "app/studio/_components/codevalancheStudioProjectsAttentionStore.ts": {
+   "cate": 1,
+   "motiv": "Flux de atenție al proiectelor, deschis cât stă ecranul; pornirea lui are termenul local de 35 s până la antete, apoi îl oprește semnalul ecranului."
+  },
+  "app/studio/_components/codevalancheStudioProjectsSettingsModel.ts": {
+   "cate": 1,
+   "motiv": "Copiile păstrate: listarea măsoară fiecare copie pe disc, ștergerea șterge un worktree; durează cât durează, utilizatorul le poate anula."
+  },
+  "app/studio/_components/codevalancheStudioWakeGaveUpCardModel.ts": {
+   "cate": 1,
+   "motiv": "„Încearcă din nou” pe cardul coordonatorului poate porni rularea lui; un termen care ar expira primul ar spune „a eșuat” despre o reluare reușită."
+  },
+  "app/studio/_components/containers/useAgentChatRunningReview.ts": {
+   "cate": 1,
+   "motiv": "Observatorul de stare limitează deja citirea, inclusiv corpul răspunsului; un al doilea termen ar concura cu al lui."
+  },
+  "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx": {
+   "cate": 1,
+   "motiv": "Conectarea la un CLI (Codex, Claude, Gemini, Kimi) poate aștepta ca persoana să termine în browser; un termen ar spune „a eșuat” despre o conectare încă în curs."
+  },
+  "app/studio/settings/_components/codevalancheDesktopClaudeAuthRefresh.ts": {
+   "cate": 1,
+   "motiv": "Doar „login” la Claude: așteaptă ca persoana să termine în browser. „logout” și „refresh” păstrează termenul ușii."
+  },
+  "app/studio/settings/_components/codevalancheDesktopCliMaintenanceActions.ts": {
+   "cate": 1,
+   "motiv": "Instalarea pachetului Codex CLI descarcă tot pachetul; un termen ar spune „a eșuat” despre o instalare care continuă."
+  },
+  "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts": {
+   "cate": 1,
+   "motiv": "Instalarea motorului local de inferență descarcă pachetul; un termen ar spune „a eșuat” despre o instalare care continuă."
+  }
+ }
+}

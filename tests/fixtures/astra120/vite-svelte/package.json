@@ -1,0 +1,15 @@
+{
+  "name": "astra120-vite-svelte",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "svelte": "5.38.0"
+  },
+  "devDependencies": {
+    "vite": "6.3.5",
+    "@sveltejs/vite-plugin-svelte": "5.1.1"
+  }
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "sourceId": "claude-code",
+    "externalId": "session",
+    "title": "Summary of work",
+    "projectDir": "/synthetic/project",
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:01:00.000Z",
+    "messages": [
+      {
+        "role": "user",
+        "text": "hello \ud800",
+        "createdAt": "2026-01-01T00:00:00.000Z",
+        "externalId": "u"
+      },
+      {
+        "role": "assistant",
+        "text": "answer",
+        "createdAt": "2026-01-01T00:01:00.000Z",
+        "externalId": "a",
+        "model": "test"
+      }
+    ],
+    "sourcePath": "{ROOT}/claude/project/session.jsonl"
+  }
+]

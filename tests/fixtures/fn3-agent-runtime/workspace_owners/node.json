@@ -1,0 +1,634 @@
+{
+  "broker": [
+    {
+      "step": "wait other client",
+      "answer": null
+    },
+    {
+      "step": "wait empty",
+      "answer": []
+    },
+    {
+      "step": "take one of two",
+      "answer": [
+        {
+          "id": "cmd-1",
+          "workspaceId": "ws_oracle",
+          "runId": "run-1",
+          "request": {
+            "action": "list"
+          }
+        }
+      ]
+    },
+    {
+      "step": "begin other client",
+      "answer": false
+    },
+    {
+      "step": "begin unknown",
+      "answer": false
+    },
+    {
+      "step": "begin unclaimed",
+      "answer": false
+    },
+    {
+      "step": "complete unclaimed",
+      "answer": false
+    },
+    {
+      "step": "begin",
+      "answer": true
+    },
+    {
+      "step": "begin again",
+      "answer": false
+    },
+    {
+      "step": "complete",
+      "answer": true
+    },
+    {
+      "step": "first answer",
+      "answer": {
+        "ok": true,
+        "result": {
+          "tabs": []
+        }
+      }
+    },
+    {
+      "step": "complete again",
+      "answer": false
+    },
+    {
+      "step": "take second",
+      "answer": [
+        {
+          "id": "cmd-2",
+          "workspaceId": "ws_oracle",
+          "runId": "run-1",
+          "request": {
+            "action": "list"
+          }
+        }
+      ]
+    },
+    {
+      "step": "complete without begin",
+      "answer": true
+    },
+    {
+      "step": "second answer",
+      "answer": {
+        "ok": false,
+        "error": "boom"
+      }
+    },
+    {
+      "step": "answer after unregister",
+      "answer": {
+        "ok": false,
+        "error": "embedded_browser_disconnected"
+      }
+    },
+    {
+      "step": "wait after unregister",
+      "answer": null
+    },
+    {
+      "step": "replaced client",
+      "answer": null
+    },
+    {
+      "step": "held ask takes the queued command",
+      "answer": [
+        {
+          "id": "cmd-4",
+          "workspaceId": "ws_oracle",
+          "runId": "run-2",
+          "request": {
+            "action": "list"
+          }
+        }
+      ]
+    },
+    {
+      "step": "fourth answer",
+      "answer": {
+        "ok": true,
+        "result": {
+          "tabs": [
+            {
+              "tabId": "t",
+              "url": "https://a.example/"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "older ask after takeover",
+      "answer": []
+    },
+    {
+      "step": "newer ask after cancel",
+      "answer": []
+    },
+    {
+      "step": "short ask times out empty",
+      "answer": []
+    },
+    {
+      "step": "held ask after unregister",
+      "answer": null
+    }
+  ],
+  "answers": [
+    {
+      "request": {
+        "action": "list"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "a": 1
+        }
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "a": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "list"
+      },
+      "response": {
+        "ok": true,
+        "screenshot": {
+          "mimeType": "image/png",
+          "dataBase64": "iVBORw0KGgoA"
+        }
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "request": {
+        "action": "screenshot"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "width": 1
+        },
+        "screenshot": {
+          "mimeType": "image/png",
+          "dataBase64": "iVBORw0KGgoA"
+        }
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "width": 1
+        },
+        "screenshot": {
+          "mimeType": "image/png",
+          "dataBase64": "iVBORw0KGgoA"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "screenshot"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "width": 1
+        },
+        "screenshot": {
+          "mimeType": "image/png",
+          "dataBase64": "iVBORw0KGgo="
+        }
+      },
+      "answer": {
+        "ok": true,
+        "result": {
+          "width": 1
+        },
+        "screenshot": {
+          "mimeType": "image/png",
+          "dataBase64": "iVBORw0KGgo="
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "screenshot"
+      },
+      "response": {
+        "ok": true,
+        "screenshot": {
+          "mimeType": "image/png",
+          "dataBase64": "iVBORw0KGgoA===="
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "embedded_browser_screenshot_invalid"
+      }
+    },
+    {
+      "request": {
+        "action": "screenshot"
+      },
+      "response": {
+        "ok": true,
+        "screenshot": {
+          "mimeType": "image/jpeg",
+          "dataBase64": "iVBORw0KGgoA"
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "embedded_browser_screenshot_invalid"
+      }
+    },
+    {
+      "request": {
+        "action": "screenshot"
+      },
+      "response": {
+        "ok": true,
+        "screenshot": {
+          "mimeType": "image/png",
+          "dataBase64": "iVBORw0KGgoA",
+          "extra": 1
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "embedded_browser_screenshot_invalid"
+      }
+    },
+    {
+      "request": {
+        "action": "screenshot"
+      },
+      "response": {
+        "ok": true
+      },
+      "answer": {
+        "ok": false,
+        "error": "embedded_browser_screenshot_invalid"
+      }
+    },
+    {
+      "request": {
+        "action": "screenshot"
+      },
+      "response": {
+        "ok": false,
+        "error": "x",
+        "screenshot": {
+          "mimeType": "image/png",
+          "dataBase64": "iVBORw0KGgoA"
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "x"
+      }
+    },
+    {
+      "request": {
+        "action": "screenshot"
+      },
+      "response": {
+        "ok": false,
+        "error": "x"
+      },
+      "answer": {
+        "ok": false,
+        "error": "x"
+      }
+    }
+  ],
+  "registry": [
+    {
+      "step": "read none",
+      "answer": null
+    },
+    {
+      "step": "native with question",
+      "answer": {
+        "sessionId": "pending-run-1",
+        "workspaceId": "ws_a",
+        "source": "native",
+        "status": "waiting_app_approval",
+        "url": "http://127.0.0.1/studio/computer-use-pip",
+        "title": "Notepad",
+        "lastTool": "computer_use_native",
+        "app": {
+          "id": "app.notepad",
+          "displayName": "Notepad"
+        },
+        "controlTier": "full",
+        "target": null,
+        "action": {
+          "key": "studio.core.computerUseActionClick",
+          "params": {
+            "x": "1024",
+            "y": 7,
+            "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "a": 1,
+            "b": 2,
+            "c": 3,
+            "d": 4,
+            "e": 5
+          }
+        },
+        "pendingDecision": {
+          "kind": "app_access",
+          "nonce": "nonce-1",
+          "decision": null,
+          "decidedAt": null,
+          "answerIn": "conversation"
+        },
+        "failure": null,
+        "startedAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z"
+      }
+    },
+    {
+      "step": "waiting row never ages",
+      "answer": {
+        "sessionId": "pending-run-1",
+        "workspaceId": "ws_a",
+        "source": "native",
+        "status": "waiting_app_approval",
+        "url": "http://127.0.0.1/studio/computer-use-pip",
+        "title": "Notepad",
+        "lastTool": "computer_use_native",
+        "app": {
+          "id": "app.notepad",
+          "displayName": "Notepad"
+        },
+        "controlTier": "full",
+        "target": null,
+        "action": {
+          "key": "studio.core.computerUseActionClick",
+          "params": {
+            "x": "1024",
+            "y": 7,
+            "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "a": 1,
+            "b": 2,
+            "c": 3,
+            "d": 4,
+            "e": 5
+          }
+        },
+        "pendingDecision": {
+          "kind": "app_access",
+          "nonce": "nonce-1",
+          "decision": null,
+          "decidedAt": null,
+          "answerIn": "conversation"
+        },
+        "failure": null,
+        "startedAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z"
+      }
+    },
+    {
+      "step": "settle wrong nonce",
+      "answer": {
+        "ok": false,
+        "error": "computer_use_decision_stale"
+      }
+    },
+    {
+      "step": "settle allow once",
+      "answer": {
+        "ok": true,
+        "session": {
+          "sessionId": "pending-run-1",
+          "workspaceId": "ws_a",
+          "source": "native",
+          "status": "observing",
+          "url": "http://127.0.0.1/studio/computer-use-pip",
+          "title": "Notepad",
+          "lastTool": "computer_use_native",
+          "app": {
+            "id": "app.notepad",
+            "displayName": "Notepad"
+          },
+          "controlTier": "full",
+          "target": null,
+          "action": {
+            "key": "studio.core.computerUseActionClick",
+            "params": {
+              "x": "1024",
+              "y": 7,
+              "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "a": 1,
+              "b": 2,
+              "c": 3,
+              "d": 4,
+              "e": 5
+            }
+          },
+          "pendingDecision": {
+            "kind": "app_access",
+            "nonce": "nonce-1",
+            "decision": "allow_once",
+            "decidedAt": "2026-10-29T10:00:01.000Z",
+            "answerIn": "conversation"
+          },
+          "failure": null,
+          "startedAt": "2026-10-29T10:00:00.000Z",
+          "updatedAt": "2026-10-29T10:00:01.000Z"
+        }
+      }
+    },
+    {
+      "step": "settle twice",
+      "answer": {
+        "ok": false,
+        "error": "computer_use_decision_stale"
+      }
+    },
+    {
+      "step": "read within ttl",
+      "answer": {
+        "sessionId": "pending-run-1",
+        "workspaceId": "ws_a",
+        "source": "native",
+        "status": "observing",
+        "url": "http://127.0.0.1/studio/computer-use-pip",
+        "title": "Notepad",
+        "lastTool": "computer_use_native",
+        "app": {
+          "id": "app.notepad",
+          "displayName": "Notepad"
+        },
+        "controlTier": "full",
+        "target": null,
+        "action": {
+          "key": "studio.core.computerUseActionClick",
+          "params": {
+            "x": "1024",
+            "y": 7,
+            "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "a": 1,
+            "b": 2,
+            "c": 3,
+            "d": 4,
+            "e": 5
+          }
+        },
+        "pendingDecision": {
+          "kind": "app_access",
+          "nonce": "nonce-1",
+          "decision": "allow_once",
+          "decidedAt": "2026-10-29T10:00:01.000Z",
+          "answerIn": "conversation"
+        },
+        "failure": null,
+        "startedAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:01.000Z"
+      }
+    },
+    {
+      "step": "read after ttl",
+      "answer": null
+    },
+    {
+      "step": "native same session keeps start",
+      "answer": {
+        "sessionId": "s-1",
+        "workspaceId": "ws_b",
+        "source": "native",
+        "status": "acting",
+        "url": "http://127.0.0.1/studio/computer-use-pip",
+        "title": "X",
+        "lastTool": "computer_use_native",
+        "app": {
+          "id": "app.x",
+          "displayName": "X"
+        },
+        "controlTier": "view_only",
+        "target": {
+          "id": "win:1",
+          "title": null
+        },
+        "action": {
+          "key": "studio.core.computerUseActionType"
+        },
+        "pendingDecision": null,
+        "failure": null,
+        "startedAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:05.000Z"
+      }
+    },
+    {
+      "step": "settle no question",
+      "answer": {
+        "ok": false,
+        "error": "computer_use_decision_stale"
+      }
+    },
+    {
+      "step": "native deny",
+      "answer": {
+        "ok": true,
+        "session": {
+          "sessionId": "s-2",
+          "workspaceId": "ws_c",
+          "source": "native",
+          "status": "acting",
+          "url": "http://127.0.0.1/studio/computer-use-pip",
+          "title": "Y",
+          "lastTool": "computer_use_native",
+          "app": {
+            "id": "app.y",
+            "displayName": "Y"
+          },
+          "controlTier": "click_only",
+          "target": null,
+          "action": null,
+          "pendingDecision": {
+            "kind": "action_confirmation",
+            "nonce": "n3",
+            "decision": "allow_always",
+            "decidedAt": "2026-10-29T10:00:00.010Z"
+          },
+          "failure": null,
+          "startedAt": "2026-10-29T10:00:00.000Z",
+          "updatedAt": "2026-10-29T10:00:00.010Z"
+        }
+      }
+    },
+    {
+      "step": "native bad session id",
+      "answer": {
+        "error": "computer_use_session_invalid"
+      }
+    },
+    {
+      "step": "browser first",
+      "answer": {
+        "sessionId": "computer-use:ws_e",
+        "workspaceId": "ws_e",
+        "status": "active",
+        "url": "http://localhost:3000/a?b=1",
+        "title": "Page",
+        "screenshotPath": "shots/1.png",
+        "lastTool": "browser_click",
+        "startedAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.000Z"
+      }
+    },
+    {
+      "step": "browser again",
+      "answer": {
+        "sessionId": "computer-use:ws_e",
+        "workspaceId": "ws_e",
+        "status": "active",
+        "url": "http://127.0.0.1:3000/",
+        "title": "Page",
+        "screenshotPath": "shots/1.png",
+        "lastTool": "browser_type",
+        "startedAt": "2026-10-29T10:00:00.000Z",
+        "updatedAt": "2026-10-29T10:00:00.010Z"
+      }
+    },
+    {
+      "step": "browser over native",
+      "answer": {
+        "sessionId": "computer-use:ws_b",
+        "workspaceId": "ws_b",
+        "status": "active",
+        "url": "http://127.0.0.1/",
+        "title": "Computer Use",
+        "screenshotPath": null,
+        "lastTool": "browser_observe",
+        "startedAt": "2026-10-29T10:00:00.020Z",
+        "updatedAt": "2026-10-29T10:00:00.020Z"
+      }
+    },
+    {
+      "step": "browser remote url",
+      "answer": {
+        "error": "computer_use_preview_url_invalid"
+      }
+    }
+  ]
+}

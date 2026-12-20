@@ -1,0 +1,5994 @@
+{
+  "source": "actual incumbent code: codevalancheDesktopManagedLocalEngineConfig.ts, ...Trust.ts, ...EndpointTrust.ts, codevalancheDesktopLocalAiRuntimeLifecycleClient.ts, codexCliManagedLocalInstance.ts, codevalancheDesktopLocalEngineModelReadyWait.ts, managedLocalRoundLease.ts, managedLocalRoundLeaseHttp.ts, codevalancheDesktopLocalEngineDeathWatch.ts, claudeCliRunAdmissionHelpers.ts, codexCliRunAdmissionPolicy.ts, claudeCliRunCredentialBinding.ts, codevalancheLocalModelDisplayName.ts, claudeCliStreamCollector.ts",
+  "tokens": {
+    "engine": "synthetic-engine-token-0001",
+    "lease": "synthetic-lease-token-0001"
+  },
+  "ports": [
+    {
+      "env": {},
+      "port": 11540,
+      "baseUrl": "http://127.0.0.1:11540"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "11600"
+      },
+      "port": 11600,
+      "baseUrl": "http://127.0.0.1:11600"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": " 11601 "
+      },
+      "port": 11601,
+      "baseUrl": "http://127.0.0.1:11601"
+    },
+    {
+      "env": {
+        "CREATOR_MANAGED_ENGINE_PORT": "11602"
+      },
+      "port": 11602,
+      "baseUrl": "http://127.0.0.1:11602"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "11603",
+        "CREATOR_MANAGED_ENGINE_PORT": "11604"
+      },
+      "port": 11603,
+      "baseUrl": "http://127.0.0.1:11603"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "",
+        "CREATOR_MANAGED_ENGINE_PORT": "11605"
+      },
+      "port": 11605,
+      "baseUrl": "http://127.0.0.1:11605"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "0"
+      },
+      "port": 11540,
+      "baseUrl": "http://127.0.0.1:11540"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "65536"
+      },
+      "port": 11540,
+      "baseUrl": "http://127.0.0.1:11540"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "65535"
+      },
+      "port": 65535,
+      "baseUrl": "http://127.0.0.1:65535"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "1"
+      },
+      "port": 1,
+      "baseUrl": "http://127.0.0.1:1"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "12.5"
+      },
+      "port": 11540,
+      "baseUrl": "http://127.0.0.1:11540"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "abc"
+      },
+      "port": 11540,
+      "baseUrl": "http://127.0.0.1:11540"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "0x2d1c"
+      },
+      "port": 11548,
+      "baseUrl": "http://127.0.0.1:11548"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "1e4"
+      },
+      "port": 10000,
+      "baseUrl": "http://127.0.0.1:10000"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "-5"
+      },
+      "port": 11540,
+      "baseUrl": "http://127.0.0.1:11540"
+    },
+    {
+      "env": {
+        "CODEVALANCHE_MANAGED_ENGINE_PORT": "+11606"
+      },
+      "port": 11606,
+      "baseUrl": "http://127.0.0.1:11606"
+    }
+  ],
+  "locks": [
+    {
+      "name": "good",
+      "raw": "{\"pid\":4242,\"port\":0,\"token\":\"synthetic-engine-token-0001\",\"startedAt\":\"2026-11-03T00:00:00.000Z\",\"engineName\":\"node-llama-cpp\",\"script\":\"engine-control\",\"generation\":3,\"processStartedAtMs\":1700000000000,\"executable\":\"/synthetic/engine-control\",\"executableIdentity\":\"100:200\"}",
+      "token": "synthetic-engine-token-0001"
+    },
+    {
+      "name": "missingToken",
+      "raw": "{\"pid\":4242,\"port\":0,\"startedAt\":\"2026-11-03T00:00:00.000Z\",\"engineName\":\"node-llama-cpp\",\"script\":\"engine-control\",\"generation\":3,\"processStartedAtMs\":1700000000000,\"executable\":\"/synthetic/engine-control\",\"executableIdentity\":\"100:200\"}",
+      "token": null
+    },
+    {
+      "name": "emptyToken",
+      "raw": "{\"pid\":4242,\"port\":0,\"token\":\"\",\"startedAt\":\"2026-11-03T00:00:00.000Z\",\"engineName\":\"node-llama-cpp\",\"script\":\"engine-control\",\"generation\":3,\"processStartedAtMs\":1700000000000,\"executable\":\"/synthetic/engine-control\",\"executableIdentity\":\"100:200\"}",
+      "token": null
+    },
+    {
+      "name": "fractionalPid",
+      "raw": "{\"pid\":1.5,\"port\":0,\"token\":\"synthetic-engine-token-0001\",\"startedAt\":\"2026-11-03T00:00:00.000Z\",\"engineName\":\"node-llama-cpp\",\"script\":\"engine-control\",\"generation\":3,\"processStartedAtMs\":1700000000000,\"executable\":\"/synthetic/engine-control\",\"executableIdentity\":\"100:200\"}",
+      "token": null
+    },
+    {
+      "name": "integralFloat",
+      "raw": "{\"pid\":7,\"port\":0,\"token\":\"synthetic-engine-token-0001\",\"startedAt\":\"2026-11-03T00:00:00.000Z\",\"engineName\":\"node-llama-cpp\",\"script\":\"engine-control\",\"generation\":3,\"processStartedAtMs\":1700000000000,\"executable\":\"/synthetic/engine-control\",\"executableIdentity\":\"100:200\"}",
+      "token": "synthetic-engine-token-0001"
+    },
+    {
+      "name": "stringPort",
+      "raw": "{\"pid\":4242,\"port\":\"11540\",\"token\":\"synthetic-engine-token-0001\",\"startedAt\":\"2026-11-03T00:00:00.000Z\",\"engineName\":\"node-llama-cpp\",\"script\":\"engine-control\",\"generation\":3,\"processStartedAtMs\":1700000000000,\"executable\":\"/synthetic/engine-control\",\"executableIdentity\":\"100:200\"}",
+      "token": null
+    },
+    {
+      "name": "noScript",
+      "raw": "{\"pid\":4242,\"port\":0,\"token\":\"synthetic-engine-token-0001\",\"startedAt\":\"2026-11-03T00:00:00.000Z\",\"engineName\":\"node-llama-cpp\",\"generation\":3,\"processStartedAtMs\":1700000000000,\"executable\":\"/synthetic/engine-control\",\"executableIdentity\":\"100:200\"}",
+      "token": null
+    },
+    {
+      "name": "numberIdentity",
+      "raw": "{\"pid\":4242,\"port\":0,\"token\":\"synthetic-engine-token-0001\",\"startedAt\":\"2026-11-03T00:00:00.000Z\",\"engineName\":\"node-llama-cpp\",\"script\":\"engine-control\",\"generation\":3,\"processStartedAtMs\":1700000000000,\"executable\":\"/synthetic/engine-control\",\"executableIdentity\":5}",
+      "token": null
+    },
+    {
+      "name": "array",
+      "raw": "[1,2]",
+      "token": null
+    },
+    {
+      "name": "notJson",
+      "raw": "{",
+      "token": null
+    },
+    {
+      "name": "nullBody",
+      "raw": "null",
+      "token": null
+    }
+  ],
+  "health": {
+    "lock": {
+      "pid": 4242,
+      "port": 0,
+      "token": "synthetic-engine-token-0001",
+      "startedAt": "2026-11-03T00:00:00.000Z",
+      "engineName": "node-llama-cpp",
+      "script": "engine-control",
+      "generation": 3,
+      "processStartedAtMs": 1700000000000,
+      "executable": "/synthetic/engine-control",
+      "executableIdentity": "100:200"
+    },
+    "cases": [
+      {
+        "name": "same",
+        "health": {
+          "ok": true,
+          "engineName": "node-llama-cpp",
+          "pid": 4242,
+          "generation": 3,
+          "processStartedAtMs": 1700000000000,
+          "executable": "/synthetic/engine-control",
+          "executableIdentity": "100:200"
+        },
+        "matches": true
+      },
+      {
+        "name": "otherPid",
+        "health": {
+          "ok": true,
+          "engineName": "node-llama-cpp",
+          "pid": 4243,
+          "generation": 3,
+          "processStartedAtMs": 1700000000000,
+          "executable": "/synthetic/engine-control",
+          "executableIdentity": "100:200"
+        },
+        "matches": false
+      },
+      {
+        "name": "otherGeneration",
+        "health": {
+          "ok": true,
+          "engineName": "node-llama-cpp",
+          "pid": 4242,
+          "generation": 4,
+          "processStartedAtMs": 1700000000000,
+          "executable": "/synthetic/engine-control",
+          "executableIdentity": "100:200"
+        },
+        "matches": false
+      },
+      {
+        "name": "otherStart",
+        "health": {
+          "ok": true,
+          "engineName": "node-llama-cpp",
+          "pid": 4242,
+          "generation": 3,
+          "processStartedAtMs": 1,
+          "executable": "/synthetic/engine-control",
+          "executableIdentity": "100:200"
+        },
+        "matches": false
+      },
+      {
+        "name": "otherExecutable",
+        "health": {
+          "ok": true,
+          "engineName": "node-llama-cpp",
+          "pid": 4242,
+          "generation": 3,
+          "processStartedAtMs": 1700000000000,
+          "executable": "/x",
+          "executableIdentity": "100:200"
+        },
+        "matches": false
+      },
+      {
+        "name": "otherIdentity",
+        "health": {
+          "ok": true,
+          "engineName": "node-llama-cpp",
+          "pid": 4242,
+          "generation": 3,
+          "processStartedAtMs": 1700000000000,
+          "executable": "/synthetic/engine-control",
+          "executableIdentity": "1:2"
+        },
+        "matches": false
+      },
+      {
+        "name": "notOk",
+        "health": {
+          "ok": false,
+          "engineName": "node-llama-cpp",
+          "pid": 4242,
+          "generation": 3,
+          "processStartedAtMs": 1700000000000,
+          "executable": "/synthetic/engine-control",
+          "executableIdentity": "100:200"
+        },
+        "matches": false
+      },
+      {
+        "name": "otherName",
+        "health": {
+          "ok": true,
+          "engineName": "llama",
+          "pid": 4242,
+          "generation": 3,
+          "processStartedAtMs": 1700000000000,
+          "executable": "/synthetic/engine-control",
+          "executableIdentity": "100:200"
+        },
+        "matches": false
+      },
+      {
+        "name": "zeroPid",
+        "health": {
+          "ok": true,
+          "engineName": "node-llama-cpp",
+          "pid": 0,
+          "generation": 3,
+          "processStartedAtMs": 1700000000000,
+          "executable": "/synthetic/engine-control",
+          "executableIdentity": "100:200"
+        },
+        "matches": false
+      },
+      {
+        "name": "blankExecutable",
+        "health": {
+          "ok": true,
+          "engineName": "node-llama-cpp",
+          "pid": 4242,
+          "generation": 3,
+          "processStartedAtMs": 1700000000000,
+          "executable": "  ",
+          "executableIdentity": "100:200"
+        },
+        "matches": false
+      },
+      {
+        "name": "nullBody",
+        "health": null,
+        "matches": false
+      },
+      {
+        "name": "arrayBody",
+        "health": [
+          {
+            "ok": true,
+            "engineName": "node-llama-cpp",
+            "pid": 4242,
+            "generation": 3,
+            "processStartedAtMs": 1700000000000,
+            "executable": "/synthetic/engine-control",
+            "executableIdentity": "100:200"
+          }
+        ],
+        "matches": false
+      }
+    ]
+  },
+  "trust": [
+    {
+      "name": "trusted",
+      "script": {
+        "unauth": {
+          "status": 401,
+          "body": {
+            "error": "engine_unauthorized"
+          }
+        },
+        "auth": {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "engineName": "node-llama-cpp",
+            "pid": 4242,
+            "generation": 3,
+            "processStartedAtMs": 1700000000000,
+            "executable": "/synthetic/engine-control",
+            "executableIdentity": "100:200"
+          }
+        }
+      },
+      "lockPresent": true,
+      "lockPortMatches": true,
+      "trusted": true,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": null
+        },
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": "<token>"
+        }
+      ]
+    },
+    {
+      "name": "noLock",
+      "script": {
+        "unauth": {
+          "status": 401,
+          "body": {
+            "error": "engine_unauthorized"
+          }
+        },
+        "auth": {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "engineName": "node-llama-cpp",
+            "pid": 4242,
+            "generation": 3,
+            "processStartedAtMs": 1700000000000,
+            "executable": "/synthetic/engine-control",
+            "executableIdentity": "100:200"
+          }
+        }
+      },
+      "lockPresent": false,
+      "lockPortMatches": true,
+      "trusted": false,
+      "requests": []
+    },
+    {
+      "name": "otherPort",
+      "script": {
+        "unauth": {
+          "status": 401,
+          "body": {
+            "error": "engine_unauthorized"
+          }
+        },
+        "auth": {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "engineName": "node-llama-cpp",
+            "pid": 4242,
+            "generation": 3,
+            "processStartedAtMs": 1700000000000,
+            "executable": "/synthetic/engine-control",
+            "executableIdentity": "100:200"
+          }
+        }
+      },
+      "lockPresent": true,
+      "lockPortMatches": false,
+      "trusted": false,
+      "requests": []
+    },
+    {
+      "name": "unauthAnswers200",
+      "script": {
+        "unauth": {
+          "status": 200,
+          "body": {
+            "error": "engine_unauthorized"
+          }
+        },
+        "auth": {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "engineName": "node-llama-cpp",
+            "pid": 4242,
+            "generation": 3,
+            "processStartedAtMs": 1700000000000,
+            "executable": "/synthetic/engine-control",
+            "executableIdentity": "100:200"
+          }
+        }
+      },
+      "lockPresent": true,
+      "lockPortMatches": true,
+      "trusted": false,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": null
+        }
+      ]
+    },
+    {
+      "name": "unauthOtherError",
+      "script": {
+        "unauth": {
+          "status": 401,
+          "body": {
+            "error": "nope"
+          }
+        },
+        "auth": {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "engineName": "node-llama-cpp",
+            "pid": 4242,
+            "generation": 3,
+            "processStartedAtMs": 1700000000000,
+            "executable": "/synthetic/engine-control",
+            "executableIdentity": "100:200"
+          }
+        }
+      },
+      "lockPresent": true,
+      "lockPortMatches": true,
+      "trusted": false,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": null
+        }
+      ]
+    },
+    {
+      "name": "unauthNotJson",
+      "script": {
+        "unauth": {
+          "status": 401,
+          "body": "{"
+        },
+        "auth": {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "engineName": "node-llama-cpp",
+            "pid": 4242,
+            "generation": 3,
+            "processStartedAtMs": 1700000000000,
+            "executable": "/synthetic/engine-control",
+            "executableIdentity": "100:200"
+          }
+        }
+      },
+      "lockPresent": true,
+      "lockPortMatches": true,
+      "trusted": false,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": null
+        }
+      ]
+    },
+    {
+      "name": "authRefused",
+      "script": {
+        "unauth": {
+          "status": 401,
+          "body": {
+            "error": "engine_unauthorized"
+          }
+        },
+        "auth": {
+          "status": 401,
+          "body": {
+            "error": "engine_unauthorized"
+          }
+        }
+      },
+      "lockPresent": true,
+      "lockPortMatches": true,
+      "trusted": false,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": null
+        },
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": "<token>"
+        }
+      ]
+    },
+    {
+      "name": "authOtherProcess",
+      "script": {
+        "unauth": {
+          "status": 401,
+          "body": {
+            "error": "engine_unauthorized"
+          }
+        },
+        "auth": {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "engineName": "node-llama-cpp",
+            "pid": 1,
+            "generation": 3,
+            "processStartedAtMs": 1700000000000,
+            "executable": "/synthetic/engine-control",
+            "executableIdentity": "100:200"
+          }
+        }
+      },
+      "lockPresent": true,
+      "lockPortMatches": true,
+      "trusted": false,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": null
+        },
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": "<token>"
+        }
+      ]
+    },
+    {
+      "name": "authNotJson",
+      "script": {
+        "unauth": {
+          "status": 401,
+          "body": {
+            "error": "engine_unauthorized"
+          }
+        },
+        "auth": {
+          "status": 200,
+          "body": "nope"
+        }
+      },
+      "lockPresent": true,
+      "lockPortMatches": true,
+      "trusted": false,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": null
+        },
+        {
+          "method": "GET",
+          "url": "/api/health",
+          "token": "<token>"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "name": "loaded",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": {
+        "engineGeneration": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192
+      },
+      "matchesLoaded": true
+    },
+    {
+      "name": "loaded",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "busy",
+      "raw": {
+        "status": "busy",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "busy",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": {
+        "engineGeneration": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192
+      },
+      "matchesLoaded": true
+    },
+    {
+      "name": "busy",
+      "raw": {
+        "status": "busy",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "busy",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "starting",
+      "raw": {
+        "status": "starting",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "starting",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "starting",
+      "raw": {
+        "status": "starting",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "starting",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "unknownStatus",
+      "raw": {
+        "status": "weird",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "installed_stopped",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "unknownStatus",
+      "raw": {
+        "status": "weird",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "installed_stopped",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "notReady",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "notReady",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "error",
+      "raw": {
+        "status": "error",
+        "tag": "qwen-test",
+        "error": {
+          "code": "local_model_crashed",
+          "message": "The model stopped."
+        }
+      },
+      "reachable": true,
+      "state": {
+        "status": "error",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": {
+          "code": "local_model_crashed",
+          "message": "The model stopped."
+        },
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "error",
+      "raw": {
+        "status": "error",
+        "tag": "qwen-test",
+        "error": {
+          "code": "local_model_crashed",
+          "message": "The model stopped."
+        }
+      },
+      "reachable": false,
+      "state": {
+        "status": "error",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": {
+          "code": "local_model_crashed",
+          "message": "The model stopped."
+        },
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "errorNoMessage",
+      "raw": {
+        "status": "error",
+        "error": {
+          "code": "x"
+        }
+      },
+      "reachable": true,
+      "state": {
+        "status": "error",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "errorNoMessage",
+      "raw": {
+        "status": "error",
+        "error": {
+          "code": "x"
+        }
+      },
+      "reachable": false,
+      "state": {
+        "status": "error",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "fractionalGeneration",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 2.5,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 2.5,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "fractionalGeneration",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 2.5,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 2.5,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "zeroModelGeneration",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 0,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "zeroModelGeneration",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 0,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "shortPlan",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "abc",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": null,
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "shortPlan",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "abc",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "upperPlan",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": null,
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "upperPlan",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "staleInputs",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": false,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": false,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": {
+        "engineGeneration": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192
+      },
+      "matchesLoaded": true
+    },
+    {
+      "name": "staleInputs",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": false,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "withReceipt",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0,
+        "executionReceipt": {
+          "version": 1,
+          "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "runtimeDescriptorSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "planned": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "accepted": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "observed": {
+            "source": "llama_startup_stderr",
+            "contextPerSlot": 16384,
+            "gpuLayers": 10
+          }
+        }
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 16384,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": {
+        "engineGeneration": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 16384
+      },
+      "matchesLoaded": false
+    },
+    {
+      "name": "withReceipt",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0,
+        "executionReceipt": {
+          "version": 1,
+          "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "runtimeDescriptorSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "planned": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "accepted": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "observed": {
+            "source": "llama_startup_stderr",
+            "contextPerSlot": 16384,
+            "gpuLayers": 10
+          }
+        }
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "badReceipt",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0,
+        "executionReceipt": {
+          "version": 1,
+          "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "runtimeDescriptorSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "planned": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "accepted": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "observed": {
+            "source": "llama_startup_stderr",
+            "contextPerSlot": 1,
+            "gpuLayers": 10
+          }
+        }
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "badReceipt",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0,
+        "executionReceipt": {
+          "version": 1,
+          "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "runtimeDescriptorSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "planned": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "accepted": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "observed": {
+            "source": "llama_startup_stderr",
+            "contextPerSlot": 1,
+            "gpuLayers": 10
+          }
+        }
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "receiptGpuMismatch",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0,
+        "executionReceipt": {
+          "version": 1,
+          "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "runtimeDescriptorSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "planned": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "accepted": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "observed": {
+            "source": "llama_startup_stderr",
+            "contextPerSlot": 16384,
+            "gpuLayers": 11
+          }
+        }
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "receiptGpuMismatch",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0,
+        "executionReceipt": {
+          "version": 1,
+          "planId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "runtimeDescriptorSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "planned": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "accepted": {
+            "contextPerSlot": 16384,
+            "gpuLayers": 10,
+            "kvCacheType": "f16",
+            "batchSize": 512
+          },
+          "observed": {
+            "source": "llama_startup_stderr",
+            "contextPerSlot": 16384,
+            "gpuLayers": 11
+          }
+        }
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "nullReceipt",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0,
+        "executionReceipt": null
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": {
+        "engineGeneration": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192
+      },
+      "matchesLoaded": true
+    },
+    {
+      "name": "nullReceipt",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0,
+        "executionReceipt": null
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "stringGeneration",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": "3",
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 0,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "stringGeneration",
+      "raw": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": "3",
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "noTag",
+      "raw": {
+        "status": "ready",
+        "tag": 5,
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": null,
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": {
+        "engineGeneration": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192
+      },
+      "matchesLoaded": false
+    },
+    {
+      "name": "noTag",
+      "raw": {
+        "status": "ready",
+        "tag": 5,
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": null,
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "other",
+      "raw": {
+        "status": "ready",
+        "tag": "other-model",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": true,
+      "state": {
+        "status": "ready",
+        "tag": "other-model",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": {
+        "engineGeneration": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192
+      },
+      "matchesLoaded": false
+    },
+    {
+      "name": "other",
+      "raw": {
+        "status": "ready",
+        "tag": "other-model",
+        "modelReady": true,
+        "modelLoaded": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contextWindowTokens": 8192,
+        "planInputsCurrent": true,
+        "activeRequests": 0
+      },
+      "reachable": false,
+      "state": {
+        "status": "ready",
+        "tag": "other-model",
+        "modelReady": false,
+        "generation": 3,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "arrayValue",
+      "raw": [
+        {
+          "status": "ready",
+          "tag": "qwen-test",
+          "modelReady": true,
+          "modelLoaded": true,
+          "generation": 3,
+          "modelGeneration": 7,
+          "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "contextWindowTokens": 8192,
+          "planInputsCurrent": true,
+          "activeRequests": 0
+        }
+      ],
+      "reachable": true,
+      "state": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "arrayValue",
+      "raw": [
+        {
+          "status": "ready",
+          "tag": "qwen-test",
+          "modelReady": true,
+          "modelLoaded": true,
+          "generation": 3,
+          "modelGeneration": 7,
+          "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "contextWindowTokens": 8192,
+          "planInputsCurrent": true,
+          "activeRequests": 0
+        }
+      ],
+      "reachable": false,
+      "state": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "nullValue",
+      "raw": null,
+      "reachable": true,
+      "state": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    },
+    {
+      "name": "nullValue",
+      "raw": null,
+      "reachable": false,
+      "state": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      },
+      "binding": null,
+      "matchesLoaded": false
+    }
+  ],
+  "reads": [
+    {
+      "name": "answered",
+      "answer": {
+        "status": 200,
+        "body": {
+          "runtime": {
+            "status": "ready",
+            "tag": "qwen-test",
+            "modelReady": true,
+            "modelLoaded": true,
+            "generation": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192,
+            "planInputsCurrent": true,
+            "activeRequests": 0
+          }
+        }
+      },
+      "requests": [
+        {
+          "url": "http://127.0.0.1:11777/api/runtime/status",
+          "token": "<token>"
+        }
+      ],
+      "state": {
+        "status": "ready",
+        "tag": "qwen-test",
+        "modelReady": true,
+        "generation": 3,
+        "modelGeneration": 7,
+        "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "planInputsCurrent": true,
+        "contextWindowTokens": 8192,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      }
+    },
+    {
+      "name": "noRuntime",
+      "answer": {
+        "status": 200,
+        "body": {
+          "other": 1
+        }
+      },
+      "requests": [
+        {
+          "url": "http://127.0.0.1:11777/api/runtime/status",
+          "token": "<token>"
+        }
+      ],
+      "state": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      }
+    },
+    {
+      "name": "notJson",
+      "answer": {
+        "status": 200,
+        "body": "{"
+      },
+      "requests": [
+        {
+          "url": "http://127.0.0.1:11777/api/runtime/status",
+          "token": "<token>"
+        }
+      ],
+      "state": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "answered"
+      }
+    },
+    {
+      "name": "refused",
+      "answer": {
+        "status": 500,
+        "body": {
+          "runtime": {
+            "status": "ready",
+            "tag": "qwen-test",
+            "modelReady": true,
+            "modelLoaded": true,
+            "generation": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192,
+            "planInputsCurrent": true,
+            "activeRequests": 0
+          }
+        }
+      },
+      "requests": [
+        {
+          "url": "http://127.0.0.1:11777/api/runtime/status",
+          "token": "<token>"
+        }
+      ],
+      "state": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      }
+    },
+    {
+      "name": "thrown",
+      "answer": {
+        "throws": true
+      },
+      "requests": [
+        {
+          "url": "http://127.0.0.1:11777/api/runtime/status",
+          "token": "<token>"
+        }
+      ],
+      "state": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      }
+    },
+    {
+      "name": "timedOut",
+      "answer": {
+        "timeout": true
+      },
+      "requests": [
+        {
+          "url": "http://127.0.0.1:11777/api/runtime/status",
+          "token": "<token>"
+        }
+      ],
+      "state": {
+        "status": "unknown",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": true,
+        "statusRead": "timed_out"
+      }
+    },
+    {
+      "name": "noLock",
+      "answer": {
+        "status": 200,
+        "body": {
+          "runtime": {
+            "status": "ready",
+            "tag": "qwen-test",
+            "modelReady": true,
+            "modelLoaded": true,
+            "generation": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192,
+            "planInputsCurrent": true,
+            "activeRequests": 0
+          }
+        },
+        "noLock": true
+      },
+      "requests": [],
+      "state": {
+        "status": "installed_stopped",
+        "tag": null,
+        "modelReady": false,
+        "generation": 0,
+        "modelGeneration": null,
+        "planVersion": null,
+        "planInputsCurrent": null,
+        "contextWindowTokens": null,
+        "error": null,
+        "engineReachable": false,
+        "statusRead": "unavailable"
+      }
+    }
+  ],
+  "ready": {
+    "cases": [
+      {
+        "name": "alreadyReady",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [],
+        "calls": [
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192,
+          "instanceBinding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          }
+        }
+      },
+      {
+        "name": "staleReplans",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": false,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [
+          {
+            "ok": true,
+            "runtime": {
+              "status": "starting",
+              "tag": "qwen-test",
+              "modelReady": false,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            }
+          }
+        ],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "start",
+            "modelId": "creator-local:qwen-test",
+            "replan": true
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192,
+          "instanceBinding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          }
+        }
+      },
+      {
+        "name": "staleWithoutReplan",
+        "replan": false,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": false,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [],
+        "calls": [
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192,
+          "instanceBinding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          }
+        }
+      },
+      {
+        "name": "unavailable",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": null,
+            "read": "unavailable"
+          }
+        ],
+        "starts": [],
+        "calls": [
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_engine_unavailable",
+          "message": "Codevalanche Local AI Engine is not running, so Qwen Test could not be loaded."
+        }
+      },
+      {
+        "name": "timedOutTwiceThenReady",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": null,
+            "read": "timed_out"
+          },
+          {
+            "raw": null,
+            "read": "timed_out"
+          },
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192,
+          "instanceBinding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          }
+        }
+      },
+      {
+        "name": "timedOutThriceThenStart",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": null,
+            "read": "timed_out"
+          },
+          {
+            "raw": null,
+            "read": "timed_out"
+          },
+          {
+            "raw": null,
+            "read": "timed_out"
+          },
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [
+          {
+            "ok": true,
+            "runtime": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            }
+          }
+        ],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192,
+          "instanceBinding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          }
+        }
+      },
+      {
+        "name": "otherModelStarts",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "other",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test",
+              "modelReady": false,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [
+          {
+            "ok": true,
+            "runtime": {
+              "status": "starting",
+              "tag": "qwen-test",
+              "modelReady": false,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            }
+          }
+        ],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "start",
+            "modelId": "creator-local:qwen-test",
+            "replan": false
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192,
+          "instanceBinding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          }
+        }
+      },
+      {
+        "name": "stoppedStartsReady",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "installed_stopped"
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [
+          {
+            "ok": true,
+            "runtime": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            }
+          }
+        ],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "start",
+            "modelId": "creator-local:qwen-test",
+            "replan": false
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192,
+          "instanceBinding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          }
+        }
+      },
+      {
+        "name": "startRefused",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "installed_stopped"
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [
+          {
+            "ok": false,
+            "error": "codevalanche_local_model_guardrail_refused",
+            "message": "Too big for this PC.",
+            "runtime": {
+              "status": "installed_stopped"
+            }
+          }
+        ],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "start",
+            "modelId": "creator-local:qwen-test",
+            "replan": false
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "codevalanche_local_model_guardrail_refused",
+          "message": "Too big for this PC."
+        }
+      },
+      {
+        "name": "startRefusedNoCode",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "installed_stopped"
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [
+          {
+            "ok": false,
+            "message": "No.",
+            "runtime": {
+              "status": "installed_stopped"
+            }
+          }
+        ],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "start",
+            "modelId": "creator-local:qwen-test",
+            "replan": false
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_engine_model_start_failed",
+          "message": "No."
+        }
+      },
+      {
+        "name": "startRefusedButStarting",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "installed_stopped"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [
+          {
+            "ok": false,
+            "error": "x",
+            "message": "y",
+            "runtime": {
+              "status": "starting",
+              "tag": "qwen-test",
+              "modelReady": false,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            }
+          }
+        ],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "start",
+            "modelId": "creator-local:qwen-test",
+            "replan": false
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192,
+          "instanceBinding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          }
+        }
+      },
+      {
+        "name": "loadFails",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "error",
+              "tag": "qwen-test",
+              "error": {
+                "code": "local_model_crashed",
+                "message": "The model stopped."
+              }
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_model_crashed",
+          "message": "The model stopped."
+        }
+      },
+      {
+        "name": "loadFailsNoError",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "error",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_engine_model_load_failed",
+          "message": "Qwen Test failed to load."
+        }
+      },
+      {
+        "name": "goneWhileLoading",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": null,
+            "read": "unavailable"
+          }
+        ],
+        "starts": [],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_engine_unavailable",
+          "message": "Codevalanche Local AI Engine stopped answering while Qwen Test was loading."
+        }
+      },
+      {
+        "name": "slowTimeout",
+        "replan": true,
+        "timeoutMs": 6000,
+        "reads": [
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "starting",
+              "tag": "qwen-test"
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_engine_model_load_timeout",
+          "message": "Qwen Test did not finish loading within 6s."
+        }
+      },
+      {
+        "name": "readyNoBinding",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [],
+        "calls": [
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192
+        }
+      },
+      {
+        "name": "busyIsNotReady",
+        "replan": true,
+        "timeoutMs": 180000,
+        "reads": [
+          {
+            "raw": {
+              "status": "busy",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          },
+          {
+            "raw": {
+              "status": "ready",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            },
+            "read": "answered"
+          }
+        ],
+        "starts": [
+          {
+            "ok": true,
+            "runtime": {
+              "status": "busy",
+              "tag": "qwen-test",
+              "modelReady": true,
+              "modelLoaded": true,
+              "generation": 3,
+              "modelGeneration": 7,
+              "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contextWindowTokens": 8192,
+              "planInputsCurrent": true,
+              "activeRequests": 0
+            }
+          }
+        ],
+        "calls": [
+          {
+            "op": "read"
+          },
+          {
+            "op": "start",
+            "modelId": "creator-local:qwen-test",
+            "replan": false
+          },
+          {
+            "op": "sleep",
+            "ms": 1500
+          },
+          {
+            "op": "read"
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "contextWindowTokens": 8192,
+          "instanceBinding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          }
+        }
+      }
+    ],
+    "cancelled": {
+      "ok": false,
+      "code": "local_engine_model_wait_aborted",
+      "message": "The run was cancelled while Qwen Test was loading."
+    },
+    "timeoutMs": 180000,
+    "pollMs": 1500
+  },
+  "lease": {
+    "acquisitionId": "11111111-2222-4333-8444-555555555555",
+    "binding": {
+      "engineGeneration": 3,
+      "modelGeneration": 7,
+      "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contextWindowTokens": 8192
+    },
+    "cases": [
+      {
+        "name": "held",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "binding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          },
+          "tokenHeld": true,
+          "release": {
+            "state": "released"
+          }
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "releaseRefused",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 500,
+            "body": {
+              "code": "round_unknown"
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "binding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          },
+          "tokenHeld": true,
+          "release": {
+            "state": "release_unknown",
+            "code": "local_round_lease_release_unknown"
+          }
+        },
+        "releaseOutcome": {
+          "state": "release_unknown",
+          "code": "local_round_lease_release_unknown"
+        }
+      },
+      {
+        "name": "releaseReplyInvalid",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": false
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": true,
+          "binding": {
+            "engineGeneration": 3,
+            "modelGeneration": 7,
+            "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contextWindowTokens": 8192
+          },
+          "tokenHeld": true,
+          "release": {
+            "state": "release_unknown",
+            "code": "local_round_lease_release_unknown"
+          }
+        },
+        "releaseOutcome": {
+          "state": "release_unknown",
+          "code": "local_round_lease_release_unknown"
+        }
+      },
+      {
+        "name": "bindingMismatch",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_binding_mismatch"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "wrongAcquisition",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "x",
+              "leaseToken": "synthetic-lease-token-0001",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_reply_invalid"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "blankToken",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "  ",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_reply_invalid"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "tokenWithSpace",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "a b",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_acquisition_unknown"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "badDigest",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "x"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_reply_invalid"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "noModelId",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_reply_invalid"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "zeroWindow",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 0
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_reply_invalid"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "refusedTyped",
+        "script": {
+          "acquire": {
+            "status": 409,
+            "body": {
+              "code": "round_instance_changed",
+              "error": "changed"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "round_instance_changed"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "refusedUntyped",
+        "script": {
+          "acquire": {
+            "status": 409,
+            "body": {
+              "code": "Bad-Code"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_rpc_refused"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "refusedNoBody",
+        "script": {
+          "acquire": {
+            "status": 503,
+            "body": ""
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_acquisition_unknown"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "okFalse",
+        "script": {
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": false
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_reply_invalid"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "thrown",
+        "script": {
+          "acquire": {
+            "throws": true
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [
+          {
+            "action": "acquire",
+            "url": "http://127.0.0.1:11777/api/runtime/round/acquire",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "model": "qwen-test",
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "ownerPid": "<pid>"
+            }
+          },
+          {
+            "action": "release",
+            "url": "http://127.0.0.1:11777/api/runtime/round/release",
+            "token": "<token>",
+            "contentType": "application/json",
+            "body": {
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "ownerPid": "<pid>"
+            }
+          }
+        ],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_acquisition_unknown"
+        },
+        "releaseOutcome": {
+          "state": "released"
+        }
+      },
+      {
+        "name": "noAuth",
+        "script": {
+          "auth": false,
+          "acquire": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "leaseToken": "synthetic-lease-token-0001",
+              "instanceBinding": {
+                "engineGeneration": 3,
+                "modelGeneration": 7,
+                "planVersion": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "contextWindowTokens": 8192
+              },
+              "modelId": "qwen-test",
+              "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "release": {
+            "status": 200,
+            "body": {
+              "ok": true,
+              "acquisitionId": "11111111-2222-4333-8444-555555555555",
+              "released": true
+            }
+          }
+        },
+        "requests": [],
+        "outcome": {
+          "ok": false,
+          "code": "local_round_lease_auth_unavailable"
+        },
+        "releaseOutcome": {
+          "state": "release_unknown",
+          "code": "local_round_lease_release_unknown"
+        }
+      }
+    ],
+    "identity": [
+      {
+        "input": {
+          "modelTag": " ",
+          "roundId": "r",
+          "acquisitionId": "11111111-2222-4333-8444-555555555555"
+        },
+        "code": "local_round_lease_identity_required"
+      },
+      {
+        "input": {
+          "modelTag": "m",
+          "roundId": "",
+          "acquisitionId": "11111111-2222-4333-8444-555555555555"
+        },
+        "code": "local_round_lease_identity_required"
+      },
+      {
+        "input": {
+          "modelTag": "m",
+          "roundId": "r",
+          "acquisitionId": "not-a-uuid"
+        },
+        "code": "local_round_lease_identity_required"
+      },
+      {
+        "input": {
+          "modelTag": "m",
+          "roundId": "r",
+          "acquisitionId": "11111111-2222-4333-8444-555555555555"
+        },
+        "code": "local_round_lease_acquisition_unknown"
+      }
+    ]
+  },
+  "death": {
+    "messages": [
+      {
+        "harnessLabel": "Claude Code",
+        "attempt": null,
+        "reason": "HTTP 503 · upstream gone",
+        "message": "The Codevalanche Local AI Engine stopped answering while this run was executing, so Claude Code could not continue. The engine was confirmed gone, so the run was ended instead of waiting out the harness's retries. Harness reason: HTTP 503 · upstream gone"
+      },
+      {
+        "harnessLabel": "Claude Code",
+        "attempt": 3,
+        "reason": "connection refused",
+        "message": "The Codevalanche Local AI Engine stopped answering while this run was executing, so Claude Code could not continue. The engine was confirmed gone on retry attempt 3, so the run was ended instead of waiting out the harness's retries. Harness reason: connection refused"
+      },
+      {
+        "harnessLabel": "Codex",
+        "attempt": 0,
+        "reason": "x",
+        "message": "The Codevalanche Local AI Engine stopped answering while this run was executing, so Codex could not continue. The engine was confirmed gone, so the run was ended instead of waiting out the harness's retries. Harness reason: x"
+      },
+      {
+        "harnessLabel": "Codex",
+        "attempt": 1,
+        "reason": "",
+        "message": "The Codevalanche Local AI Engine stopped answering while this run was executing, so Codex could not continue. The engine was confirmed gone on retry attempt 1, so the run was ended instead of waiting out the harness's retries. Harness reason: "
+      }
+    ],
+    "watch": [
+      {
+        "name": "goneFirst",
+        "probes": [
+          false
+        ],
+        "frames": [
+          {
+            "attempt": 1,
+            "status": null,
+            "code": null,
+            "reason": "frame 1"
+          }
+        ],
+        "verdicts": [
+          {
+            "attempt": 1,
+            "reason": "frame 1"
+          }
+        ],
+        "settled": true
+      },
+      {
+        "name": "aliveThenGone",
+        "probes": [
+          true,
+          false
+        ],
+        "frames": [
+          {
+            "attempt": 1,
+            "status": null,
+            "code": null,
+            "reason": "frame 1"
+          },
+          {
+            "attempt": 2,
+            "status": null,
+            "code": null,
+            "reason": "frame 2"
+          }
+        ],
+        "verdicts": [
+          {
+            "attempt": 2,
+            "reason": "frame 2"
+          }
+        ],
+        "settled": true
+      },
+      {
+        "name": "alive",
+        "probes": [
+          true,
+          true
+        ],
+        "frames": [
+          {
+            "attempt": 1,
+            "status": null,
+            "code": null,
+            "reason": "frame 1"
+          },
+          {
+            "attempt": 2,
+            "status": null,
+            "code": null,
+            "reason": "frame 2"
+          }
+        ],
+        "verdicts": [],
+        "settled": false
+      },
+      {
+        "name": "throwsThenGone",
+        "probes": [
+          "throw",
+          false
+        ],
+        "frames": [
+          {
+            "attempt": 1,
+            "status": null,
+            "code": null,
+            "reason": "frame 1"
+          },
+          {
+            "attempt": 2,
+            "status": null,
+            "code": null,
+            "reason": "frame 2"
+          }
+        ],
+        "verdicts": [
+          {
+            "attempt": 2,
+            "reason": "frame 2"
+          }
+        ],
+        "settled": true
+      },
+      {
+        "name": "goneTwice",
+        "probes": [
+          false,
+          false
+        ],
+        "frames": [
+          {
+            "attempt": 1,
+            "status": null,
+            "code": null,
+            "reason": "frame 1"
+          },
+          {
+            "attempt": 2,
+            "status": null,
+            "code": null,
+            "reason": "frame 2"
+          }
+        ],
+        "verdicts": [
+          {
+            "attempt": 1,
+            "reason": "frame 1"
+          }
+        ],
+        "settled": true
+      }
+    ]
+  },
+  "tags": [
+    {
+      "selected": "creator-local:qwen3.8:27b",
+      "claude": "qwen3.8:27b",
+      "codex": "qwen3.8:27b"
+    },
+    {
+      "selected": " creator-local: qwen ",
+      "claude": "qwen",
+      "codex": "qwen"
+    },
+    {
+      "selected": "creator-local:",
+      "claude": null,
+      "codex": null
+    },
+    {
+      "selected": "grok-build:grok-1",
+      "claude": "grok-1",
+      "codex": null
+    },
+    {
+      "selected": "lmstudio:m",
+      "claude": null,
+      "codex": null
+    },
+    {
+      "selected": "qwen",
+      "claude": null,
+      "codex": null
+    },
+    {
+      "selected": "",
+      "claude": null,
+      "codex": null
+    },
+    {
+      "selected": "CREATOR-LOCAL:x",
+      "claude": null,
+      "codex": null
+    }
+  ],
+  "fingerprints": [
+    {
+      "base": "http://127.0.0.1:11540",
+      "root": "/synthetic/claude-root",
+      "fingerprint": "377b9f80c84828a010c6580b84341a27f7d2090698fbe3fa663582a5a2e53294"
+    },
+    {
+      "base": "http://127.0.0.1:11540/",
+      "root": "/synthetic/claude-root",
+      "fingerprint": "377b9f80c84828a010c6580b84341a27f7d2090698fbe3fa663582a5a2e53294"
+    },
+    {
+      "base": "http://127.0.0.1:11540/v1",
+      "root": "/synthetic/claude-root",
+      "fingerprint": "f949011d844cd3eeb90d5e262a68665facfb8408766a9f637d57a13fbd3a5309"
+    },
+    {
+      "base": "ftp://x",
+      "root": "/synthetic/claude-root",
+      "fingerprint": "f949011d844cd3eeb90d5e262a68665facfb8408766a9f637d57a13fbd3a5309"
+    }
+  ],
+  "displayNames": [
+    {
+      "name": "Qwen3 8B GGUF",
+      "display": "Qwen3 8B"
+    },
+    {
+      "name": "qwen3-8b.gguf",
+      "display": "qwen3-8b"
+    },
+    {
+      "name": "model_GGUF_q4",
+      "display": "model_q4"
+    },
+    {
+      "name": "ggufmodel",
+      "display": "ggufmodel"
+    },
+    {
+      "name": "a-gguf-b",
+      "display": "a-b"
+    },
+    {
+      "name": "  spaced   name  ",
+      "display": "spaced name"
+    },
+    {
+      "name": ".gguf",
+      "display": ".gguf"
+    },
+    {
+      "name": "Mixed.GgUf",
+      "display": "Mixed"
+    },
+    {
+      "name": "x gguf",
+      "display": "x"
+    },
+    {
+      "name": "x-ggufy",
+      "display": "x-ggufy"
+    }
+  ],
+  "permanent": [
+    {
+      "status": null,
+      "permanent": false
+    },
+    {
+      "status": 200,
+      "permanent": false
+    },
+    {
+      "status": 400,
+      "permanent": true
+    },
+    {
+      "status": 401,
+      "permanent": true
+    },
+    {
+      "status": 403,
+      "permanent": true
+    },
+    {
+      "status": 404,
+      "permanent": true
+    },
+    {
+      "status": 408,
+      "permanent": false
+    },
+    {
+      "status": 409,
+      "permanent": false
+    },
+    {
+      "status": 422,
+      "permanent": true
+    },
+    {
+      "status": 425,
+      "permanent": false
+    },
+    {
+      "status": 429,
+      "permanent": false
+    },
+    {
+      "status": 499,
+      "permanent": true
+    },
+    {
+      "status": 500,
+      "permanent": false
+    },
+    {
+      "status": 503,
+      "permanent": false
+    },
+    {
+      "status": 401.5,
+      "permanent": false
+    }
+  ],
+  "sentences": {
+    "claudeUnavailable": "Codevalanche Local AI Engine is not running, so Claude Code cannot execute this local model.",
+    "harnessUnavailableTemplate": "Codevalanche Local AI Engine is not running, so ${harnessLabel} cannot execute this local model.",
+    "claudeEngineOnly": "Claude Code over the loopback facade executes only Codevalanche-served local models (creator-local / grok-build ids), byte-for-byte.",
+    "slotQueueFull": "The local model is already serving another request. Wait for it to finish, then retry. (slot_queue_full)",
+    "refusedTemplate": "The Codevalanche Local AI Engine refused this run and retrying cannot change that: ${observed.reason}"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "H08",
+  "label": "NVIDIA 16 GiB / RAM 64",
+  "totalRamBytes": 68719476736,
+  "availableRamBytes": 55834574848,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "NVIDIA RTX synthetic 16",
+      "vramBytes": 17179869184,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 15461882265,
+  "shared": false,
+  "backend": "vulkan"
+}

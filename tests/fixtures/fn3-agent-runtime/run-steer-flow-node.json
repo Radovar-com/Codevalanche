@@ -1,0 +1,70 @@
+{
+  "scope": {
+    "tenantId": "tenant_fixture",
+    "userId": "fixture-user",
+    "workspaceId": "workspace_fixture",
+    "conversationId": "conversation_fixture",
+    "runId": "run_fixture",
+    "intentId": "fixture-steer"
+  },
+  "message": "Please check the tests",
+  "deliveredAt": "2026-10-29T13:00:05.000Z",
+  "nativeSessionId": "fixture-session",
+  "turnId": "fixture-turn",
+  "evidence": {
+    "format": "codevalanche.harness_steer_delivered.v1",
+    "source": "codex_cli",
+    "runId": "run_fixture",
+    "messageId": "fixture-steer",
+    "turnId": "fixture-turn",
+    "deliveredAt": "2026-10-29T13:00:05.000Z",
+    "provenance": {
+      "scope": {
+        "tenantId": "tenant_fixture",
+        "userId": "fixture-user",
+        "workspaceId": "workspace_fixture",
+        "conversationId": "conversation_fixture",
+        "runId": "run_fixture",
+        "intentId": "fixture-steer"
+      },
+      "intentKey": "597b37d98b7959fad5e56a94b17a66be2d0ce38411564b0b3676849a5d73a062",
+      "bodySha256": "5b638dc85e82e305e454959a179660c71e32bce047b387bb91b3c844ee94e6e5",
+      "nativeSessionKey": "57151099ddf3110441d128ac7c11774445589376a7f90d58feaaa9a6521697d9"
+    }
+  },
+  "receipt": {
+    "scope": {
+      "tenantId": "tenant_fixture",
+      "userId": "fixture-user",
+      "workspaceId": "workspace_fixture",
+      "conversationId": "conversation_fixture",
+      "runId": "run_fixture",
+      "intentId": "fixture-steer"
+    },
+    "message": "Please check the tests",
+    "createdAt": "2026-10-29T13:00:00.000Z",
+    "native": {
+      "harnessId": "codex",
+      "acceptedAt": "2026-10-29T13:00:05.000Z"
+    }
+  },
+  "projection": {
+    "workspaceId": "workspace_fixture",
+    "conversationId": "conversation_fixture",
+    "session": {
+      "fixture": true
+    },
+    "messages": [
+      {
+        "id": "desktop-run-steer:run_fixture:fixture-steer",
+        "conversationId": "conversation_fixture",
+        "role": "user",
+        "title": "Prompt",
+        "body": "Please check the tests",
+        "createdAt": "2026-10-29T13:00:05.000Z",
+        "modelId": "fixture-model"
+      }
+    ]
+  },
+  "sourceSha256": "c73b015f671bdf0463957b5ee37b4a4ea4d772be553207ea00d3d1a321784da0"
+}

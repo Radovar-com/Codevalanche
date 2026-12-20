@@ -1,0 +1,78 @@
+{
+  "format": "creator-runtime-pack/v1",
+  "packId": "llama-cpp-cpu-arm64",
+  "engine": "llama.cpp",
+  "engineVersion": "b12977",
+  "packRevision": 1,
+  "os": [
+    "windows"
+  ],
+  "arch": [
+    "arm64"
+  ],
+  "accelerators": [
+    "cpu"
+  ],
+  "artifactFormats": [
+    "gguf"
+  ],
+  "operations": [
+    "chat"
+  ],
+  "protocolVersions": [
+    1
+  ],
+  "entrypoint": "llama-server.exe",
+  "payload": [
+    {
+      "file": "llama-server.exe",
+      "sizeBytes": 10752,
+      "sha256": "b02c17115ebf56512beb4ae72e88e5580dca652fd813bffa116156c92eb62a8c"
+    },
+    {
+      "file": "llama-server-impl.dll",
+      "sizeBytes": 9136640,
+      "sha256": "ab18727ac58bd87a387bbbf58e908365814058542506488813f59eb7c478f211"
+    },
+    {
+      "file": "llama.dll",
+      "sizeBytes": 3755008,
+      "sha256": "4a94c16fa9b4fe481daed9181ce2c9df4bdba2db4e2b82257b93ac2823610039"
+    },
+    {
+      "file": "llama-common.dll",
+      "sizeBytes": 7747072,
+      "sha256": "699661eb604716e29dda3298d1777c46c71f01556de5e136def8b754ed20c9ca"
+    },
+    {
+      "file": "ggml.dll",
+      "sizeBytes": 70144,
+      "sha256": "d6866452d5334d0aba8310831c72a07a163220b1dddeed96eef8d1600a33a173"
+    },
+    {
+      "file": "ggml-base.dll",
+      "sizeBytes": 724480,
+      "sha256": "993488eee20e7b2b2e68ceabce59ec8e620b0f3ec27d45d2a1f455f1f37cf6de"
+    },
+    {
+      "file": "ggml-cpu.dll",
+      "sizeBytes": 902144,
+      "sha256": "72b333b235fc5a0f5fe6b1615242375ce426232dd6ded18c7eb7cb0938b7341f"
+    },
+    {
+      "file": "libomp.dll",
+      "sizeBytes": 786432,
+      "sha256": "190b39fe8c05d985b1dce3fd01f35ce1327954562c4e128b1d107e5033f83d61"
+    },
+    {
+      "file": "mtmd.dll",
+      "sizeBytes": 2547712,
+      "sha256": "a204db52dfccbd94a1cc90cbabeb2f19b9d2fce7a413900245aa9f201f0186d2"
+    },
+    {
+      "file": "LICENSE-LLVM-OpenMP",
+      "sizeBytes": 19741,
+      "sha256": "fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4"
+    }
+  ]
+}

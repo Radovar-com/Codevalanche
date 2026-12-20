@@ -1,0 +1,31 @@
+[package]
+name = "fn5-browser-native-contracts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+[dependencies]
+codevalanche-browser-cdp = { path = "../../../desktop/native/rust/browser-cdp" }
+serde_json = "1"
+tempfile = "3"
+png = "0.17"
+[[test]]
+name = "browser"
+path = "browser.rs"
+[[test]]
+name = "conservation"
+path = "conservation.rs"
+[[test]]
+name = "completion"
+path = "completion.rs"
+[[test]]
+name = "download-queue"
+path = "download-queue.rs"
+[[test]]
+name = "startup"
+path = "startup.rs"
+[[bin]]
+name = "fn5-startup-no-devtools-fixture"
+path = "startup-fixture.rs"
+test = false
+bench = false

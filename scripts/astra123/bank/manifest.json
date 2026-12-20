@@ -1,0 +1,2976 @@
+{
+  "format": "astra123.chat-replay.v1",
+  "baseline": "public-root",
+  "conversations": [
+    {
+      "id": "semi-0001",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a6b303d5604dc1fe8472921151edaf6fbd426f86da2a26402d89aa9693114b98",
+      "referenceSha256": "12345c90ce12d0a72a33b57ecd0f4d6b14b24532653c1b3e58ba674d6b9c25ae",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0002",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "f8f261195208bb4d2dd8797a5ee29117eb7cd3fc06bede13540430fce696a3d5",
+      "referenceSha256": "decb702f6f6282f7f7af5e7d486ce27662b99fe9b14d7ff5065f9643afbed268",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0003",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2476020b25a79f5233c8716543858fb5ddbe88121b2c09f10f2abbd5d0d812e2",
+      "referenceSha256": "7684b5aa8ff7f27301e98e485fe25c1e110cd6481a33fc0577d42c00bbb6180c",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0004",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "14275afc8400ff152db1da8fb22cbbf0727b957b4167200620c851d82ddd08e7",
+      "referenceSha256": "29b65ff123ec716ab093e41d1ab0ef43eaf5f72a76279d1c9ba97b29fb1b620b",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0005",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e9ac9c651fbc119830a1603c33ca5954a1fb7593ca7d01276666af5973c368a8",
+      "referenceSha256": "551fe11fb3c904f362ffa6b5a70bf3a2103b1b06d424bc984c1362e2154e3ded",
+      "prefixes": 34,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0006",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e89d444d71c6f7e28e1d42fdec5df9f04446b243e41a2e9fd9348a04a05ffa04",
+      "referenceSha256": "115ae2215f774953a297af24dd61b9362aca81ee854b9ba7aec6f235917573e7",
+      "prefixes": 35,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0007",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e762745aa769e6cefbb00d7597c6c8b6c6947a7d86061906c98c43d4dec5406b",
+      "referenceSha256": "6db680abcbf78df515e19b4f17dbe711b926e3bc7265eee0e22fee610a5384c2",
+      "prefixes": 24,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0008",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5bcc7be52c55773e638100c2938c8a6a2824bb4185799197c83eb9f81a0ad609",
+      "referenceSha256": "ea39a0e121712752c29f11a4afbbec371d99fa47ae83b813b31ba50ef7b034de",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0009",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "29a7c1f50739f959b8d5006263791c14a4f09661966034ef456a600fc0c445ef",
+      "referenceSha256": "d9cc06af5ef10d347e8cfef36835ffcf7fdfd08bf4fab1df489fed1d275640b2",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0010",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2d983c42fcd8e77727bf7ccca266f65ec8b785c7dd335acdb65fc910ff0fab5c",
+      "referenceSha256": "6f117a50bb1251aec207b01d18508a1fb8379446d2e18ecc42a05d33553bab71",
+      "prefixes": 20,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0011",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0c50a6476d8f2290b3d84776f6ee7f04b15d7f046636a88528161f70d9878abb",
+      "referenceSha256": "750168b815585632165f14e30bb63e4ae13c5be722c75de0ea15730e0a08aaaf",
+      "prefixes": 17,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0012",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2e8e6c7e95cced93cfed75bb9904f4c5790ad5cf429a9638a23c0548a27c8326",
+      "referenceSha256": "6c88a049973c9e9fcab691c98fbd8801af2a047f0903543c6854e1d647d6da53",
+      "prefixes": 24,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0013",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "353225ffe3d84a397cad99d7fce73c6ef5bfb035100f05328d37f05b3986bd19",
+      "referenceSha256": "3b2ac24a36399ce3e2eba3201ccd4f48312027c9d540f3ba090a89b4cdabc81a",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0014",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "c1c2e4bf6e08512c7a051f12f3c85c159d44f4a74de06acfa973590baf38c298",
+      "referenceSha256": "429fa6a5e69f90b5151e26274e27523c1ad24b17e9b076659e964e3f8bc5e7e3",
+      "prefixes": 18,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0015",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e5bd5ca1462e0cf2dca6e0b92e8a92199153ccd9a9d819834c426d991ca6bfc3",
+      "referenceSha256": "c852e89e910d6b678d31f6f0f2ff4dccfc58cc2398eb1fdbb9eabf693f5c7817",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0016",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "fd5572b6c9425f7bd860ce030f7deae88537afbad3f699636281755d28d5c76b",
+      "referenceSha256": "d13b66fd3ad13d874b694e72cc9a01769a156a72c6739269db0f6d5c13aaf6d7",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0017",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "95b312970bccecaaf2477fce92fc903d804b1eecf476e4cef386cc0c30552dce",
+      "referenceSha256": "a287a301299e050511e288ffefda0ef816fe5c93529c06808d3ce8a6cec87c71",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0018",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5d682cb1d5224fa4b101b54a8b33824226b5bc8ff93c4d5e7ed24cc11d66da3a",
+      "referenceSha256": "fd474a91063317389843a6ba3932d773f0ae622537db928215306b6e8956307c",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0019",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "45bf93814bab67f2965000d5ba9889f51ddfc5bd421a215b9cc5a5367c233438",
+      "referenceSha256": "1223cb8c046d5d8bae2c39002f798a5727e72ca804ea1b3a005d3a7ef5789592",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0020",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "4c1e41ddaf187f498572e6724aed2896137a12ef5074c5149e682db27e0ae026",
+      "referenceSha256": "bc1cf95af0627b21fcf7343d49ef0b066fdd4cfcc5daa26f7f8c32c53f0e6d20",
+      "prefixes": 30,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0021",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "f173c8a7164b7e82fc701c97178dbffd8f4db70bfa9abfa3bbbcc6dc282c73cd",
+      "referenceSha256": "828a85080ceb5f58990236250ab0be042e87aa556082686e5c2b466f74835f5f",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0022",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "fc221560e70a56e91f107add3dbad90783535712d63082cc78b11ee5c8ffcdd1",
+      "referenceSha256": "7d3235ce29de77ce38039750346fbe7048387692fa003374fdd122b37ea80c14",
+      "prefixes": 17,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0023",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "02e04d0258a8f30bda7b01db9c7fa7b218e4dbf5088b3d172e9819908011c551",
+      "referenceSha256": "33f75bf3987eb05dbcfe3c107be1bd029daf4dbcc74d2ef15a2b57957963b503",
+      "prefixes": 29,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0024",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5ad2222850e6ee9ce6ad2ad7037f320713b48d8a461108ddb7fb632d4f3c51b7",
+      "referenceSha256": "a7f7218773a9cf99d020ce25a081819faaa0aa3aa05811cd3c8abab8eb3047ac",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0025",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ebc7cb73cce041166ba1d56c9878b4df8718b7c5f1390911ecd49e1e843a9d82",
+      "referenceSha256": "b20e7a3651858c0e14b94db9f9f9603728ca863047bb0689c67aa4ba6f68f8b4",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0026",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "84287efc6701e66ad5919053dbe3727b23e10f9937ed29fdd29d6a73c61be80f",
+      "referenceSha256": "761a039aa4cf108ed68e7f8bfad8407447ae293bc8bf75862a8bc151c6b8fab1",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0027",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "326c0c94fd4bacba7effe88a9f24cde220ac7dfffd6b91a13fe559c17aba39be",
+      "referenceSha256": "608df3d717f43e57dcd1dc5c38ba90e790b14133f678a331c5de09b45b2e5d2f",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0028",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "02248a86ebc9b585a74b6591d961618368ccca09b0eef3d5a5da249ffb4c28f1",
+      "referenceSha256": "44eed325be21a45f674317799161276081c38a87f245982f296a3d749648baf8",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0029",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e046c1f79ec6d03914ce3eb7e97df61160c5c002eaba9a9712f498efee8942fb",
+      "referenceSha256": "96e211b3dd8704852e64377a26c5eb67a95119d8727292eaf9954fec33413484",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0030",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "32f7340d00f8843b47a68f9fdbd76745109479ce84a830334a33e8fea23d4903",
+      "referenceSha256": "d6511d63eb870186ac15638cfaddd6c29f910a1b20afd7e45a8673da99f87d48",
+      "prefixes": 20,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0031",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "872f2e56ec519e9d452beeae3af384fcb4998df3390e130666a09c67fd88602c",
+      "referenceSha256": "e7514544784c0b2b9c74826b6debf583e442008eb596b32d74b940b667259220",
+      "prefixes": 19,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0032",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e244307402504d007bf400e070239d3f40e2d721f136e94a4e716a0df927d4ab",
+      "referenceSha256": "5d2f3e31b47cbf53d95c5f597e5b84be1de144f94d07aaacf0ceb44072f3c4fc",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0033",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "c4d6a4f36cf296bce0d93ea1b975e0d3db789a114e87c826fc7e3afb9db1c560",
+      "referenceSha256": "a459c297387dd772f3a8697088ee1bc78b88fce18c76390d9165c3f18b0c033f",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0034",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "82e6c455e7d52fce5cbee3471c007e0d1a91b5726c50d8287ecab1c1d999568e",
+      "referenceSha256": "feb0177aff0c514333d40e7daf1249ddebb773b2cda59f82f9a9b545b6ba6bcb",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0035",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "38494d2d1918b938092a8b15dbdba226434c68651773392d84355150819988b3",
+      "referenceSha256": "f38cf581f50be9885962df619e484d994dea7896cda04c089b7c58d8e132591f",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0036",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "15d05e54c7d1813d1d84c9fc02f48398f11e2664272c5b5aff64a343a37cfba6",
+      "referenceSha256": "a44b51316da892bcfa06bd7c6a824f3e82a2c6ad4e7cec0460f502afe904df28",
+      "prefixes": 18,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0037",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "bc51d8b31b2bd60675b968a844b558d76393fbbb839558ed4c45344df9cbd7b9",
+      "referenceSha256": "a5b953f1c083bc806132a89f784463881b34a21dc1ea960f32e9c3cabe4d2922",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0038",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b665ad7f513d6ce6ed70d8dad05d45defdeb69ee31e714f2c212d0746157dfe6",
+      "referenceSha256": "4fc019e32eb31a03c9dfcb83ecaab8d695ae5a051e96952e4394e39b6d1a7b93",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0039",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "4ca6adc6d8b7513be6ad74e7731b1f883a6cf6015225d8daf6a0fd6906370225",
+      "referenceSha256": "43f723b209bdd08b29cee7570abb62f87f2c716cd289aa8df1b363f1397358fc",
+      "prefixes": 24,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0040",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d43e64b71c8a917812bda6803f1003c40eaa13797bc3cf1536d0e6d14240dbda",
+      "referenceSha256": "c4f03e56d18cc73f0d725f4305f4af71b10d9a27d2d6b7aaad9d9baac4853bc5",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0041",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7dba138c64c579e162b2418f5fe342037276c6a486fe2d6b39ca22c63e2fb13d",
+      "referenceSha256": "f13b145fdddf7f4f628c9c3fcddf6f7979f2e170986e089f61c3ac7687b1e5e6",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0042",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2737de4e4410148bca09a0716eafa605056b3eea755991e50d167307478e4be0",
+      "referenceSha256": "3f465528b3b2cf52f46432fae9c2f50a549164912e964c931e95292ad8d9f555",
+      "prefixes": 20,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0043",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "01defce60ca1f9b5e1fe67aa435e5612424a8ae37d08f51e35f962b583907781",
+      "referenceSha256": "51d89845689f29c456cb2b4136411b9eb11e101f2174ed56f5f37d6e74eacbf3",
+      "prefixes": 17,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0044",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "4d23326e108e40f542e03238221a6e47d81cface904ddeba9fc6ca7634ea02b9",
+      "referenceSha256": "c3a6325cead19f463d32e6ca5ee624bfcb3db4d25452cd8d8bf9b5355a38359a",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0045",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e049b7d8c7f06e9f46a58a10fd074c57fbe20a955e6265f982eea27efb7e8716",
+      "referenceSha256": "f84d2145b700edd68267a6a83498c465f76d58f17605b2257bb6a19bdc021c99",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0046",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1c7e8fce6f0451f320c3bfd3dd29e40807fa5f7ca928015ec4417d637925e2ca",
+      "referenceSha256": "a7698ad8d99169110152e05eb07f87e763f76d06da0b46215c083a6fef9b6bba",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0047",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "38c56a490b1642b76fb00c251c0e8241eeae130631b82553aefb013f1f1af4c4",
+      "referenceSha256": "f92424abd5ee1b9d2d0ed7ba758b6f9bafd8410314511c230f6da5065b8593ca",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0048",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "f778895ad2413bbe80fa1a6064178a98ec234df51cf6b05df2182aa0230bc3ab",
+      "referenceSha256": "6782d957bea125baa6621967990aca429568a80e1715a76bcc74c09a1f570c5b",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0049",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "10c1ecee5dba3eaf4e7f2022075f659a75a8ef005edffe3c8f33c4259740c5d2",
+      "referenceSha256": "30f413451c901722484196574706b846c3bc505ad10a93a4336e20e469155a3c",
+      "prefixes": 17,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0050",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0023ac48705b2c972a5e8e00b59708256933897dfaae70d957b998b6bad7a4cb",
+      "referenceSha256": "d883951fb8a4600066bd90c7a7a48e3438fa0d7b1dd94d37d36f62e70c3bf25c",
+      "prefixes": 26,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0051",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5f8626bdf15118e2857094828239a7b5ecb514aad1602dfe9d32c1f5bf2a4321",
+      "referenceSha256": "a46fc4978e3c800505f22c6e5c89fce85645502562f532bfbb45e7dd0c87c038",
+      "prefixes": 17,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0052",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "935cd2d3e05d97a44fe0211e7d48f8ebe27f1a2be12cf4af050890db8608a0e2",
+      "referenceSha256": "c76822d5ad04fa22c592a6fe55165a7b35168a2c725382bcbdaf11ade472e879",
+      "prefixes": 21,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0053",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ea9555ca851f00fbfa8090f3c9dc6edc0a570495713b3e6305842c0bdc6d677d",
+      "referenceSha256": "52fd35634104ca67389b505e83aadd3dba860f9332747d193188a75b9091cba4",
+      "prefixes": 54,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0054",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5163d0e3c76dbe3e51af5d8b62d84af4ca6b6d1ec981c604bee8e373b57a1143",
+      "referenceSha256": "bdcf722a504aa50ab2781dbda259c8b6175e381e092b2ddd5be177233c4eb975",
+      "prefixes": 67,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0055",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "19be591b7e16ae861f812fd5a66221435f3566776c81112c4008ee5eb24048eb",
+      "referenceSha256": "44110c3f1b62188f569053aa6d60ad5816a3472ff8de57ec440cb6f1bc654485",
+      "prefixes": 21,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0056",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ec4f52e3b826251b056402c31d91839171b02fe26f813bcbf65cd4d78bf7fbf2",
+      "referenceSha256": "2b519b597f8933f0862a986e7acf79b33d225b83559eb7c3ec01c1f0bddca138",
+      "prefixes": 18,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0057",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "95e4cd25ef5844ddf2178ff85d593eafd5f25b1b039e8ef71fed40ce7ca8664f",
+      "referenceSha256": "e08f24b00d304ab8ae9168764eed2884ebb86f8573665f15d1bbd7d3859ac49b",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0058",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9075676952869b446a99bf272ab9281ad82c792c2d01ceadc12b35b9c8f26479",
+      "referenceSha256": "9b09d63a813d0a04242eb4dbe7e7bbf99e7ce51a30a584377a7bca7b542dcc0d",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0059",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8c8eb3a9eb9ad9f3fff855150b3a07343fc8cbd9088eb39b24df26195ac9bb22",
+      "referenceSha256": "f995949118d8aa10f8d1a95314c039e32cc422f166a2f344d65c5345cd13cef1",
+      "prefixes": 64,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0060",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "42feb1266e9a77d25c7c4d6f6af790123a1001284dcf425c9bce1b56d1cb59d3",
+      "referenceSha256": "e5a06e1c9d1863518d36f788c9f0827f45b3337f9c9118b7780b9c656f323370",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0061",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ff3d65241a9a6ef1a18e04e62f070101b5d0b9857c34c5bf74fc868aca68be85",
+      "referenceSha256": "8aebcbe9a422cbce345f4b45ea7f2421c3086fcaa0ec9605191802af30ad44ed",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0062",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e067a2b9ad0471138f775f3a639824facd10862b098ccba5b9d7dd18f3d75e21",
+      "referenceSha256": "a828e01a61b70e13aed12129e1e1e6c2d3eed3b9e64d147e5a6bc6fd7308513d",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0063",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "052b9a0219c904a5713445d83f69947320672f0b3908bb95d6b23f5e3259ed83",
+      "referenceSha256": "34ac60de79d1522a43e41d2bda3531a86f37a815a954f1f42a2d7010c0cbcadc",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0064",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "13a91211c0014514d9fe60b80ba492932086615c2b6213e25135c31c24d351d8",
+      "referenceSha256": "76855810cd8d9aa14fecd6b478c811f0dcd59db828e86e3ef10deaa03dd5bc60",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0065",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "211dc2544be8ccf1c9b15ccfd6e6578cf5b5589c6ecdaa1e7fa7e25846cac93d",
+      "referenceSha256": "83d87bbb0bb5c29225b7b029f92069b00b2998d29f0e6189aea08a1524d0b126",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0066",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "df4c37e7fb52acd317c955357416801e2dcca9b8f6dbb8c939480b545bb1dd97",
+      "referenceSha256": "128ecd3686512eabf6833644ae3a7b689304e890c59e24b7840206e9ad4f9a12",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0067",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ba7568670016b82a4a23f4e1cd625b9cd38272db7331b411438be3c972523129",
+      "referenceSha256": "d1ce83f5a2645364d8e5f1234ab693268e833e10e04e9f39d10f264e4752e548",
+      "prefixes": 17,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0068",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e25a6f668fbde1ebf639323a86f69c79dbf7cbc425f870d5ae84f6ffee4c95e8",
+      "referenceSha256": "8bf100b1d33b9ba5758e617c6fa604124ec10e0dd31892245d7c9c152903cd89",
+      "prefixes": 17,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0069",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2802157e2e0bed33690c7da45cd44a4ceac61e0f4404deedd6ae2d7b928890d0",
+      "referenceSha256": "df8f9d34ad24dbb35acd13b1fcf84527b304a396793266677138e7b666c690fd",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0070",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "6f571443acfd435009d8b15cbab21c87739d7d98c918955d63ce25c6285f2ea2",
+      "referenceSha256": "73d5ce11f09d0a3c156ac29a51ccabe18184786c7d625e3a959135b249ab8ee0",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0071",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "902215867346032a5b47570fef06b42c610177b8b331ac21704986b4a72ad1b4",
+      "referenceSha256": "b8a82a9a8ecc3faf7ffb25b92a408b8a8bb6ddf89efd39aae0660c7009d51829",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0072",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ea0349b93128b5c7717036d06cb67347939be082b87ed4da479c760e119fc53f",
+      "referenceSha256": "f81a4cd4adbea919f115e933c03fa4a3f4222abf11e05708da9f3fd8e0b8bf45",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0073",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2e889ae38adf940bc030e6ee76ee86740a2e78c130df54ece1b3233f1d83a3ed",
+      "referenceSha256": "8d6a6d994a57c01782a293532f6b5b2416c056836bc3574b93e7e115da24f2d6",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0074",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "25c2015e7c308b35badc17bbd4027aaefec1d04fc85629541a716c4c2faa328c",
+      "referenceSha256": "ca8c81b5f5430ade6205221ea807ca85d3f603ef5fc6e2d2717e61a62471e3d3",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0075",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "48d810395cdcf6dceba5a6d00e46c9effcabb2bc5c79121b536fe57616473b4e",
+      "referenceSha256": "d20404c2445fbaef6cb3ef5ff696cda05c9765b4b23bb9c248c6a8291b3c44fc",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0076",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "dc757a24316c7bc36f55bffcd3a486f902c12bae1124d3c3a41ebd1a171bc355",
+      "referenceSha256": "d9a01871a940158ae6d10ce388ec5d901dc4d11df0858001794de0c2b812d4d7",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0077",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "3e7d0d4ca9eb296f681af0e0fcd0a8339b3e53b59173063195b41ce4ed7f84a1",
+      "referenceSha256": "3d33da549cf275babe021614b1eed43c7913f550ca4b5c6d1b1af57b1f5e6d0c",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0078",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "70dc48d1c839d96dcf03fa624724a344bc93f7eb75b46876ccb18b2b9678c9fe",
+      "referenceSha256": "1b0b4e6334691bc1a256017ca64850527d2157c43e8555c383c2f2cba92a9bd6",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0079",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5573e50a10888c997a6c70fa50ce10ed3fdcbf90e49f000fa36b058b8e436dad",
+      "referenceSha256": "c0f3fa67d9ee07d151dd05e8355ef7f1b5fe54759226f40439ec4d0164495d2c",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0080",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a72640139d2fcdae30a2e47eec7ed46dff848672324e15bc7bfea2b3f03a5a82",
+      "referenceSha256": "a80879529945624c8987e64f719f77a7a521605fb468acec3a3cf784d77c49c3",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0081",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "531ee029edee7e609ba541e1cdc9130dec3aa5c31dea077fc1ca1cb089650ff9",
+      "referenceSha256": "db46db0a1d2f7d3db0ab819e6ed1fc761911973ae992e8b23e49b124af49b561",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0082",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "92b1fc04308a97d7bdb78f1492043dd8d8c86afc60fdb3bf71caed95c539c39d",
+      "referenceSha256": "3b2e829a3a4830abbae448ab54614ecfa9598ef4845fa5b7d6b72c7584418286",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0083",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9fdd974c17afc62775787bc3d0f1b60b79fe1291b8208482322b80c628c4ef9d",
+      "referenceSha256": "ed84f521ed0a0041474ce85f70af7d9bd070c649c3214a3d00147b3bbc2f5580",
+      "prefixes": 19,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0084",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "029a833ac823b8ffac6316feb3270838e7f6861ee53dc31b6166a1a582bdb75f",
+      "referenceSha256": "d0c93caf993e19dbc28cf03aa15c863ed3ab0646fb8f4cc59480bc656344410b",
+      "prefixes": 20,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0085",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b3a783029e3231b093ee3ff0d9ee949bbc20ff08462878c3b55b096ed4d1fbf6",
+      "referenceSha256": "50ab29628d7d688561ad3ccb0599a156e0755afda0648c32544a856af7a6a8a5",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0086",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9c74f86255ca5e95bac33fa6b033cb3f25a75022cf74ce102b80df1ed5392ad4",
+      "referenceSha256": "a1a69a3b5610f57585adcc827f05fcd0e304c70377462a19a855d171bf4246e5",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0087",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "fb3fd5274aa6d916189e06bdb018c18f374ca7e32c80bc9af8d0f69c5d563b5f",
+      "referenceSha256": "9628a35173ec8eb5261cd16399ccb12b9a652074b042f86e83d42074dec451eb",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0088",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "bb090f8ac9725be08eda218486f7d7166115d1f4dbd275c0e452fdeab805c863",
+      "referenceSha256": "8e27a64d10cb3d89694be768422a50cc12a26528f9526eb67dd7c3469e20ae0a",
+      "prefixes": 19,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0089",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8ea1202bef579dbeaf88124612154796a6a22889521f4eeeb79fbd879067fbc4",
+      "referenceSha256": "b2668e4426a77c4738664431040e6c7a366491c33602ef67243bec27b27c30ef",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0090",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ae20617630902f7316ed5f7f8da337f3912646871995e0e9ebc100ad9da97dfa",
+      "referenceSha256": "7fb7e372973aa0dead8df86f16f9be207fd870836a5f0b095506bf10a28641b2",
+      "prefixes": 18,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0091",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "426088d19348b807699174e27f8e447a796da5470a5ecd1867160e65be157785",
+      "referenceSha256": "f6d7ca829736c4c54c336f99daf8b093a8f5d3d2a9f09a7e3458cf0cf44d7078",
+      "prefixes": 16,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0092",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e3985418371dad48ea700eb3651bbfefa14bb5d1713d1fe8c11ea7a0dfc5637e",
+      "referenceSha256": "8fc48758eaeab245edf92105dff41a35cd3bdc382b7d145964b25cf62bc888c7",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0093",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "91c3eeec9d6c2a2f614920d982cdf312629f20396f22e7af69ca1bfc87235109",
+      "referenceSha256": "a6f1a851213697d7829cf5f2f306296ec814ab3edd5ceb64e58a9ccc3515b63c",
+      "prefixes": 20,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0094",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "84146c6cbb0186082f40b6c07d8dc86e4a086c86c3d0aadc90bcb653027be6aa",
+      "referenceSha256": "f481f08b9356b2c27a14d6f47a63e1736d475bfc5c68f8055e6f3f9c71a4fdfa",
+      "prefixes": 23,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0095",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0ebfb75d43f05136932dc0716557e08f71c0755d1b28f95ed41282124079182f",
+      "referenceSha256": "4f4156c48b4217e497ceb9ec4e08ebbe66dd9e43948c258ccfef2785f7246526",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0096",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d7e01cd6269a96edc4e2cbe2143ba1fbd91739d1b78a9f12439ade27e53e1459",
+      "referenceSha256": "a89b6d6618d09a4497c02160b96c32c97459a85792ef30133a3dc5a166223f11",
+      "prefixes": 18,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0097",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "cd625078536390c0a4611fe248b112029966a21567dd11997669d29a968b077f",
+      "referenceSha256": "559f14facb82da4a6aa6c072d873ec066be781f44c69f2ba9aa904c096809685",
+      "prefixes": 17,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0098",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "c2f133574a817d71433fc348c125fb3dfc4787c630cf4652254eace3bb12cbe6",
+      "referenceSha256": "54300932f94c45fb0cf67869e9891ae1dde553b135c91b36802c257bc64b445e",
+      "prefixes": 18,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0099",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ad8b70b4d936f97db99e4266fccc1eacabf77c921104fdb98d7ef1008d27dab2",
+      "referenceSha256": "2ff461a3000ffdc0af2f793b428f88ad177f7c598a74b69c6e06ec48eb3c2834",
+      "prefixes": 19,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0100",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "63d5d448986089820441059e2c05375224cd4098ce694862259323690e74de0e",
+      "referenceSha256": "b8e365155088cbcf67c23948d443d6ae136644b4b37db71ab90f44407e007c36",
+      "prefixes": 15,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0101",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5fce122149b645ea13c5974d907fa0a01e3a0a5a606ee797c39b18412bbb3be9",
+      "referenceSha256": "a886e16e7d9a7d11f8da87b0686a2d53643d804b4335685a0537a9591914980b",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0102",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "aea767e5c62049868d4c8545c96248bf4cb298d2b22afea4453d4d688b3f9868",
+      "referenceSha256": "c74a61c1cce57f8441d83dd2bd3a048f77fd06496b4f6acd43174ecd5715881d",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0103",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "93bb8bca9e22f6e0be22d03ad23dfd5ed95ba430d0c538bd30d65e4420eba1ec",
+      "referenceSha256": "82e6fa38446c4ba2b81952bf9e77b711c92d0119d83cfa72c87f2e1710a0abb8",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0104",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5c484b0bc88cb86a3a661f9ba99e0c1e63211f656871ec98a1dec08d0465eee6",
+      "referenceSha256": "f2222041b99c04fe71a30f85e4bb956de17d8b3ed8a1159cc8296fe4e1170990",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0105",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a1d65fd251750aad8906fe13ca6388a8530e4f08ca16775da209bc2f98fc6f1f",
+      "referenceSha256": "dcf1213f0bac20ed066e11f5ad6be5c7e470a49c3f5de02f8915a3f5cd4918bc",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0106",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d48c22a5111e21dd18d4deea5fd619440e106a95d0d7da4fe23ccb2fd549dfac",
+      "referenceSha256": "9daa2a84c30977cc96a660d05bfa29d67524c181f5b34446030b41bc606bd3f6",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0107",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "36ff8d93fd7708c353ba3ebd9f1e1295f6cec0fc0659a927f65d3516438aa9f3",
+      "referenceSha256": "8938bc9a53dc5b7eca1a628f40708e5ffa0773435b545958ccf6f0c9e065c078",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0108",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "27cbae31a266b069d20d5c408fba012a0561c3351b7e8159eb4a3531d12d4a75",
+      "referenceSha256": "c237d9c04f8123db87dc5e81a42a609be15b6d09b606429a363de6c88b7368e2",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0109",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8319c762cc5de06e189bfa3d7dba16553763fe5fb25a86e5e2a8971bb9320129",
+      "referenceSha256": "0a7a0e40c431cdad284e035114867429d44cde8f75eb6452d1deecebb4402db6",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0110",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1c5ddfa5eda9979741c8c1eaa02d87d2808c247a6f340f55a9cfad935c6c0f65",
+      "referenceSha256": "63e9e8aa0c3fee2f53a076771892a13bb47a0da1d8abd4dd37820dea01193c5d",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0111",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "bb0ed7c084b34d8c8118fe0f28097a196cb8fe15cd2f71af5396650b9ae5f46f",
+      "referenceSha256": "f1c8bcc112d5d80e98ab31048160ddc76bd3039ba8d7c234f0f05c822386499c",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0112",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ff34e5e039e61c78530009fb3b8c8ca29934390049091f26d4ce9da691be371b",
+      "referenceSha256": "5b04cbfe6ab3ef7edd2277b6a9a084e916b613c46ab4911fd9a1b8e2cfc6e78d",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0113",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d0965dcaa39a7cd9547ba85de2ecec2fd1dd3109e9b2db129fac8ed44ccad582",
+      "referenceSha256": "d65b62f8950c379294f1f4cb68b80eba3173aaeadda79e20979809eeeb687930",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0114",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9e398c97fec05b46dc9cb5d28a414f0b2c2406c5ea7415e0e865ae54626b5948",
+      "referenceSha256": "693455d9ba7ea67387844ae4df316114a8826d43764b7c540239971424bfc9eb",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0115",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "956e4a81b73f5a0dcf158d636d3fe6a4e9f88b0c56e5855387a0c94a55093fb5",
+      "referenceSha256": "d9fa05b7e53b1d4b6a667ede2604a03ed63cbaa0dab47e82eb4dd0c4c1ad0ca7",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0116",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e81b72614d2c20915565c55a06785c2e7fed28322578a29cf67d7ed4f6f90ee4",
+      "referenceSha256": "951522d16e03a101fd93fe4e51203382b584e720be0f2e30aed4bd9ca1110d5a",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0117",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "170a7c44e69a7c166be809b011b7126f731d4c42edbd7d616dff17057e20c1e1",
+      "referenceSha256": "0698daf2e470153ed348e0bd7322f00b4a3ec6dfb0f23557f5753161375952d8",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0118",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9e925d92377194920ddffcd055e5a1b997ac82d76c23a8b34dd7fbc62833b2de",
+      "referenceSha256": "a708dc89a7a35779f84dd7300251afc7aec2326fa7bf045174ef43ec12038109",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0119",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "134a524f87213bb2279e3e9b7b8e76463eba5238d7f596384545f248b19dba9b",
+      "referenceSha256": "1e391de3e55afe2df79bb1b5f2969d24040d741b6f7829898f45acd3deb3381f",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0120",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b41746e8388a2e975f9be9ea7f623d9feb55a7d471c56453bc1a48bb1175380a",
+      "referenceSha256": "0735c8cf5f0a288b1e3809a0e11e0bdd66993bbaac63e3610aa116e0ef7aef72",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0121",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b1c5ac00aa198b471497efb6611c2c0ed0cc5e1a922980ea14d1e73b701a80ef",
+      "referenceSha256": "3d644386263da98dca854a7054b0a63f77a6adbfd1a7555b9741ed7d6798f952",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0122",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "f2f71932f48f001ff71681033aa8c32225b49a28afea3b2c07f0b0bfb42ba4fc",
+      "referenceSha256": "b884249f6208e2c2bd827508153f40132c74b5d21c4b7dfd85e5bd0ed418b11c",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0123",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "913ddadcc64014a13d230d94baf39cc3fe0474e90101a4b482681721f874084b",
+      "referenceSha256": "d7d69bc78a7713a9a9266362a6e7e0cf2844693f45b43fc1a97a0898cee62e3e",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0124",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9e9da0544e104803f3b7a1e4d330a556599f3a9c4e6b23fb382ff8452fa1b541",
+      "referenceSha256": "407e17eed77722e94573b6dcb060e9dcc2bab42c97897ec05673dd9f22aff7ee",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0125",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ef9a90deb37d4629cc05abe6aa985fd0c4a054cf3748d9d1d90764757d2b9461",
+      "referenceSha256": "29d64d62c4bdb5722788acbcebdd93f83d598a2725f06a5730aef60b8e438ff8",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0126",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "aad66d30616ec8c1078969dc62f325554d6e94ce6acd774991647bb14fc2bd97",
+      "referenceSha256": "98047f85d9494ac1b3f3633f67989fcf3d892b8d68d8ea2b09a7ef7b451c4235",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0127",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5b33215d78ba8d6610a09dad389ee49636045bd666ed5eeed5ff15116ae837e5",
+      "referenceSha256": "66a9ed23a86705abf0ee9b7d2fc0fb22e529e997dbd9f6e99c3e20f39a867e26",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0128",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1a673b59f738f18055fef3afab9b6b5daed49c7ef107a925e5792ebfb17af70a",
+      "referenceSha256": "3ab4c4183d5cbd09c9fed734cbff7cd1d93ad1d1e969dc09734d7a21deb80b0c",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0129",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "3222cbba2ae9ed1ccbdd079875ce861529bd5e96c340ff26261539bd9cbc4dd8",
+      "referenceSha256": "2e196087411ebbcb918aa3b8ca61b45b37a3ecb1ee40168658c5c8d1751150cb",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0130",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ad5cc11b7376c8f278fe90d932bd96b61cf2a57edb8728f419bde0bd309e0525",
+      "referenceSha256": "aca8f05398314eefeaf1c813f4e393c2f35a9c3f1179d41582cd44441fa23f9a",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0131",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "6564e3d96d980e441ea2f2e50c1015a0be3c65a9eb83b1f5215f03e9113ab9b9",
+      "referenceSha256": "065bbc0393a2416be103fff364b5674866654de51f40e1501bb7d3a0a5b701db",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0132",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5a1f2ac3722a773b7ce0bbdc00c714d0bec560aa11d2fbe297393cd2be29d3e3",
+      "referenceSha256": "4caf741795df36d53187e963976b6378927af94797e111415e5ccc5a6393d11c",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0133",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "33589ec0411bb4c62beb0cdeca480188a512a88dd04a65cffa563ed79fee0dac",
+      "referenceSha256": "bc52d58996b022ad5ffa93f5a63ee69b909c7bb90fdfb207bd0a377131ca27f6",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0134",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d00760281eec646a516767f19859b78851dd96f329688b4327dbb21a5b1fa149",
+      "referenceSha256": "14b7d875e4669b160f8c53a1aeb8ffb36723a13ac4ecac6d6028a4ad896a4f57",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0135",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e9420312421f66351d1794ec113e9e1fde49ccf5acb6d79aa3146dc3854d89d6",
+      "referenceSha256": "4f1d6afcb630b963f84d10e1235d3a63115b43f67e25dff4f0bb5d2bd754f3a5",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0136",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9921680efd41eba7f1859cf67e874a651b8aeae245ffb4e828b81639ddcc033d",
+      "referenceSha256": "ba61462f18d500a5e370324e24598f9e85ef36c8fa1c5e586d365c7c0eb64fe9",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0137",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7e6d8ba01887c0ee66b031daebb2ec239040567fc358ca2f3944927522344d14",
+      "referenceSha256": "0b007ba788bb759c55c1a594e0a63b204d1c1bfdfcffa3a7c477a991d9c8be01",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0138",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1487b5fadcb5d52dab2895d93d77ca4a1e6683cfc810b2fc3c99d720eae78112",
+      "referenceSha256": "a8ed6dba22b15c01507dee0965f5edba2633a282c90e678f338a00ad5f1762c0",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0139",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "fdbda7565cc47e96f9fa134dad003709d57503f10c2d616c9488efc1cbb47e99",
+      "referenceSha256": "835bc77957291f29dfb2f7a474cb793ce6c37ddbafe1f357f66b2c30dde6fc0a",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0140",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8145f29b37393dd5c8ab3c4d88febd0c700e92969516084229321c5dc0941d0e",
+      "referenceSha256": "cd81ded1467c01d8043f710bf3b28f5d92503ee4058019c4397b4189f91c0aed",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0141",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0f4a46c61ed3e645a14034cf95b8ac2ea50b95d13536516211cc070d61810349",
+      "referenceSha256": "b7cc148fc2445917850f3e0b300dcc9ce1ea920ed1d44349916bc604887938fd",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0142",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "516c839b67488c78f667bb957fba3cee5b43d1f35b5c95ee5f44da192132821c",
+      "referenceSha256": "c81763b435741ec267740b16ac253446d2958578641cc4f1dca93729f72755e3",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0143",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "4047e1e0abf3c86c5371a223252e797c2c4a1cd236f20e2544eca0926765edd9",
+      "referenceSha256": "00f90b7ac40041079770a1e5850c2554176c4978705075a7ee0270eef3c0913f",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0144",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "073903bcc0ae1ecfd245ac7a58e6b5201a635617f2dddc39aa2ad45527a01adb",
+      "referenceSha256": "0bfa4f25a7f4790461ddca0c13c752788002604b221206148bcdedbfab213d6a",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0145",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "4e948b602b5910990d8e17193a2cee86c34a9d1e8afd2792e18484f1217f74f7",
+      "referenceSha256": "fb96a2971d31a0bb4776ce06bc26347ca670711290a73916e737c4773c54eb4e",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0146",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "22233ecf854a75fedfb19b82acb785ef946d5f979328f30035bdd41a3ecfe14d",
+      "referenceSha256": "413df930093648aaf7a6224024bc75ddf10b28ce6966fdf68910e01d3bc465c8",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0147",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8f994e64f3d07b25dcb3c22c36c91716fdf35125386be4ab7a5a0d6d62ada942",
+      "referenceSha256": "b5fec6e0ec2e918980b44306de583e48c28add01a5c98ada8873969e08dbddf4",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0148",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "da4ed13f369a092bc0a4d2b6a96409a2c878e5e902baeab733721b50260e0a19",
+      "referenceSha256": "e6c5ce1c7f0d8502cbd03a4a0ab6c9804bc1b81b7bfb9c65ea04eb99b91d9e69",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0149",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "f9e82b046896cecb090a9c607bb7c877bfedb57ac2ecb472f101d912affad2ba",
+      "referenceSha256": "c4887bd63e487e4afc2e59589815182ed2176e7c65b062444a9c9b48acc079b7",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0150",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a8869832480777d7343bafb3766990be70a2383feb88231d6cc1736ad06922c3",
+      "referenceSha256": "8e7ee11a8cf74a04d108f9e9d9775f0ee080641a84d57edcd3050f6ffeace529",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0151",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "6266424dbc0c8b31e2c2b8c997b29582a62241a1a3c60232568388317cd5c7e8",
+      "referenceSha256": "8be32f6b8d7e02302d0329423930456cea363491cbac424405abbbf77daad1ad",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0152",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "21a9e6cd33fc653342dce3d1e6c2cf2fa650aa591afbb28550bcf09a24cb44c8",
+      "referenceSha256": "c84b6f8d6d9f5e5f57633323633d0d95ddf24ea522d3f6ce9b71d2615b426c4d",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0153",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "c880ffb6f9680be07dfb8c885ab4ecd51ce42b3025fe0c553a2ca8bbafa795df",
+      "referenceSha256": "ef2e7ccbd7e8388e660b9baaeafb5d52970b155ccf93b123d724023b09175047",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0154",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e0d994416dedde6055a1d79b5ac8c86745914208ac075f327414e930b4d5b9df",
+      "referenceSha256": "c79b4e2819f8b3a16f9110e6f53cb824830d13a352bce079bfa3d2f9233ab0d3",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0155",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "420b8359c2602f294e5b68bd9915d2b536efc2aa2d24edf155a79d9694ddc840",
+      "referenceSha256": "d2e2025e789a4d6738686dff2138c2f7a608835d6161c98c34e3db2c942541d6",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0156",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a2e8a1cf287d8b06805fc12b1d882fbc291e229f99acce861b6c1c6b15705f96",
+      "referenceSha256": "fcc9e6020bd6a79caa2878802a516befbd262773e0ac1bcb17f746d574ce8c5e",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0157",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9d8494840e6fc6c38ee8927e89a1dfa93ff337af85ba2240076df0a74b2ef834",
+      "referenceSha256": "fa5c31e3b8b8077ede7873872b92f1ae8d57e1b486fc4dddc6c8a10e6974b64f",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0158",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ad87c14309a3810c76506d2feaa3b64985991db99663b7b1f4e1738493ab2488",
+      "referenceSha256": "bb4b40a696cd32ee97d2780f185aef23497b0a4719f6a11e5c4d64395f7c905f",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0159",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7b18b9f6a57256938594941f2d0f7c634eeb36c4fbbf48010b9d33044a71902b",
+      "referenceSha256": "ce0022c2cddebf8bdfb45bdd0543bfd067a05afcc51038e45ee2365e31b8383d",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0160",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "750972b3064ae73cea860816a09d0f279bbabc8e56d82dd5c3998580c681e480",
+      "referenceSha256": "9d8e84ef8648146cabe4ddea0853ada4853bb6b4ff04611b0e78fac8f91fe767",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0161",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "53889d23d38d71433e767dc0c2104ce74e8f2558a4ec442c37b90393c2a5bba2",
+      "referenceSha256": "68cb41cb41351073d932bd8eb8a4373e82897ed3c3cf8b9c7c8f60ede90084f5",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0162",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b53cc6245cb6ce0ce7cb87ac9d9b39671a0803f75e09875ff555c15b3cbbabaf",
+      "referenceSha256": "0d0739335d45eaf48d78cb8623291130f7677935a10f252bc32d7583ed8338ca",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0163",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ce129533fc4ae0a83da8f5d50befaefd385352478388d81e623927344cd17d50",
+      "referenceSha256": "fccacebe706c62dcf1c65f232a963d48eb432dfc5ce62b5bf7ffaa75431150b5",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0164",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a277d7e935136692d60a0d94891b730c51a4d9ecb39b5e7c5b943744f1405707",
+      "referenceSha256": "d1404c79df325e92c870e14779ef27db2a9ea0f700a830fe4bb3f79aab697a20",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0165",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5662e37ebd2a9b1dbee3d00d4c8d9b4a1ad7765ae7d77f388ed3e9096cc429c1",
+      "referenceSha256": "f505d31c8d57047a196be14249b9d7020acb1ca1cfd12fcab85373200ca5b6e8",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0166",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "f02cfcd811b4da7afeeb5c579267ac03d421a9f542666e9846d1226a738f40cf",
+      "referenceSha256": "8e319ff7ddc373049a66ab03699b290151a62578a1014f6f6d6650ccaa41ae90",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0167",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d652a854aa51b009d946a3778bc17c5b675172d36f7a461ce75e66aea81e1b6e",
+      "referenceSha256": "c9e383c7dab1496105f7b47a8869439de32e3455495f421d7cd61e406b8af089",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0168",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b9b6a16e602a1332b56749649b8f27449bcba8b5e1ea89eaceac8e1a531f2f4d",
+      "referenceSha256": "426cda65f35573021ee91c29124620990bb9f24fbcad855c55ee29a756f63d24",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0169",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e2f2dabeee577ba08c08118eb9b62b9468211a6357617ebd52563cf61f1ffb25",
+      "referenceSha256": "02f772462442cccf38c2471a1273cfba94307af93df5506193f51079068e79de",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0170",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "381a89a63fdb9ed77a0205b88a7837dec01b938af128335f6ac34d40cf4b3b8a",
+      "referenceSha256": "14206d2908c349f1446223b657fb17fdf8dd4d0ba198a8ce943bfffef503f941",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0171",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2535df0e3009dd10cf5b59bfc44c5a6cdff363c0888c290671bcc621c7cde8d0",
+      "referenceSha256": "33626a48e30ae88db04b014e3aa4713ebdb3e454bb6287cd02e2b6e0d88c0a44",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0172",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b05ea502e2de12dfa69308a74830b246282ba58252d09dd334642e9a33f82085",
+      "referenceSha256": "44a758ee2fcdb6055e4ed0d32818d39f1a0d35f2b95b725c6d1ec0e2d3ea03a6",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0173",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d6b263801a412bf4043a48501008e8b5f5adbb011c4b47c4224798faf9f2bcbb",
+      "referenceSha256": "1bd336a321736666d6869ead74b24564d1df6181a5264aaa28a649522039691b",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0174",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9047701d68b281c78beb73a882b90e21a07da6f711c022bbeb19b7d25efa89bd",
+      "referenceSha256": "ab27e3e2f719a3e62db0802bfd9c574f0c66db94aa8df6288fcbcfcfa4535e02",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0175",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "13dfc9790057bef4bcf5e745e0e74e2cb29d7eb8179356216cae5595f7eb9ad1",
+      "referenceSha256": "f1390183e92d2b08dee33c53a182705a766779ff364ac161f26129956f38421b",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0176",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "6fc4d237c0a16eb5a9825e260077ce4d8d79a4b7e771338e0b2ae623d3b095cb",
+      "referenceSha256": "d7f4b4505e2d0433ecaa31b36342d8e583322753871ba7ce2ea16b7c7dda7ee2",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0177",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0dd84ee5932ae444c67398c7d5eb4daf41b0a1d8cb8826dcbe0da420bcae3efc",
+      "referenceSha256": "55286d0d5d6aa38dce6a851ea754158d9ae2c8fec0e36f3e8b786297649642d4",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0178",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7302702fd2912b9da65b23394fd616363369020a0920a7b6fca56d7205741612",
+      "referenceSha256": "072977e59455227e2ab2359ee7e9279468ec47f65d695507cc919e5f676899a3",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0179",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7836db961ef88fa6d96aee4c69b4c0601842b50f0c97a8f41022ea0bbe05ca4d",
+      "referenceSha256": "56035ea0a1dccf33df39520f1cb834e7abaad7407cf9e2ff825ba349a86f52c8",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0180",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9688a7778bbe95093a12941094d74f2334c27464ba5920f7cfa888aa746f68db",
+      "referenceSha256": "556abd5ae26964b333b19574b9835943ac228ec2022adfb4081a727bb0be2432",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0181",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1268a3a00a5d8c82e7385bd5751d663b0d6f1ad78a0a485115e2e6244990005b",
+      "referenceSha256": "21b9269b2fcbb739d4b27fa0d062a89aea4bac3c4677e221a70e732bdddc32c6",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0182",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8e5e257c2bf6ee565280eca70c24e1a4590218bf519fbc576a1564295be80d2f",
+      "referenceSha256": "c179997233511ee0d259654d0775afd756c6cd60339b1ee54e7bfab69106b199",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0183",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "922f8db765cf79ccc5fa95f6c78f44e8b4d9ac770e1bd5203eb2fa739b75e9fa",
+      "referenceSha256": "a81cde7d8e3e425c99c20609ff43bde1c203fa534c7db87a3e27016d4333b114",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0184",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9cbe85a407fad6dca98fc5bedcf3d56deccb6c00f40d1342f2988ed1a9eb6a23",
+      "referenceSha256": "b9d48cdfe753f0175f6e3913d72d1873134de9eb61dfe84a4c792e164fb8a979",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0185",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0220a7b3b7444e9fff627276f150112e6eb57bbbcc312244aa2af43ac191648f",
+      "referenceSha256": "cd268b743fd5f1f8f883afd29ec24f0bd9cfbfbe7ff0e097ecb0a9fb40f1699b",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0186",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "bc538082a2508b1c654c7ff34e31531f5a0d2f0653ef8476817cb1c9e5687ed4",
+      "referenceSha256": "c15f6d27bc489da0a0033913d8d26f578e98f7cff41c64bedb7f940a4f7ae040",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0187",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "15d59eb1a8d7e4e1bec3e5b62ed9279cf9d1b48415989e07c2581522e6bd7a2b",
+      "referenceSha256": "19af50755854cfbd7cc1901f38cddb38625edd952f84bda79db2f857833f3a73",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0188",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1d48e4de1bf145c3a7670c9c84157e6d1d5e86ad99acaecc9e0de42abc1b16e7",
+      "referenceSha256": "40498764f851157aced1587feba2fb8b59703f3ef17c2da217f5f06926001fa6",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0189",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d381e431ac8ff261e2685688e9f35b1a57f4752ed551fc946143eed7aa3bdb2e",
+      "referenceSha256": "b62f4c314f191c4ce6d1f2d669e3b883f2b73f0c9a5200cada27f1fdff899dea",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0190",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "f1178ac9bf1f7643032c0cf1c1516dd399f9859635b54169351918216d13df85",
+      "referenceSha256": "32c9e3db1f71edd5c22111eb3ffdd67b72f1279b1ac11b0224ecfda1e564d967",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0191",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d145fa51bb864bfa89014332f36ff90ef0bb67b00b11cc89e477fd05a783c510",
+      "referenceSha256": "5dba792830685d65890ac2656b82eb77fd11c7c4880d23d69659ee545591743d",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0192",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "312ada26555da8dab5ac8670e5ab7417668a3c1e7a8e25cec34ee76e465ec798",
+      "referenceSha256": "9e005e461f3f990504958157f793deedfa8bd0c879c61231807c81732cad0ba9",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0193",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b5a4d20b41d38622ccc3468c865552a91d3a61e61f47727abaac67293682b57a",
+      "referenceSha256": "17292c40b0b1b499699c70b8ab01d966aa2aabfcd7c8ad79f5447a2dacca5784",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0194",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "dcd2f6d9f5c6200faab5f37cce933a41ad2467f7b2afc7fd82548dcbd1d43868",
+      "referenceSha256": "206ca1f26828b8b7aa7a693b4ac44f93e7357d5515295a0b55a9471e94d4fc72",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0195",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e0640a04d3bfd092ef4fbc4d0626f32c2f28e60fb31690bdaf06dad5d6868ae7",
+      "referenceSha256": "b3a1cfbfb1f5ba793aeb957cedc0e8a198b59bcff694172a7521a429042e8bf5",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0196",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e8a7571b8bd52d1570f05caf48ae2bfb7d8e3d0b5fd768db507ba254f3cdc1c6",
+      "referenceSha256": "11dd64b802aef3a2c6080e53392cc7aedc7c0830d816e0dff09683852b79c8a0",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0197",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b3049a27b7cc6bca323531fda0f882a506abeea435670891db0b3b24efbe5633",
+      "referenceSha256": "be1bd1d6687a14d17db2a136b5b853e558bb153337994b25e46abc89e8ebf8d9",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0198",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e87a5853b20f8847c523d5af5a914c3c83dda7f1868efc066fb853eb3edd44fd",
+      "referenceSha256": "ee6d5a4e026c1eee806f7e1b4fbde18ddd4095556c4736046bc11311b90c6429",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0199",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a7cb1397124ba5fbdc33e68081a72860051d359580dbf7d54d9face9c9daeefa",
+      "referenceSha256": "ec7948c4a74100558500d315768fc5efad42740944c4d223e1de0d2c776c5da4",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0200",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "6fcf4fe50c07ec03a41b261bacc1a2001ba195f770a9aa1d5d7cb57297779c41",
+      "referenceSha256": "07a86b9cc3893436b3936bd4490f79d974871357271a2f4123b53a6bbb3f189c",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0201",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "85844e1db603d072f5540401e00a03263bd8b4e5aaa04bd1f1e2d0145055f525",
+      "referenceSha256": "6499fecd46de68c929ceaea4b784fbfbd7adead94a06bedcf1e2f03fc8b4252a",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0202",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "cad092208473b58e924074f182fcfd6da665ef7831b80bc25f1f9b5cf2790f10",
+      "referenceSha256": "19f809896634e077c77c69c213c8cfe472a12b3533c7cfe8006fef786929ed7f",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0203",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "bdd5eaa2bb164fdfb1714fefe2ff0fc03a8c117164d88bb2652a5e1d5f7605ef",
+      "referenceSha256": "ffedff8a7cfb5f32553c0dcee598c8ebe97e20477832c346a34392564910767a",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0204",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5fea64567f7f4ef2dd8795ceb0c5687d13e4b1af97d73fa7247d5bd7bf6c0181",
+      "referenceSha256": "87ba3f2a6dc51ec5182badc710388e51f4640ef97cccc141ebdf71a3ed544af7",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0205",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "34642acf7e232e48228355aeb1fa2a4cfb872b63fcf6ded2dc33e7a39d7211b3",
+      "referenceSha256": "dd344bc1b2a0e360b0f1462ba716c9a29ba14d9c1f4a490cca3716d5d61080ce",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0206",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9c767354a45fa4bdd038ba7294b9b91fdb6243b416162ea6330b01dc356fe6d6",
+      "referenceSha256": "a6737b7bd3cbd90b9201cb02580c9a93101776f9fb29096e67b85440ccbbdfb7",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0207",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "6e8104a7a2c0f992aa53c4ae8742ade59fd9a6cbe40c1e93815205aeb5fcdb69",
+      "referenceSha256": "af9a96d0da60cf7a05d0e88fa92f22b0e364210d6d58817d5046e0c0a472f991",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0208",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "3348d3d3cec6159ee0825bca33f93b9f36e139c959dc2ec82cb96b0ad6aad787",
+      "referenceSha256": "473ffd4f21fea9cdc41a35aac510b61d2573eb56ca2d102a8b32a76708e29a07",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0209",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b39f7713f03fa3db9224a2a60e1877a4aef9ec1a037734f6b6cf47e0c9484bcd",
+      "referenceSha256": "490b6c1a6e38cfb85d696c8933722a51f0f49651e7f3ac3841a34c4542d0b124",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0210",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "85d5a2feb04339c1035d8fbd952ce3a9b43548686009c17bc013931357ec87c9",
+      "referenceSha256": "b14a4a28848d347713a5ed243c3f14289cebe473c8e9af93419eab1611491a8a",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0211",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9d20bd0b581e3e1554eebf775390c10c6f1546a33211130775ebb43e321bec37",
+      "referenceSha256": "7f0fb1defb5a077eac139e84d0fe35f2911abb2843b139e520e027f3522efc15",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0212",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2fad1e8b8e827f69063b31b196a3793e238d095f1bc7351e344e92cb7158a43e",
+      "referenceSha256": "68f82e82b702af21b120fa3878e8459d850f093440e65a5bbf62cef69d2b9b56",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0213",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "93da6d4aeaa02b907c76adca3acbc1e2b4852e7857717ef54d3a0cb17a78121f",
+      "referenceSha256": "9dfbf64b125e02fbf920f20b0a8944df2102e249eb2eeaf76cf5d6e2f4b392b7",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0214",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "dbc4fcd558a8aae288412ac0cb873e0e105ac636551e54e7cd93d0b68cbc9021",
+      "referenceSha256": "15987ff3917c2a5e45a991741b6d3aa90f44ab8a63911ff88d9710c8e1ee0027",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0215",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "eb8f416d50473627fe179cc8af18e0735fc85d25a2e11c274b13ed6a3b6d7f19",
+      "referenceSha256": "ccad483b427688482196d311e746c68a2599c28f059da841a0563da1a741018d",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0216",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8cbbcd17413c54b36717761df7c2c587e8ff483f9214c2dd2b9c915ce5bea093",
+      "referenceSha256": "eb7de26dc59dbdee76eac30ac452a275eda8ee6bd9cd6cda579d3f4ef25c1059",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0217",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "212edbee3563e42fc45b1a5244c8c4f6425f6025aaec8c98700a7055190d377e",
+      "referenceSha256": "5c687cd5943e29ad83a123f2eaa9878f63abf4fbd0675deb825aa0607f0e63da",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0218",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0f30c5c92aed26711a6845838132edfcb23a1447e457a0874ea3975c02f11b82",
+      "referenceSha256": "ab01b82e0ea5492bec4276a345a1cd6ff9310f080d3eae657ecaf1ef7cdffacf",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0219",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8c3e265dc7c898880257319fbf85ee702ade6dcd41b3e0961d3c960f26e87df1",
+      "referenceSha256": "a4b3bd6d2130f6a564422fb723cb2348bc13264989560662e472bc818007d04e",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0220",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5bbcde498f8a1679ec79a5ba25a0ee98a638be68cf4a7aab4cc22ef9a9c9e9c5",
+      "referenceSha256": "ecf79aee302484872aa2a75293fb978b828e7916462a63d3d24a0fa9cd928742",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0221",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ad92cffaa59d3bee746aefba549df26e784146d49f8b8aca6089ebcf9730c456",
+      "referenceSha256": "18bcaa009bdc36ef44ab974332416c7993dec191568e63d59ec26636be667d02",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0222",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b91e14aa512669e0319ea69445272d55210b8da8c04357b2d0278c95e7c85557",
+      "referenceSha256": "f250227fac9e91b05c2256ff3603af77e66ee985217b872c6c4bce66ff7a6e9f",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0223",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7dcaa25d8c1cd29f98604e1121bf8fddcc630e75a3c5fbcb0076b69f1ee482b2",
+      "referenceSha256": "a0de6aebb9deb07d063c764ddcc574571992a9928d6d298330bb5605cf8cb0ae",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0224",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "c3f02dd5fc821ca3dabbca83e32bef95e2dd5255294cdf19f2c6e0ee7627eed8",
+      "referenceSha256": "b96c7ed13bb7cb10ceb45fc10951f9bbaba89931c33a353c30b1e3ea54ffe732",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0225",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a346ce0471a314a3cdae6fd2ad41b186e98d981fc771dbfe6ee9bf386eb9ab89",
+      "referenceSha256": "e86971c0870310576f4fdf5a4f884df278ccccc65f0732b0e9a5cc66bfcd6e20",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0226",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "71f317f67b04400eccf5c1f0944bcaed38da94b09b9c352beb6bebd3c703400f",
+      "referenceSha256": "28d2c54a240abace1940636d98f5dc501ad6bfd6f0037c5ce4d5802e2e197882",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0227",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b8c004c28f63910f4c2504e2f8d2845eaf3fd5072ca7d20a837eac6b6fa06828",
+      "referenceSha256": "1c2a13d0d550194c29cf549ffec0935c0f800b7a23ffc4f004ef57b908b86092",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0228",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "af43be5d7ed37fe1ac5773614eacf3d3877593bc0f265c0cf335ce01c5dd0f95",
+      "referenceSha256": "e7491e025015df0acd637e8f40b55271a19fcbf4393c16d6c883f174f8df6684",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0229",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "6d9bd0dc512da2770452ad7be2587cb43dd2ffe129d89dd98ba8a3afbbe46d0b",
+      "referenceSha256": "b0bcd86bd1e7831a7fa14f9e4269a74606f86fc1bd84689f355bf13e6af83af6",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0230",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d3ada5c8341b5f7d92d9288bcac7e9cf4b8f2fd2f710991c9ee3311fc2de2a95",
+      "referenceSha256": "94ee8a27d2877f47603d862eb38260e22b0a434122c89cfcaa6a0ca25cc10412",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0231",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "655b9df4ee55dd84608bae197c68a309ddf1c730554569d387f11bcd08f93652",
+      "referenceSha256": "de8446c62217e7ba57189ea858a3da59e331df0c7ef24d05785fed7089080b9a",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0232",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "98d197136b7d0a13772b95391ab19907776ccbdecdb232ec7e842ecf47e55d85",
+      "referenceSha256": "40cb648c0413be63f09e6cb2bbb6f0cce83dbc0848281b63fc7f3aae3d623783",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0233",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d8a08e96dda7aaa0dc9b4279dac19c30a10747ae26fba775d52ee5c53f9676dd",
+      "referenceSha256": "c98dde414f9f94745a6bd1a5d38e1816cdee56060a3fafad307ec063845dc7de",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0234",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5e59afbda610ae85c803a5ee64178a2e4f0923d3a202a7388e8564b645fcbc90",
+      "referenceSha256": "40b19671ba5f0d4151feb499d70704bba34e3a29f21eb947f60e1ededa81e375",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0235",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "5c3cbf73b6fc322a5acfd36fbeb94b45b2ffd85734ddaf8004c7e9b351108a73",
+      "referenceSha256": "c31a323026053d91e26b61ab19de238d09e35661dfee2e1810f608a4feeeef9a",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0236",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ecdc78e173a92f328d482f1af022a5f76711c30c2bbe714ed593de6d23df7e18",
+      "referenceSha256": "2d9b6c409cb8fe2c6a4e1e666edb07f671b7c1cf176d08dbd60560c1663fdadb",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0237",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e3c0871fcb96fea5ba0092e7e92f7e4a1166239c63a21bd028d58b1bb02070fe",
+      "referenceSha256": "cb443bbfdafac16ecbced8c96601d4c54f3a27ee07fce485ab3627127266f186",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0238",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "3a9f179d7cb06af1824be66bec93f05e1a849a2b25b460b63e05b8d0775bd055",
+      "referenceSha256": "c419159a8874083f0745497a1bca6cdfb046e042040d5487f65cb6a12f6eaf99",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0239",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ce55af987d7b6d50417b277ef888ee1910f026527ca5f8d8b5d8949190ee6dab",
+      "referenceSha256": "95bcaf4b17a37be7fff80ca5c31f25411bf65b22761ac113987a02d3cc478415",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0240",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7e0b5a6b48f59cf3ef84d499a48cc8e2495acd079e38d12b22293f3bbec70b47",
+      "referenceSha256": "b04910ae66b18911d101897690b3df247a33f396817985af6bc50c0b95179551",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0241",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1c29f843b9818f4bce2d2dd3e7d32865371d40a63d63f334272dbde9d1e71d15",
+      "referenceSha256": "60fb55f74fafc9e7fac258520d78df75d7ce3b80c6cdffd9882909c5a3727397",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0242",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a6b8845f5a0ceb394f759659e27720f724b912d13c230e139cedafedabf3ec3c",
+      "referenceSha256": "9c7672b80c8d9a69b9b0bd04688cf140e7a77537475cc19c182677f92e3bf78e",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0243",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "f6033c42a8733ad6475b3c6317eb78263fbd25d2df3bf632cced45db1b1f007b",
+      "referenceSha256": "7b2e747109e84eb32858fe1bb45c12ae8308b7a7800cd580c1042b1ba21d7630",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0244",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "c0c8f921e01325395a0cc970ed524d3d5658c37d401ee03cde6fe45b45e5ca5b",
+      "referenceSha256": "833a13d5ed6b34d4c54c23910b2f3aca48f907e84ed9dffb19170a35a1a22bea",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0245",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d392d82c82fd7154b941559de9fa565b6b42be22694bf439e8a92e6aa63bba93",
+      "referenceSha256": "58a184c71c52ebe7e17d44d152abd810b59d754f9cf07ac8eaebd462e9abe501",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0246",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "85c19dcb4e38e4349040035618370d7a751aaf41c82be9c759361b1c74be32e5",
+      "referenceSha256": "93d30097f7cf632e057ff21ead75fb96ce5ef22900560fb4610e86cfac3439d5",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0247",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7de60b483027da9ad6df8af9809f5c7331c575ebc879eb1417cdd79be6ccca31",
+      "referenceSha256": "f053d5022c9895d7f0bb440f8ac6b04e521ef9ba3940b2878f229a342d945ba4",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0248",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "6960a5abd087fcc12575de86a66f45c152a378d672c53c8f2b53103cede46b3a",
+      "referenceSha256": "3cac97954b6f21cc9852a473c7fae35152ab77edb47706f802a6eb04a40a687f",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0249",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "3b65a33cd24f482629d768437ee9d4f03f14eff089c16903093168fd0a7697d1",
+      "referenceSha256": "047f4a6cc542aa3de0a5249644359b0f831f05193a5a33dd3b5a6746eb1a1183",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0250",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2bf1c8303a9dcddb60b089fb8053450ea45b4755702f382772fe3debc2a98f21",
+      "referenceSha256": "91fa3b995c3ec346248eb041a171e3f892061c2c7848f5e3db738fe3c00bd2af",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0251",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "37886bd33800d5eafd8e5bab1f33c793fccbcc5f6cf41ef15d31e140a30159c3",
+      "referenceSha256": "c58c3210c81130d044a6beae7e0b0e0444306e1e424848888ab2634f13ab26d1",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0252",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "f74dc3207eab208cefcf9c43adec54be80f2732127f8f3b540a31e6dc56386cb",
+      "referenceSha256": "109b11c5ff529b13c89b1ab019757f3decdbedfef0bef480456608f580ae185c",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0253",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1aa3074e7fa535159174de75d506459e4632a5fca691c069f0b2bde33e6d2895",
+      "referenceSha256": "5ee603fdc40cac3befa035ef38610269b9d56ade680ac7e8637c202608debca3",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0254",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "df161c190ce0fa8c7441c8490125bbedc0a47196c00cabae4b223284ba5dd6de",
+      "referenceSha256": "8a5501b0f07af3ea29590bab115197ddf0c9e8590a899141bc2d42d182e34eee",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0255",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "39e98faaff4d60ff9add782167b6583fb53055022d30b4d5ce7d304fb1685b69",
+      "referenceSha256": "7fca681146ed0887fa6863d7b899074d32358288fe53b99524ae14069bca4337",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0256",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8943ae1f03bb0571186bcb6d362ae2be32fbc32adebbae1a4d76fec20fc2086f",
+      "referenceSha256": "ebafc862d6096fb40286b607f2cd13a69f77afe42ee619418515c0a0630d601c",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0257",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "3c55bc471d63d701a26bdf723b21ccb5295c2191a0f04f1b0a0c5bd68b4199f3",
+      "referenceSha256": "76bc2cff3dcb718677169a9b1d0b211f32e5ecaf0264c2cbb949bfe83b05369f",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0258",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9352f85720eddbc452618925e3f7b328cee0cb54883ec4e86af735be025c4c64",
+      "referenceSha256": "17dd5695d4b34ee6656554e6b2aa8d10144922a4f1d8095a9fd3f3716264c8ae",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0259",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a45cd2fa2bc758ba346b5741a387d63c49e6b166bb6660f2af495ac3a6cbb947",
+      "referenceSha256": "b8503275fce28631dc2a9297439db0c524231b5733a7148750001e885289add1",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0260",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "4ba193d4f052fd66bbb6301dbae24382a99493dfc4d362a0b653e672e225121b",
+      "referenceSha256": "0c1d33eab4dd06a29879890943a61d69061f4e5ab3871d17a2100b117968371e",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0261",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "232716d45cd24f8f7b5c05a9ae4e44d299416508131e08d04ff277fa94677bde",
+      "referenceSha256": "288a4e1da11a90cedbd340aee2db796ddae92400c0a7464d1ca8dce030fc1d5b",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0262",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1be3a2e2464cd138d7f72cf0bba82d38c7f95c5a6d0c5b3fa4b13a1d860e2f07",
+      "referenceSha256": "84ce68c5f891ccc29395639571e1c7211f3e7b3f723e106b935d01971f46cd5e",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0263",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ded2150e06138ee43f2ca98fe6534f8ba9ff92e1751829a5f5875ab4cf3e4f2a",
+      "referenceSha256": "59b5e5cf6ee429f74c7747bf2e74512f275b35f393f44171db8fa619669cfe45",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0264",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "c1df947b4dca99d990eda57176cc4c7b86a7c90bbba3e0c54319898fd4737bdb",
+      "referenceSha256": "0760f15384105dde994396541d4661213c6ed977585ca969653e37871b98fb21",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0265",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d12c3f9aa00888e137198b645af7852c1b0c9a7594c8b6efe35f676213f0bc60",
+      "referenceSha256": "f4b722b2af67a73cfa3a7d5dcdd2d54ee8889b330b47fd2d384633e01040b1ec",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0266",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e9f5a956b1b02380641d755cf85b6f19ea824a39c28fc4615458018e6c7c1c0f",
+      "referenceSha256": "2b9cb3a96c163251bdbefc3b48f4640d4ba54427bcc9e80a86a15e29946f0d70",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0267",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "d50738be824b0495aed9055d11b83d2c53c0a03230892116fc3f3bbbab59f3af",
+      "referenceSha256": "713a26344f868e05de4a758662a44bca8bc8ddb3de2be84d2a9853e6680b4139",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0268",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "3ebeb6117e2174be7395cc2337e1e32705af6a6690dc50d0a3e82ab0347cf9b2",
+      "referenceSha256": "1260d442f6d30144da8601d8c586ebff52cff8e6a55c9d7f9a30a2194f02d611",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0269",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a978f2d2f2f2e776df96eb688d655e757152494e8066b8b00c10138a090f4fdc",
+      "referenceSha256": "e1b3368df00e833ce9d54abd55b897b33b4a527226e4732a0c6d41ec38e6d91f",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0270",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "99f26b4bc444dca4395c3eb4131f82622e1b4351556edc39a163702a7dd6fe7e",
+      "referenceSha256": "a310cf5e06c252cdd636d80357c8f6a9ad0177ef215f6d2f88cfbdebec26d944",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0271",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "15415f9f4e4d56165a5c825f7fda080e70b0da6984f46f51404068f8eb3d8d9a",
+      "referenceSha256": "bc37bf32727c7cf1cdb343e8bee194a7ba79fe9af8029c1ed6db9cffa80e345b",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0272",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "777963330ea427644783ba1c8b8bedf04dc9ec18a8f93947e28d5fd82b9e19a5",
+      "referenceSha256": "69b43aaf46294b2a922f23ca9d81189c1d6769a3d8923f8513a1123fb25cd8db",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0273",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "721276384310834567d6d2754edf65ca715cb902ad777481bb0e155cfa6f6f4a",
+      "referenceSha256": "c75e4b0a4b5c4ced03d2990d6df12fd84d609938134c189f66f57575869082bd",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0274",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "472cbe7104601db026177574c303350d17401731715395bc4716a8563a727a05",
+      "referenceSha256": "e1fe805d3d814145408b5b88d58de2168e632484a4a5a97c258dc65556e6ef60",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0275",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "b80c5323171675b0b188266452f5d883fcf7b178d405bdc299fb370042739081",
+      "referenceSha256": "ac5f8862b8f0b7c366e20015e654f21b1ee994ac5218ca22e6aef1f6e8f07bb4",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0276",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "47b9e04ba27b05cfd50035036a2fcd87a8bcfb50c27b32edd43ad93d61026c43",
+      "referenceSha256": "28ce74aacea47b95db258ff101cae1d67a74f5dd91de243d0bad98b63ec261cf",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0277",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "4577866d66eae7554dfb46a0db0361796e295af23280ba3d871d01d68e8af185",
+      "referenceSha256": "6ca2733204983ed66c19a9e85c76ad41332f5dda6fa0667f60887bfa5ba420df",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0278",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "637b25247c86b9fa0d7aab892ea142fee760bffdfc92267995bab69dd8a6cd60",
+      "referenceSha256": "95b8c02f0e9106c8f57d68d9c99a4fafc11c831e80f067fd84dc55146f0052f0",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0279",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "9ca24e864b829067db9b4b9e9d89932d66a1e3b3d131b56396d062365dbcb668",
+      "referenceSha256": "e83cc994552d8d040d2eaffc6fe50f893dd1826dab20e18df4cc23a455a02844",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0280",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7db44fb1fb06c5affa45f2fd770e8726ee203635436859fe17477b3d78e1b196",
+      "referenceSha256": "7c3714e4faa5fa359c966384104c9e6bf0b81c59518527f722b8b3af238f2d76",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0281",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "84d6019a6a8197a2796fcead291bf70e7e30fd9b28f271a1b7b3785fb2b6b587",
+      "referenceSha256": "645ea5093eb007c98dd31e312fbc401f9f52be78afef1d68c5c2c23e00289207",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0282",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "540217a1c58f55173e384d4f9d15c0b4caa6b3ce3d56f1626e0df4398d49260e",
+      "referenceSha256": "c0ffd03265c88899a0ec6829fa608eb3d9933b43d68748c0999757f397fa260e",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0283",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "57340ca73e3bf067477dfea3b2fe871b3dd50bd513e4c627a31f2fb5c1c886d4",
+      "referenceSha256": "cef14d099fb69d39deff443598d1cbc172e2305aa72160428f9a84a6f4dda507",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0284",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7370e74ae595518edaa62e7fcebfc25454fa48364352cf57e3bd8e0b67e449b0",
+      "referenceSha256": "77e27899fc33d624eaa07415bfb3fb87ec8234d82fab42af961addc111118f81",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0285",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "02ff10e247b28da0988e3f6bd5b5d58d5e18bfafc1b5547fabc83ea1766a72d4",
+      "referenceSha256": "a687ad5c350287f36e0365ff4ecea40929fdbf246efcfff14866dc54e8b43596",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0286",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "66f9e2461c8f943a36c88cf6757b7fa41dff092c112b70da3a8d0548c0a7b1ea",
+      "referenceSha256": "fc6b493ee7b509a55e0e66749d53e82e75cafaf346b7dc4095468ffa45ebc11c",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0287",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0ff027ded127115c5f77b64e654d482cf359536eb864a262e16ee6e461071e3f",
+      "referenceSha256": "1864bda22bf7db83ad13f16c41ed490b94b8ac34c23dae106aa1e6412fe31916",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0288",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "4115daa90a2245b80aa1f290bf23a39c25b465a21b1fa472a039b46be43d8750",
+      "referenceSha256": "a50a269d3deb99ac622b63a3a700535890242ad73aac73b31dfcf0082e3de69c",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0289",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8257c73c026ae8d4c18802851157c33a9a6419c65e4fec28568450bed5351222",
+      "referenceSha256": "5d7c6bf17b48bae4509443639ccb6acb9b384b5f8a90dabd766437b1a87b3801",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0290",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0572f08cc1054a741c9271b35d08108d9fb4779dc5310928ec75e4b75bab162d",
+      "referenceSha256": "326c32ce9c5626a6727e99cb15ea417972162913f46c0b581ac344a19122ed4d",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0291",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "38cbb9215c4faf248521c9442c6b0998fc67382b3295439f416b05863936f2c5",
+      "referenceSha256": "2eb5bafdd1e70eb0a5726af4dafb2b0122449a408e8223632b7548554cd8aa70",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0292",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "c57b161a1b0e3acd303128939e848c4174e67c6745df5dee55855461b142a16b",
+      "referenceSha256": "5d1344a7526e8e7bd589ff864d4d367667d56c370206acd62312fb7564004857",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0293",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "074179a3066964d342a1b22cbcad7157f4499a059f2b9b21a2e9a86182aa5965",
+      "referenceSha256": "2de86e9008acec2eb6869bb166a4fdeb8d0485f7a8b84311f4e5ed01c3f642e2",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0294",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ab755049aed2fc1699123c26e1304e6cdf5dc48565cf46ef5e37ba16bbad1e1f",
+      "referenceSha256": "01abb486108a5497baa4511993a041fe5835ccc9fe822a6b1ed6bf55a20e77fd",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0295",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "edcb6bf6294d219f1074ae447f672c11951e07306595def04f6dd5d03e7980a2",
+      "referenceSha256": "f59d7a1aafc771af07385eb06fe59397d7700e1e40349bb3ad570779b39cab21",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0296",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8daad51a8e32f05bdb8b6df7d769a94fe75b04d6494f50449366847ad69fa5eb",
+      "referenceSha256": "c760f367e1058af001f18185cb6ed285a4540eaf6bc8e9e64615e9d17469b435",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0297",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "bd7e72d8b47bf6dfecf6a805b99f36c8cec15e8407ad2dae9b1bf083ed404918",
+      "referenceSha256": "8577adee216ea32d1080716a77841044275a9149c777827f04eff47f15b99a4a",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0298",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "98ceaed3b653ce8f6e81d90299e2b92b986aeeaa5c37972edad9e1d0d5cef7f1",
+      "referenceSha256": "20db18e4fadf8e6e984e3ddc6f1a8f0d5c9a6ef84e1f4736bebf1afc645e54ef",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0299",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "90375f0391a2b3a5ee5cb29c0423bca598437b67961b094795057a5f90f1aecb",
+      "referenceSha256": "9086e4a8b0ed5dcde3ea1ca4c23c82775445e767831d93ae06d3c06d8a7707a7",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0300",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "474134b04fc9f1aef9f434be5be14f67d8f842c8bd72a1693b5099a2d1716838",
+      "referenceSha256": "0de2f8764aec53042fb684fd6c32b60a13b442d1e3c9cf4189dda08316661d2b",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0301",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a7a06aacb207ceadeceb219819e313c392712ec4bb680fe7fc77873af4b950f5",
+      "referenceSha256": "2de822673639439089b74be9720351e1396c1d9a97f8fa914925a2053e26cd78",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0302",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "698ba7686a79b410437dff5b6c2799cd8b45e82cb29e24e8f571d57451d2fed3",
+      "referenceSha256": "ef5393b1a5993a93c2d541f48a26187300a27b50df98e05a0d9ea02146bbf35b",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0303",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "8a7b9829841178ebb7a8f234c03916d8c2eacfd383553ff3d0d7a8d80ecb32de",
+      "referenceSha256": "88182a7c24e20d5e797ed7dc28fc45ce64694251c53a581282b0d628cc38a011",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0304",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "609ef2225b9b4bb1b63d126f9b6dfb179ebcad41f4210aff3d3d0412f7703f43",
+      "referenceSha256": "6250117a80c57ca90b3f5c1fd6a5f010722f7c736558528bdbf6228d2653db5a",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0305",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "147197ba7f46311d190647a3d7e748057fa598c01cee0967f00a3e2870b052ce",
+      "referenceSha256": "890f17096e1882c7ff17a1619bac96b49eb57cb58f2b13e420304ed502fa8063",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0306",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "cafe080ce34bf17ad9ec3704e0f30341fd164749865c57f121b448f7ab8acbbb",
+      "referenceSha256": "1f790a39eedf93dc31b155e9aeee3aa0fda6aff8c466cc912122736a39956918",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0307",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "1a84c829489613c9c4940b5f4912ac0631b6671583d0844d37a9476e6ec4b27e",
+      "referenceSha256": "f93ef4fdba8c8aa74385d2fd37541dd31a4db3b2d7aab1314e69ba20aa40f08f",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0308",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ffb6e046b1d555a4edfd6d7b8f7ea31c34d18537d892bd32635ea09e0c89db2d",
+      "referenceSha256": "2a0f8fdb815a975f354234feb98a44839f46f3f563119f0c9cfc36fb94431fa5",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0309",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "0b07ce1bd435b85d848ba44c5c116e434697e3b98a4a4af906675eec07c18e19",
+      "referenceSha256": "81a74110282a6f8d9aa0faad7a18c20a53a2a69d0b828730f3a4fff9fca586f7",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0310",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "75c08e90b7d56d8d467464f83386353d809174ea210104aef944f8f192527940",
+      "referenceSha256": "fa278725671cdd7480fda8067f3afadd8ccc6e715e5ed6d0076bcdf92121732e",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0311",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "39339278193d8c081937a23b55969ffe16366011986552770f41d29c2090f178",
+      "referenceSha256": "d5f705312264109887454f44ea70f82046e7fa8a25cbf0967e991c1c65f782b2",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0312",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ac7852618fcc02e3dd7202a37b01cba21cf039771ea8c9d9dcf31866acdda6ae",
+      "referenceSha256": "86cdd9841aeabf0c4e25d4c6fd7d0e2baedde01fede3ec0eeb49918f7f98596d",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0313",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "2d1b3c85fde41370d068418f05eae97c7a2f7b86aebf16a7e140ca17d3969a33",
+      "referenceSha256": "b4d46fc464aec0b9174f90e3c383a2bd5be161ed4685b1516842a149991ba3e3",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0314",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "17e9a371b213460d9e170a0846374dc92bbdada2cd13c0f1723e9739e9ba69f9",
+      "referenceSha256": "94c86dadcef3a979a8bd34b380c4ae566de2892919cc0b375307edfc62909d2d",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0315",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "776569d927ffcdef285725a668ba6374f4228e704b57d8cbf1978753b0646221",
+      "referenceSha256": "dd78b8ec7698a291670ddea211688c924d5ea05d6abd7bae0fd9df78317e8658",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0316",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "aed991167571ea9aeba35326cd64857c8ff0824fc26f5f5a53b79541cb60438a",
+      "referenceSha256": "35219f45b9d5048785d94aaae5c0b4904d3c6e0ae5fdae4310dfa461c9e1010e",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0317",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "06dda3a2ab0aeb7929e35735515697d5f285bb81dbf24795f57e53959de4625c",
+      "referenceSha256": "1b163d8b07e7fb41d0fa3662bd86f6ad4e0a7674db0536b58ad719c9017858ac",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0318",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "14d5ab7b549417aa435f56d3c20a4ad02c80add192ecafd044b05470288fae38",
+      "referenceSha256": "aebebea0130c321e4e270929a225fe879786348f8e31f0ac8891f59a0845286e",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0319",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "c842886f530d1907c91147dca4808a0d6bb7a4791a139814dba9f95a70ab392f",
+      "referenceSha256": "dacfcde4f19ca37ca7592fe0e9412e2c5ca3a5f77ba1fce717b12f6d887ace59",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0320",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "bb9827b2e1522bcdd4ddde697923de78718a5887b0aa3d6db84aff982d5162ae",
+      "referenceSha256": "312c53af35eeab0880515e28ee425d7c5779e069add7b13e3d544e8de00e169c",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0321",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "ba83c23ab05ad842610a4d01f651ab29fd1118bbcf8b108a343f5920613ef2f2",
+      "referenceSha256": "44e69ce380efdb7a3fec5608f8f6c38e37b29a9c1db2636aaedf769235a8ccfd",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0322",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "4b3e35615461f31330d0a11cd3ebca278ffe86fe080796c39856be4f6302b518",
+      "referenceSha256": "27d9c94f09e3a68daf8490d4c98db7f3b8b22ebcf4860b7a08bc100d6f5ee6f0",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0323",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "a877099c85c86514bf4cb8ea770c520eee8cbf3c288d50c71160cd5f3fd91b36",
+      "referenceSha256": "71d6cae74bffde8fb650d37400b0d681adb84cda82208998941f8c331e969046",
+      "prefixes": 13,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0324",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "526f573acf6176c7b331580cae5f72e95633216aa1b0469d19051de082cc56e9",
+      "referenceSha256": "93b9c727a254db6e8385403e329bc0b39db9d1e89dc82d4838a695f86ed85bd4",
+      "prefixes": 14,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0325",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "eda7b2197acd22992496e20c35a53a1713b59ab2d60f11338d6abe031f256a3f",
+      "referenceSha256": "55a5e0700a8a26c1d402ae84949275180ba09e98faa7cd58cd589a2f17f9ee6f",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0326",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "e1006738a4b64c4243cd35010521a181a1fd9b5303b58f6d0b18bdaaed1be88c",
+      "referenceSha256": "5f0649d4eb6d24e6f84500a97fab4c655f1f8840ae3fab7f8d22deb9387f10d5",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0327",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "943ce990c6506d6530dbcac03a7406c47c1dcb8e7e2a900b2bbef649ec26ebb1",
+      "referenceSha256": "287c167a55eccfad7c0f58469d5af47dbca9ecfaa5273d88bf4861d4a5394317",
+      "prefixes": 12,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0328",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "3f518657aff920af5c958f249ec84742bed72ae8580333633c2e495f3a29ba70",
+      "referenceSha256": "c5dafb0615499c0ec1df756a0a56fc54521c354a96ad32e7f6bf6f54d88ecafb",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0329",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "cdc22b321f9ec80062f76ac7108058ad09b03bc92a07e09d30ef8a08276a27ea",
+      "referenceSha256": "afc36877e23192fe5a4c750c445ff5b9c56d32bc635b1033829d0ba77a23c521",
+      "prefixes": 10,
+      "referenceOrigin": "baseline:public-root"
+    },
+    {
+      "id": "semi-0330",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "3381eb593fc6e38d91f61889acd29df99e0958a759d7c332bccf9d2e8caa5c6c",
+      "referenceSha256": "10e0a44d9e1913a0a551f9f19e966288b17034089d9439a5e00dd814d702d989",
+      "prefixes": 11,
+      "referenceOrigin": "baseline:public-root"
+    }
+  ]
+}

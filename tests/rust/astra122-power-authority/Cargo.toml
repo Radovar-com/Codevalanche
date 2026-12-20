@@ -1,0 +1,20 @@
+[package]
+name = "astra122-power-authority"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-desktop-domain-api = { path = "../../../desktop/domains/api" }
+codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
+platform = { package = "codevalanche-platform-tests", path = "../codevalanche-platform" }
+serde_json = "1"
+serde = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

@@ -1,0 +1,23 @@
+{
+ "revizieInitiala": "5fbf4f69c9fbe06b93db4a89de088c9051c647a5",
+ "apeluri": {
+  "desktop/src-tauri/src/fn7_host/ports.rs|Collaborators": 1,
+  "desktop/src-tauri/src/native_composition/agents.rs|RunRuntimeOwners": 1,
+  "desktop/src-tauri/src/native_composition/agents.rs|WorkspaceOwners": 1,
+  "desktop/src-tauri/src/native_composition/agents_automations.rs|BeatHealth": 1,
+  "desktop/src-tauri/src/native_composition/agents_automations_housekeeping.rs|ExpiryReport": 1,
+  "desktop/src-tauri/src/native_composition/agents_owners_browser.rs|State": 1,
+  "desktop/src-tauri/src/native_composition/agents_owners_computer.rs|SessionRegistry": 1,
+  "desktop/src-tauri/src/native_composition/agents_owners_host.rs|ConversationRunAdmission": 1,
+  "desktop/src-tauri/src/native_composition/agents_owners_host.rs|GrantState": 1,
+  "desktop/src-tauri/src/native_composition/agents_owners_host.rs|RunContexts": 1,
+  "desktop/src-tauri/src/native_composition/agents_owners_plans.rs|ReplaySupport": 1,
+  "desktop/src-tauri/src/native_composition/agents_owners_plans.rs|ShellEffects": 1,
+  "desktop/src-tauri/src/native_composition/agents_owners_write_safety.rs|BaselineCapture": 1,
+  "desktop/src-tauri/src/native_composition/agents_owners_write_safety.rs|WorkspaceState": 1,
+  "desktop/src-tauri/src/native_composition/agents_tools.rs|Offer": 1,
+  "desktop/src-tauri/src/native_composition/agents_tools.rs|ToolEnv": 1,
+  "desktop/src-tauri/src/native_composition/codex_sandbox.rs|ProbeCache": 1,
+  "desktop/src-tauri/src/native_composition/projects.rs|AgentRuntimeOwners": 1
+ }
+}

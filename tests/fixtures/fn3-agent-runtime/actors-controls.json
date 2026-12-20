@@ -1,0 +1,26 @@
+{
+  "source": "lib/desktop/claudeCliLiveControl.ts",
+  "effort": {
+    "type": "control_request",
+    "request_id": "codevalanche_apply_flag_settings_fixture",
+    "request": {
+      "subtype": "apply_flag_settings",
+      "settings": {
+        "effortLevel": "future-effort"
+      }
+    }
+  },
+  "permission": {
+    "type": "control_request",
+    "request_id": "codevalanche_set_permission_mode_fixture",
+    "request": {
+      "subtype": "set_permission_mode",
+      "mode": "acceptEdits"
+    }
+  },
+  "unrelated": false,
+  "matched": true,
+  "result": {
+    "ok": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "version": "0.156.1",
+  "fields": [
+    "model",
+    "instructions",
+    "input",
+    "tools",
+    "tool_choice",
+    "parallel_tool_calls",
+    "reasoning",
+    "store",
+    "stream",
+    "include",
+    "prompt_cache_key",
+    "client_metadata"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "H16",
+  "label": "Intel Arc 4 GiB",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 25769803776,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "Intel Arc synthetic 4",
+      "vramBytes": 4294967296,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 3865470566,
+  "shared": false,
+  "backend": "vulkan"
+}

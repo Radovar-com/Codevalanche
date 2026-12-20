@@ -1,0 +1,399 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "AuthorityProjectionV1": {
+      "additionalProperties": false,
+      "properties": {
+        "authorityId": {
+          "type": "string"
+        },
+        "automationId": {
+          "type": "string"
+        },
+        "cooldownUntilMs": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "createdAtMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "definitionFingerprint": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "misfirePolicy": {
+          "$ref": "#/definitions/MisfirePolicyV1"
+        },
+        "retryPolicy": {
+          "$ref": "#/definitions/RetryPolicyV1"
+        },
+        "revision": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "schedule": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ScheduleSpecV1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "workspaceRootDigest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "authorityId",
+        "automationId",
+        "workspaceRootDigest",
+        "revision",
+        "fingerprint",
+        "createdAtMs",
+        "enabled",
+        "timeZone",
+        "schedule",
+        "misfirePolicy",
+        "retryPolicy",
+        "cooldownUntilMs",
+        "definitionFingerprint"
+      ],
+      "type": "object"
+    },
+    "DeliveryIdentityV1": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "authorityId": {
+              "type": "string"
+            },
+            "scheduledForMs": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": {
+              "const": "schedule",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "authorityId",
+            "scheduledForMs"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "attempt": {
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "authorityId": {
+              "type": "string"
+            },
+            "rootOccurrenceId": {
+              "type": "string"
+            },
+            "sourceDeliveryId": {
+              "type": "string"
+            },
+            "sourceRunId": {
+              "type": "string"
+            },
+            "type": {
+              "const": "retry",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "authorityId",
+            "rootOccurrenceId",
+            "sourceDeliveryId",
+            "sourceRunId",
+            "attempt"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "authorityId": {
+              "type": "string"
+            },
+            "invocationSequence": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "manualOfRunId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "manual",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "authorityId",
+            "invocationSequence",
+            "manualOfRunId"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DeliveryKindV1": {
+      "enum": [
+        "scheduled",
+        "catch_up",
+        "retry",
+        "manual"
+      ],
+      "type": "string"
+    },
+    "DeliveryLeaseV1": {
+      "additionalProperties": false,
+      "properties": {
+        "authorityId": {
+          "type": "string"
+        },
+        "claimId": {
+          "type": "string"
+        },
+        "claimedAtMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "definitionFingerprint": {
+          "type": "string"
+        },
+        "deliveryId": {
+          "type": "string"
+        },
+        "deliveryKind": {
+          "$ref": "#/definitions/DeliveryKindV1"
+        },
+        "heartbeatAtMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "identity": {
+          "$ref": "#/definitions/DeliveryIdentityV1"
+        },
+        "leaseExpiresAtMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "leaseOwnerId": {
+          "type": "string"
+        },
+        "retryPolicy": {
+          "$ref": "#/definitions/RetryPolicyV1"
+        },
+        "rootOccurrenceId": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "authorityId",
+        "claimId",
+        "leaseOwnerId",
+        "deliveryId",
+        "runId",
+        "deliveryKind",
+        "identity",
+        "rootOccurrenceId",
+        "definitionFingerprint",
+        "retryPolicy",
+        "claimedAtMs",
+        "heartbeatAtMs",
+        "leaseExpiresAtMs"
+      ],
+      "title": "DeliveryLeaseV1",
+      "type": "object"
+    },
+    "MisfirePolicyV1": {
+      "enum": [
+        "run_once",
+        "skip"
+      ],
+      "type": "string"
+    },
+    "RetryPolicyV1": {
+      "additionalProperties": false,
+      "properties": {
+        "baseDelayMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "maxAttempts": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxDelayMs": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "retryCanceled": {
+          "type": "boolean"
+        },
+        "strategy": {
+          "$ref": "#/definitions/RetryStrategyV1"
+        }
+      },
+      "required": [
+        "strategy",
+        "maxAttempts",
+        "baseDelayMs",
+        "maxDelayMs",
+        "retryCanceled"
+      ],
+      "type": "object"
+    },
+    "RetryStrategyV1": {
+      "enum": [
+        "none",
+        "fixed",
+        "exponential"
+      ],
+      "type": "string"
+    },
+    "SchedulePresetV1": {
+      "enum": [
+        "hourly",
+        "daily",
+        "weekdays",
+        "weekly"
+      ],
+      "type": "string"
+    },
+    "ScheduleSpecV1": {
+      "additionalProperties": false,
+      "properties": {
+        "hour": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "minute": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "preset": {
+          "$ref": "#/definitions/SchedulePresetV1"
+        },
+        "weekday": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "preset",
+        "hour",
+        "minute",
+        "weekday"
+      ],
+      "type": "object"
+    }
+  },
+  "properties": {
+    "authorityId": {
+      "type": "string"
+    },
+    "claimId": {
+      "type": "string"
+    },
+    "claimedAtMs": {
+      "format": "int64",
+      "type": "integer"
+    },
+    "definitionFingerprint": {
+      "type": "string"
+    },
+    "deliveryId": {
+      "type": "string"
+    },
+    "deliveryKind": {
+      "$ref": "#/definitions/DeliveryKindV1"
+    },
+    "heartbeatAtMs": {
+      "format": "int64",
+      "type": "integer"
+    },
+    "identity": {
+      "$ref": "#/definitions/DeliveryIdentityV1"
+    },
+    "leaseExpiresAtMs": {
+      "format": "int64",
+      "type": "integer"
+    },
+    "leaseOwnerId": {
+      "type": "string"
+    },
+    "retryPolicy": {
+      "$ref": "#/definitions/RetryPolicyV1"
+    },
+    "rootOccurrenceId": {
+      "type": "string"
+    },
+    "runId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "authorityId",
+    "claimId",
+    "leaseOwnerId",
+    "deliveryId",
+    "runId",
+    "deliveryKind",
+    "identity",
+    "rootOccurrenceId",
+    "definitionFingerprint",
+    "retryPolicy",
+    "claimedAtMs",
+    "heartbeatAtMs",
+    "leaseExpiresAtMs"
+  ],
+  "title": "DeliveryLeaseV1",
+  "type": "object"
+}

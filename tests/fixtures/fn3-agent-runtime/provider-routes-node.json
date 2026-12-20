@@ -1,0 +1,3841 @@
+{
+  "source": "actual incumbent code: codevalancheApiKeyHarnessGateways.ts, claudeCliLocalEngineHome.ts, codexCliLocalEngineHome.ts, codevalancheDesktopSafeExecutionEnv.ts, claudeCliRunCredentialBinding.ts, codevalancheDesktopCodexRuntimeIdentity.ts, codevalancheDesktopLocalServerCapacity.ts",
+  "now": 1000000,
+  "gateways": {
+    "rows": [
+      {
+        "driverId": "deepseek",
+        "harnessId": "claude-code",
+        "dialect": "anthropic_messages",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "credentialEnvKey": "DEEPSEEK_API_KEY",
+        "vendorLabel": "DeepSeek",
+        "wireModelIds": {
+          "deepseek-flash": "deepseek-flash",
+          "deepseek-v4-pro": "deepseek-v4-pro",
+          "deepseek-chat": "deepseek-flash",
+          "deepseek-reasoner": "deepseek-flash"
+        }
+      },
+      {
+        "driverId": "zai",
+        "harnessId": "claude-code",
+        "dialect": "anthropic_messages",
+        "baseUrl": "https://api.z.ai/api/anthropic",
+        "credentialEnvKey": "ZAI_API_KEY",
+        "vendorLabel": "Z.ai",
+        "wireModelIds": {}
+      },
+      {
+        "driverId": "moonshot",
+        "harnessId": "claude-code",
+        "dialect": "anthropic_messages",
+        "baseUrl": "https://api.moonshot.ai/anthropic",
+        "credentialEnvKey": "MOONSHOT_API_KEY",
+        "vendorLabel": "Moonshot",
+        "wireModelIds": {}
+      },
+      {
+        "driverId": "grok",
+        "harnessId": "codex",
+        "dialect": "openai_chat",
+        "baseUrl": "https://api.x.ai/v1",
+        "credentialEnvKey": "XAI_API_KEY",
+        "vendorLabel": "xAI",
+        "wireModelIds": {}
+      },
+      {
+        "driverId": "meta",
+        "harnessId": "codex",
+        "dialect": "openai_chat",
+        "baseUrl": "https://api.llama.com/compat/v1",
+        "credentialEnvKey": "META_API_KEY",
+        "vendorLabel": "Meta Llama",
+        "wireModelIds": {}
+      }
+    ],
+    "wireCases": [
+      {
+        "driverId": "deepseek",
+        "model": "deepseek-flash",
+        "wire": "deepseek-flash"
+      },
+      {
+        "driverId": "deepseek",
+        "model": "deepseek-v4-pro",
+        "wire": "deepseek-v4-pro"
+      },
+      {
+        "driverId": "deepseek",
+        "model": "deepseek-chat",
+        "wire": "deepseek-flash"
+      },
+      {
+        "driverId": "deepseek",
+        "model": "deepseek-reasoner",
+        "wire": "deepseek-flash"
+      },
+      {
+        "driverId": "deepseek",
+        "model": "glm-5.2",
+        "wire": "glm-5.2"
+      },
+      {
+        "driverId": "deepseek",
+        "model": "kimi-k3",
+        "wire": "kimi-k3"
+      },
+      {
+        "driverId": "deepseek",
+        "model": "grok-4",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "deepseek",
+        "model": " grok-4 ",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "deepseek",
+        "model": "",
+        "wire": ""
+      },
+      {
+        "driverId": "deepseek",
+        "model": "  ",
+        "wire": ""
+      },
+      {
+        "driverId": "zai",
+        "model": "deepseek-flash",
+        "wire": "deepseek-flash"
+      },
+      {
+        "driverId": "zai",
+        "model": "deepseek-v4-pro",
+        "wire": "deepseek-v4-pro"
+      },
+      {
+        "driverId": "zai",
+        "model": "deepseek-chat",
+        "wire": "deepseek-chat"
+      },
+      {
+        "driverId": "zai",
+        "model": "deepseek-reasoner",
+        "wire": "deepseek-reasoner"
+      },
+      {
+        "driverId": "zai",
+        "model": "glm-5.2",
+        "wire": "glm-5.2"
+      },
+      {
+        "driverId": "zai",
+        "model": "kimi-k3",
+        "wire": "kimi-k3"
+      },
+      {
+        "driverId": "zai",
+        "model": "grok-4",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "zai",
+        "model": " grok-4 ",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "zai",
+        "model": "",
+        "wire": ""
+      },
+      {
+        "driverId": "zai",
+        "model": "  ",
+        "wire": ""
+      },
+      {
+        "driverId": "moonshot",
+        "model": "deepseek-flash",
+        "wire": "deepseek-flash"
+      },
+      {
+        "driverId": "moonshot",
+        "model": "deepseek-v4-pro",
+        "wire": "deepseek-v4-pro"
+      },
+      {
+        "driverId": "moonshot",
+        "model": "deepseek-chat",
+        "wire": "deepseek-chat"
+      },
+      {
+        "driverId": "moonshot",
+        "model": "deepseek-reasoner",
+        "wire": "deepseek-reasoner"
+      },
+      {
+        "driverId": "moonshot",
+        "model": "glm-5.2",
+        "wire": "glm-5.2"
+      },
+      {
+        "driverId": "moonshot",
+        "model": "kimi-k3",
+        "wire": "kimi-k3"
+      },
+      {
+        "driverId": "moonshot",
+        "model": "grok-4",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "moonshot",
+        "model": " grok-4 ",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "moonshot",
+        "model": "",
+        "wire": ""
+      },
+      {
+        "driverId": "moonshot",
+        "model": "  ",
+        "wire": ""
+      },
+      {
+        "driverId": "grok",
+        "model": "deepseek-flash",
+        "wire": "deepseek-flash"
+      },
+      {
+        "driverId": "grok",
+        "model": "deepseek-v4-pro",
+        "wire": "deepseek-v4-pro"
+      },
+      {
+        "driverId": "grok",
+        "model": "deepseek-chat",
+        "wire": "deepseek-chat"
+      },
+      {
+        "driverId": "grok",
+        "model": "deepseek-reasoner",
+        "wire": "deepseek-reasoner"
+      },
+      {
+        "driverId": "grok",
+        "model": "glm-5.2",
+        "wire": "glm-5.2"
+      },
+      {
+        "driverId": "grok",
+        "model": "kimi-k3",
+        "wire": "kimi-k3"
+      },
+      {
+        "driverId": "grok",
+        "model": "grok-4",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "grok",
+        "model": " grok-4 ",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "grok",
+        "model": "",
+        "wire": ""
+      },
+      {
+        "driverId": "grok",
+        "model": "  ",
+        "wire": ""
+      },
+      {
+        "driverId": "meta",
+        "model": "deepseek-flash",
+        "wire": "deepseek-flash"
+      },
+      {
+        "driverId": "meta",
+        "model": "deepseek-v4-pro",
+        "wire": "deepseek-v4-pro"
+      },
+      {
+        "driverId": "meta",
+        "model": "deepseek-chat",
+        "wire": "deepseek-chat"
+      },
+      {
+        "driverId": "meta",
+        "model": "deepseek-reasoner",
+        "wire": "deepseek-reasoner"
+      },
+      {
+        "driverId": "meta",
+        "model": "glm-5.2",
+        "wire": "glm-5.2"
+      },
+      {
+        "driverId": "meta",
+        "model": "kimi-k3",
+        "wire": "kimi-k3"
+      },
+      {
+        "driverId": "meta",
+        "model": "grok-4",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "meta",
+        "model": " grok-4 ",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "meta",
+        "model": "",
+        "wire": ""
+      },
+      {
+        "driverId": "meta",
+        "model": "  ",
+        "wire": ""
+      }
+    ],
+    "lookup": [
+      {
+        "driverId": "deepseek",
+        "found": true
+      },
+      {
+        "driverId": "zai",
+        "found": true
+      },
+      {
+        "driverId": "moonshot",
+        "found": true
+      },
+      {
+        "driverId": "grok",
+        "found": true
+      },
+      {
+        "driverId": "meta",
+        "found": true
+      },
+      {
+        "driverId": "openai",
+        "found": false
+      },
+      {
+        "driverId": "anthropic",
+        "found": false
+      },
+      {
+        "driverId": "gemini",
+        "found": false
+      },
+      {
+        "driverId": "lmstudio",
+        "found": false
+      },
+      {
+        "driverId": "",
+        "found": false
+      }
+    ],
+    "byHarness": {
+      "claude-code": [
+        "deepseek",
+        "zai",
+        "moonshot"
+      ],
+      "codex": [
+        "grok",
+        "meta"
+      ]
+    },
+    "maxRetries": 5
+  },
+  "claude": {
+    "baseUrls": [
+      {
+        "input": "http://127.0.0.1:1234",
+        "output": "http://127.0.0.1:1234"
+      },
+      {
+        "input": "http://127.0.0.1:1234/",
+        "output": "http://127.0.0.1:1234"
+      },
+      {
+        "input": "http://127.0.0.1:1234///",
+        "output": "http://127.0.0.1:1234"
+      },
+      {
+        "input": "https://api.deepseek.com/anthropic",
+        "output": "https://api.deepseek.com/anthropic"
+      },
+      {
+        "input": "https://api.z.ai/api/anthropic",
+        "output": "https://api.z.ai/api/anthropic"
+      },
+      {
+        "input": "http://127.0.0.1:1234/v1",
+        "output": null
+      },
+      {
+        "input": "http://127.0.0.1:1234/v1/",
+        "output": null
+      },
+      {
+        "input": "",
+        "output": null
+      },
+      {
+        "input": "   ",
+        "output": null
+      },
+      {
+        "input": "not a url",
+        "output": null
+      },
+      {
+        "input": "ftp://host/x",
+        "output": null
+      },
+      {
+        "input": "file:///x",
+        "output": null
+      },
+      {
+        "input": "http://[::1]:8080",
+        "output": "http://[::1]:8080"
+      },
+      {
+        "input": "http://localhost:8080/v1x",
+        "output": "http://localhost:8080/v1x"
+      },
+      {
+        "input": "http://u:p@127.0.0.1/",
+        "output": "http://u:p@127.0.0.1"
+      },
+      {
+        "input": "http://127.0.0.1:1234?x=1",
+        "output": "http://127.0.0.1:1234?x=1"
+      }
+    ],
+    "homes": [
+      {
+        "name": "deepseek",
+        "driverId": "deepseek",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "token": "sk-ds-fixture",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "modelId": "deepseek-flash",
+        "home": "claude-local-sessions/b529f515fa0ea4676a060c9f4b3d0ef2279a3d2d729ba44dda7f5644740955f2",
+        "env": {
+          "CLAUDE_CONFIG_DIR": "<home>",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture"
+        },
+        "files": {
+          ".claude.json": "{\n  \"hasCompletedOnboarding\": true\n}\n",
+          "codevalanche-local-session.json": "{\"version\":1,\"identity\":[\"ws-1\",\"conv-1\",\"deepseek-flash\",\"https://api.deepseek.com/anthropic\"]}\n"
+        }
+      },
+      {
+        "name": "deepseek-other-conversation",
+        "driverId": "deepseek",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "token": "sk-ds-fixture",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-2",
+        "modelId": "deepseek-flash",
+        "home": "claude-local-sessions/66cacebc56a0617e9478312b4fa2789a6b29d99371a48d6872555bbfd9c762a9",
+        "env": {
+          "CLAUDE_CONFIG_DIR": "<home>",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture"
+        },
+        "files": {
+          ".claude.json": "{\n  \"hasCompletedOnboarding\": true\n}\n",
+          "codevalanche-local-session.json": "{\"version\":1,\"identity\":[\"ws-1\",\"conv-2\",\"deepseek-flash\",\"https://api.deepseek.com/anthropic\"]}\n"
+        }
+      },
+      {
+        "name": "deepseek-other-model-same-home",
+        "driverId": "deepseek",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "token": "sk-ds-other",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "modelId": "deepseek-v4-pro",
+        "home": "claude-local-sessions/b529f515fa0ea4676a060c9f4b3d0ef2279a3d2d729ba44dda7f5644740955f2",
+        "env": {
+          "CLAUDE_CONFIG_DIR": "<home>",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-other",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-other"
+        },
+        "files": {
+          ".claude.json": "{\n  \"hasCompletedOnboarding\": true\n}\n",
+          "codevalanche-local-session.json": "{\"version\":1,\"identity\":[\"ws-1\",\"conv-1\",\"deepseek-v4-pro\",\"https://api.deepseek.com/anthropic\"]}\n"
+        }
+      },
+      {
+        "name": "zai",
+        "driverId": "zai",
+        "baseUrl": "https://api.z.ai/api/anthropic",
+        "token": "sk-zai-fixture",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "modelId": "glm-5.2",
+        "home": "claude-local-sessions/dccd6f2107eed6c1854c2644cf474512a3531a40a484ce72c847859d47db1e49",
+        "env": {
+          "CLAUDE_CONFIG_DIR": "<home>",
+          "ANTHROPIC_BASE_URL": "https://api.z.ai/api/anthropic",
+          "ANTHROPIC_API_KEY": "sk-zai-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-zai-fixture"
+        },
+        "files": {
+          ".claude.json": "{\n  \"hasCompletedOnboarding\": true\n}\n",
+          "codevalanche-local-session.json": "{\"version\":1,\"identity\":[\"ws-1\",\"conv-1\",\"glm-5.2\",\"https://api.z.ai/api/anthropic\"]}\n"
+        }
+      },
+      {
+        "name": "moonshot",
+        "driverId": "moonshot",
+        "baseUrl": "https://api.moonshot.ai/anthropic",
+        "token": "sk-ms-fixture",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "modelId": "kimi-k3",
+        "home": "claude-local-sessions/58746b3847279c5f5bcfadd68b260fbca3a192e4daca950e6c088227d373f9bf",
+        "env": {
+          "CLAUDE_CONFIG_DIR": "<home>",
+          "ANTHROPIC_BASE_URL": "https://api.moonshot.ai/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ms-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ms-fixture"
+        },
+        "files": {
+          ".claude.json": "{\n  \"hasCompletedOnboarding\": true\n}\n",
+          "codevalanche-local-session.json": "{\"version\":1,\"identity\":[\"ws-1\",\"conv-1\",\"kimi-k3\",\"https://api.moonshot.ai/anthropic\"]}\n"
+        }
+      },
+      {
+        "name": "lmstudio",
+        "driverId": "lmstudio",
+        "baseUrl": "http://127.0.0.1:1234",
+        "token": "codevalanche-local-no-auth",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "modelId": "qwen3-coder",
+        "home": "claude-local-sessions/96cd772d99f5222c1f658900d67e271cdac65030cee3f9cc04cf17f15aba578f",
+        "env": {
+          "CLAUDE_CONFIG_DIR": "<home>",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth"
+        },
+        "files": {
+          ".claude.json": "{\n  \"hasCompletedOnboarding\": true\n}\n",
+          "codevalanche-local-session.json": "{\"version\":1,\"identity\":[\"ws-1\",\"conv-1\",\"qwen3-coder\",\"http://127.0.0.1:1234\"]}\n"
+        }
+      },
+      {
+        "name": "openai-compatible-local",
+        "driverId": "openai-compatible-local",
+        "baseUrl": "http://127.0.0.1:8080",
+        "token": "codevalanche-local-no-auth",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "modelId": "local-model",
+        "home": "claude-local-sessions/8b057be8b6443be1476c8aa39f21249f604f36c70e0a798ed0e25d7872a43105",
+        "env": {
+          "CLAUDE_CONFIG_DIR": "<home>",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:8080",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth"
+        },
+        "files": {
+          ".claude.json": "{\n  \"hasCompletedOnboarding\": true\n}\n",
+          "codevalanche-local-session.json": "{\"version\":1,\"identity\":[\"ws-1\",\"conv-1\",\"local-model\",\"http://127.0.0.1:8080\"]}\n"
+        }
+      },
+      {
+        "name": "lmstudio-managed-connection",
+        "driverId": "lmstudio",
+        "baseUrl": "http://127.0.0.1:1234",
+        "token": "codevalanche-local-no-auth",
+        "connectionId": "cvconn_123e4567-e89b-42d3-a456-426614174000",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "modelId": "qwen3-coder",
+        "home": "claude-local-sessions/545ceaefad560b7205f668bf71af62a5bc77fa456611e988cdedf9522c292c93",
+        "env": {
+          "CLAUDE_CONFIG_DIR": "<home>",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth"
+        },
+        "files": {
+          ".claude.json": "{\n  \"hasCompletedOnboarding\": true\n}\n",
+          "codevalanche-local-session.json": "{\"version\":1,\"identity\":[\"ws-1\",\"conv-1\",\"qwen3-coder\",\"http://127.0.0.1:1234\",\"cvconn_123e4567-e89b-42d3-a456-426614174000\"]}\n"
+        }
+      }
+    ],
+    "reusedHome": {
+      "home": "claude-local-sessions/96cd772d99f5222c1f658900d67e271cdac65030cee3f9cc04cf17f15aba578f",
+      "files": {
+        ".claude.json": "{\n  \"hasCompletedOnboarding\": true\n}\n",
+        "codevalanche-local-session.json": "{\"version\":1,\"identity\":[\"ws-1\",\"conv-1\",\"qwen3-coder\",\"http://127.0.0.1:1234\"]}\n"
+      }
+    },
+    "homeErrors": [
+      {
+        "input": {
+          "baseUrl": "http://127.0.0.1:1234/v1",
+          "token": "t",
+          "continuity": {
+            "workspaceId": "w",
+            "conversationId": "c",
+            "modelId": "m",
+            "driverId": "lmstudio"
+          }
+        },
+        "code": "invalid_base_url",
+        "message": "The Codevalanche Local AI Engine base URL is not an absolute http(s) origin."
+      },
+      {
+        "input": {
+          "baseUrl": "",
+          "token": "t",
+          "continuity": {
+            "workspaceId": "w",
+            "conversationId": "c",
+            "modelId": "m"
+          }
+        },
+        "code": "invalid_base_url",
+        "message": "The Codevalanche Local AI Engine base URL is not an absolute http(s) origin."
+      },
+      {
+        "input": {
+          "baseUrl": "http://127.0.0.1:1234",
+          "token": "  ",
+          "continuity": {
+            "workspaceId": "w",
+            "conversationId": "c",
+            "modelId": "m"
+          }
+        },
+        "code": "invalid_token",
+        "message": "The per-run Codevalanche Local AI Engine grant is missing."
+      },
+      {
+        "input": {
+          "baseUrl": "http://127.0.0.1:1234",
+          "token": "t",
+          "continuity": {
+            "workspaceId": " ",
+            "conversationId": "c",
+            "modelId": "m"
+          }
+        },
+        "code": "write_failed",
+        "message": "Codevalanche could not create the isolated Claude config directory for this local run: Local conversation identity is incomplete."
+      }
+    ],
+    "pins": [
+      {
+        "input": "deepseek-flash",
+        "output": {
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash"
+        }
+      },
+      {
+        "input": " glm-5.2 ",
+        "output": {
+          "ANTHROPIC_MODEL": "glm-5.2",
+          "ANTHROPIC_SMALL_FAST_MODEL": "glm-5.2",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "glm-5.2",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "glm-5.2",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "glm-5.2"
+        }
+      },
+      {
+        "input": "",
+        "output": {}
+      },
+      {
+        "input": "   ",
+        "output": {}
+      }
+    ],
+    "childEnv": [
+      {
+        "environment": "plain",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5",
+          "NO_PROXY": "127.0.0.1,localhost,::1"
+        }
+      },
+      {
+        "environment": "plain",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768",
+          "NO_PROXY": "127.0.0.1,localhost,::1"
+        }
+      },
+      {
+        "environment": "keys_exported_by_the_person",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "XAI_API_KEY": "xai-person",
+          "DEEPSEEK_API_KEY": "ds-person",
+          "ANTHROPIC_API_KEY": "ant-person",
+          "OPENAI_API_KEY": "oai-person",
+          "GITHUB_TOKEN": "gh-person",
+          "MY_VAR": "mine"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "XAI_API_KEY": "xai-person",
+          "DEEPSEEK_API_KEY": "ds-person",
+          "OPENAI_API_KEY": "oai-person",
+          "GITHUB_TOKEN": "gh-person",
+          "MY_VAR": "mine",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5",
+          "NO_PROXY": "127.0.0.1,localhost,::1"
+        }
+      },
+      {
+        "environment": "keys_exported_by_the_person",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "XAI_API_KEY": "xai-person",
+          "DEEPSEEK_API_KEY": "ds-person",
+          "ANTHROPIC_API_KEY": "ant-person",
+          "OPENAI_API_KEY": "oai-person",
+          "GITHUB_TOKEN": "gh-person",
+          "MY_VAR": "mine"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "XAI_API_KEY": "xai-person",
+          "DEEPSEEK_API_KEY": "ds-person",
+          "OPENAI_API_KEY": "oai-person",
+          "GITHUB_TOKEN": "gh-person",
+          "MY_VAR": "mine",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768",
+          "NO_PROXY": "127.0.0.1,localhost,::1"
+        }
+      },
+      {
+        "environment": "keys_saved_by_the_app",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"XAI_API_KEY\",\"DEEPSEEK_API_KEY\",\"ANTHROPIC_API_KEY\",\"NODE_ENV\",\"PORT\"],\"original\":{\"NODE_ENV\":\"development\"}}",
+          "XAI_API_KEY": "xai-app",
+          "DEEPSEEK_API_KEY": "ds-app",
+          "ANTHROPIC_API_KEY": "ant-app",
+          "OPENAI_API_KEY": "oai-person",
+          "NODE_ENV": "production",
+          "PORT": "3000",
+          "HOSTNAME": "127.0.0.1",
+          "GITHUB_TOKEN": "gh-person"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "OPENAI_API_KEY": "oai-person",
+          "HOSTNAME": "127.0.0.1",
+          "GITHUB_TOKEN": "gh-person",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5",
+          "NODE_ENV": "development",
+          "NO_PROXY": "127.0.0.1,localhost,::1"
+        }
+      },
+      {
+        "environment": "keys_saved_by_the_app",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"XAI_API_KEY\",\"DEEPSEEK_API_KEY\",\"ANTHROPIC_API_KEY\",\"NODE_ENV\",\"PORT\"],\"original\":{\"NODE_ENV\":\"development\"}}",
+          "XAI_API_KEY": "xai-app",
+          "DEEPSEEK_API_KEY": "ds-app",
+          "ANTHROPIC_API_KEY": "ant-app",
+          "OPENAI_API_KEY": "oai-person",
+          "NODE_ENV": "production",
+          "PORT": "3000",
+          "HOSTNAME": "127.0.0.1",
+          "GITHUB_TOKEN": "gh-person"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "OPENAI_API_KEY": "oai-person",
+          "HOSTNAME": "127.0.0.1",
+          "GITHUB_TOKEN": "gh-person",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768",
+          "NODE_ENV": "development",
+          "NO_PROXY": "127.0.0.1,localhost,::1"
+        }
+      },
+      {
+        "environment": "anthropic_and_claude_leftovers",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "ANTHROPIC_BASE_URL": "https://elsewhere",
+          "ANTHROPIC_AUTH_TOKEN": "t",
+          "anthropic_custom_header": "h",
+          "CLAUDE_CONFIG_DIR": "/home/person/.claude",
+          "CLAUDE_CODE_USE_BEDROCK": "1",
+          "claude_code_oauth_token": "o",
+          "AWS_BEARER_TOKEN_BEDROCK": "b",
+          "AWS_REGION": "us-east-1",
+          "CODEX_HOME": "/home/person/.codex"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "AWS_REGION": "us-east-1",
+          "CODEX_HOME": "/home/person/.codex",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5",
+          "NO_PROXY": "127.0.0.1,localhost,::1"
+        }
+      },
+      {
+        "environment": "anthropic_and_claude_leftovers",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "ANTHROPIC_BASE_URL": "https://elsewhere",
+          "ANTHROPIC_AUTH_TOKEN": "t",
+          "anthropic_custom_header": "h",
+          "CLAUDE_CONFIG_DIR": "/home/person/.claude",
+          "CLAUDE_CODE_USE_BEDROCK": "1",
+          "claude_code_oauth_token": "o",
+          "AWS_BEARER_TOKEN_BEDROCK": "b",
+          "AWS_REGION": "us-east-1",
+          "CODEX_HOME": "/home/person/.codex"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "AWS_REGION": "us-east-1",
+          "CODEX_HOME": "/home/person/.codex",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768",
+          "NO_PROXY": "127.0.0.1,localhost,::1"
+        }
+      },
+      {
+        "environment": "proxy",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "NO_PROXY": "corp.local, .internal",
+          "no_proxy": "corp.local",
+          "HTTPS_PROXY": "http://proxy:3128"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "HTTPS_PROXY": "http://proxy:3128",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+          "ANTHROPIC_API_KEY": "sk-ds-fixture",
+          "ANTHROPIC_AUTH_TOKEN": "sk-ds-fixture",
+          "ANTHROPIC_MODEL": "deepseek-flash",
+          "ANTHROPIC_SMALL_FAST_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-flash",
+          "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-flash",
+          "CLAUDE_CODE_MAX_RETRIES": "5",
+          "NO_PROXY": "corp.local,.internal,127.0.0.1,localhost,::1",
+          "no_proxy": "corp.local,.internal,127.0.0.1,localhost,::1"
+        }
+      },
+      {
+        "environment": "proxy",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "NO_PROXY": "corp.local, .internal",
+          "no_proxy": "corp.local",
+          "HTTPS_PROXY": "http://proxy:3128"
+        },
+        "overlay": {
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768"
+        },
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "HTTPS_PROXY": "http://proxy:3128",
+          "CLAUDE_CONFIG_DIR": "/profile/claude-local-sessions/abc",
+          "ANTHROPIC_BASE_URL": "http://127.0.0.1:1234",
+          "ANTHROPIC_API_KEY": "codevalanche-local-no-auth",
+          "ANTHROPIC_AUTH_TOKEN": "codevalanche-local-no-auth",
+          "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "32768",
+          "NO_PROXY": "corp.local,.internal,127.0.0.1,localhost,::1",
+          "no_proxy": "corp.local,.internal,127.0.0.1,localhost,::1"
+        }
+      }
+    ],
+    "fingerprints": [
+      {
+        "route": "gateway",
+        "driverId": "deepseek",
+        "token": "sk-ds-fixture",
+        "fingerprint": "bf57c20abc1ef37abf538256b603168e343546206a87be14bf08d4790a25c878"
+      },
+      {
+        "route": "gateway",
+        "driverId": "zai",
+        "token": "sk-zai",
+        "fingerprint": "f503aee81954cea151c82f57973d8325793216755d5a1c02c44505587ff527b5"
+      },
+      {
+        "route": "gateway",
+        "driverId": "moonshot",
+        "token": "",
+        "fingerprint": "2422fbcfbfc9a08606a74445dd40c626b3d7e8e2d8b943cf18962152cad30f1e"
+      },
+      {
+        "route": "local_server",
+        "driverId": "lmstudio",
+        "baseUrl": "http://127.0.0.1:1234",
+        "continuityRoot": "/profile",
+        "fingerprint": "9b6901a68f447cb069178268ca6e5140329830ada01c0165540182a796ec4b27"
+      },
+      {
+        "route": "local_server",
+        "driverId": "openai-compatible-local",
+        "baseUrl": "http://127.0.0.1:8080",
+        "continuityRoot": "/profile",
+        "fingerprint": "91ed026a1ce55348c5a7dd058aee99557b92281593015b6ef9054c0514242568"
+      },
+      {
+        "route": "local_server",
+        "driverId": "lmstudio",
+        "baseUrl": "http://127.0.0.1:1235",
+        "continuityRoot": "/profile",
+        "fingerprint": "a6da88b7d0692b435865a7b049264534ba1711c9365913daa16c8acdc8b73eb6"
+      }
+    ],
+    "storeRoots": [
+      {
+        "env": {
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile"
+        },
+        "root": "/profile"
+      },
+      {
+        "env": {
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_CLAUDE_THREADS_PATH": "/elsewhere/threads/claude-threads.json"
+        },
+        "root": "/elsewhere/threads"
+      },
+      {
+        "env": {
+          "CLAUDE_CONFIG_DIR": "/home/person/.claude",
+          "HOME": "/home/person"
+        },
+        "root": "/home/person/.creator-desktop"
+      }
+    ],
+    "configJson": "{\n  \"hasCompletedOnboarding\": true\n}\n"
+  },
+  "codex": {
+    "baseUrls": [
+      {
+        "input": "http://127.0.0.1:1234",
+        "verbatim": false,
+        "output": "http://127.0.0.1:1234/v1"
+      },
+      {
+        "input": "http://127.0.0.1:1234/",
+        "verbatim": false,
+        "output": "http://127.0.0.1:1234/v1"
+      },
+      {
+        "input": "http://127.0.0.1:1234/v1",
+        "verbatim": false,
+        "output": "http://127.0.0.1:1234/v1"
+      },
+      {
+        "input": "http://127.0.0.1:1234/v1/",
+        "verbatim": false,
+        "output": "http://127.0.0.1:1234/v1"
+      },
+      {
+        "input": "https://api.x.ai/v1",
+        "verbatim": true,
+        "output": "https://api.x.ai/v1"
+      },
+      {
+        "input": "https://api.llama.com/compat/v1/",
+        "verbatim": true,
+        "output": "https://api.llama.com/compat/v1"
+      },
+      {
+        "input": "https://example.invalid/v1beta/openai",
+        "verbatim": true,
+        "output": "https://example.invalid/v1beta/openai"
+      },
+      {
+        "input": "https://example.invalid/v1beta/openai",
+        "verbatim": false,
+        "output": "https://example.invalid/v1beta/openai/v1"
+      },
+      {
+        "input": "",
+        "verbatim": false,
+        "output": null
+      },
+      {
+        "input": "nope",
+        "verbatim": false,
+        "output": null
+      },
+      {
+        "input": "ftp://x",
+        "verbatim": true,
+        "output": null
+      }
+    ],
+    "homes": [
+      {
+        "name": "grok",
+        "driverId": "grok",
+        "baseUrl": "https://api.x.ai/v1",
+        "token": "xai-fixture-key",
+        "modelTag": "grok-4",
+        "gateway": {
+          "wireApi": "chat",
+          "providerLabel": "xAI",
+          "apiKeyEnvKey": "XAI_API_KEY"
+        },
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "home": "codex-local-homes/5e4bd177da1f45d648d65d9e1bb944b5867935005ed44287fff21fbb06bc6e43",
+        "credentialScopeDigest": "5e4bd177da1f45d648d65d9e1bb944b5867935005ed44287fff21fbb06bc6e43",
+        "homeMatchesBinding": true,
+        "env": {
+          "XAI_API_KEY": "xai-fixture-key"
+        },
+        "files": {
+          "config.toml": "# Generated by Codevalanche for ONE run. Not user configuration.\nmodel = \"grok-4\"\nmodel_provider = \"codevalanche_local_engine\"\n\n[model_providers.codevalanche_local_engine]\nname = \"xAI\"\nbase_url = \"https://api.x.ai/v1\"\nwire_api = \"chat\"\nenv_key = \"XAI_API_KEY\"\n"
+        },
+        "identity": {
+          "driverId": "grok",
+          "accountRef": null,
+          "credentialScope": "5e4bd177da1f45d648d65d9e1bb944b5867935005ed44287fff21fbb06bc6e43",
+          "modelId": "grok-4",
+          "codexHome": "codex-local-homes/5e4bd177da1f45d648d65d9e1bb944b5867935005ed44287fff21fbb06bc6e43",
+          "connectionId": null
+        }
+      },
+      {
+        "name": "meta",
+        "driverId": "meta",
+        "baseUrl": "https://api.llama.com/compat/v1",
+        "token": "meta-fixture-key",
+        "modelTag": "Llama-4-Maverick",
+        "gateway": {
+          "wireApi": "chat",
+          "providerLabel": "Meta Llama",
+          "apiKeyEnvKey": "META_API_KEY"
+        },
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "home": "codex-local-homes/73aacfad69b26ccc14d4d2c73144f505d79ff3e4638cb4e8847366ce9a4c3de2",
+        "credentialScopeDigest": "73aacfad69b26ccc14d4d2c73144f505d79ff3e4638cb4e8847366ce9a4c3de2",
+        "homeMatchesBinding": true,
+        "env": {
+          "META_API_KEY": "meta-fixture-key"
+        },
+        "files": {
+          "config.toml": "# Generated by Codevalanche for ONE run. Not user configuration.\nmodel = \"Llama-4-Maverick\"\nmodel_provider = \"codevalanche_local_engine\"\n\n[model_providers.codevalanche_local_engine]\nname = \"Meta Llama\"\nbase_url = \"https://api.llama.com/compat/v1\"\nwire_api = \"chat\"\nenv_key = \"META_API_KEY\"\n"
+        },
+        "identity": {
+          "driverId": "meta",
+          "accountRef": null,
+          "credentialScope": "73aacfad69b26ccc14d4d2c73144f505d79ff3e4638cb4e8847366ce9a4c3de2",
+          "modelId": "Llama-4-Maverick",
+          "codexHome": "codex-local-homes/73aacfad69b26ccc14d4d2c73144f505d79ff3e4638cb4e8847366ce9a4c3de2",
+          "connectionId": null
+        }
+      },
+      {
+        "name": "grok-other-conversation",
+        "driverId": "grok",
+        "baseUrl": "https://api.x.ai/v1",
+        "token": "xai-fixture-key",
+        "modelTag": "grok-4",
+        "gateway": {
+          "wireApi": "chat",
+          "providerLabel": "xAI",
+          "apiKeyEnvKey": "XAI_API_KEY"
+        },
+        "workspaceId": "ws-1",
+        "conversationId": "conv-2",
+        "home": "codex-local-homes/ff1043ec945f4de943b85229f3e4528462f99c704b055389a33a1ecae30612b2",
+        "credentialScopeDigest": "ff1043ec945f4de943b85229f3e4528462f99c704b055389a33a1ecae30612b2",
+        "homeMatchesBinding": true,
+        "env": {
+          "XAI_API_KEY": "xai-fixture-key"
+        },
+        "files": {
+          "config.toml": "# Generated by Codevalanche for ONE run. Not user configuration.\nmodel = \"grok-4\"\nmodel_provider = \"codevalanche_local_engine\"\n\n[model_providers.codevalanche_local_engine]\nname = \"xAI\"\nbase_url = \"https://api.x.ai/v1\"\nwire_api = \"chat\"\nenv_key = \"XAI_API_KEY\"\n"
+        },
+        "identity": {
+          "driverId": "grok",
+          "accountRef": null,
+          "credentialScope": "ff1043ec945f4de943b85229f3e4528462f99c704b055389a33a1ecae30612b2",
+          "modelId": "grok-4",
+          "codexHome": "codex-local-homes/ff1043ec945f4de943b85229f3e4528462f99c704b055389a33a1ecae30612b2",
+          "connectionId": null
+        }
+      },
+      {
+        "name": "lmstudio",
+        "driverId": "lmstudio",
+        "baseUrl": "http://127.0.0.1:1234",
+        "token": "codevalanche-local-no-auth",
+        "modelTag": "qwen3-coder",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "home": "codex-local-homes/3ffdba83e593fc8a0750ef09558691e4a96ae621c2b7f438c8a95d4f6ff27006",
+        "credentialScopeDigest": "3ffdba83e593fc8a0750ef09558691e4a96ae621c2b7f438c8a95d4f6ff27006",
+        "homeMatchesBinding": true,
+        "env": {
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        },
+        "files": {
+          "config.toml": "# Generated by Codevalanche for ONE run. Not user configuration.\nmodel = \"qwen3-coder\"\nmodel_provider = \"codevalanche_local_engine\"\n\n[model_providers.codevalanche_local_engine]\nname = \"Codevalanche Local AI Engine\"\nbase_url = \"http://127.0.0.1:1234/v1\"\nwire_api = \"responses\"\nenv_key = \"CODEVALANCHE_LOCAL_ENGINE_API_KEY\"\nstream_idle_timeout_ms = 60000\n"
+        },
+        "identity": {
+          "driverId": "lmstudio",
+          "accountRef": null,
+          "credentialScope": "3ffdba83e593fc8a0750ef09558691e4a96ae621c2b7f438c8a95d4f6ff27006",
+          "modelId": "qwen3-coder",
+          "codexHome": "codex-local-homes/3ffdba83e593fc8a0750ef09558691e4a96ae621c2b7f438c8a95d4f6ff27006",
+          "connectionId": null
+        }
+      },
+      {
+        "name": "lmstudio-window",
+        "driverId": "lmstudio",
+        "baseUrl": "http://127.0.0.1:1234",
+        "token": "codevalanche-local-no-auth",
+        "modelTag": "qwen3-coder",
+        "contextWindow": 32768,
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "home": "codex-local-homes/3ffdba83e593fc8a0750ef09558691e4a96ae621c2b7f438c8a95d4f6ff27006",
+        "credentialScopeDigest": "3ffdba83e593fc8a0750ef09558691e4a96ae621c2b7f438c8a95d4f6ff27006",
+        "homeMatchesBinding": true,
+        "env": {
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        },
+        "files": {
+          "config.toml": "# Generated by Codevalanche for ONE run. Not user configuration.\nmodel = \"qwen3-coder\"\nmodel_provider = \"codevalanche_local_engine\"\nmodel_context_window = 32768\nmodel_auto_compact_token_limit = 24576\n\n[model_providers.codevalanche_local_engine]\nname = \"Codevalanche Local AI Engine\"\nbase_url = \"http://127.0.0.1:1234/v1\"\nwire_api = \"responses\"\nenv_key = \"CODEVALANCHE_LOCAL_ENGINE_API_KEY\"\nstream_idle_timeout_ms = 60000\n"
+        },
+        "identity": {
+          "driverId": "lmstudio",
+          "accountRef": null,
+          "credentialScope": "3ffdba83e593fc8a0750ef09558691e4a96ae621c2b7f438c8a95d4f6ff27006",
+          "modelId": "qwen3-coder",
+          "codexHome": "codex-local-homes/3ffdba83e593fc8a0750ef09558691e4a96ae621c2b7f438c8a95d4f6ff27006",
+          "connectionId": null
+        }
+      },
+      {
+        "name": "openai-compatible-local",
+        "driverId": "openai-compatible-local",
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "token": "codevalanche-local-no-auth",
+        "modelTag": "local/model:7b",
+        "contextWindow": 8192,
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "home": "codex-local-homes/34ca06e61e0c5992947226ffe31f7ec7eb59fbf1dcbc49c43bcdca9902608bcf",
+        "credentialScopeDigest": "34ca06e61e0c5992947226ffe31f7ec7eb59fbf1dcbc49c43bcdca9902608bcf",
+        "homeMatchesBinding": true,
+        "env": {
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        },
+        "files": {
+          "config.toml": "# Generated by Codevalanche for ONE run. Not user configuration.\nmodel = \"local/model:7b\"\nmodel_provider = \"codevalanche_local_engine\"\nmodel_context_window = 8192\nmodel_auto_compact_token_limit = 4096\n\n[model_providers.codevalanche_local_engine]\nname = \"Codevalanche Local AI Engine\"\nbase_url = \"http://127.0.0.1:8080/v1\"\nwire_api = \"responses\"\nenv_key = \"CODEVALANCHE_LOCAL_ENGINE_API_KEY\"\nstream_idle_timeout_ms = 60000\n"
+        },
+        "identity": {
+          "driverId": "openai-compatible-local",
+          "accountRef": null,
+          "credentialScope": "34ca06e61e0c5992947226ffe31f7ec7eb59fbf1dcbc49c43bcdca9902608bcf",
+          "modelId": "local/model:7b",
+          "codexHome": "codex-local-homes/34ca06e61e0c5992947226ffe31f7ec7eb59fbf1dcbc49c43bcdca9902608bcf",
+          "connectionId": null
+        }
+      },
+      {
+        "name": "lmstudio-managed-connection",
+        "driverId": "lmstudio",
+        "baseUrl": "http://127.0.0.1:1234",
+        "token": "codevalanche-local-no-auth",
+        "modelTag": "qwen3-coder",
+        "workspaceId": "ws-1",
+        "conversationId": "conv-1",
+        "connectionId": "cvconn_123e4567-e89b-42d3-a456-426614174000",
+        "credentialScope": "scope-x",
+        "home": "codex-local-homes/b93f0afab94ee9399180b7569c051f0dcc9f7e05921f197be4d6c215bffa9d3d",
+        "credentialScopeDigest": "b93f0afab94ee9399180b7569c051f0dcc9f7e05921f197be4d6c215bffa9d3d",
+        "homeMatchesBinding": true,
+        "env": {
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        },
+        "files": {
+          "config.toml": "# Generated by Codevalanche for ONE run. Not user configuration.\nmodel = \"qwen3-coder\"\nmodel_provider = \"codevalanche_local_engine\"\n\n[model_providers.codevalanche_local_engine]\nname = \"Codevalanche Local AI Engine\"\nbase_url = \"http://127.0.0.1:1234/v1\"\nwire_api = \"responses\"\nenv_key = \"CODEVALANCHE_LOCAL_ENGINE_API_KEY\"\nstream_idle_timeout_ms = 60000\n"
+        },
+        "identity": {
+          "driverId": "lmstudio",
+          "accountRef": null,
+          "credentialScope": "b93f0afab94ee9399180b7569c051f0dcc9f7e05921f197be4d6c215bffa9d3d",
+          "modelId": "qwen3-coder",
+          "codexHome": "codex-local-homes/b93f0afab94ee9399180b7569c051f0dcc9f7e05921f197be4d6c215bffa9d3d",
+          "connectionId": "cvconn_123e4567-e89b-42d3-a456-426614174000"
+        }
+      }
+    ],
+    "homeErrors": [
+      {
+        "input": {
+          "baseUrl": "",
+          "token": "t",
+          "modelTag": "m",
+          "continuity": {
+            "rootDir": "<scratch>/codex-root",
+            "workspaceId": "w",
+            "conversationId": "c",
+            "driverId": "lmstudio"
+          }
+        },
+        "code": "invalid_base_url",
+        "message": "The Codevalanche Local AI Engine base URL is not an absolute http(s) URL."
+      },
+      {
+        "input": {
+          "baseUrl": "http://127.0.0.1:1234",
+          "token": " ",
+          "modelTag": "m",
+          "continuity": {
+            "rootDir": "<scratch>/codex-root",
+            "workspaceId": "w",
+            "conversationId": "c",
+            "driverId": "lmstudio"
+          }
+        },
+        "code": "invalid_token",
+        "message": "The per-run Codevalanche Local AI Engine grant is missing."
+      },
+      {
+        "input": {
+          "baseUrl": "http://127.0.0.1:1234",
+          "token": "t",
+          "modelTag": " ",
+          "continuity": {
+            "rootDir": "<scratch>/codex-root",
+            "workspaceId": "w",
+            "conversationId": "c",
+            "driverId": "lmstudio"
+          }
+        },
+        "code": "invalid_model_tag",
+        "message": "The Codevalanche-served local model tag is missing."
+      },
+      {
+        "input": {
+          "baseUrl": "http://127.0.0.1:1234",
+          "token": "t",
+          "modelTag": "m",
+          "modelContextWindow": 0,
+          "continuity": {
+            "rootDir": "<scratch>/codex-root",
+            "workspaceId": "w",
+            "conversationId": "c",
+            "driverId": "lmstudio"
+          }
+        },
+        "code": "invalid_context_window",
+        "message": "The loaded model context window must be a positive safe integer."
+      },
+      {
+        "input": {
+          "baseUrl": "http://127.0.0.1:1234",
+          "token": "t",
+          "modelTag": "m",
+          "continuity": {
+            "rootDir": "<scratch>/codex-root",
+            "workspaceId": "w",
+            "conversationId": " ",
+            "driverId": "lmstudio"
+          }
+        },
+        "code": "write_failed",
+        "message": "Codevalanche could not create the isolated Codex home for this local run: codex_local_session_scope_invalid"
+      }
+    ],
+    "childEnv": [
+      {
+        "environment": "plain",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m"
+        },
+        "homeEnv": {
+          "XAI_API_KEY": "xai-fixture-key"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": "XAI_API_KEY",
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "XAI_API_KEY": "xai-fixture-key"
+        }
+      },
+      {
+        "environment": "plain",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m"
+        },
+        "homeEnv": {
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": null,
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "NO_PROXY": "127.0.0.1,localhost,::1",
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        }
+      },
+      {
+        "environment": "keys_exported_by_the_person",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "XAI_API_KEY": "xai-person",
+          "DEEPSEEK_API_KEY": "ds-person",
+          "ANTHROPIC_API_KEY": "ant-person",
+          "OPENAI_API_KEY": "oai-person",
+          "GITHUB_TOKEN": "gh-person",
+          "MY_VAR": "mine"
+        },
+        "homeEnv": {
+          "XAI_API_KEY": "xai-fixture-key"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": "XAI_API_KEY",
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "DEEPSEEK_API_KEY": "ds-person",
+          "ANTHROPIC_API_KEY": "ant-person",
+          "OPENAI_API_KEY": "oai-person",
+          "GITHUB_TOKEN": "gh-person",
+          "MY_VAR": "mine",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "XAI_API_KEY": "xai-fixture-key"
+        }
+      },
+      {
+        "environment": "keys_exported_by_the_person",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "XAI_API_KEY": "xai-person",
+          "DEEPSEEK_API_KEY": "ds-person",
+          "ANTHROPIC_API_KEY": "ant-person",
+          "OPENAI_API_KEY": "oai-person",
+          "GITHUB_TOKEN": "gh-person",
+          "MY_VAR": "mine"
+        },
+        "homeEnv": {
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": null,
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "XAI_API_KEY": "xai-person",
+          "DEEPSEEK_API_KEY": "ds-person",
+          "ANTHROPIC_API_KEY": "ant-person",
+          "OPENAI_API_KEY": "oai-person",
+          "GITHUB_TOKEN": "gh-person",
+          "MY_VAR": "mine",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "NO_PROXY": "127.0.0.1,localhost,::1",
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        }
+      },
+      {
+        "environment": "keys_saved_by_the_app",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"XAI_API_KEY\",\"DEEPSEEK_API_KEY\",\"ANTHROPIC_API_KEY\",\"NODE_ENV\",\"PORT\"],\"original\":{\"NODE_ENV\":\"development\"}}",
+          "XAI_API_KEY": "xai-app",
+          "DEEPSEEK_API_KEY": "ds-app",
+          "ANTHROPIC_API_KEY": "ant-app",
+          "OPENAI_API_KEY": "oai-person",
+          "NODE_ENV": "production",
+          "PORT": "3000",
+          "HOSTNAME": "127.0.0.1",
+          "GITHUB_TOKEN": "gh-person"
+        },
+        "homeEnv": {
+          "XAI_API_KEY": "xai-fixture-key"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": "XAI_API_KEY",
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "OPENAI_API_KEY": "oai-person",
+          "HOSTNAME": "127.0.0.1",
+          "GITHUB_TOKEN": "gh-person",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "NODE_ENV": "development",
+          "XAI_API_KEY": "xai-fixture-key"
+        }
+      },
+      {
+        "environment": "keys_saved_by_the_app",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": "{\"v\":1,\"added\":[\"XAI_API_KEY\",\"DEEPSEEK_API_KEY\",\"ANTHROPIC_API_KEY\",\"NODE_ENV\",\"PORT\"],\"original\":{\"NODE_ENV\":\"development\"}}",
+          "XAI_API_KEY": "xai-app",
+          "DEEPSEEK_API_KEY": "ds-app",
+          "ANTHROPIC_API_KEY": "ant-app",
+          "OPENAI_API_KEY": "oai-person",
+          "NODE_ENV": "production",
+          "PORT": "3000",
+          "HOSTNAME": "127.0.0.1",
+          "GITHUB_TOKEN": "gh-person"
+        },
+        "homeEnv": {
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": null,
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "OPENAI_API_KEY": "oai-person",
+          "HOSTNAME": "127.0.0.1",
+          "GITHUB_TOKEN": "gh-person",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "NODE_ENV": "development",
+          "NO_PROXY": "127.0.0.1,localhost,::1",
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        }
+      },
+      {
+        "environment": "anthropic_and_claude_leftovers",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "ANTHROPIC_BASE_URL": "https://elsewhere",
+          "ANTHROPIC_AUTH_TOKEN": "t",
+          "anthropic_custom_header": "h",
+          "CLAUDE_CONFIG_DIR": "/home/person/.claude",
+          "CLAUDE_CODE_USE_BEDROCK": "1",
+          "claude_code_oauth_token": "o",
+          "AWS_BEARER_TOKEN_BEDROCK": "b",
+          "AWS_REGION": "us-east-1",
+          "CODEX_HOME": "/home/person/.codex"
+        },
+        "homeEnv": {
+          "XAI_API_KEY": "xai-fixture-key"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": "XAI_API_KEY",
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "ANTHROPIC_BASE_URL": "https://elsewhere",
+          "ANTHROPIC_AUTH_TOKEN": "t",
+          "anthropic_custom_header": "h",
+          "CLAUDE_CONFIG_DIR": "/home/person/.claude",
+          "CLAUDE_CODE_USE_BEDROCK": "1",
+          "claude_code_oauth_token": "o",
+          "AWS_BEARER_TOKEN_BEDROCK": "b",
+          "AWS_REGION": "us-east-1",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "XAI_API_KEY": "xai-fixture-key"
+        }
+      },
+      {
+        "environment": "anthropic_and_claude_leftovers",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "ANTHROPIC_BASE_URL": "https://elsewhere",
+          "ANTHROPIC_AUTH_TOKEN": "t",
+          "anthropic_custom_header": "h",
+          "CLAUDE_CONFIG_DIR": "/home/person/.claude",
+          "CLAUDE_CODE_USE_BEDROCK": "1",
+          "claude_code_oauth_token": "o",
+          "AWS_BEARER_TOKEN_BEDROCK": "b",
+          "AWS_REGION": "us-east-1",
+          "CODEX_HOME": "/home/person/.codex"
+        },
+        "homeEnv": {
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": null,
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "ANTHROPIC_BASE_URL": "https://elsewhere",
+          "ANTHROPIC_AUTH_TOKEN": "t",
+          "anthropic_custom_header": "h",
+          "CLAUDE_CONFIG_DIR": "/home/person/.claude",
+          "CLAUDE_CODE_USE_BEDROCK": "1",
+          "claude_code_oauth_token": "o",
+          "AWS_BEARER_TOKEN_BEDROCK": "b",
+          "AWS_REGION": "us-east-1",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "NO_PROXY": "127.0.0.1,localhost,::1",
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        }
+      },
+      {
+        "environment": "proxy",
+        "route": "gateway",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "NO_PROXY": "corp.local, .internal",
+          "no_proxy": "corp.local",
+          "HTTPS_PROXY": "http://proxy:3128"
+        },
+        "homeEnv": {
+          "XAI_API_KEY": "xai-fixture-key"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": "XAI_API_KEY",
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "NO_PROXY": "corp.local, .internal",
+          "no_proxy": "corp.local",
+          "HTTPS_PROXY": "http://proxy:3128",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "XAI_API_KEY": "xai-fixture-key"
+        }
+      },
+      {
+        "environment": "proxy",
+        "route": "local_server",
+        "source": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "/profile",
+          "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN": "launch-secret",
+          "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": "admission-secret",
+          "CODEVALANCHE_FIXTURE_FLAG": "1",
+          "CREATOR_DESKTOP_UPDATE_TOKEN": "update-token",
+          "AI_USAGE_DIGEST_SECRET": "digest",
+          "NEXT_PRIVATE_X": "x",
+          "__NEXT_FIXTURE": "y",
+          "TURBOPACK": "1",
+          "NODE_OPTIONS": "--bad",
+          "ELECTRON_RUN_AS_NODE": "1",
+          "CLAUDE_CODE_MESSAGING_TOKEN": "m",
+          "NO_PROXY": "corp.local, .internal",
+          "no_proxy": "corp.local",
+          "HTTPS_PROXY": "http://proxy:3128"
+        },
+        "homeEnv": {
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        },
+        "codexHome": "/profile/codex-local-homes/abc",
+        "gatewayCredentialEnvKey": null,
+        "child": {
+          "PATH": "/usr/bin:/bin",
+          "HOME": "/home/person",
+          "LANG": "en_US.UTF-8",
+          "USER": "person",
+          "TERM": "xterm",
+          "TMPDIR": "/tmp",
+          "HTTPS_PROXY": "http://proxy:3128",
+          "CODEX_HOME": "/profile/codex-local-homes/abc",
+          "NO_PROXY": "corp.local,.internal,127.0.0.1,localhost,::1",
+          "no_proxy": "corp.local,.internal,127.0.0.1,localhost,::1",
+          "CODEVALANCHE_LOCAL_ENGINE_API_KEY": "codevalanche-local-no-auth"
+        }
+      }
+    ],
+    "streamIdle": [
+      {
+        "env": {},
+        "ms": 60000
+      },
+      {
+        "env": {
+          "CODEVALANCHE_CODEX_LOCAL_STREAM_IDLE_TIMEOUT_MS": "90000"
+        },
+        "ms": 90000
+      },
+      {
+        "env": {
+          "CODEVALANCHE_CODEX_LOCAL_STREAM_IDLE_TIMEOUT_MS": "1000"
+        },
+        "ms": 60000
+      },
+      {
+        "env": {
+          "CODEVALANCHE_ENGINE_CONTROL_STREAM_KEEPALIVE_MS": "30000"
+        },
+        "ms": 120000
+      }
+    ]
+  },
+  "capacity": [
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 32768,
+        "load_id": "load-1"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": "load-1",
+        "observedAtMs": 1000000,
+        "windowTokens": 32768,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1000010
+      },
+      "projection": {
+        "effectiveWindowTokens": 32768,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "observed",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": "load-1",
+          "observedAtMs": 1000000,
+          "windowTokens": 32768,
+          "source": "models.loaded_context_length"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 32768,
+        "load_id": "load-1"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": "load-1",
+        "observedAtMs": 1000000,
+        "windowTokens": 32768,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "nowMs": 1005000
+      },
+      "projection": {
+        "effectiveWindowTokens": 32768,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "observed",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": "load-1",
+          "observedAtMs": 1000000,
+          "windowTokens": 32768,
+          "source": "models.loaded_context_length"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 32768,
+        "load_id": "load-1"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": "load-1",
+        "observedAtMs": 1000000,
+        "windowTokens": 32768,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1005001
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": "load-1",
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "observation_expired"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 32768,
+        "load_id": "load-1"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": "load-1",
+        "observedAtMs": 1000000,
+        "windowTokens": 32768,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 999999
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": "load-1",
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "observation_expired"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 32768,
+        "load_id": "load-1"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": "load-1",
+        "observedAtMs": 1000000,
+        "windowTokens": 32768,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1235",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": "load-1",
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 32768,
+        "load_id": "load-1"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": "load-1",
+        "observedAtMs": 1000000,
+        "windowTokens": 32768,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "not a url",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": "load-1",
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 0
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1000010
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 0
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "nowMs": 1005000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 0
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1005001
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 0
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 999999
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 0
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1235",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 0
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "not a url",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 1.5
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1000010
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 1.5
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "nowMs": 1005000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 1.5
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1005001
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 1.5
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 999999
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 1.5
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1235",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 1.5
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "not a url",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": "32768"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1000010
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": "32768"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "nowMs": 1005000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": "32768"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1005001
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": "32768"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 999999
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": "32768"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1235",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": "32768"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "not a url",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1000010
+      },
+      "projection": {
+        "effectiveWindowTokens": 4096,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "observed",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": 4096,
+          "source": "models.loaded_context_length"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "nowMs": 1005000
+      },
+      "projection": {
+        "effectiveWindowTokens": 4096,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "observed",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": 4096,
+          "source": "models.loaded_context_length"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1005001
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "observation_expired"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 999999
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "observation_expired"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1235",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "not a url",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": ""
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1000010
+      },
+      "projection": {
+        "effectiveWindowTokens": 4096,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "observed",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": 4096,
+          "source": "models.loaded_context_length"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": ""
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "nowMs": 1005000
+      },
+      "projection": {
+        "effectiveWindowTokens": 4096,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "observed",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": 4096,
+          "source": "models.loaded_context_length"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": ""
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1005001
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "observation_expired"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": ""
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 999999
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "observation_expired"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": ""
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1235",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m",
+        "loaded_context_length": 4096,
+        "load_id": ""
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 4096,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "not a url",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1000010
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "nowMs": 1005000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1005001
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 999999
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1235",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "m"
+      },
+      "observed": {
+        "state": "unknown",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": null,
+        "source": "metadata_absent"
+      },
+      "input": {
+        "baseUrl": "not a url",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "m",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "metadata_absent",
+          "invalidatedReason": "metadata_absent"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "other",
+        "loaded_context_length": 2048
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "other",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 2048,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1000010
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "other",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "other",
+        "loaded_context_length": 2048
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "other",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 2048,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234/v1",
+        "modelId": "m",
+        "nowMs": 1005000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "other",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "other",
+        "loaded_context_length": 2048
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "other",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 2048,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1005001
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "other",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "other",
+        "loaded_context_length": 2048
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "other",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 2048,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 999999
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "other",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "other",
+        "loaded_context_length": 2048
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "other",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 2048,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "http://127.0.0.1:1235",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "other",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": {
+        "id": "other",
+        "loaded_context_length": 2048
+      },
+      "observed": {
+        "state": "observed",
+        "endpoint": "http://127.0.0.1:1234/v1",
+        "modelId": "other",
+        "loadGeneration": null,
+        "observedAtMs": 1000000,
+        "windowTokens": 2048,
+        "source": "models.loaded_context_length"
+      },
+      "input": {
+        "baseUrl": "not a url",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null,
+        "capacityObservation": {
+          "state": "unknown",
+          "endpoint": "http://127.0.0.1:1234/v1",
+          "modelId": "other",
+          "loadGeneration": null,
+          "observedAtMs": 1000000,
+          "windowTokens": null,
+          "source": "models.loaded_context_length",
+          "invalidatedReason": "identity_changed"
+        }
+      }
+    },
+    {
+      "row": null,
+      "observed": null,
+      "input": {
+        "baseUrl": "http://127.0.0.1:1234",
+        "modelId": "m",
+        "nowMs": 1000000
+      },
+      "projection": {
+        "effectiveWindowTokens": null,
+        "maxWindowTokens": null
+      }
+    }
+  ]
+}

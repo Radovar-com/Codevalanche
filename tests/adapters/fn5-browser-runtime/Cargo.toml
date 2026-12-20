@@ -1,0 +1,25 @@
+[package]
+name = "fn5-browser-runtime-contracts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+[dependencies]
+codevalanche-browser-runtime = { path = "../../../desktop/native/rust/browser-runtime" }
+codevalanche-browser-consent = { path = "../../../desktop/native/rust/browser-consent" }
+browser-bootstrap = { path = "../../../desktop/native/rust/browser-bootstrap" }
+serde_json = "1"
+tempfile = "3"
+png = "0.17"
+[[test]]
+name = "runtime"
+path = "runtime.rs"
+[[test]]
+name = "preview_flow"
+path = "preview_flow.rs"
+[[test]]
+name = "private_roots"
+path = "private_roots.rs"
+[[test]]
+name = "shared_consent"
+path = "shared_consent.rs"

@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fixture, fakeControlChild, admission, envelope, stopRequest, checkpoint } from "../_helpers/computerUseControlHostFixture.mts";
+import { createCodevalancheDesktopComputerUseHostClient } from "../../lib/desktop/codevalancheDesktopComputerUseHost.ts";
+test("normal stop reconciles accepted input before releasing pipes, without kill", async () => {
+    const f = fixture();
+    const pending = f.client.request(envelope("partial"), undefined, admission).catch(error => error);
+    await checkpoint();
+    assert.equal(f.state.held, true);
+    await f.client.stop();
+    await pending;
+    assert.equal(f.state.held, false);
+    assert.equal(f.state.kills, 0);
+    assert.equal(f.child.stdin.writableEnded, true);
+});
+test("abort preserves captured owner and cannot fabricate a logical JS stop receipt", async () => {
+    const f = fixture(), abort = new AbortController();
+    const events: any[] = [];
+    f.client.onEvent(event => events.push(event));
+    const pending = f.client.request(envelope("cancelled"), abort.signal, admission).catch(error => error);
+    await checkpoint();
+    abort.abort();
+    assert.ok(await pending instanceof Error);
+    await checkpoint();
+    await f.client.stop();
+    assert.equal(f.state.held, false);
+    assert.equal(f.state.kills, 0);
+    assert.equal(f.state.nativeRequests[0]!.scope.generation, 11);
+    assert.ok(!events.some(event => event.type === "host_stop_ack"));
+});
+test("cleanup completes and publishes same logical ack without another human Stop", async () => {
+    const f = fixture();
+    f.state.acceptedUp = false;
+    const pending = f.client.request(envelope("partial"), undefined, admission).catch(error => error);
+    await checkpoint();
+    const events: any[] = [];
+    f.client.onEvent(event => events.push(event));
+    const first = await f.client.control(stopRequest());
+    assert.equal(first.appliedState, "unknown");
+    await pending;
+    f.state.acceptedUp = true;
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const settled = events.find(event => event.type === "host_stop_ack" && event.ack.appliedState === "stopped");
+    assert.ok(settled);
+    assert.equal(settled.ack.controlSeq, first.controlSeq);
+    assert.equal(settled.ack.authorityEpoch, 7);
+    assert.equal(f.state.controlCalls, 1);
+    assert.equal(f.state.held, false);
+    await f.client.stop();
+});
+test("complete cleanup without worker confirmation stays unknown and retains owner", async () => {
+    const f = fixture();
+    f.state.blocked = true;
+    const pending = f.client.request(envelope("blocked"), undefined, admission).catch(error => error);
+    await checkpoint();
+    await assert.rejects(f.client.stop(), /computer_use_owned_input_cleanup_unconfirmed/);
+    assert.equal(f.state.held, false);
+    assert.equal(f.child.stdin.writableEnded, false);
+    assert.equal(f.state.kills, 0);
+    f.state.blocked = false;
+    await f.client.stop();
+    await pending;
+    assert.equal(f.child.stdin.writableEnded, true);
+});
+test("explicit shutdown waits for independent native cleanup before ordinary shutdown", async () => {
+    const f = fixture();
+    const pending = f.client.request(envelope("partial"), undefined, admission).catch(error => error);
+    await checkpoint();
+    assert.equal((await f.client.request(envelope("shutdown", "shutdown"))).response.type, "shutdown");
+    assert.equal(f.state.held, false);
+    await f.client.stop();
+    await pending;
+    assert.equal(f.state.kills, 0);
+});
+test("new admission gets a fresh boot only after old cleanup and actual close, no replay", async () => {
+    const workers: ReturnType<typeof fakeControlChild>[] = [];
+    const client = createCodevalancheDesktopComputerUseHostClient({ executablePath: "fake", stateDir: "fake", shutdownTimeoutMs: 100, spawnImpl() {
+            if (workers.length)
+                assert.equal(workers.at(-1)!.state.closed, true);
+            const worker = fakeControlChild(true, `boot-${workers.length}`);
+            workers.push(worker);
+            return worker.child;
+        } });
+    const old = client.request(envelope("old"), undefined, admission).catch(error => error);
+    await checkpoint();
+    await client.control(stopRequest());
+    await old;
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const fresh = client.request(envelope("fresh"), undefined, { ...admission, generation: 4 }).catch(error => error);
+    await checkpoint();
+    assert.equal(workers.length, 2);
+    assert.deepEqual(workers[0]!.state.effectWrites, ["old"]);
+    assert.deepEqual(workers[1]!.state.effectWrites, ["fresh"]);
+    await client.stop();
+    await fresh;
+    assert.equal(workers[0]!.state.kills, 0);
+    assert.equal(workers[1]!.state.kills, 0);
+});

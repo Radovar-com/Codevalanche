@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    { "title": "QA T401 silent worker", "instructions": "QA_T401_SILENT. Wait for the watchdog." }
+  ],
+  "rules": [
+    { "contains": "QA_DELEGATE_T401", "mode": "delegate" },
+    { "contains": "You were restarted by the app after a long silence or an interruption.", "mode": "silent" },
+    { "contains": "QA_T401_SILENT", "mode": "silent" }
+  ]
+}

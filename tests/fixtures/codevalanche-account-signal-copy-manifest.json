@@ -1,0 +1,13 @@
+{
+  "scope": "Confirmed P4 Account context copy; default OFF uses existing Main/Legacy Settings keys unchanged",
+  "keys": [
+    "settings.feedback.account.receivedWithoutReference",
+    "settings.feedback.account.identifiedAnalyticsPrivacy",
+    "settings.feedback.account.identifiedSendPrivacy",
+    "settings.feedback.account.analyticsSaving"
+  ],
+  "locales": ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"],
+  "inventory": "lib/localization/codevalancheSettingsLocaleKeys.ts via canonical codevalancheLocaleKeys.ts",
+  "pseudo": "Canonical English translator pseudolocalization; no account inline fallback table",
+  "origin": "Four used inline account strings moved additively into maintained Settings bundles; no existing owner copy reworded"
+}

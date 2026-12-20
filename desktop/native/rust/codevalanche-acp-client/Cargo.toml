@@ -1,0 +1,12 @@
+[package]
+name = "codevalanche-acp-client"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[[test]]
+name = "fn3b-acp-protocol"
+path = "../../../../tests/adapters/fn3b-acp-protocol.rs"

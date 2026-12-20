@@ -1,0 +1,26 @@
+[package]
+name = "codevalanche-safe-reset"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+# Ș1 (28 nov): the single write door.
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+] }
+
+[lib]
+name = "codevalanche_safe_reset"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codevalanche-safe-reset-host"
+path = "src/main.rs"

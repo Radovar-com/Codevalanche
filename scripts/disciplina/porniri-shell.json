@@ -1,0 +1,65 @@
+{
+ "schema": "codevalanche.disciplina-porniri-shell@2",
+ "plafon": [
+  {
+   "fisier": "desktop/native/rust/codevalanche-conversations/src/voice/process.rs",
+   "porniri": 1,
+   "shell": 0,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
+   "fisier": "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows.rs",
+   "porniri": 2,
+   "shell": 0,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
+   "fisier": "desktop/src-tauri/src/commands/authorities/update_handoff_installer_launch.rs",
+   "porniri": 1,
+   "shell": 0,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
+   "fisier": "desktop/src-tauri/src/commands/mod.rs",
+   "porniri": 1,
+   "shell": 1,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
+   "fisier": "lib/codevalanche/workspace/git/codevalancheGithubBoundRemoteHelper.ts",
+   "porniri": 1,
+   "shell": 0,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
+   "fisier": "lib/codevalanche/workspace/git/codevalancheSterileGit.ts",
+   "porniri": 1,
+   "shell": 0,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
+   "fisier": "lib/desktop/codevalancheDesktopAuthenticodeIdentity.cjs",
+   "porniri": 2,
+   "shell": 2,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
+   "fisier": "lib/desktop/codevalancheDesktopUpdaterVerificationGate.cjs",
+   "porniri": 1,
+   "shell": 0,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
+   "fisier": "lib/desktop/deepseekHarnessExternalAgentProvider.ts",
+   "porniri": 1,
+   "shell": 0,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
+   "fisier": "lib/runtime/processStartIdentity.ts",
+   "porniri": 1,
+   "shell": 0,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  }
+ ]
+}

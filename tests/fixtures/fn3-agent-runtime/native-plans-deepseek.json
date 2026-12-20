@@ -1,0 +1,166 @@
+{
+  "source": "createCodevalancheDesktopDeepseekHarnessExternalAgentProvider actual execution",
+  "cases": [
+    {
+      "mode": "completed",
+      "frames": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "protocolVersion": 1,
+            "clientCapabilities": {
+              "fs": {
+                "readTextFile": false,
+                "writeTextFile": false
+              }
+            }
+          }
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "method": "session/new",
+          "params": {
+            "cwd": "$OWNED_ROOT",
+            "mcpServers": []
+          }
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "method": "session/prompt",
+          "params": {
+            "sessionId": "oracle-session",
+            "prompt": [
+              {
+                "type": "text",
+                "text": "Work"
+              }
+            ]
+          }
+        }
+      ],
+      "result": {
+        "ok": true,
+        "output": {
+          "worktreePath": "$OWNED_ROOT",
+          "exitCode": 0,
+          "diffArtifact": {
+            "artifactId": "deepseek-harness:run-fixture",
+            "format": "unified_diff",
+            "content": ""
+          },
+          "evidenceCount": 0,
+          "assistantMessage": "oracle answer",
+          "capabilityManifest": {
+            "format": "codevalanche.external_agent.capability_manifest.v1",
+            "providerId": "deepseek-harness",
+            "modelId": "opaque-model",
+            "selectedModelId": "creator-local:opaque-model",
+            "executedModelId": "opaque-model"
+          }
+        }
+      }
+    },
+    {
+      "mode": "cancelled",
+      "frames": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "protocolVersion": 1,
+            "clientCapabilities": {
+              "fs": {
+                "readTextFile": false,
+                "writeTextFile": false
+              }
+            }
+          }
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "method": "session/new",
+          "params": {
+            "cwd": "$OWNED_ROOT",
+            "mcpServers": []
+          }
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "method": "session/prompt",
+          "params": {
+            "sessionId": "oracle-session",
+            "prompt": [
+              {
+                "type": "text",
+                "text": "Work"
+              }
+            ]
+          }
+        }
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "deepseek_harness_cancelled",
+          "message": "The DeepSeek Harness turn was cancelled."
+        }
+      }
+    },
+    {
+      "mode": "empty",
+      "frames": [
+        {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "protocolVersion": 1,
+            "clientCapabilities": {
+              "fs": {
+                "readTextFile": false,
+                "writeTextFile": false
+              }
+            }
+          }
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "method": "session/new",
+          "params": {
+            "cwd": "$OWNED_ROOT",
+            "mcpServers": []
+          }
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "method": "session/prompt",
+          "params": {
+            "sessionId": "oracle-session",
+            "prompt": [
+              {
+                "type": "text",
+                "text": "Work"
+              }
+            ]
+          }
+        }
+      ],
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "deepseek_harness_empty_result",
+          "message": "The DeepSeek Harness completed without any assistant text; Codevalanche refuses to publish an empty result as success."
+        }
+      }
+    }
+  ]
+}

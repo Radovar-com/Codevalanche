@@ -1,0 +1,9 @@
+#!/bin/sh
+# The release checkout can use pre-commit without opting into the plan's push block.
+block_push=$(git config --worktree --type=bool --get ownerRules.blockPush)
+case "$?:$block_push" in
+    1:|0:false) exit 0 ;;
+esac
+
+printf '%s\n' 'F1: push refuzat. Publicarea se face prin fluxul de versiuni, cu aprobarea scrisă a lui Maintainer.' >&2
+exit 1

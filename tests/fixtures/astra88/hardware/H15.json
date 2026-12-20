@@ -1,0 +1,17 @@
+{
+  "id": "H15",
+  "label": "AMD RX 24 GiB",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 25769803776,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "AMD Radeon RX synthetic 24",
+      "vramBytes": 25769803776,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 23192823398,
+  "shared": false,
+  "backend": "vulkan"
+}

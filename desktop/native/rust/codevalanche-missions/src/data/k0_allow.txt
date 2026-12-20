@@ -1,0 +1,14 @@
+# K0 guard exceptions (MANDAT-FINAL T0.8, test `n10_k0_no_domain_branches_in_missions`).
+# One row per code line of src/*.rs (not tests, comments stripped) that holds a
+# soft word (word, design, research, document). Made on base 87376c610.
+# Format: <file> ;; <the code line, trimmed> ;; <reason> ;; <package that removes it>
+# This file may only shrink. A new row needs the integrator's "aprob" in the gate report.
+models.rs ;; let word = wanted.trim().to_lowercase(); ;; the model name the coordinator asked for, not a domain branch ;; F1 (rename when it touches models.rs)
+models.rs ;; if word.is_empty() { ;; same variable, model lookup ;; F1 (rename when it touches models.rs)
+models.rs ;; let is = |e: &Entry| [e.model_id.as_str(), bare(e), label(e)].iter().any(|name| name.to_lowercase() == word); ;; same variable, model lookup ;; F1 (rename when it touches models.rs)
+models.rs ;; let holds = |e: &Entry| e.model_id.to_lowercase().contains(&word) || label(e).to_lowercase().contains(&word); ;; same variable, model lookup ;; F1 (rename when it touches models.rs)
+owner_actions.rs ;; pub fn parse(word: &str) -> Option<Self> { ;; the owner action's name, not a domain branch ;; E1 (rename when it touches owner_actions.rs)
+owner_actions.rs ;; Some(match word { ;; same parameter ;; E1 (rename when it touches owner_actions.rs)
+repo_choice.rs ;; Some(' ') => !rest[1..].split_whitespace().next().is_some_and(|word| word.contains('/') && !word.contains(':') && word.chars().next().is_some_and(in_name)), ;; a word of the folder path the person typed, not a domain branch; moved from engine.rs by S2 FINAL-9 (28 Nov), where it sat after a test block the guard did not read ;; F1 (rename when it touches repo_choice.rs)
+result_library.rs ;; if let Some(document) = writer.get_document(&domain, &id)? { ;; the store's saved document (database word), not a domain branch; moved from engine.rs by S2 FINAL-9 (28 Nov) ;; F1 (rename when it touches result_library.rs)
+result_library.rs ;; let Value::Object(mut result) = document.body else { ;; same stored document ;; F1 (rename when it touches result_library.rs)

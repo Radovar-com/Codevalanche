@@ -1,0 +1,4495 @@
+{
+  "now": "2026-10-29T09:00:00.000Z",
+  "nowMs": 1793264401000,
+  "sources": {
+    "lib/agent/codevalancheAgentStudioRunHistory.ts": "d56f15558b7460f5b05bb265b80d772b3b5fb07dca4dd0d4774b7339c7160ce5",
+    "lib/agent/codevalancheAgentRunningWork.ts": "019eee6fdb511cd84368c50399a1dcbf799b623128826c89ec03f6c7f011fde7",
+    "lib/agent/codevalancheSecretLikeRedaction.ts": "f228395f06534b396041205e657b9cca6e9d5be2aadf856a670e7db97569497a",
+    "lib/agent/codevalancheAgentStudioProofCard.ts": "3ebd688037dc472ed2b41c51c650b5dd74be3f34e79748713269713f19b53518",
+    "lib/agent/codevalancheAgentVerificationDerivation.ts": "f97d77dbf6d0d1e9ababfb59052582912cc8aaad5cecc071917b22ab05865bde",
+    "lib/agent/codevalancheChatPresentationState.ts": "8d60e40a547beb649650a4bd37a9c7a8b742658d44895741f42244d30531da2f",
+    "lib/agent/codevalancheAgentCodexSubagents.ts": "6964b90a711e3043d0cc4536bb750d76a7d41a3b208ce58b9eea1a9374cefa4c",
+    "lib/agent/codevalancheAgentNativeSubagentSignals.ts": "205cd216cf1de8e57d6338b6b219dcb92da3bda10fdef9d05a4ed1070d295101"
+  },
+  "cases": [
+    {
+      "name": "native-verified",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file",
+              "verificationCommand": "cargo test"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"fc1\",\"type\":\"fileChange\",\"status\":\"completed\",\"changes\":[{\"path\":\"src/main.rs\",\"kind\":\"update\"}]}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"cargo test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "verified",
+            "proofVerified": true,
+            "proofClaimCounts": {
+              "verified": 4,
+              "unverified": 0,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 5,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "native-verified-powershell",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file",
+              "verificationCommand": "cargo test"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"fc1\",\"type\":\"fileChange\",\"status\":\"completed\",\"changes\":[{\"path\":\"src/main.rs\",\"kind\":\"update\"}]}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"\\\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\" -Command \\\"cargo test\\\"\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "verified",
+            "proofVerified": true,
+            "proofClaimCounts": {
+              "verified": 4,
+              "unverified": 0,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 5,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "native-command-failed",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file",
+              "verificationCommand": "cargo test"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"fc1\",\"type\":\"fileChange\",\"status\":\"completed\",\"changes\":[{\"path\":\"src/main.rs\",\"kind\":\"update\"}]}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"cargo test\",\"status\":\"failed\",\"exitCode\":1}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 5,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "native-command-before-change",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file",
+              "verificationCommand": "cargo test"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"cargo test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"fc1\",\"type\":\"fileChange\",\"status\":\"completed\",\"changes\":[{\"path\":\"src/main.rs\",\"kind\":\"update\"}]}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 5,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "native-path-mismatch",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file",
+              "verificationCommand": "cargo test"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"fc1\",\"type\":\"fileChange\",\"status\":\"completed\",\"changes\":[{\"path\":\"src/other.rs\",\"kind\":\"update\"}]}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"cargo test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 5,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "native-duplicate-item",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file",
+              "verificationCommand": "cargo test"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"fc1\",\"type\":\"fileChange\",\"status\":\"completed\",\"changes\":[{\"path\":\"src/main.rs\",\"kind\":\"update\"}]}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"fc1\",\"type\":\"fileChange\",\"status\":\"completed\",\"changes\":[{\"path\":\"src/main.rs\",\"kind\":\"update\"}]}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"cargo test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 6,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": null,
+            "eventCount": 6,
+            "lastSeq": 6,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 6,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "native-evidence-observation",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "gpt-fixture",
+              "source": "fixture",
+              "modelChoice": {
+                "harnessId": "codex"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file",
+              "nativePermission": {
+                "contractId": "codex",
+                "value": "workspace-write",
+                "native": {
+                  "permissions": "workspace-write"
+                }
+              }
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"npm test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce2\",\"type\":\"commandExecution\",\"command\":\"npm run lint\",\"status\":\"failed\",\"exitCode\":2}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "diffArtifact": {
+                "format": "unified_diff",
+                "content": ""
+              },
+              "workspaceMutationAudit": {
+                "format": "codevalanche.native_workspace_observation.v1",
+                "artifactId": "native-observation:run_fixture",
+                "workspaceId": "workspace_fixture",
+                "executionMode": {
+                  "contractId": "codex",
+                  "value": "workspace-write",
+                  "native": {
+                    "permissions": "workspace-write"
+                  }
+                },
+                "diffSha256": null,
+                "changedPaths": [],
+                "status": "no_changes"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 6,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.finished",
+          "payloadV": 1,
+          "payload": {
+            "reason": "completed"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "finished",
+            "summary": "Run finished; proof is incomplete.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "gpt-fixture (fixture)",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 0,
+              "unknown": 1,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 6,
+            "lastSeq": 6,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "native-evidence-mode-mismatch",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "gpt-fixture",
+              "source": "fixture",
+              "modelChoice": {
+                "harnessId": "codex"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file",
+              "nativePermission": {
+                "contractId": "codex",
+                "value": "read-only",
+                "native": {
+                  "permissions": "read-only"
+                }
+              }
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"npm test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "diffArtifact": {
+                "format": "unified_diff",
+                "content": ""
+              },
+              "workspaceMutationAudit": {
+                "format": "codevalanche.native_workspace_observation.v1",
+                "artifactId": "native-observation:run_fixture",
+                "workspaceId": "workspace_fixture",
+                "executionMode": {
+                  "contractId": "codex",
+                  "value": "workspace-write",
+                  "native": {
+                    "permissions": "workspace-write"
+                  }
+                },
+                "diffSha256": null,
+                "changedPaths": [],
+                "status": "no_changes"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.finished",
+          "payloadV": 1,
+          "payload": {
+            "reason": "completed"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "finished",
+            "summary": "Run finished; proof is incomplete.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "gpt-fixture (fixture)",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "native-evidence-direct",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"npm test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "workspaceMutationAudit": {
+                "format": "codevalanche.direct_workspace.mutation_audit.v1",
+                "artifactId": "direct-workspace:run_fixture",
+                "diffSha256": null,
+                "changedPaths": [],
+                "status": "no_changes"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.finished",
+          "payloadV": 1,
+          "payload": {
+            "reason": "completed"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "finished",
+            "summary": "Run finished; proof is incomplete.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 0,
+              "unknown": 1,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "native-evidence-direct-wrong-artifact",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"npm test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "workspaceMutationAudit": {
+                "format": "codevalanche.direct_workspace.mutation_audit.v1",
+                "artifactId": "direct-workspace:other",
+                "diffSha256": null,
+                "changedPaths": [],
+                "status": "no_changes"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.finished",
+          "payloadV": 1,
+          "payload": {
+            "reason": "completed"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "finished",
+            "summary": "Run finished; proof is incomplete.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "native-evidence-direct-preview",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"npm test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "workspaceMutationAudit": {
+                "format": "codevalanche.direct_workspace.mutation_audit.v1",
+                "artifactId": "direct-workspace:run_fixture",
+                "diffSha256": "59e677a104e5092381197bdd614cc56e781b028efde195de90b2f99499b1a205",
+                "changedPaths": [
+                  "src/main.rs"
+                ],
+                "status": "captured",
+                "unifiedDiffPreview": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n",
+                "unifiedDiffPreviewSha256": "59e677a104e5092381197bdd614cc56e781b028efde195de90b2f99499b1a205",
+                "previewTruncated": false,
+                "addedLineCount": 1,
+                "deletedLineCount": 1
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.finished",
+          "payloadV": 1,
+          "payload": {
+            "reason": "completed"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "finished",
+            "summary": "Run finished; proof is incomplete.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 0,
+              "unknown": 1,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "native-evidence-direct-bad-preview",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"id\":\"ce1\",\"type\":\"commandExecution\",\"command\":\"npm test\",\"status\":\"completed\",\"exitCode\":0}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "workspaceMutationAudit": {
+                "format": "codevalanche.direct_workspace.mutation_audit.v1",
+                "artifactId": "direct-workspace:run_fixture",
+                "diffSha256": "59e677a104e5092381197bdd614cc56e781b028efde195de90b2f99499b1a205",
+                "changedPaths": [
+                  "src/main.rs"
+                ],
+                "status": "captured",
+                "unifiedDiffPreview": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n",
+                "unifiedDiffPreviewSha256": "59e677a104e5092381197bdd614cc56e781b028efde195de90b2f99499b1a205",
+                "previewTruncated": false,
+                "addedLineCount": 2,
+                "deletedLineCount": 1
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.finished",
+          "payloadV": 1,
+          "payload": {
+            "reason": "completed"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "finished",
+            "summary": "Run finished; proof is incomplete.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "redacted-diff-paths",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "format": "unified_diff",
+                "content": "",
+                "omittedCreatedPaths": [
+                  "TOKEN=supersecret1.txt",
+                  "TOKEN=supersecret2.txt",
+                  "plain.txt"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 2,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 2,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "codex-subagents",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "gpt-fixture",
+              "source": "fixture",
+              "modelChoice": {
+                "harnessId": "codex"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"c1\",\"tool\":\"spawnAgent\",\"receiverThreadIds\":[\"thread_a\",\"thread_b\"],\"prompt\":\"Look\"}}}\n"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"type\":\"subAgentActivity\",\"agentThreadId\":\"thread_b\",\"agentPath\":\"root/reviewer\",\"kind\":\"completed\"}}}\n"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"type\":\"subAgentActivity\",\"agentThreadId\":\"thread_root\",\"agentPath\":\"root\",\"kind\":\"started\"}}}\n"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 6,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"c2\",\"tool\":\"wait\",\"agentsStates\":{\"thread_c\":{\"status\":\"running\"},\"thread_d\":{\"status\":\"errored\",\"message\":\"boom\"}}}}}\n"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            null
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "gpt-fixture (fixture)",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 6,
+            "lastSeq": 6,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": "gpt-fixture",
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 2,
+            "childCount": 4,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 6,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "zcode-subagents",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "glm-fixture",
+              "source": "fixture",
+              "modelChoice": {
+                "harnessId": "zcode"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"harnessId\":\"zcode\",\"type\":\"tool.updated\",\"payload\":{\"kind\":\"scheduled\",\"toolCallId\":\"agent_1\",\"toolName\":\"Agent\",\"input\":{\"description\":\"Explore\"}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"harnessId\":\"zcode\",\"type\":\"tool.updated\",\"payload\":{\"kind\":\"scheduled\",\"toolCallId\":\"agent_2\",\"toolName\":\"agent\",\"input\":{\"description\":\"Review\"}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"harnessId\":\"zcode\",\"type\":\"tool.updated\",\"payload\":{\"kind\":\"result\",\"toolCallId\":\"agent_2\",\"result\":{\"success\":true,\"content\":\"done\"}}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 6,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"harnessId\":\"zcode\",\"type\":\"tool.updated\",\"payload\":{\"kind\":\"scheduled\",\"toolCallId\":\"step_1\",\"toolName\":\"Read\",\"source\":\"subagent\",\"parentToolCallId\":\"agent_3\",\"childToolCallId\":\"step_1\"}}"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 7,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"harnessId\":\"zcode\",\"type\":\"tool.updated\",\"payload\":{\"kind\":\"scheduled\",\"toolCallId\":\"plain\",\"toolName\":\"Read\"}}"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "glm-fixture (fixture)",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 7,
+            "lastSeq": 7,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": "glm-fixture",
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 2,
+            "childCount": 3,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 7,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "gemini-subagents",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "gemini-fixture",
+              "source": "fixture",
+              "modelChoice": {
+                "harnessId": "gemini-cli"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"type\":\"tool_use\",\""
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "tool_name\":\"invoke_agent\",\"tool_id\":\"g1\",\"parameters\":{\"agent_name\":\"scout\",\"prompt\":\"go\"}}\n{\"type\":\"tool_use\",\"tool_name\":\"invoke_agent\",\"tool_id\":\"g2\",\"parameters\":{\"agent_name\":\"scout\"}}\n"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"type\":\"tool_result\",\"tool_id\":\"g1\",\"status\":\"success\",\"output\":\"ok\"}\n"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            null
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "gemini-fixture (fixture)",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": "gemini-fixture",
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 1,
+            "childCount": 2,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 5,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "evidence-envelopes-ignored-for-claude",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "claude-fixture",
+              "source": "fixture",
+              "modelChoice": {
+                "harnessId": "claude-code"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"claude_cli\",\"childId\":\"child_e\",\"parentChildId\":null,\"label\":\"Evidence child\",\"role\":null,\"status\":\"working\"}\n",
+            "stdoutLine": true
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"claude_cli\",\"childId\":\"child_s\",\"parentChildId\":null,\"label\":\"Stdout child\",\"role\":null,\"status\":\"working\"}\n"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            null
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "claude-fixture (fixture)",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": "claude-fixture",
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 1,
+            "childCount": 1,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 4,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "evidence-envelopes-read-without-harness",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "evidence.added",
+          "payloadV": 1,
+          "payload": {
+            "kind": "stream_json",
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "content": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"codex_app_server\",\"childId\":\" child_e \",\"parentChildId\":null,\"label\":\"Evidence child\",\"role\":null,\"status\":\"working\"}\n",
+            "stdoutLine": true
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"claude_cli\",\"childId\":\"child_e\",\"parentChildId\":null,\"label\":\"Again\",\"role\":\"r\",\"status\":\"stopped\"}\n"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"format\":\"codevalanche.child_activity.v1\",\"source\":\"zcode\",\"childId\":\"x\",\"parentChildId\":null,\"label\":\"bad source\",\"role\":null,\"status\":\"working\"}\n"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            null
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 1,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 5,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "plan-redacted",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"claude_cli\",\"planId\":\"plan\",\"steps\":[{\"id\":\"a\",\"title\":\"  Set API_KEY=abc123secret  \",\"state\":\"in_progress\"},{\"id\":\"b\",\"title\":\"Ship\",\"state\":\"pending\"}],\"currentStepId\":\"a\",\"activity\":{\"kind\":\"tool\",\"target\":\"TOKEN=hunter2value\",\"toolName\":\"Bash\"},\"updatedAt\":\"2026-10-29T09:00:00.000Z\"}\n"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "approval.requested",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "approval_TOKEN=abc",
+            "toolCallId": "tool_fixture",
+            "scope": "fs.write",
+            "grant": "ask",
+            "boundary": "run"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            null
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "tasks": [
+              {
+                "id": "a",
+                "title": "Set API_KEY=[REDACTED]",
+                "state": "in_progress"
+              },
+              {
+                "id": "b",
+                "title": "Ship",
+                "state": "pending"
+              }
+            ]
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": "approval",
+            "attentionId": "approval_TOKEN=[REDACTED]",
+            "currentActivity": {
+              "kind": "tool",
+              "target": "TOKEN=[REDACTED]",
+              "toolName": "Bash"
+            },
+            "currentStepTitle": "Set API_KEY=[REDACTED]",
+            "planStepsDone": 0,
+            "planStepsTotal": 2,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 4,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "plan-invalid-keeps-previous",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"claude_cli\",\"planId\":\"plan\",\"steps\":[{\"id\":\"a\",\"title\":\"First\",\"state\":\"in_progress\"}],\"currentStepId\":\"a\",\"activity\":null,\"updatedAt\":\"2026-10-29T09:00:00.000Z\"}\n"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"claude_cli\",\"planId\":\"plan\",\"steps\":[{\"id\":\"a\",\"title\":\"Second\",\"state\":\"done\"}],\"currentStepId\":\"missing\",\"activity\":null,\"updatedAt\":\"2026-10-29T09:00:00.000Z\"}\n"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            null
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "tasks": [
+              {
+                "id": "a",
+                "title": "First",
+                "state": "in_progress"
+              }
+            ]
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": "First",
+            "planStepsDone": 0,
+            "planStepsTotal": 1,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 4,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "plan-progress",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"codex_app_server\",\"planId\":\"plan\",\"steps\":[{\"id\":\"a\",\"title\":\"Read\",\"state\":\"done\"},{\"id\":\"b\",\"title\":\"Edit\",\"state\":\"done\"},{\"id\":\"c\",\"title\":\"Test\",\"state\":\"in_progress\"},{\"id\":\"d\",\"title\":\"Ship\",\"state\":\"pending\"}],\"currentStepId\":\"c\",\"activity\":null,\"updatedAt\":\"2026-10-29T09:00:00.000Z\"}\n"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            null
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "tasks": [
+              {
+                "id": "a",
+                "title": "Read",
+                "state": "done"
+              },
+              {
+                "id": "b",
+                "title": "Edit",
+                "state": "done"
+              },
+              {
+                "id": "c",
+                "title": "Test",
+                "state": "in_progress"
+              },
+              {
+                "id": "d",
+                "title": "Ship",
+                "state": "pending"
+              }
+            ]
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": "Test",
+            "planStepsDone": 2,
+            "planStepsTotal": 4,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "plan-empty",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.stdout",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "chunk": "{\"format\":\"codevalanche.agent_plan.v1\",\"source\":\"claude_cli\",\"planId\":\"plan\",\"steps\":[],\"currentStepId\":null,\"activity\":null,\"updatedAt\":\"2026-10-29T09:00:00.000Z\"}\n"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            null
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "cancel-requested",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.cancel.requested",
+          "payloadV": 1,
+          "payload": {
+            "reason": "user_requested"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "cancel_requested",
+            "summary": "Run is cancelling.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "cancel_requested",
+            "summary": "Run is cancelling.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": true,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "ordering-and-liveness",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_c",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_c",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_b",
+          "seq": 1,
+          "ts": "2026-10-29T08:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_b",
+          "seq": 2,
+          "ts": "2026-10-29T08:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_a",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_a",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_a",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "approval.requested",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "remote_x",
+            "scope": "remote.execute",
+            "grant": "ask",
+            "boundary": "run"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_d",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_d",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_d",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.finished",
+          "payloadV": 1,
+          "payload": {
+            "reason": "completed"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_e",
+          "seq": 1,
+          "ts": "2026-10-29T08:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_e",
+          "seq": 2,
+          "ts": "2026-10-29T08:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change a file"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        }
+      ],
+      "workers": [
+        "run_b"
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_c",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 2,
+            "lastSeq": 2,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        },
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_b",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 2,
+            "lastSeq": 2,
+            "lastTs": "2026-10-29T08:00:00.000Z"
+          }
+        },
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_a",
+            "status": "waiting_remote_approval",
+            "summary": "Codevalanche needs permission to continue.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        },
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_d",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        },
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_e",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 2,
+            "lastSeq": 2,
+            "lastTs": "2026-10-29T08:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_a",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "waiting_remote_approval",
+            "summary": "Codevalanche needs permission to continue.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": "approval",
+            "attentionId": "remote_x",
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          },
+          {
+            "runId": "run_b",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T08:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T08:00:00.000Z",
+            "lastSeq": 2,
+            "elapsedMs": 3601000,
+            "lastEventAgeMs": 3601000,
+            "liveness": "live",
+            "rescuedByWorkerLease": true
+          },
+          {
+            "runId": "run_c",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 2,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          },
+          {
+            "runId": "run_e",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T08:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T08:00:00.000Z",
+            "lastSeq": 2,
+            "elapsedMs": 3601000,
+            "lastEventAgeMs": 3601000,
+            "liveness": "stale",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 3,
+          "stale": 1
+        },
+        "scanned": {
+          "runs": 5,
+          "replayed": 4
+        }
+      }
+    }
+  ],
+  "redactions": [
+    {
+      "input": "plain text",
+      "expected": "plain text"
+    },
+    {
+      "input": "API_KEY=abc123",
+      "expected": "API_KEY=[REDACTED]"
+    },
+    {
+      "input": "api_key = \"quoted secret\"",
+      "expected": "api_key = \"[REDACTED]\""
+    },
+    {
+      "input": "TOKEN='single'",
+      "expected": "TOKEN='[REDACTED]'"
+    },
+    {
+      "input": "MY_SECRET=abc;rest",
+      "expected": "MY_SECRET=[REDACTED];rest"
+    },
+    {
+      "input": "PASSWORD=$HOME",
+      "expected": "PASSWORD=$HOME"
+    },
+    {
+      "input": "TOKEN=process.env.TOKEN",
+      "expected": "TOKEN=process.env.TOKEN"
+    },
+    {
+      "input": "token = token",
+      "expected": "token = token"
+    },
+    {
+      "input": "apiKey = apiKey",
+      "expected": "apiKey = apiKey"
+    },
+    {
+      "input": "self.password = password",
+      "expected": "self.password = password"
+    },
+    {
+      "input": "SECRET=getSecret()",
+      "expected": "SECRET=getSecret()"
+    },
+    {
+      "input": "SECRET=os.environ[",
+      "expected": "SECRET=os.environ["
+    },
+    {
+      "input": "PASSWORD=true",
+      "expected": "PASSWORD=true"
+    },
+    {
+      "input": "TOKEN=null",
+      "expected": "TOKEN=null"
+    },
+    {
+      "input": "TOKEN=\\\"escaped\\\" tail",
+      "expected": "TOKEN=\\\"[REDACTED]\\\" tail"
+    },
+    {
+      "input": "TOKEN=\\\"open",
+      "expected": "TOKEN=\\\"[REDACTED]"
+    },
+    {
+      "input": "TOKEN=\"unterminated value",
+      "expected": "TOKEN=\"[REDACTED] value"
+    },
+    {
+      "input": "TOKEN=[REDACTED]",
+      "expected": "TOKEN=[REDACTED]"
+    },
+    {
+      "input": "TOKEN=\u001b[31m[REDACTED]\u001b[0m",
+      "expected": "TOKEN=\u001b[31m[REDACTED]\u001b[0m"
+    },
+    {
+      "input": "TOKEN==x",
+      "expected": "TOKEN==x"
+    },
+    {
+      "input": "TOKEN=>x",
+      "expected": "TOKEN=>x"
+    },
+    {
+      "input": "TOKEN=~x",
+      "expected": "TOKEN=~x"
+    },
+    {
+      "input": "_TOKEN=abc",
+      "expected": "_TOKEN=abc"
+    },
+    {
+      "input": "X_TOKEN=abc",
+      "expected": "X_TOKEN=[REDACTED]"
+    },
+    {
+      "input": "1_TOKEN=abc",
+      "expected": "1_TOKEN=abc"
+    },
+    {
+      "input": "aTOKEN=abc",
+      "expected": "aTOKEN=abc"
+    },
+    {
+      "input": "TOKEN=a + b",
+      "expected": "TOKEN=a + b"
+    },
+    {
+      "input": "TOKEN=cond ? a : b",
+      "expected": "TOKEN=cond ? a : b"
+    },
+    {
+      "input": "x sk-abcdef123456 y",
+      "expected": "x [REDACTED] y"
+    },
+    {
+      "input": "xsk-abcdef123456",
+      "expected": "xsk-abcdef123456"
+    },
+    {
+      "input": "ghp_abcdefghij",
+      "expected": "[REDACTED]"
+    },
+    {
+      "input": "AIzaSyA1234567890abcdefghijklmnopqrstu",
+      "expected": "[REDACTED]"
+    },
+    {
+      "input": "AIzaShort1",
+      "expected": "[REDACTED]"
+    },
+    {
+      "input": "ya29.abcdefghijkl",
+      "expected": "[REDACTED]"
+    },
+    {
+      "input": "GOCSPX-abcdefg",
+      "expected": "[REDACTED]"
+    },
+    {
+      "input": "path/1//abcdefghijklmnopqrstuvwxyz",
+      "expected": "path/1//abcdefghijklmnopqrstuvwxyz"
+    },
+    {
+      "input": "a 1//abcdefghijklmnopqrstuvwxyz",
+      "expected": "a [REDACTED]"
+    },
+    {
+      "input": "Authorization: Bearer abc.def",
+      "expected": "Authorization: [REDACTED]"
+    },
+    {
+      "input": "authorization : basic Zm9v",
+      "expected": "Authorization: [REDACTED]"
+    },
+    {
+      "input": "{\"token\":\"abc\"}",
+      "expected": "{\"token\":\"[REDACTED]\"}"
+    },
+    {
+      "input": "{\"apiKey\": \"abc\", \"name\": \"API_KEY=zz\"}",
+      "expected": "{\"apiKey\": \"[REDACTED]\", \"name\": \"API_KEY=[REDACTED]\"}"
+    },
+    {
+      "input": "{\"nested\":\"{\\\"password\\\":\\\"p\\\"}\"}",
+      "expected": "{\"nested\":\"{\\\"password\\\":\\\"[REDACTED]\\\"}\"}"
+    },
+    {
+      "input": "[\"TOKEN=abc\", 1, null]",
+      "expected": "[\"TOKEN=[REDACTED]\", 1, null]"
+    },
+    {
+      "input": "{\"a\":1}\nTOKEN=line2",
+      "expected": "{\"a\":1}\nTOKEN=[REDACTED]"
+    },
+    {
+      "input": "{bad json TOKEN=abc",
+      "expected": "{bad json TOKEN=[REDACTED]"
+    },
+    {
+      "input": "\"api_key\": \"abc\"",
+      "expected": "\"api_key\": \"[REDACTED]\""
+    },
+    {
+      "input": "{\"x\":\"\\u0074oken=abc\"}",
+      "expected": "{\"x\":\"token=[REDACTED]\"}"
+    },
+    {
+      "input": "TOKEN=été",
+      "expected": "TOKEN=[REDACTED]"
+    },
+    {
+      "input": "TOKEN=abc next",
+      "expected": "TOKEN=[REDACTED] next"
+    },
+    {
+      "input": "PASSWORD = \"a\\\"b\" more",
+      "expected": "PASSWORD = \"[REDACTED]\" more"
+    },
+    {
+      "input": "SECRET=\"x\"y",
+      "expected": "SECRET=\"[REDACTED]\"y"
+    },
+    {
+      "input": "token=abc,def",
+      "expected": "token=[REDACTED]"
+    },
+    {
+      "input": "TOKEN=`cmd`",
+      "expected": "TOKEN=`cmd`"
+    },
+    {
+      "input": "TOKEN=a\\ b",
+      "expected": "TOKEN=[REDACTED] b"
+    },
+    {
+      "input": "TOKEN=\"a\"; TOKEN=b",
+      "expected": "TOKEN=\"[REDACTED]\"; TOKEN=[REDACTED]"
+    },
+    {
+      "input": "Token=Abc123",
+      "expected": "Token=[REDACTED]"
+    },
+    {
+      "input": "password=hunter2 password=again",
+      "expected": "password=[REDACTED] password=[REDACTED]"
+    },
+    {
+      "input": "KKTOKEN=abc",
+      "expected": "KKTOKEN=[REDACTED]"
+    },
+    {
+      "input": "TOKEN=😀secret",
+      "expected": "TOKEN=[REDACTED]"
+    },
+    {
+      "input": "credential: x",
+      "expected": "credential: x"
+    },
+    {
+      "input": "TOKEN=a                                                                      + b",
+      "expected": "TOKEN=[REDACTED]                                                                      + b"
+    },
+    {
+      "input": "TOKEN=x\t\t\t?",
+      "expected": "TOKEN=x\t\t\t?"
+    }
+  ]
+}

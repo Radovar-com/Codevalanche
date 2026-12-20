@@ -1,0 +1,83 @@
+{
+  "captured": true,
+  "stamp": "2026-10-28T00:00:00.000Z",
+  "origin": "http://localhost:3000",
+  "target": "http://localhost:3000/file?secret=private#fragment",
+  "popupCases": [
+    {
+      "inputJson": "null",
+      "expectedJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is deny (decided by codevalanche_default)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}",
+      "outsideJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"https://outside.test/x?private=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is deny (decided by codevalanche_default)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"mode\":\"deny\",\"decidedBy\":\"operator\\ud800 TOKEN=private\",\"reason\":\"unused\\udc00\"}",
+      "expectedJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is deny (decided by operator\\ud800 TOKEN=private)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}",
+      "outsideJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"https://outside.test/x?private=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is deny (decided by operator\\ud800 TOKEN=private)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"mode\":\"allow_same_origin\",\"decidedBy\":\"ok\\udc00\",\"reason\":\"unused\\ud800\"}",
+      "expectedJson": "{\"kind\":\"popup\",\"decision\":\"allowed\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"same-origin popup allowed by ok\\udc00\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}",
+      "outsideJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"https://outside.test/x?private=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup origin is outside the session's allowed preview origin\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"mode\":\"deny\",\"decidedBy\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\ud800\"}",
+      "expectedJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is deny (decided by aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\ud800)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}",
+      "outsideJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"https://outside.test/x?private=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is deny (decided by aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\ud800)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"mode\":\"\\ud800\",\"decidedBy\":\"\\udc00\"}",
+      "expectedJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is \\ud800 (decided by \\udc00)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}",
+      "outsideJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"https://outside.test/x?private=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is \\ud800 (decided by \\udc00)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"mode\":\"allow_same_origin\",\"decidedBy\":\"\\ud800\"}",
+      "expectedJson": "{\"kind\":\"popup\",\"decision\":\"allowed\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"same-origin popup allowed by \\ud800\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}",
+      "outsideJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"https://outside.test/x?private=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup origin is outside the session's allowed preview origin\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"mode\":\"deny\",\"decidedBy\":\"operator\",\"\\ud800\":\"unknown\"}",
+      "expectedJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is deny (decided by operator)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}",
+      "outsideJson": "{\"kind\":\"popup\",\"decision\":\"denied\",\"provenance\":{\"url\":\"https://outside.test/x?private=%5BREDACTED%5D\",\"suggestedFilename\":null,\"reason\":\"popup policy is deny (decided by operator)\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    }
+  ],
+  "downloadCases": [
+    {
+      "inputJson": "null",
+      "authorized": false,
+      "expectedJson": "{\"kind\":\"download\",\"decision\":\"denied\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":\"fixture.txt\",\"reason\":\"no explicit download authorization was present in the call\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"granted\":true,\"grantedBy\":\"\\ud800\",\"reason\":\"why\\udc00\"}",
+      "authorized": true,
+      "expectedJson": "{\"kind\":\"download\",\"decision\":\"allowed\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":\"fixture.txt\",\"reason\":\"download authorized by \\ud800\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"granted\":true,\"grantedBy\":\"﻿\\udc00﻿\",\"reason\":\"TOKEN=unused\"}",
+      "authorized": true,
+      "expectedJson": "{\"kind\":\"download\",\"decision\":\"allowed\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":\"fixture.txt\",\"reason\":\"download authorized by \\udc00\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"granted\":true,\"grantedBy\":\"﻿\",\"reason\":\"\\ud800\"}",
+      "authorized": false,
+      "expectedJson": "{\"kind\":\"download\",\"decision\":\"denied\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":\"fixture.txt\",\"reason\":\"download authorization is not attributable to a grantor\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"granted\":true,\"grantedBy\":\"TOKEN=secret actor\\ud800\",\"reason\":\"consent\\udc00\"}",
+      "authorized": true,
+      "expectedJson": "{\"kind\":\"download\",\"decision\":\"allowed\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":\"fixture.txt\",\"reason\":\"download authorized by TOKEN=[REDACTED] actor\\ud800\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"granted\":false,\"grantedBy\":\"\\ud800\",\"reason\":\"\\udc00\"}",
+      "authorized": false,
+      "expectedJson": "{\"kind\":\"download\",\"decision\":\"denied\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":\"fixture.txt\",\"reason\":\"no explicit download authorization was present in the call\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    },
+    {
+      "inputJson": "{\"granted\":true,\"grantedBy\":\"operator\",\"\\ud800\":\"ignored\"}",
+      "authorized": true,
+      "expectedJson": "{\"kind\":\"download\",\"decision\":\"allowed\",\"provenance\":{\"url\":\"http://localhost:3000/file?secret=%5BREDACTED%5D\",\"suggestedFilename\":\"fixture.txt\",\"reason\":\"download authorized by operator\",\"decidedAt\":\"2026-10-28T00:00:00.000Z\"}}"
+    }
+  ],
+  "dialogsJson": "[{\"kind\":\"alert\",\"message\":\"hello\\ud800\",\"action\":\"accepted\",\"openedAt\":\"2026-10-28T00:00:00.000Z\"}]",
+  "disclosureJson": "{\"refused\":true,\"deniedPopupCount\":5,\"allowedPopupCount\":2,\"deniedDownloadCount\":3,\"allowedDownloadCount\":4,\"dialogCount\":1,\"reasons\":[\"popup policy is deny (decided by codevalanche_default)\",\"popup policy is deny (decided by operator\\ud800 TOKEN=[REDACTED]\",\"popup policy is deny (decided by aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa[... truncated]\",\"popup policy is \\ud800 (decided by \\udc00)\"]}",
+  "summaryJson": "\"Side effects: 5 popups refused, 3 downloads refused, 2 popups allowed, 4 downloads allowed, 1 dialog answered. First 4 of 9: popup policy is deny (decided by codevalanche_default); popup policy is deny (decided by operator\\ud800 TOKEN=[REDACTED]; popup policy is deny (decided by aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa[... truncated]; popup policy is \\ud800 (decided by \\udc00).\""
+}

@@ -1,0 +1,14 @@
+[package]
+name = "fn2-ai-connections-contracts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-ai-connections = { path = "../../../desktop/native/rust/codevalanche-ai-connections" }
+# Same JSON crate the library exposes (`codevalanche_ai_connections::json`): FN-2 uses a renamed,
+# unmodified serde_json copy so its arbitrary_precision feature does not leak into the shell.
+serde_json = { package = "codevalanche-ai-json", path = "../../../desktop/native/rust/vendor/codevalanche-ai-json" }
+tempfile = "3"

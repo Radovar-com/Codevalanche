@@ -1,0 +1,107 @@
+{
+  "automation": {
+    "nativePermission": {
+      "contractId": "codex",
+      "value": ":read-only",
+      "native": {
+        "permissions": ":read-only"
+      }
+    },
+    "kind": "agent",
+    "id": "atm_fixture",
+    "slug": "exact",
+    "name": "Exact",
+    "description": "note",
+    "instructions": " \r\nexact λ prompt\r\n  ",
+    "workspaceId": "workspace",
+    "workspaceRoot": "C:/isolated-workspace",
+    "executionLocality": "local",
+    "runMode": "local",
+    "trigger": {
+      "type": "schedule",
+      "preset": "daily",
+      "time": "9:30"
+    },
+    "modelId": "model:exact",
+    "connectionId": "account:exact",
+    "harnessId": "codex",
+    "reasoningEffort": null,
+    "enabled": true,
+    "retryPolicy": {
+      "strategy": "fixed",
+      "maxAttempts": 3,
+      "baseDelayMs": 1000,
+      "maxDelayMs": 900000,
+      "retryCanceled": false
+    },
+    "misfirePolicy": "skip",
+    "cooldown": {
+      "enabled": false,
+      "afterConsecutiveFailures": 3,
+      "cooldownMs": 1800000
+    },
+    "revision": 2,
+    "createdAt": "2026-10-28T09:00:00.000Z",
+    "updatedAt": "2026-10-28T09:00:00.000Z"
+  },
+  "digest": "b763e8c1fb1ac9cf662def0fb00edd11",
+  "definition": {
+    "automationId": "atm_fixture",
+    "revision": 2,
+    "digest": "b763e8c1fb1ac9cf662def0fb00edd11",
+    "nativePermission": {
+      "contractId": "codex",
+      "value": ":read-only",
+      "native": {
+        "permissions": ":read-only"
+      }
+    },
+    "kind": "agent",
+    "name": "Exact",
+    "instructions": " \r\nexact λ prompt\r\n  ",
+    "modelId": "model:exact",
+    "connectionId": "account:exact",
+    "harnessId": "codex",
+    "runMode": "local",
+    "trigger": {
+      "type": "schedule",
+      "preset": "daily",
+      "time": "9:30"
+    },
+    "retryPolicy": {
+      "strategy": "fixed",
+      "maxAttempts": 3,
+      "baseDelayMs": 1000,
+      "maxDelayMs": 900000,
+      "retryCanceled": false
+    },
+    "misfirePolicy": "skip"
+  },
+  "definitionFingerprint": "36482c30495ce24ad21bc9df6c15d681f19832cf5af6a54b65adbdcac710b311",
+  "projection": {
+    "authorityId": "adv1:6c2007e0c14f398bac0997609f5d61d907961e06e6e75e47c5295b49c30cfff6:atm_fixture",
+    "automationId": "atm_fixture",
+    "workspaceRootDigest": "6c2007e0c14f398bac0997609f5d61d907961e06e6e75e47c5295b49c30cfff6",
+    "revision": 2,
+    "createdAtMs": 1793178000000,
+    "enabled": true,
+    "timeZone": "Europe/Helsinki",
+    "schedule": {
+      "preset": "daily",
+      "hour": 9,
+      "minute": 30,
+      "weekday": null
+    },
+    "misfirePolicy": "skip",
+    "retryPolicy": {
+      "strategy": "fixed",
+      "maxAttempts": 3,
+      "baseDelayMs": 1000,
+      "maxDelayMs": 900000,
+      "retryCanceled": false
+    },
+    "cooldownUntilMs": null,
+    "definitionFingerprint": "36482c30495ce24ad21bc9df6c15d681f19832cf5af6a54b65adbdcac710b311",
+    "fingerprint": "5c9c63303081ebc67819e23c609d3283e2dae720cb0547191382798ab495876e"
+  }
+}

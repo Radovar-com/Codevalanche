@@ -1,0 +1,36 @@
+{
+  "id": "decision",
+  "source": "CodevalancheStudioDecisionsPopover.tsx and CodevalancheStudioDecisionCard.tsx",
+  "ui": [
+    "AnchoredPopover",
+    "Button",
+    "Card",
+    "CardTitle",
+    "StatusPill"
+  ],
+  "styles": "app/globals.css and app/styles/ui-library.css .cv-decision-card-head",
+  "focus": "Heading initially has no ring by design. Tab to Close, then Escape or activate Close to return to toggle.",
+  "unconfirmed": "Distance between separate cards is owned by the caller.",
+  "rules": [
+    {
+      "id": "title-column",
+      "selector": ".cv-decision-card-title",
+      "kind": "edge",
+      "edge": "left",
+      "count": 3
+    },
+    {
+      "id": "cards",
+      "selector": ".cv-decision-card",
+      "kind": "gap",
+      "count": 3
+    },
+    {
+      "id": "project-wrap",
+      "selector": ".cv-decision-card-title",
+      "kind": "full",
+      "text": "Project North European settlements reconciliation with the Coordinator",
+      "count": 3
+    }
+  ]
+}

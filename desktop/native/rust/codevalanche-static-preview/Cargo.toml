@@ -1,0 +1,20 @@
+[package]
+name = "codevalanche-static-preview"
+version.workspace = true
+edition.workspace = true
+
+[features]
+default = []
+probe-cli = []
+
+[dependencies]
+url = "2.5"
+
+[[bin]]
+name = "codevalanche-static-preview-probe"
+path = "src/bin/probe.rs"
+required-features = ["probe-cli"]
+
+[[test]]
+name = "fn6a-static-preview-lifecycle"
+path = "../../../../tests/git/fn6a-static-preview-lifecycle.rs"

@@ -1,0 +1,561 @@
+{
+ "node": "v24.18.1",
+ "cases": [
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "/h/codex"
+   },
+   "b": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "/h/codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "/h/codex"
+   },
+   "b": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "/h/codex/"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "/h/codex"
+   },
+   "b": {
+    "CODEX_HOME": "/h/codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "/h/codex"
+   },
+   "b": {
+    "CODEX_HOME": "/h/./x/../codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "/h/codex"
+   },
+   "b": {
+    "CODEX_HOME": "/h/other"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "/h/codex",
+    "CODEX_HOME": "/h/other"
+   },
+   "b": {
+    "CODEX_HOME": "/h/other"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "/h/codex",
+    "CODEX_HOME": "/h/other"
+   },
+   "b": {
+    "CODEX_HOME": "/h/codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "  /h/codex  "
+   },
+   "b": {
+    "CODEX_HOME": "/h/codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "   ",
+    "CODEX_HOME": "/h/codex"
+   },
+   "b": {
+    "CODEX_HOME": "/h/codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "/h/codex"
+   },
+   "b": {
+    "CODEX_HOME": "/H/codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "/h/codex"
+   },
+   "b": {
+    "CODEX_HOME": "/h//codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "rel/codex"
+   },
+   "b": {
+    "CODEX_HOME": "rel/codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "rel/codex"
+   },
+   "b": {
+    "CODEX_HOME": "rel/./codex/"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "rel/codex"
+   },
+   "b": {
+    "CODEX_HOME": "rel/other"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "HOME": "/u"
+   },
+   "b": {
+    "CODEX_HOME": "/u/.codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "HOME": "/u"
+   },
+   "b": {
+    "HOME": "/u/"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "HOME": "/u"
+   },
+   "b": {
+    "HOME": "/v"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "HOME": "/u",
+    "USERPROFILE": "/w"
+   },
+   "b": {
+    "HOME": "/u"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "USERPROFILE": "/w"
+   },
+   "b": {
+    "CODEX_HOME": "/w/.codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "HOME": "  ",
+    "USERPROFILE": "/w"
+   },
+   "b": {
+    "CODEX_HOME": "/w/.codex"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "claude-primary",
+   "a": {
+    "CLAUDE_CONFIG_DIR": "/h/claude"
+   },
+   "b": {
+    "CLAUDE_CONFIG_DIR": "/h/claude/"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "claude-primary",
+   "a": {
+    "CLAUDE_CONFIG_DIR": "/h/claude"
+   },
+   "b": {
+    "CLAUDE_CONFIG_DIR": "/h/claude2"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "claude-primary",
+   "a": {
+    "CLAUDE_CONFIG_DIR": "/h/claude"
+   },
+   "b": {
+    "CODEX_HOME": "/h/claude"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "claude-primary",
+   "a": {
+    "HOME": "/u"
+   },
+   "b": {
+    "CLAUDE_CONFIG_DIR": "/u/.claude"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "claude-primary",
+   "a": {
+    "HOME": "/u",
+    "USERPROFILE": "/w"
+   },
+   "b": {
+    "USERPROFILE": "/w"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "claude-primary",
+   "a": {
+    "USERPROFILE": "/w"
+   },
+   "b": {
+    "CLAUDE_CONFIG_DIR": "/w/.claude"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "kimi-primary",
+   "a": {
+    "KIMI_CODE_HOME": "/h/kimi"
+   },
+   "b": {
+    "KIMI_CODE_HOME": "/h/kimi"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "kimi-primary",
+   "a": {
+    "KIMI_CODE_HOME": "/h/kimi"
+   },
+   "b": {
+    "KIMI_CODE_HOME": "/h/kimi2"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "kimi-primary",
+   "a": {
+    "HOME": "/u"
+   },
+   "b": {
+    "KIMI_CODE_HOME": "/u/.kimi-code"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "kimi-primary",
+   "a": {
+    "HOME": "/u"
+   },
+   "b": {
+    "CODEX_HOME": "/u/.kimi-code"
+   },
+   "spy": "obeys",
+   "op": "stop"
+  },
+  {
+   "source": "claude-primary",
+   "a": {
+    "CLAUDE_CONFIG_DIR": "/h/x"
+   },
+   "b": {
+    "CLAUDE_CONFIG_DIR": "/h/x"
+   },
+   "spy": "obeys",
+   "op": "wait"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "/h/s"
+   },
+   "b": {
+    "CODEX_HOME": "/h/s"
+   },
+   "spy": "ignores",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "/h/s"
+   },
+   "b": {
+    "CODEX_HOME": "/h/s"
+   },
+   "spy": "closed",
+   "op": "stop"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "/h/s"
+   },
+   "b": {
+    "CODEX_HOME": "/h/s"
+   },
+   "spy": "closed",
+   "op": "wait"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "/h/s"
+   },
+   "b": {
+    "CODEX_HOME": "/h/s"
+   },
+   "spy": "obeys",
+   "op": "wait"
+  },
+  {
+   "source": "codex-primary",
+   "a": {
+    "CODEX_HOME": "/h/s"
+   },
+   "b": {
+    "CODEX_HOME": "/h/s"
+   },
+   "spy": "ignores",
+   "op": "wait"
+  }
+ ],
+ "results": [
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": false,
+   "asked": false
+  },
+  {
+   "value": false,
+   "asked": true
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": true,
+   "asked": false
+  },
+  {
+   "value": false,
+   "asked": false
+  },
+  {
+   "value": false,
+   "asked": false
+  }
+ ],
+ "exitCodes": [
+  0,
+  3,
+  null,
+  1.5,
+  null,
+  null
+ ]
+}

@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "note": "One SSE byte-stream corpus read by BOTH parsers: the TypeScript reference (lib/ai/providers/sseStream.ts, exercised by tests/ai-provider-sse-stream.test.mts) and the Rust streaming contract (desktop/native/rust/engine-host/codevalanche-engine-control/src/stream_sse.rs). A case is described once; divergence between the two implementations is a test failure, not a note in a report.",
+  "fields": {
+    "input": "The byte stream, spelled as text. Present unless inputHex is.",
+    "inputHex": "The byte stream as lowercase hex, for streams that are not valid UTF-8.",
+    "fragmentEveryPosition": "The case must hold identically for every two-chunk split of the byte stream, at every byte position.",
+    "maxEventBytes": "Per-event resource bound for this case (characters on the TypeScript side, bytes on the Rust side; every bounded case is ASCII so the two coincide).",
+    "frames": "The data payload of each dispatched event, in order. A block with no data field dispatches nothing.",
+    "trailingText": "What is left buffered, undelimited, at end of stream. The raw relay flushes it; a translating parser discards it (the SSE grammar dispatches on a blank line only).",
+    "error": "The explicit failure this stream must produce: invalid_utf8 or event_too_large. Never replacement characters, never truncated content."
+  },
+  "cases": [
+    {
+      "name": "utf8-crlf-single-event",
+      "why": "14.3: the exact reference the TypeScript parser already passes (tests/ai-provider-sse-stream.test.mts:19). A read boundary is not a character boundary.",
+      "input": "event: response.output_text.delta\r\ndata: Salut 👋 你好\r\n\r\n",
+      "fragmentEveryPosition": true,
+      "frames": ["Salut 👋 你好"],
+      "trailingText": "",
+      "error": null
+    },
+    {
+      "name": "diacritics-emoji-lf",
+      "why": "14.3: the deep-probe fixture. 8 of its 38 split positions changed the decoded text under the shipped per-read lossy conversion.",
+      "input": "data: {\"delta\":\"Știință 🧠 €\"}\n\n",
+      "fragmentEveryPosition": true,
+      "frames": ["{\"delta\":\"Știință 🧠 €\"}"],
+      "trailingText": "",
+      "error": null
+    },
+    {
+      "name": "lf-two-events-done",
+      "why": "The shipped LF-LF detector already handles this shape; it is the control for the CRLF case below.",
+      "input": "data: {\"delta\":\"first\"}\n\ndata: [DONE]\n\n",
+      "fragmentEveryPosition": true,
+      "frames": ["{\"delta\":\"first\"}", "[DONE]"],
+      "trailingText": "",
+      "error": null
+    },
+    {
+      "name": "crlf-two-events-done",
+      "why": "14.3: the same two events with CRLF produced ZERO frames before EOF under the shipped detector.",
+      "input": "data: {\"delta\":\"first\"}\r\n\r\ndata: [DONE]\r\n\r\n",
+      "fragmentEveryPosition": true,
+      "frames": ["{\"delta\":\"first\"}", "[DONE]"],
+      "trailingText": "",
+      "error": null
+    },
+    {
+      "name": "cr-only-two-events",
+      "why": "A bare CR is a line terminator per the event-stream grammar. A CR at the end of a read is ambiguous until the next byte arrives or the stream ends.",
+      "input": "data: alpha\r\rdata: beta\r\r",
+      "fragmentEveryPosition": true,
+      "frames": ["alpha", "beta"],
+      "trailingText": "",
+      "error": null
+    },
+    {
+      "name": "mixed-terminators",
+      "why": "The three terminators may be mixed inside one stream; a CRLF must never be read as two blank lines.",
+      "input": "data: one\r\n\ndata: two\n\r\ndata: three\r\n\r\n",
+      "fragmentEveryPosition": true,
+      "frames": ["one", "two", "three"],
+      "trailingText": "",
+      "error": null
+    },
+    {
+      "name": "multi-data-lines-and-optional-space",
+      "why": "Data lines join with LF and exactly one leading space is removed (tests/ai-provider-sse-stream.test.mts:36).",
+      "input": "data: first line\ndata:second line\n\n",
+      "fragmentEveryPosition": true,
+      "frames": ["first line\nsecond line"],
+      "trailingText": "",
+      "error": null
+    },
+    {
+      "name": "comment-block-dispatches-nothing",
+      "why": "A block with no data field is not an event. The named ping with a data field still is.",
+      "input": ": connected\n\n: ping\n\nevent: ping\ndata: {}\n\n",
+      "fragmentEveryPosition": true,
+      "frames": ["{}"],
+      "trailingText": "",
+      "error": null
+    },
+    {
+      "name": "incomplete-frame-at-eof",
+      "why": "An event with no blank line is NOT dispatched. It stays buffered and is reported as trailing bytes at end of stream.",
+      "input": "data: {\"delta\":\"first\"}\n\ndata: {\"delta\":\"trunc",
+      "fragmentEveryPosition": true,
+      "frames": ["{\"delta\":\"first\"}"],
+      "trailingText": "data: {\"delta\":\"trunc",
+      "error": null
+    },
+    {
+      "name": "oversized-event-is-an-explicit-error",
+      "why": "14.3: a bound is kept and it fails LOUDLY. Truncating the event or silently growing the buffer are both refused.",
+      "input": "data: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\n",
+      "maxEventBytes": 64,
+      "frames": [],
+      "trailingText": "",
+      "error": "event_too_large"
+    },
+    {
+      "name": "invalid-utf8-is-an-explicit-error",
+      "why": "14.3: a lone 0xFF is not text. It must never become U+FFFD inside an otherwise valid-looking payload.",
+      "inputHex": "646174613a20ff0a0a",
+      "frames": [],
+      "trailingText": "",
+      "error": "invalid_utf8"
+    },
+    {
+      "name": "truncated-utf8-at-eof-is-an-explicit-error",
+      "why": "A code point that never completes is a broken stream, not a replacement character.",
+      "inputHex": "646174613a2053c8",
+      "frames": [],
+      "trailingText": "",
+      "error": "invalid_utf8"
+    }
+  ]
+}

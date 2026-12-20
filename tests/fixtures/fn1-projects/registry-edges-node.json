@@ -1,0 +1,75 @@
+{
+  "attachment": {
+    "id": "cwaa_96294916-0f03-4fb7-9cb4-608b89a0e9e4",
+    "batchId": "cab_start_$SCRATCH",
+    "fileName": "screen.png",
+    "mimeType": "image/png",
+    "sizeBytes": 9,
+    "kind": "image"
+  },
+  "errors": [
+    {
+      "code": "attachment_mime_extension_mismatch",
+      "message": "Attachment \"bad.jpg\": extension .jpg does not match the declared type image/png. Expected .png."
+    },
+    {
+      "code": "invalid_attachment",
+      "message": "Attachment \"bad.png\": contents are not a valid image/png file. Upload the original file rather than a renamed copy."
+    }
+  ],
+  "duplicate": {
+    "id": "$COPY",
+    "tenantId": "local-dev",
+    "ownerId": "local-user",
+    "name": "Copy",
+    "slug": "copy",
+    "templateId": "general_code_project",
+    "brief": null,
+    "fidelityMode": "close",
+    "intakeCreatedAt": "$TIME",
+    "createdAt": "$TIME",
+    "updatedAt": "$TIME",
+    "rootDir": "$ROOT\\storage\\local-dev\\$COPY",
+    "gitInitialized": false,
+    "gitManagement": "codevalanche",
+    "latestCommitSha": null,
+    "projectContextId": null,
+    "primarySource": "src_prompt",
+    "selectedDemoReference": null,
+    "imageReference": null,
+    "figmaReference": null,
+    "specReference": null,
+    "startRequestId": null,
+    "lifecycle": "ready",
+    "reservedRole": null
+  },
+  "deleted": {
+    "ok": true,
+    "workspaceId": "$COPY",
+    "kind": "in_app_data",
+    "codeFolder": "$ROOT\\storage\\local-dev\\$COPY",
+    "deleted": [
+      "$ROOT\\storage\\local-dev\\$COPY\\.creator"
+    ],
+    "kept": [
+      "$ROOT\\storage\\local-dev\\$COPY"
+    ],
+    "warnings": [],
+    "alreadyDeleted": false
+  },
+  "disk": {
+    "storage/local-dev/$COPY/.gitignore": ".creator\n.env*\nnode_modules\ndist\nbuild\n.next\n.venv\n__pycache__\n.DS_Store\n",
+    "storage/local-dev/$COPY/docs/codevalanche-intake.md": "# Codevalanche Intake: Screenshot\n\nThis document captures the creation-time project brief for a general code workspace.\nIt is not Tier 1 and it is not a duplicate implementation spec. Tier 2 source code remains the source of truth.\n\n## Project Brief\n\nNo user brief was supplied at project creation. Use the next prompt as the project goal.\n\n## Template Direction\n\n- Template: `general_code_project`\n- Fidelity mode: `close`\n- Direction: General-purpose codebase. The implementation may be backend, CLI, native, service, library, web, or mixed stack.\n\n## Generation Rules\n\n- Choose the stack and project structure that fit the requested product.\n- Keep changes small, reviewable, and backed by runnable checks when the stack provides them.\n- Add tests or executable verification close to the behavior being changed.\n- Record skipped verification honestly when the requested stack cannot run in the current environment.\n\n## Acceptance Gate\n\n- Source files are inspectable in Studio Code tab.\n- Dependency/config changes are proposed through reviewed diffs.\n- Checks/tests are real for the chosen stack, or explicitly skipped with a reason.\n- Export contains source files plus handoff artifacts.\n",
+    "storage/local-dev/$COPY/README.md": "# Screenshot\n\nGeneral code project created by Codevalanche.\n\n## Purpose\n\nNo user brief was supplied at project creation. Use the next prompt as the project goal.\n\n## Notes\n\n- Add the stack, package manager, build scripts, and tests that fit the requested product.\n- Use reviewed diffs for dependency and configuration changes.\n",
+    "storage/local-dev/$COPY/registry-removed.json": "{\n  \"workspaceId\": \"$COPY\",\n  \"tenantId\": \"local-dev\",\n  \"removedAt\": \"$TIME\",\n  \"removedBy\": \"local-user\",\n  \"note\": \"Codevalanche deleted this project's conversations, archive and app data. The code in this folder was kept.\",\n  \"appDataDeletedAt\": \"$TIME\"\n}\n",
+    "storage/local-dev/$SCRATCH/.creator/activity.json": "{\n  \"workspaceId\": \"$SCRATCH\",\n  \"entries\": [\n    {\n      \"id\": \"cwae_cefe141f-34a9-4755-bace-31b7668bb8ab\",\n      \"workspaceId\": \"$SCRATCH\",\n      \"source\": \"workspace_create\",\n      \"actor\": \"system\",\n      \"summary\": \"Scaffolded general_code_project workspace.\",\n      \"fileChanges\": [\n        {\n          \"path\": \".gitignore\",\n          \"changeType\": \"created\",\n          \"previousLineCount\": 0,\n          \"nextLineCount\": 9,\n          \"lineDelta\": 9\n        },\n        {\n          \"path\": \"README.md\",\n          \"changeType\": \"created\",\n          \"previousLineCount\": 0,\n          \"nextLineCount\": 12,\n          \"lineDelta\": 12\n        },\n        {\n          \"path\": \"docs/codevalanche-intake.md\",\n          \"changeType\": \"created\",\n          \"previousLineCount\": 0,\n          \"nextLineCount\": 28,\n          \"lineDelta\": 28\n        }\n      ],\n      \"turnId\": null,\n      \"createdAt\": \"$TIME\",\n      \"actorUserId\": \"local-user\",\n      \"actorTenantId\": \"local-dev\",\n      \"requestId\": \"legacy:unknown\",\n      \"authProvider\": \"legacy:unknown\",\n      \"entitlementSource\": \"legacy:unknown\"\n    }\n  ]\n}\n",
+    "storage/local-dev/$SCRATCH/.creator/chat-attachments/cab_start_$SCRATCH/cwaa_96294916-0f03-4fb7-9cb4-608b89a0e9e4-screen.png.b64": "iVBORw0KGgoA\n",
+    "storage/local-dev/$SCRATCH/.creator/chat-attachments/index.json": "{\n  \"version\": 1,\n  \"workspaceId\": \"$SCRATCH\",\n  \"attachments\": [\n    {\n      \"id\": \"cwaa_96294916-0f03-4fb7-9cb4-608b89a0e9e4\",\n      \"batchId\": \"cab_start_$SCRATCH\",\n      \"runId\": null,\n      \"fileName\": \"screen.png\",\n      \"mimeType\": \"image/png\",\n      \"sizeBytes\": 9,\n      \"assetRelativePath\": \".creator/chat-attachments/cab_start_$SCRATCH/cwaa_96294916-0f03-4fb7-9cb4-608b89a0e9e4-screen.png.b64\",\n      \"kind\": \"image\",\n      \"createdAt\": \"$TIME\",\n      \"consumedAt\": null\n    }\n  ],\n  \"updatedAt\": \"$TIME\"\n}\n",
+    "storage/local-dev/$SCRATCH/.creator/snapshots/cwsn_3488b40f-19a5-42f2-ab5f-9dcdb223d63b.json": "{\n  \"id\": \"cwsn_3488b40f-19a5-42f2-ab5f-9dcdb223d63b\",\n  \"workspaceId\": \"$SCRATCH\",\n  \"source\": \"workspace_create\",\n  \"actor\": \"system\",\n  \"summary\": \"Scaffolded general_code_project workspace.\",\n  \"changedPaths\": [\n    \".gitignore\",\n    \"README.md\",\n    \"docs/codevalanche-intake.md\"\n  ],\n  \"fileCount\": 3,\n  \"turnId\": null,\n  \"createdAt\": \"$TIME\",\n  \"actorUserId\": \"local-user\",\n  \"actorTenantId\": \"local-dev\",\n  \"requestId\": \"legacy:unknown\",\n  \"authProvider\": \"legacy:unknown\",\n  \"entitlementSource\": \"legacy:unknown\",\n  \"files\": [\n    {\n      \"path\": \".gitignore\",\n      \"changeType\": \"created\",\n      \"previousLineCount\": 0,\n      \"nextLineCount\": 9,\n      \"lineDelta\": 9,\n      \"content\": \".creator\\n.env*\\nnode_modules\\ndist\\nbuild\\n.next\\n.venv\\n__pycache__\\n.DS_Store\\n\"\n    },\n    {\n      \"path\": \"README.md\",\n      \"changeType\": \"created\",\n      \"previousLineCount\": 0,\n      \"nextLineCount\": 12,\n      \"lineDelta\": 12,\n      \"content\": \"# Screenshot\\n\\nGeneral code project created by Codevalanche.\\n\\n## Purpose\\n\\nNo user brief was supplied at project creation. Use the next prompt as the project goal.\\n\\n## Notes\\n\\n- Add the stack, package manager, build scripts, and tests that fit the requested product.\\n- Use reviewed diffs for dependency and configuration changes.\\n\"\n    },\n    {\n      \"path\": \"docs/codevalanche-intake.md\",\n      \"changeType\": \"created\",\n      \"previousLineCount\": 0,\n      \"nextLineCount\": 28,\n      \"lineDelta\": 28,\n      \"content\": \"# Codevalanche Intake: Screenshot\\n\\nThis document captures the creation-time project brief for a general code workspace.\\nIt is not Tier 1 and it is not a duplicate implementation spec. Tier 2 source code remains the source of truth.\\n\\n## Project Brief\\n\\nNo user brief was supplied at project creation. Use the next prompt as the project goal.\\n\\n## Template Direction\\n\\n- Template: `general_code_project`\\n- Fidelity mode: `close`\\n- Direction: General-purpose codebase. The implementation may be backend, CLI, native, service, library, web, or mixed stack.\\n\\n## Generation Rules\\n\\n- Choose the stack and project structure that fit the requested product.\\n- Keep changes small, reviewable, and backed by runnable checks when the stack provides them.\\n- Add tests or executable verification close to the behavior being changed.\\n- Record skipped verification honestly when the requested stack cannot run in the current environment.\\n\\n## Acceptance Gate\\n\\n- Source files are inspectable in Studio Code tab.\\n- Dependency/config changes are proposed through reviewed diffs.\\n- Checks/tests are real for the chosen stack, or explicitly skipped with a reason.\\n- Export contains source files plus handoff artifacts.\\n\"\n    }\n  ]\n}\n",
+    "storage/local-dev/$SCRATCH/.creator/snapshots/index.json": "{\n  \"workspaceId\": \"$SCRATCH\",\n  \"snapshots\": [\n    {\n      \"id\": \"cwsn_3488b40f-19a5-42f2-ab5f-9dcdb223d63b\",\n      \"workspaceId\": \"$SCRATCH\",\n      \"source\": \"workspace_create\",\n      \"actor\": \"system\",\n      \"summary\": \"Scaffolded general_code_project workspace.\",\n      \"changedPaths\": [\n        \".gitignore\",\n        \"README.md\",\n        \"docs/codevalanche-intake.md\"\n      ],\n      \"fileCount\": 3,\n      \"turnId\": null,\n      \"createdAt\": \"$TIME\",\n      \"detailSha256\": \"7f893f10ca9519575f823e5920a81ba5031d14f92030a0b68c1f7e73284760ba\"\n    }\n  ],\n  \"retentionReceipt\": null,\n  \"warnings\": []\n}\n",
+    "storage/local-dev/$SCRATCH/.creator/workspace.json": "{\n  \"id\": \"$SCRATCH\",\n  \"tenantId\": \"local-dev\",\n  \"ownerId\": \"local-user\",\n  \"name\": \"Screenshot\",\n  \"slug\": \"screenshot\",\n  \"templateId\": \"general_code_project\",\n  \"fidelityMode\": \"close\",\n  \"brief\": null,\n  \"intakeCreatedAt\": \"$TIME\",\n  \"createdAt\": \"$TIME\",\n  \"updatedAt\": \"$TIME\",\n  \"rootDir\": \"$ROOT\\\\storage\\\\local-dev\\\\$SCRATCH\",\n  \"gitInitialized\": false,\n  \"gitManagement\": \"codevalanche\",\n  \"latestCommitSha\": null,\n  \"projectContextId\": null,\n  \"primarySource\": \"src_prompt\",\n  \"selectedDemoReference\": null,\n  \"imageReference\": null,\n  \"figmaReference\": null,\n  \"specReference\": null,\n  \"startRequestId\": null,\n  \"lifecycle\": \"ready\",\n  \"reservedRole\": null\n}\n",
+    "storage/local-dev/$SCRATCH/.gitignore": ".creator\n.env*\nnode_modules\ndist\nbuild\n.next\n.venv\n__pycache__\n.DS_Store\n",
+    "storage/local-dev/$SCRATCH/docs/codevalanche-intake.md": "# Codevalanche Intake: Screenshot\n\nThis document captures the creation-time project brief for a general code workspace.\nIt is not Tier 1 and it is not a duplicate implementation spec. Tier 2 source code remains the source of truth.\n\n## Project Brief\n\nNo user brief was supplied at project creation. Use the next prompt as the project goal.\n\n## Template Direction\n\n- Template: `general_code_project`\n- Fidelity mode: `close`\n- Direction: General-purpose codebase. The implementation may be backend, CLI, native, service, library, web, or mixed stack.\n\n## Generation Rules\n\n- Choose the stack and project structure that fit the requested product.\n- Keep changes small, reviewable, and backed by runnable checks when the stack provides them.\n- Add tests or executable verification close to the behavior being changed.\n- Record skipped verification honestly when the requested stack cannot run in the current environment.\n\n## Acceptance Gate\n\n- Source files are inspectable in Studio Code tab.\n- Dependency/config changes are proposed through reviewed diffs.\n- Checks/tests are real for the chosen stack, or explicitly skipped with a reason.\n- Export contains source files plus handoff artifacts.\n",
+    "storage/local-dev/$SCRATCH/README.md": "# Screenshot\n\nGeneral code project created by Codevalanche.\n\n## Purpose\n\nNo user brief was supplied at project creation. Use the next prompt as the project goal.\n\n## Notes\n\n- Add the stack, package manager, build scripts, and tests that fit the requested product.\n- Use reviewed diffs for dependency and configuration changes.\n"
+  }
+}

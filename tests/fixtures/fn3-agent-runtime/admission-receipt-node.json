@@ -1,0 +1,784 @@
+{
+  "sources": {
+    "app/api/codevalanche-desktop/agent/admissions/receipt/route.ts": "28bf6b0561982576165432c0eaa39cccb9614296a564f6a4653a43e4186b5d69",
+    "app/api/codevalanche-desktop/agent/admissions/_receipt.ts": "d2b71cf343b0cee081f9355cfb43d67b11269a013fd7f9ce14e598de10bf7a8f",
+    "lib/codevalanche/session/routeInputSchema.ts": "be2e0be2369664dff7d34306d93ccba19e42827cd9f21e4b5b162b09e7b940ad"
+  },
+  "refusals": [
+    {
+      "body": null,
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [],
+            "message": "Invalid input: expected object, received null"
+          }
+        ]
+      }
+    },
+    {
+      "body": [],
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [],
+            "message": "Invalid input: expected object, received array"
+          }
+        ]
+      }
+    },
+    {
+      "body": "text",
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [],
+            "message": "Invalid input: expected object, received string"
+          }
+        ]
+      }
+    },
+    {
+      "body": {},
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [
+              "admissionKey"
+            ],
+            "message": "Invalid input: expected string, received undefined"
+          },
+          {
+            "code": "invalid_type",
+            "path": [
+              "workspaceRoot"
+            ],
+            "message": "Invalid input: expected string, received undefined"
+          },
+          {
+            "code": "invalid_type",
+            "path": [
+              "conversationId"
+            ],
+            "message": "Invalid input: expected string, received undefined"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "bad key",
+        "workspaceRoot": "/fixture",
+        "conversationId": null
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_format",
+            "path": [
+              "admissionKey"
+            ],
+            "message": "Invalid string: must match pattern /^[A-Za-z0-9_-]{1,128}$/"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "",
+        "workspaceRoot": "/fixture",
+        "conversationId": null
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_format",
+            "path": [
+              "admissionKey"
+            ],
+            "message": "Invalid string: must match pattern /^[A-Za-z0-9_-]{1,128}$/"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "workspaceRoot": "/fixture",
+        "conversationId": null
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_format",
+            "path": [
+              "admissionKey"
+            ],
+            "message": "Invalid string: must match pattern /^[A-Za-z0-9_-]{1,128}$/"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": 5,
+        "workspaceRoot": "/fixture",
+        "conversationId": null
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [
+              "admissionKey"
+            ],
+            "message": "Invalid input: expected string, received number"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "   ",
+        "conversationId": null
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "custom",
+            "path": [
+              "workspaceRoot"
+            ],
+            "message": "Invalid input"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+        "conversationId": null
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "too_big",
+            "path": [
+              "workspaceRoot"
+            ],
+            "message": "Too big: expected string to have <=1024 characters"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": null,
+        "conversationId": null
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [
+              "workspaceRoot"
+            ],
+            "message": "Invalid input: expected string, received null"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture"
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [
+              "conversationId"
+            ],
+            "message": "Invalid input: expected string, received undefined"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture",
+        "conversationId": "bad id!"
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_format",
+            "path": [
+              "conversationId"
+            ],
+            "message": "Invalid string: must match pattern /^[A-Za-z0-9:_./-]{1,256}$/"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture",
+        "conversationId": ""
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_format",
+            "path": [
+              "conversationId"
+            ],
+            "message": "Invalid string: must match pattern /^[A-Za-z0-9:_./-]{1,256}$/"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture",
+        "conversationId": 7
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [
+              "conversationId"
+            ],
+            "message": "Invalid input: expected string, received number"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "bad key",
+        "workspaceRoot": "",
+        "conversationId": "x y"
+      },
+      "ok": false,
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "response": {
+        "ok": false,
+        "error": "admission_scope_invalid",
+        "issues": [
+          {
+            "code": "invalid_format",
+            "path": [
+              "admissionKey"
+            ],
+            "message": "Invalid string: must match pattern /^[A-Za-z0-9_-]{1,128}$/"
+          },
+          {
+            "code": "custom",
+            "path": [
+              "workspaceRoot"
+            ],
+            "message": "Invalid input"
+          },
+          {
+            "code": "invalid_format",
+            "path": [
+              "conversationId"
+            ],
+            "message": "Invalid string: must match pattern /^[A-Za-z0-9:_./-]{1,256}$/"
+          }
+        ]
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture",
+        "conversationId": null,
+        "extra": true
+      },
+      "ok": true,
+      "data": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture",
+        "conversationId": null
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture",
+        "conversationId": null
+      },
+      "ok": true,
+      "data": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture",
+        "conversationId": null
+      }
+    },
+    {
+      "body": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture",
+        "conversationId": "conv:a/b.c-d_e"
+      },
+      "ok": true,
+      "data": {
+        "admissionKey": "key_1",
+        "workspaceRoot": "/fixture",
+        "conversationId": "conv:a/b.c-d_e"
+      }
+    }
+  ],
+  "vectors": [
+    {
+      "key": "key_a",
+      "conversationId": "conv_a",
+      "admissionRequestId": "admission_20f33977ed505771718e7c4a9b35317095e66fd8c106ae540a0d88704b509966"
+    },
+    {
+      "key": "key_b",
+      "conversationId": null,
+      "admissionRequestId": "admission_ff052def444bf2132812a0a755b2ef5f06c06faca594d07bf2977edea78b4b92"
+    },
+    {
+      "key": "key_c",
+      "conversationId": "",
+      "admissionRequestId": "admission_f1c882b2104416c681cfbfb4741e2ab29dbd81621b149b768926c6ac93d8cb00"
+    },
+    {
+      "key": " key_d ",
+      "conversationId": "conv_d",
+      "admissionRequestId": "admission_6dbd4634c45d7e31cae8262df37a004c2bdd13bcad37e5f883d130320b7b8b22"
+    },
+    {
+      "key": "usage-limit-continuation-x",
+      "conversationId": null,
+      "admissionRequestId": "admission_usage_limit_continuation_admission_54c9918b7366f516c55e6730742080a95b1c9e092607d08cd40507efb5b2c049"
+    }
+  ],
+  "derived": [
+    {
+      "key": "key_c",
+      "id": "cwc_idem_eab718d7405a278dcd099acce3f7a299fed859e52701ce73"
+    },
+    {
+      "key": " key_c ",
+      "id": "cwc_idem_001a3ae3b07160c142c6d07e99d4e69a594e2810c3157a17"
+    },
+    {
+      "key": "recovery-x",
+      "id": "cwc_idem_5048ed0f18516f3ebf175e72fd0c5c236ac0e3c555dc043c"
+    }
+  ],
+  "events": [
+    {
+      "v": 1,
+      "runId": "run_a",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_a-1",
+      "payload": {
+        "admissionRequestId": "admission_20f33977ed505771718e7c4a9b35317095e66fd8c106ae540a0d88704b509966",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conv_a"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_b",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_b-2",
+      "payload": {
+        "admissionRequestId": "admission_ff052def444bf2132812a0a755b2ef5f06c06faca594d07bf2977edea78b4b92",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_c",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_c-3",
+      "payload": {
+        "admissionRequestId": "admission_51b8e46634624d3da1f81f447eeb07901db2646480d4087005dda0c4c29ca382",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "cwc_idem_eab718d7405a278dcd099acce3f7a299fed859e52701ce73"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_r",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_r-4",
+      "payload": {
+        "admissionRequestId": "admission_73a525c5f411e7eaa8e52a7e7ebbab436aadc17a8d4148d6655ec1ddaa36b3b5",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "cwc_idem_04944bac95ef526e7d610fd75580264c58547cac5b403ad3"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_foreign_actor",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_foreign_actor-5",
+      "payload": {
+        "admissionRequestId": "admission_198dc59128d2d40455abd0635e490045765b02e539fb117d0cc6d4965df17886",
+        "actor": {
+          "id": "someone-else",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conv_f"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_foreign_ws",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_foreign_ws-6",
+      "payload": {
+        "admissionRequestId": "admission_c096951017b7f7364405bc5e1d577d0311f967c50dcfc21acf51df3f4b0a121a",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_other",
+          "rootRef": "local:/fixture",
+          "conversationId": "conv_w"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_foreign_root",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_foreign_root-7",
+      "payload": {
+        "admissionRequestId": "admission_a3ef9cdad9b313ee6bfd6b771975220dc1441e49335d50b7e22a8e6556719c32",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/elsewhere",
+          "conversationId": "conv_o"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_dup_1",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_dup_1-8",
+      "payload": {
+        "admissionRequestId": "admission_975108589fd78ad014f63179dc78379cca904cbcd6dadaab416df06b6bb8c16d",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conv_dup"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_dup_2",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_dup_2-9",
+      "payload": {
+        "admissionRequestId": "admission_975108589fd78ad014f63179dc78379cca904cbcd6dadaab416df06b6bb8c16d",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conv_dup"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_a",
+      "seq": 2,
+      "ts": "2026-10-29T10:00:01.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+        "reason": "completed"
+      }
+    }
+  ],
+  "queries": [
+    {
+      "admissionKey": "key_a",
+      "conversationId": "conv_a",
+      "runId": "run_a"
+    },
+    {
+      "admissionKey": "key_a",
+      "conversationId": null,
+      "runId": null
+    },
+    {
+      "admissionKey": "key_a",
+      "conversationId": "conv_b",
+      "runId": null
+    },
+    {
+      "admissionKey": "key_b",
+      "conversationId": null,
+      "runId": "run_b"
+    },
+    {
+      "admissionKey": "key_b",
+      "conversationId": "conv_b",
+      "runId": null
+    },
+    {
+      "admissionKey": "key_c",
+      "conversationId": null,
+      "runId": "run_c"
+    },
+    {
+      "admissionKey": "key_c",
+      "conversationId": "cwc_idem_eab718d7405a278dcd099acce3f7a299fed859e52701ce73",
+      "runId": "run_c"
+    },
+    {
+      "admissionKey": "recovery-r",
+      "conversationId": null,
+      "runId": null
+    },
+    {
+      "admissionKey": "recovery-r",
+      "conversationId": "cwc_idem_04944bac95ef526e7d610fd75580264c58547cac5b403ad3",
+      "runId": "run_r"
+    },
+    {
+      "admissionKey": "key_f",
+      "conversationId": "conv_f",
+      "runId": null
+    },
+    {
+      "admissionKey": "key_w",
+      "conversationId": "conv_w",
+      "runId": null
+    },
+    {
+      "admissionKey": "key_o",
+      "conversationId": "conv_o",
+      "runId": null
+    },
+    {
+      "admissionKey": "key_dup",
+      "conversationId": "conv_dup",
+      "runId": "run_dup_1"
+    },
+    {
+      "admissionKey": "missing",
+      "conversationId": null,
+      "runId": null
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+[package]
+name = "codevalanche-contained-fs"
+version.workspace = true
+edition.workspace = true
+
+[features]
+# OFF by default ON PURPOSE. With default features this crate builds a library and
+# NOTHING ELSE — `cargo build --release` produces no executable that could be wired
+# into the product as a second write door. The evidence CLI and the crash probe are
+# build-time opt-in, for graders only.
+default = []
+probe-cli = ["dep:sha2"]
+
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# Execution receipts only (the write-stdin op hashes the bytes it staged so the
+# TypeScript caller can cross-check). Optional: the library itself never hashes.
+sha2 = { workspace = true, optional = true }
+
+# Hard-link detection only. `std` exposes the link count on nightly alone
+# (rust-lang/rust#63010), and a hard link is the one escape a reparse-point walk
+# cannot see.
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+
+[[bin]]
+name = "codevalanche-contained-fs-probe"
+path = "src/bin/probe.rs"
+required-features = ["probe-cli"]
+
+[[bin]]
+name = "codevalanche-contained-fs-crash-probe"
+path = "src/bin/crash_probe.rs"
+required-features = ["probe-cli"]

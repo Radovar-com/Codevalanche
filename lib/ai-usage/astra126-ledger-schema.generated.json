@@ -1,0 +1,3086 @@
+{
+  "type": "union",
+  "options": [
+    {
+      "type": "pipe",
+      "input": {
+        "type": "transform",
+        "rule": "stripRetiredCost"
+      },
+      "output": {
+        "type": "object",
+        "strict": true,
+        "fields": [
+          [
+            "schemaVersion",
+            {
+              "type": "union",
+              "options": [
+                {
+                  "type": "literal",
+                  "values": [
+                    1
+                  ]
+                },
+                {
+                  "type": "literal",
+                  "values": [
+                    2
+                  ]
+                }
+              ]
+            }
+          ],
+          [
+            "id",
+            {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "min_length",
+                  "minimum": 1
+                }
+              ]
+            }
+          ],
+          [
+            "idempotencyKey",
+            {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "min_length",
+                  "minimum": 1
+                }
+              ]
+            }
+          ],
+          [
+            "eventType",
+            {
+              "type": "literal",
+              "values": [
+                "usage"
+              ]
+            }
+          ],
+          [
+            "createdAt",
+            {
+              "type": "string",
+              "checks": [
+                {
+                  "type": "string",
+                  "format": "datetime",
+                  "check": "string_format",
+                  "offset": false,
+                  "local": false,
+                  "precision": null,
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              ]
+            }
+          ],
+          [
+            "tenantId",
+            {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "min_length",
+                  "minimum": 1
+                }
+              ]
+            }
+          ],
+          [
+            "userId",
+            {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "min_length",
+                  "minimum": 1
+                }
+              ]
+            }
+          ],
+          [
+            "surface",
+            {
+              "type": "pipe",
+              "input": {
+                "type": "transform",
+                "rule": "rename"
+              },
+              "output": {
+                "type": "enum",
+                "values": [
+                  "codevalanche_agent_loop_plan",
+                  "codevalanche_agent_loop_evaluate",
+                  "codevalanche_agent_loop_write",
+                  "codevalanche_external_agent",
+                  "codevalanche_desktop_text_chat",
+                  "codevalanche_assistant",
+                  "project_assistant",
+                  "spec_assistant"
+                ]
+              }
+            }
+          ],
+          [
+            "provider",
+            {
+              "type": "pipe",
+              "input": {
+                "type": "transform",
+                "rule": "rename"
+              },
+              "output": {
+                "type": "enum",
+                "values": [
+                  "openai",
+                  "gemini",
+                  "anthropic",
+                  "grok",
+                  "zai",
+                  "zai-plan",
+                  "moonshot",
+                  "meta",
+                  "deepseek",
+                  "codex",
+                  "anthropic-cli",
+                  "creator-local",
+                  "lmstudio",
+                  "openai-compatible-local",
+                  "openai-compatible-cloud",
+                  "mock",
+                  "unknown"
+                ]
+              }
+            }
+          ],
+          [
+            "modelId",
+            {
+              "type": "pipe",
+              "input": {
+                "type": "string",
+                "checks": [
+                  {
+                    "check": "min_length",
+                    "minimum": 1
+                  }
+                ]
+              },
+              "output": {
+                "type": "transform",
+                "rule": "modelId"
+              }
+            }
+          ],
+          [
+            "providerRequestId",
+            {
+              "type": "optional",
+              "inner": {
+                "type": "nullable",
+                "inner": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "check": "min_length",
+                      "minimum": 1
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          [
+            "usageStatus",
+            {
+              "type": "enum",
+              "values": [
+                "complete",
+                "partial_aborted",
+                "cache_hit",
+                "estimated",
+                "unavailable",
+                "failed"
+              ]
+            }
+          ],
+          [
+            "usageSource",
+            {
+              "type": "enum",
+              "values": [
+                "provider_reported",
+                "worker_reported",
+                "cache",
+                "estimated_local",
+                "unavailable",
+                "none"
+              ]
+            }
+          ],
+          [
+            "billableStatus",
+            {
+              "type": "enum",
+              "values": [
+                "billable",
+                "non_billable_cache",
+                "unknown",
+                "failed_no_charge"
+              ]
+            }
+          ],
+          [
+            "tokenCompleteness",
+            {
+              "type": "enum",
+              "values": [
+                "complete",
+                "total_only",
+                "partial",
+                "none"
+              ]
+            }
+          ],
+          [
+            "inputTokens",
+            {
+              "type": "number",
+              "checks": [
+                {
+                  "type": "number",
+                  "check": "number_format",
+                  "abort": false,
+                  "format": "safeint"
+                },
+                {
+                  "check": "greater_than",
+                  "value": 0,
+                  "inclusive": true
+                }
+              ]
+            }
+          ],
+          [
+            "outputTokens",
+            {
+              "type": "number",
+              "checks": [
+                {
+                  "type": "number",
+                  "check": "number_format",
+                  "abort": false,
+                  "format": "safeint"
+                },
+                {
+                  "check": "greater_than",
+                  "value": 0,
+                  "inclusive": true
+                }
+              ]
+            }
+          ],
+          [
+            "totalTokens",
+            {
+              "type": "number",
+              "checks": [
+                {
+                  "type": "number",
+                  "check": "number_format",
+                  "abort": false,
+                  "format": "safeint"
+                },
+                {
+                  "check": "greater_than",
+                  "value": 0,
+                  "inclusive": true
+                }
+              ]
+            }
+          ],
+          [
+            "cachedInputTokens",
+            {
+              "type": "nullable",
+              "inner": {
+                "type": "number",
+                "checks": [
+                  {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  {
+                    "check": "greater_than",
+                    "value": 0,
+                    "inclusive": true
+                  }
+                ]
+              }
+            }
+          ],
+          [
+            "cacheCreationInputTokens",
+            {
+              "type": "optional",
+              "inner": {
+                "type": "nullable",
+                "inner": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "type": "number",
+                      "check": "number_format",
+                      "abort": false,
+                      "format": "safeint"
+                    },
+                    {
+                      "check": "greater_than",
+                      "value": 0,
+                      "inclusive": true
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          [
+            "reasoningOutputTokens",
+            {
+              "type": "nullable",
+              "inner": {
+                "type": "number",
+                "checks": [
+                  {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  {
+                    "check": "greater_than",
+                    "value": 0,
+                    "inclusive": true
+                  }
+                ]
+              }
+            }
+          ],
+          [
+            "imageUnits",
+            {
+              "type": "number",
+              "checks": [
+                {
+                  "type": "number",
+                  "check": "number_format",
+                  "abort": false,
+                  "format": "safeint"
+                },
+                {
+                  "check": "greater_than",
+                  "value": 0,
+                  "inclusive": true
+                }
+              ]
+            }
+          ],
+          [
+            "documentPages",
+            {
+              "type": "number",
+              "checks": [
+                {
+                  "type": "number",
+                  "check": "number_format",
+                  "abort": false,
+                  "format": "safeint"
+                },
+                {
+                  "check": "greater_than",
+                  "value": 0,
+                  "inclusive": true
+                }
+              ]
+            }
+          ],
+          [
+            "context",
+            {
+              "type": "object",
+              "strict": true,
+              "fields": [
+                [
+                  "workspaceId",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "workspaceNameSnapshot",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "projectId",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "projectNameSnapshot",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "specId",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "conversationId",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "messageId",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "runId",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "turnId",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "invocationIndex",
+                  {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      {
+                        "check": "greater_than",
+                        "value": 0,
+                        "inclusive": true
+                      }
+                    ]
+                  }
+                ],
+                [
+                  "snapshotId",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "string",
+                      "checks": [
+                        {
+                          "check": "min_length",
+                          "minimum": 1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                [
+                  "orchestrationLineage",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "object",
+                      "strict": true,
+                      "fields": [
+                        [
+                          "version",
+                          {
+                            "type": "literal",
+                            "values": [
+                              1
+                            ]
+                          }
+                        ],
+                        [
+                          "treeId",
+                          {
+                            "type": "pipe",
+                            "input": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "string_format",
+                                  "format": "regex",
+                                  "pattern": "^otree_[A-Za-z0-9-]+$"
+                                }
+                              ]
+                            },
+                            "output": {
+                              "type": "transform",
+                              "rule": "identity"
+                            }
+                          }
+                        ],
+                        [
+                          "rootNodeId",
+                          {
+                            "type": "pipe",
+                            "input": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "string_format",
+                                  "format": "regex",
+                                  "pattern": "^onode_[A-Za-z0-9-]+$"
+                                }
+                              ]
+                            },
+                            "output": {
+                              "type": "transform",
+                              "rule": "identity"
+                            }
+                          }
+                        ],
+                        [
+                          "orchestrationNodeId",
+                          {
+                            "type": "pipe",
+                            "input": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "string_format",
+                                  "format": "regex",
+                                  "pattern": "^onode_[A-Za-z0-9-]+$"
+                                }
+                              ]
+                            },
+                            "output": {
+                              "type": "transform",
+                              "rule": "identity"
+                            }
+                          }
+                        ],
+                        [
+                          "rootRunId",
+                          {
+                            "type": "nullable",
+                            "inner": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "min_length",
+                                  "minimum": 1
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      ],
+                      "checks": []
+                    }
+                  }
+                ]
+              ],
+              "checks": []
+            }
+          ],
+          [
+            "durationMs",
+            {
+              "type": "optional",
+              "inner": {
+                "type": "nullable",
+                "inner": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "type": "number",
+                      "check": "number_format",
+                      "abort": false,
+                      "format": "safeint"
+                    },
+                    {
+                      "check": "greater_than",
+                      "value": 0,
+                      "inclusive": true
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          [
+            "metadata",
+            {
+              "type": "optional",
+              "inner": {
+                "type": "object",
+                "strict": true,
+                "fields": [
+                  [
+                    "recorderVersion",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "min_length",
+                            "minimum": 1
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "failureReason",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "min_length",
+                            "minimum": 1
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "partialOutput",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "boolean",
+                        "checks": []
+                      }
+                    }
+                  ],
+                  [
+                    "interruptionAborted",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "boolean",
+                        "checks": []
+                      }
+                    }
+                  ],
+                  [
+                    "cacheKeyHash",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "min_length",
+                            "minimum": 1
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "requestIdAnchor",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "min_length",
+                            "minimum": 1
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "promptVersion",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "min_length",
+                            "minimum": 1
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "systemPromptHash",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "min_length",
+                            "minimum": 1
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "payloadHashAlgorithm",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "enum",
+                        "values": [
+                          "hmac-sha256-v1",
+                          "sha256-v1"
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "optimizationTier",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "enum",
+                        "values": [
+                          "0",
+                          "1",
+                          "2",
+                          "3"
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "identitySource",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "enum",
+                        "values": [
+                          "session_context",
+                          "tenant_context",
+                          "local_dev_fallback",
+                          "orphan"
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "orphanIdentity",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "boolean",
+                        "checks": []
+                      }
+                    }
+                  ],
+                  [
+                    "legacyImport",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "boolean",
+                        "checks": []
+                      }
+                    }
+                  ],
+                  [
+                    "importedAt",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "type": "string",
+                            "format": "datetime",
+                            "check": "string_format",
+                            "offset": false,
+                            "local": false,
+                            "precision": null,
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "legacyUsageSource",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "enum",
+                        "values": [
+                          "provider",
+                          "unavailable",
+                          "cache"
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "effectiveTreatment",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "object",
+                        "strict": true,
+                        "fields": [
+                          [
+                            "version",
+                            {
+                              "type": "pipe",
+                              "input": {
+                                "type": "transform",
+                                "rule": "rename"
+                              },
+                              "output": {
+                                "type": "literal",
+                                "values": [
+                                  "codevalanche-effective-treatment/v1"
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "leanContextEnabled",
+                            {
+                              "type": "boolean",
+                              "checks": []
+                            }
+                          ],
+                          [
+                            "sessionTransactionsEnabled",
+                            {
+                              "type": "boolean",
+                              "checks": []
+                            }
+                          ],
+                          [
+                            "deltaPromptEnabled",
+                            {
+                              "type": "boolean",
+                              "checks": []
+                            }
+                          ]
+                        ],
+                        "checks": []
+                      }
+                    }
+                  ],
+                  [
+                    "providerSession",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "object",
+                        "strict": true,
+                        "fields": [
+                          [
+                            "version",
+                            {
+                              "type": "pipe",
+                              "input": {
+                                "type": "transform",
+                                "rule": "rename"
+                              },
+                              "output": {
+                                "type": "literal",
+                                "values": [
+                                  "codevalanche-provider-session-telemetry/v1"
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "provider",
+                            {
+                              "type": "literal",
+                              "values": [
+                                "anthropic-cli"
+                              ]
+                            }
+                          ],
+                          [
+                            "providerExecutableSha256",
+                            {
+                              "type": "optional",
+                              "inner": {
+                                "type": "nullable",
+                                "inner": {
+                                  "type": "string",
+                                  "checks": [
+                                    {
+                                      "check": "string_format",
+                                      "format": "regex",
+                                      "pattern": "^[0-9a-f]{64}$"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ],
+                          [
+                            "sessionMode",
+                            {
+                              "type": "enum",
+                              "values": [
+                                "stateless",
+                                "create",
+                                "fork"
+                              ]
+                            }
+                          ],
+                          [
+                            "outcome",
+                            {
+                              "type": "enum",
+                              "values": [
+                                "stateless",
+                                "open",
+                                "provider_terminal",
+                                "committed",
+                                "aborted",
+                                "conflict",
+                                "failed"
+                              ]
+                            }
+                          ],
+                          [
+                            "sessionAttempted",
+                            {
+                              "type": "boolean",
+                              "checks": []
+                            }
+                          ],
+                          [
+                            "bypassReason",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "string_format",
+                                    "format": "regex",
+                                    "pattern": "^[a-z0-9_]{1,64}$"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "logicalSessionHash",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "string_format",
+                                    "format": "regex",
+                                    "pattern": "^[0-9a-f]{12}$"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "turnHash",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "string_format",
+                                    "format": "regex",
+                                    "pattern": "^[0-9a-f]{12}$"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "attemptHash",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "string_format",
+                                    "format": "regex",
+                                    "pattern": "^[0-9a-f]{12}$"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "baseHeadHash",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "string_format",
+                                    "format": "regex",
+                                    "pattern": "^[0-9a-f]{12}$"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "candidateHash",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "string_format",
+                                    "format": "regex",
+                                    "pattern": "^[0-9a-f]{12}$"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "fullPromptBytes",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "actualProviderPromptBytes",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "deltaUsed",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "boolean",
+                                "checks": []
+                              }
+                            }
+                          ],
+                          [
+                            "providerProcessSpawnMs",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "providerDurationMs",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "providerApiDurationMs",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "providerTtftMs",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "providerTtftStreamMs",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "providerTimeToRequestMs",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "providerTimeToRequestFromSpawnMs",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "providerNumTurns",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "providerAttemptCount",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "inputTokens",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "cacheReadTokens",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "cacheWriteTokens",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "outputTokens",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "reasoningTokens",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  {
+                                    "check": "greater_than",
+                                    "value": 0,
+                                    "inclusive": true
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "storage",
+                            {
+                              "type": "object",
+                              "strict": true,
+                              "fields": [
+                                [
+                                  "version",
+                                  {
+                                    "type": "pipe",
+                                    "input": {
+                                      "type": "transform",
+                                      "rule": "rename"
+                                    },
+                                    "output": {
+                                      "type": "literal",
+                                      "values": [
+                                        "codevalanche-provider-session-storage/v1"
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "status",
+                                  {
+                                    "type": "enum",
+                                    "values": [
+                                      "not_applicable",
+                                      "available",
+                                      "unavailable"
+                                    ]
+                                  }
+                                ],
+                                [
+                                  "reason",
+                                  {
+                                    "type": "nullable",
+                                    "inner": {
+                                      "type": "string",
+                                      "checks": [
+                                        {
+                                          "check": "string_format",
+                                          "format": "regex",
+                                          "pattern": "^[a-z0-9_]{1,64}$"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "fileCount",
+                                  {
+                                    "type": "nullable",
+                                    "inner": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        {
+                                          "check": "greater_than",
+                                          "value": 0,
+                                          "inclusive": true
+                                        },
+                                        {
+                                          "check": "less_than",
+                                          "value": 9007199254740991,
+                                          "inclusive": true
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "totalBytes",
+                                  {
+                                    "type": "nullable",
+                                    "inner": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        {
+                                          "check": "greater_than",
+                                          "value": 0,
+                                          "inclusive": true
+                                        },
+                                        {
+                                          "check": "less_than",
+                                          "value": 9007199254740991,
+                                          "inclusive": true
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "maxFileBytes",
+                                  {
+                                    "type": "nullable",
+                                    "inner": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        {
+                                          "check": "greater_than",
+                                          "value": 0,
+                                          "inclusive": true
+                                        },
+                                        {
+                                          "check": "less_than",
+                                          "value": 9007199254740991,
+                                          "inclusive": true
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "promptStorageAmplificationMilli",
+                                  {
+                                    "type": "nullable",
+                                    "inner": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        {
+                                          "check": "greater_than",
+                                          "value": 0,
+                                          "inclusive": true
+                                        },
+                                        {
+                                          "check": "less_than",
+                                          "value": 9007199254740991,
+                                          "inclusive": true
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                [
+                                  "inspectionDurationMs",
+                                  {
+                                    "type": "nullable",
+                                    "inner": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        {
+                                          "check": "greater_than",
+                                          "value": 0,
+                                          "inclusive": true
+                                        },
+                                        {
+                                          "check": "less_than",
+                                          "value": 9007199254740991,
+                                          "inclusive": true
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              ],
+                              "checks": [
+                                {
+                                  "check": "custom",
+                                  "rule": "AiProviderSessionStorageTelemetrySchema"
+                                }
+                              ]
+                            }
+                          ]
+                        ],
+                        "checks": [
+                          {
+                            "check": "custom",
+                            "rule": "AiProviderSessionTelemetrySchema"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "providerExecution",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "object",
+                        "strict": true,
+                        "fields": [
+                          [
+                            "version",
+                            {
+                              "type": "pipe",
+                              "input": {
+                                "type": "transform",
+                                "rule": "rename"
+                              },
+                              "output": {
+                                "type": "literal",
+                                "values": [
+                                  "codevalanche-provider-execution-telemetry/v1"
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "provider",
+                            {
+                              "type": "enum",
+                              "values": [
+                                "anthropic-cli",
+                                "grok"
+                              ]
+                            }
+                          ],
+                          [
+                            "selectedModelId",
+                            {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "string_format",
+                                  "format": "regex",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$"
+                                }
+                              ]
+                            }
+                          ],
+                          [
+                            "executedModelId",
+                            {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "string_format",
+                                  "format": "regex",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$"
+                                }
+                              ]
+                            }
+                          ],
+                          [
+                            "executedReasoningEffort",
+                            {
+                              "type": "nullable",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "string_format",
+                                    "format": "regex",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          [
+                            "evidenceBasis",
+                            {
+                              "type": "literal",
+                              "values": [
+                                "provider_terminal_diagnostics"
+                              ]
+                            }
+                          ]
+                        ],
+                        "checks": []
+                      }
+                    }
+                  ],
+                  [
+                    "invocationIntentId",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "string_format",
+                            "format": "regex",
+                            "pattern": "^aiui_[0-9a-f-]{36}$"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "requestScopeId",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "string_format",
+                            "format": "regex",
+                            "pattern": "^aiurs_[0-9a-f]{64}$"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "spendReservationId",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "check": "string_format",
+                            "format": "regex",
+                            "pattern": "^aisr_[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "physicalAttemptOrdinal",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          {
+                            "check": "greater_than",
+                            "value": 0,
+                            "inclusive": false
+                          },
+                          {
+                            "check": "less_than",
+                            "value": 9007199254740991,
+                            "inclusive": true
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "reservedTokenCount",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          {
+                            "check": "greater_than",
+                            "value": 0,
+                            "inclusive": true
+                          },
+                          {
+                            "check": "less_than",
+                            "value": 9007199254740991,
+                            "inclusive": true
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "spendAccountingBasis",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "enum",
+                        "values": [
+                          "provider_exact",
+                          "conservative_bound"
+                        ]
+                      }
+                    }
+                  ],
+                  [
+                    "profileSkillIds",
+                    {
+                      "type": "optional",
+                      "inner": {
+                        "type": "array",
+                        "element": {
+                          "type": "string",
+                          "checks": [
+                            {
+                              "check": "trim"
+                            },
+                            {
+                              "check": "lower"
+                            },
+                            {
+                              "check": "min_length",
+                              "minimum": 1
+                            },
+                            {
+                              "check": "max_length",
+                              "maximum": 64
+                            },
+                            {
+                              "check": "string_format",
+                              "format": "regex",
+                              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                            },
+                            {
+                              "check": "custom",
+                              "rule": "skillId"
+                            }
+                          ]
+                        },
+                        "checks": [
+                          {
+                            "check": "max_length",
+                            "maximum": 32
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                ],
+                "checks": [
+                  {
+                    "check": "custom",
+                    "rule": "AiUsageEventMetadataSchema"
+                  }
+                ]
+              }
+            }
+          ]
+        ],
+        "checks": [
+          {
+            "check": "custom",
+            "rule": "AiUsageEventWriteSchema"
+          }
+        ]
+      }
+    },
+    {
+      "type": "object",
+      "strict": false,
+      "fields": [
+        [
+          "schemaVersion",
+          {
+            "type": "union",
+            "options": [
+              {
+                "type": "literal",
+                "values": [
+                  1
+                ]
+              },
+              {
+                "type": "literal",
+                "values": [
+                  2
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          "id",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "eventType",
+          {
+            "type": "literal",
+            "values": [
+              "correction"
+            ]
+          }
+        ],
+        [
+          "createdAt",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "type": "string",
+                "format": "datetime",
+                "check": "string_format",
+                "offset": false,
+                "local": false,
+                "precision": null,
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            ]
+          }
+        ],
+        [
+          "tenantId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "correctsEventId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "reason",
+          {
+            "type": "enum",
+            "values": [
+              "token_fix",
+              "context_link",
+              "manual_audit"
+            ]
+          }
+        ],
+        [
+          "deltaInputTokens",
+          {
+            "type": "number",
+            "checks": [
+              {
+                "type": "number",
+                "check": "number_format",
+                "abort": false,
+                "format": "safeint"
+              }
+            ]
+          }
+        ],
+        [
+          "deltaOutputTokens",
+          {
+            "type": "number",
+            "checks": [
+              {
+                "type": "number",
+                "check": "number_format",
+                "abort": false,
+                "format": "safeint"
+              }
+            ]
+          }
+        ],
+        [
+          "deltaTotalTokens",
+          {
+            "type": "number",
+            "checks": [
+              {
+                "type": "number",
+                "check": "number_format",
+                "abort": false,
+                "format": "safeint"
+              }
+            ]
+          }
+        ],
+        [
+          "correctionPatch",
+          {
+            "type": "optional",
+            "inner": {
+              "type": "object",
+              "strict": true,
+              "fields": [
+                [
+                  "context",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "object",
+                      "strict": true,
+                      "fields": [
+                        [
+                          "workspaceId",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "workspaceNameSnapshot",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "projectId",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "projectNameSnapshot",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "specId",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "conversationId",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "messageId",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "runId",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "turnId",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "invocationIndex",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                {
+                                  "check": "greater_than",
+                                  "value": 0,
+                                  "inclusive": true
+                                }
+                              ]
+                            }
+                          }
+                        ],
+                        [
+                          "snapshotId",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "string",
+                                "checks": [
+                                  {
+                                    "check": "min_length",
+                                    "minimum": 1
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        [
+                          "orchestrationLineage",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "optional",
+                              "inner": {
+                                "type": "object",
+                                "strict": true,
+                                "fields": [
+                                  [
+                                    "version",
+                                    {
+                                      "type": "literal",
+                                      "values": [
+                                        1
+                                      ]
+                                    }
+                                  ],
+                                  [
+                                    "treeId",
+                                    {
+                                      "type": "pipe",
+                                      "input": {
+                                        "type": "string",
+                                        "checks": [
+                                          {
+                                            "check": "string_format",
+                                            "format": "regex",
+                                            "pattern": "^otree_[A-Za-z0-9-]+$"
+                                          }
+                                        ]
+                                      },
+                                      "output": {
+                                        "type": "transform",
+                                        "rule": "identity"
+                                      }
+                                    }
+                                  ],
+                                  [
+                                    "rootNodeId",
+                                    {
+                                      "type": "pipe",
+                                      "input": {
+                                        "type": "string",
+                                        "checks": [
+                                          {
+                                            "check": "string_format",
+                                            "format": "regex",
+                                            "pattern": "^onode_[A-Za-z0-9-]+$"
+                                          }
+                                        ]
+                                      },
+                                      "output": {
+                                        "type": "transform",
+                                        "rule": "identity"
+                                      }
+                                    }
+                                  ],
+                                  [
+                                    "orchestrationNodeId",
+                                    {
+                                      "type": "pipe",
+                                      "input": {
+                                        "type": "string",
+                                        "checks": [
+                                          {
+                                            "check": "string_format",
+                                            "format": "regex",
+                                            "pattern": "^onode_[A-Za-z0-9-]+$"
+                                          }
+                                        ]
+                                      },
+                                      "output": {
+                                        "type": "transform",
+                                        "rule": "identity"
+                                      }
+                                    }
+                                  ],
+                                  [
+                                    "rootRunId",
+                                    {
+                                      "type": "nullable",
+                                      "inner": {
+                                        "type": "string",
+                                        "checks": [
+                                          {
+                                            "check": "min_length",
+                                            "minimum": 1
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                ],
+                                "checks": []
+                              }
+                            }
+                          }
+                        ]
+                      ],
+                      "checks": []
+                    }
+                  }
+                ],
+                [
+                  "metadata",
+                  {
+                    "type": "optional",
+                    "inner": {
+                      "type": "object",
+                      "strict": true,
+                      "fields": [
+                        [
+                          "failureReason",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "min_length",
+                                  "minimum": 1
+                                }
+                              ]
+                            }
+                          }
+                        ],
+                        [
+                          "cacheKeyHash",
+                          {
+                            "type": "optional",
+                            "inner": {
+                              "type": "string",
+                              "checks": [
+                                {
+                                  "check": "min_length",
+                                  "minimum": 1
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      ],
+                      "checks": []
+                    }
+                  }
+                ]
+              ],
+              "checks": []
+            }
+          }
+        ],
+        [
+          "note",
+          {
+            "type": "optional",
+            "inner": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "max_length",
+                  "maximum": 500
+                }
+              ]
+            }
+          }
+        ]
+      ],
+      "checks": [
+        {
+          "check": "custom",
+          "rule": "AiUsageCorrectionEventSchema"
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "strict": true,
+      "fields": [
+        [
+          "schemaVersion",
+          {
+            "type": "literal",
+            "values": [
+              2
+            ]
+          }
+        ],
+        [
+          "id",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "string_format",
+                "format": "regex",
+                "pattern": "^aiui_[0-9a-f-]{36}$"
+              }
+            ]
+          }
+        ],
+        [
+          "idempotencyKey",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "eventType",
+          {
+            "type": "literal",
+            "values": [
+              "usage_invocation_intent"
+            ]
+          }
+        ],
+        [
+          "createdAt",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "type": "string",
+                "format": "datetime",
+                "check": "string_format",
+                "offset": false,
+                "local": false,
+                "precision": null,
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            ]
+          }
+        ],
+        [
+          "tenantId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "userId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "workspaceId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "requestScopeId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "string_format",
+                "format": "regex",
+                "pattern": "^aiurs_[0-9a-f]{64}$"
+              }
+            ]
+          }
+        ],
+        [
+          "conversationId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "runId",
+          {
+            "type": "nullable",
+            "inner": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "min_length",
+                  "minimum": 1
+                }
+              ]
+            }
+          }
+        ],
+        [
+          "turnId",
+          {
+            "type": "nullable",
+            "inner": {
+              "type": "string",
+              "checks": [
+                {
+                  "check": "min_length",
+                  "minimum": 1
+                }
+              ]
+            }
+          }
+        ],
+        [
+          "phase",
+          {
+            "type": "enum",
+            "values": [
+              "preflight",
+              "main"
+            ]
+          }
+        ],
+        [
+          "invocationIndex",
+          {
+            "type": "number",
+            "checks": [
+              {
+                "type": "number",
+                "check": "number_format",
+                "abort": false,
+                "format": "safeint"
+              },
+              {
+                "check": "greater_than",
+                "value": 0,
+                "inclusive": true
+              }
+            ]
+          }
+        ],
+        [
+          "generation",
+          {
+            "type": "number",
+            "checks": [
+              {
+                "type": "number",
+                "check": "number_format",
+                "abort": false,
+                "format": "safeint"
+              },
+              {
+                "check": "greater_than",
+                "value": 0,
+                "inclusive": false
+              }
+            ]
+          }
+        ]
+      ],
+      "checks": []
+    },
+    {
+      "type": "object",
+      "strict": true,
+      "fields": [
+        [
+          "version",
+          {
+            "type": "pipe",
+            "input": {
+              "type": "transform",
+              "rule": "rename"
+            },
+            "output": {
+              "type": "literal",
+              "values": [
+                "codevalanche-run-usage-seal-intent/v1"
+              ]
+            }
+          }
+        ],
+        [
+          "tenantId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "userId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "workspaceId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "requestScopeId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "string_format",
+                "format": "regex",
+                "pattern": "^aiurs_[0-9a-f]{64}$"
+              }
+            ]
+          }
+        ],
+        [
+          "conversationId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "runId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "driverRunId",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "requestHash",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "string_format",
+                "format": "regex",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            ]
+          }
+        ],
+        [
+          "runHash",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "string_format",
+                "format": "regex",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            ]
+          }
+        ],
+        [
+          "generation",
+          {
+            "type": "number",
+            "checks": [
+              {
+                "type": "number",
+                "check": "number_format",
+                "abort": false,
+                "format": "safeint"
+              },
+              {
+                "check": "greater_than",
+                "value": 0,
+                "inclusive": false
+              }
+            ]
+          }
+        ],
+        [
+          "expectedCount",
+          {
+            "type": "number",
+            "checks": [
+              {
+                "type": "number",
+                "check": "number_format",
+                "abort": false,
+                "format": "safeint"
+              },
+              {
+                "check": "greater_than",
+                "value": 0,
+                "inclusive": true
+              }
+            ]
+          }
+        ],
+        [
+          "expectedKeySetDigest",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "string_format",
+                "format": "regex",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            ]
+          }
+        ],
+        [
+          "schemaVersion",
+          {
+            "type": "literal",
+            "values": [
+              2
+            ]
+          }
+        ],
+        [
+          "id",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "string_format",
+                "format": "regex",
+                "pattern": "^aius_[0-9a-f-]{36}$"
+              }
+            ]
+          }
+        ],
+        [
+          "idempotencyKey",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "eventType",
+          {
+            "type": "literal",
+            "values": [
+              "run_usage_sealed"
+            ]
+          }
+        ],
+        [
+          "createdAt",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "type": "string",
+                "format": "datetime",
+                "check": "string_format",
+                "offset": false,
+                "local": false,
+                "precision": null,
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            ]
+          }
+        ],
+        [
+          "canonicalWatermark",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              }
+            ]
+          }
+        ],
+        [
+          "sealAttempt",
+          {
+            "type": "number",
+            "checks": [
+              {
+                "type": "number",
+                "check": "number_format",
+                "abort": false,
+                "format": "safeint"
+              },
+              {
+                "check": "greater_than",
+                "value": 0,
+                "inclusive": false
+              }
+            ]
+          }
+        ],
+        [
+          "persistedCount",
+          {
+            "type": "number",
+            "checks": [
+              {
+                "type": "number",
+                "check": "number_format",
+                "abort": false,
+                "format": "safeint"
+              },
+              {
+                "check": "greater_than",
+                "value": 0,
+                "inclusive": true
+              }
+            ]
+          }
+        ],
+        [
+          "persistedKeySetDigest",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "string_format",
+                "format": "regex",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            ]
+          }
+        ],
+        [
+          "appendHighWatermark",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "check": "min_length",
+                "minimum": 1
+              },
+              {
+                "check": "max_length",
+                "maximum": 256
+              }
+            ]
+          }
+        ],
+        [
+          "state",
+          {
+            "type": "enum",
+            "values": [
+              "complete",
+              "degraded"
+            ]
+          }
+        ],
+        [
+          "sealedAt",
+          {
+            "type": "string",
+            "checks": [
+              {
+                "type": "string",
+                "format": "datetime",
+                "check": "string_format",
+                "offset": false,
+                "local": false,
+                "precision": null,
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            ]
+          }
+        ]
+      ],
+      "checks": []
+    }
+  ]
+}

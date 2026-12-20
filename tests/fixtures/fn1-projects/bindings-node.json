@@ -1,0 +1,616 @@
+{
+  "catalogIds": [
+    "codevalanche-sample-workspace",
+    "ops-command-center",
+    "onboarding-platform",
+    "cards-management",
+    "wealth-management"
+  ],
+  "pure": [
+    {
+      "inputKind": "undefined",
+      "input": null,
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: (null). Valid ids come from the project catalog."
+        }
+      },
+      "resolution": null,
+      "toCatalog": null,
+      "assertResolution": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: (null). Pass a project catalog id (e.g. \"codevalanche-sample-workspace\") or a studio URL id (e.g. \"codevalanche-sample\")."
+        }
+      }
+    },
+    {
+      "inputKind": "null",
+      "input": null,
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: (null). Valid ids come from the project catalog."
+        }
+      },
+      "resolution": null,
+      "toCatalog": null,
+      "assertResolution": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: (null). Pass a project catalog id (e.g. \"codevalanche-sample-workspace\") or a studio URL id (e.g. \"codevalanche-sample\")."
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "",
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: . Valid ids come from the project catalog."
+        }
+      },
+      "resolution": null,
+      "toCatalog": null,
+      "assertResolution": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: . Pass a project catalog id (e.g. \"codevalanche-sample-workspace\") or a studio URL id (e.g. \"codevalanche-sample\")."
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": " ",
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId:  . Valid ids come from the project catalog."
+        }
+      },
+      "resolution": null,
+      "toCatalog": null,
+      "assertResolution": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId:  . Pass a project catalog id (e.g. \"codevalanche-sample-workspace\") or a studio URL id (e.g. \"codevalanche-sample\")."
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "codevalanche-sample-workspace",
+      "isValid": true,
+      "assertValid": {
+        "ok": true,
+        "value": "codevalanche-sample-workspace"
+      },
+      "resolution": {
+        "rawId": "codevalanche-sample-workspace",
+        "catalogProjectContextId": "codevalanche-sample-workspace",
+        "studioUrlId": "codevalanche-sample",
+        "inputForm": "catalog_id"
+      },
+      "toCatalog": "codevalanche-sample-workspace",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "codevalanche-sample-workspace",
+          "catalogProjectContextId": "codevalanche-sample-workspace",
+          "studioUrlId": "codevalanche-sample",
+          "inputForm": "catalog_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "ops-command-center",
+      "isValid": true,
+      "assertValid": {
+        "ok": true,
+        "value": "ops-command-center"
+      },
+      "resolution": {
+        "rawId": "ops-command-center",
+        "catalogProjectContextId": "ops-command-center",
+        "studioUrlId": "ops-command-center",
+        "inputForm": "catalog_id"
+      },
+      "toCatalog": "ops-command-center",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "ops-command-center",
+          "catalogProjectContextId": "ops-command-center",
+          "studioUrlId": "ops-command-center",
+          "inputForm": "catalog_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "onboarding-platform",
+      "isValid": true,
+      "assertValid": {
+        "ok": true,
+        "value": "onboarding-platform"
+      },
+      "resolution": {
+        "rawId": "onboarding-platform",
+        "catalogProjectContextId": "onboarding-platform",
+        "studioUrlId": "onboarding",
+        "inputForm": "catalog_id"
+      },
+      "toCatalog": "onboarding-platform",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "onboarding-platform",
+          "catalogProjectContextId": "onboarding-platform",
+          "studioUrlId": "onboarding",
+          "inputForm": "catalog_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "cards-management",
+      "isValid": true,
+      "assertValid": {
+        "ok": true,
+        "value": "cards-management"
+      },
+      "resolution": {
+        "rawId": "cards-management",
+        "catalogProjectContextId": "cards-management",
+        "studioUrlId": "cards",
+        "inputForm": "catalog_id"
+      },
+      "toCatalog": "cards-management",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "cards-management",
+          "catalogProjectContextId": "cards-management",
+          "studioUrlId": "cards",
+          "inputForm": "catalog_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "wealth-management",
+      "isValid": true,
+      "assertValid": {
+        "ok": true,
+        "value": "wealth-management"
+      },
+      "resolution": {
+        "rawId": "wealth-management",
+        "catalogProjectContextId": "wealth-management",
+        "studioUrlId": "wealth-management",
+        "inputForm": "catalog_id"
+      },
+      "toCatalog": "wealth-management",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "wealth-management",
+          "catalogProjectContextId": "wealth-management",
+          "studioUrlId": "wealth-management",
+          "inputForm": "catalog_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "codevalanche-sample",
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: codevalanche-sample. Valid ids come from the project catalog."
+        }
+      },
+      "resolution": {
+        "rawId": "codevalanche-sample",
+        "catalogProjectContextId": "codevalanche-sample-workspace",
+        "studioUrlId": "codevalanche-sample",
+        "inputForm": "studio_url_id"
+      },
+      "toCatalog": "codevalanche-sample-workspace",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "codevalanche-sample",
+          "catalogProjectContextId": "codevalanche-sample-workspace",
+          "studioUrlId": "codevalanche-sample",
+          "inputForm": "studio_url_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "ops-command-center",
+      "isValid": true,
+      "assertValid": {
+        "ok": true,
+        "value": "ops-command-center"
+      },
+      "resolution": {
+        "rawId": "ops-command-center",
+        "catalogProjectContextId": "ops-command-center",
+        "studioUrlId": "ops-command-center",
+        "inputForm": "catalog_id"
+      },
+      "toCatalog": "ops-command-center",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "ops-command-center",
+          "catalogProjectContextId": "ops-command-center",
+          "studioUrlId": "ops-command-center",
+          "inputForm": "catalog_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "onboarding",
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: onboarding. Valid ids come from the project catalog."
+        }
+      },
+      "resolution": {
+        "rawId": "onboarding",
+        "catalogProjectContextId": "onboarding-platform",
+        "studioUrlId": "onboarding",
+        "inputForm": "studio_url_id"
+      },
+      "toCatalog": "onboarding-platform",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "onboarding",
+          "catalogProjectContextId": "onboarding-platform",
+          "studioUrlId": "onboarding",
+          "inputForm": "studio_url_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "cards",
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: cards. Valid ids come from the project catalog."
+        }
+      },
+      "resolution": {
+        "rawId": "cards",
+        "catalogProjectContextId": "cards-management",
+        "studioUrlId": "cards",
+        "inputForm": "studio_url_id"
+      },
+      "toCatalog": "cards-management",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "cards",
+          "catalogProjectContextId": "cards-management",
+          "studioUrlId": "cards",
+          "inputForm": "studio_url_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "wealth-management",
+      "isValid": true,
+      "assertValid": {
+        "ok": true,
+        "value": "wealth-management"
+      },
+      "resolution": {
+        "rawId": "wealth-management",
+        "catalogProjectContextId": "wealth-management",
+        "studioUrlId": "wealth-management",
+        "inputForm": "catalog_id"
+      },
+      "toCatalog": "wealth-management",
+      "assertResolution": {
+        "ok": true,
+        "value": {
+          "rawId": "wealth-management",
+          "catalogProjectContextId": "wealth-management",
+          "studioUrlId": "wealth-management",
+          "inputForm": "catalog_id"
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "CODEVALANCHE-SAMPLE-WORKSPACE",
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: CODEVALANCHE-SAMPLE-WORKSPACE. Valid ids come from the project catalog."
+        }
+      },
+      "resolution": null,
+      "toCatalog": null,
+      "assertResolution": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: CODEVALANCHE-SAMPLE-WORKSPACE. Pass a project catalog id (e.g. \"codevalanche-sample-workspace\") or a studio URL id (e.g. \"codevalanche-sample\")."
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": " onboarding-platform ",
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId:  onboarding-platform . Valid ids come from the project catalog."
+        }
+      },
+      "resolution": null,
+      "toCatalog": null,
+      "assertResolution": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId:  onboarding-platform . Pass a project catalog id (e.g. \"codevalanche-sample-workspace\") or a studio URL id (e.g. \"codevalanche-sample\")."
+        }
+      }
+    },
+    {
+      "inputKind": "string",
+      "input": "unknown-project",
+      "isValid": false,
+      "assertValid": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: unknown-project. Valid ids come from the project catalog."
+        }
+      },
+      "resolution": null,
+      "toCatalog": null,
+      "assertResolution": {
+        "ok": false,
+        "error": {
+          "name": "WorkspaceProjectBindingError",
+          "code": "invalid_project_context_id",
+          "message": "Unknown projectContextId: unknown-project. Pass a project catalog id (e.g. \"codevalanche-sample-workspace\") or a studio URL id (e.g. \"codevalanche-sample\")."
+        }
+      }
+    }
+  ],
+  "constructedError": {
+    "ok": false,
+    "error": {
+      "name": "WorkspaceProjectBindingError",
+      "code": "workspace_unbound",
+      "message": "Workspace fixture is not bound."
+    }
+  },
+  "stages": {
+    "initial": [
+      {
+        "workspaceId": "$B",
+        "projectContextId": null
+      },
+      {
+        "workspaceId": "$A",
+        "projectContextId": null
+      }
+    ],
+    "emptyProject": null,
+    "bound": {
+      "id": "$A",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Binding A",
+      "slug": "binding-a",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "close",
+      "intakeCreatedAt": "$TIME",
+      "createdAt": "$TIME",
+      "updatedAt": "$TIME",
+      "rootDir": "$ROOT\\home\\a",
+      "gitInitialized": false,
+      "gitManagement": "external_read_only",
+      "latestCommitSha": null,
+      "projectContextId": "codevalanche-sample-workspace",
+      "primarySource": "src_prompt",
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "lifecycle": "ready",
+      "reservedRole": null
+    },
+    "diskBound": "{\n  \"id\": \"$A\",\n  \"tenantId\": \"local-dev\",\n  \"ownerId\": \"local-user\",\n  \"name\": \"Binding A\",\n  \"slug\": \"binding-a\",\n  \"templateId\": \"general_code_project\",\n  \"brief\": null,\n  \"fidelityMode\": \"close\",\n  \"intakeCreatedAt\": \"$TIME\",\n  \"createdAt\": \"$TIME\",\n  \"updatedAt\": \"$TIME\",\n  \"rootDir\": \"$ROOT\\\\home\\\\a\",\n  \"gitInitialized\": false,\n  \"gitManagement\": \"external_read_only\",\n  \"latestCommitSha\": null,\n  \"projectContextId\": \"codevalanche-sample-workspace\",\n  \"primarySource\": \"src_prompt\",\n  \"selectedDemoReference\": null,\n  \"imageReference\": null,\n  \"figmaReference\": null,\n  \"specReference\": null,\n  \"startRequestId\": null,\n  \"lifecycle\": \"ready\",\n  \"reservedRole\": null\n}\n",
+    "ownerDenied": {
+      "name": "CodevalancheWorkspaceAuthError",
+      "status": 403,
+      "message": "Workspace access denied for current user."
+    },
+    "ownerDeniedPreserved": true,
+    "rebound": {
+      "id": "$A",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Binding A",
+      "slug": "binding-a",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "close",
+      "intakeCreatedAt": "$TIME",
+      "createdAt": "$TIME",
+      "updatedAt": "$TIME",
+      "rootDir": "$ROOT\\home\\a",
+      "gitInitialized": false,
+      "gitManagement": "external_read_only",
+      "latestCommitSha": null,
+      "projectContextId": "codevalanche-sample-workspace",
+      "primarySource": "src_prompt",
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "lifecycle": "ready",
+      "reservedRole": null
+    },
+    "collision": {
+      "name": "WorkspaceProjectBindingError",
+      "code": "already_bound",
+      "message": "Project codevalanche-sample-workspace is already bound to workspace $A. Only one workspace per project is supported."
+    },
+    "collisionPreserved": true,
+    "listBound": [
+      {
+        "workspaceId": "$A",
+        "projectContextId": "codevalanche-sample-workspace"
+      },
+      {
+        "workspaceId": "$B",
+        "projectContextId": null
+      }
+    ],
+    "getBound": {
+      "id": "$A",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Binding A",
+      "slug": "binding-a",
+      "templateId": "general_code_project",
+      "fidelityMode": "close",
+      "createdAt": "$TIME",
+      "updatedAt": "$TIME",
+      "gitInitialized": false,
+      "gitManagement": "external_read_only",
+      "latestCommitSha": null,
+      "projectContextId": "codevalanche-sample-workspace",
+      "rootDir": "$ROOT\\home\\a",
+      "reservedRole": null
+    },
+    "unbound": {
+      "id": "$A",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Binding A",
+      "slug": "binding-a",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "close",
+      "intakeCreatedAt": "$TIME",
+      "createdAt": "$TIME",
+      "updatedAt": "$TIME",
+      "rootDir": "$ROOT\\home\\a",
+      "gitInitialized": false,
+      "gitManagement": "external_read_only",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": "src_prompt",
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "lifecycle": "ready",
+      "reservedRole": null
+    },
+    "unboundAgain": {
+      "id": "$A",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Binding A",
+      "slug": "binding-a",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "close",
+      "intakeCreatedAt": "$TIME",
+      "createdAt": "$TIME",
+      "updatedAt": "$TIME",
+      "rootDir": "$ROOT\\home\\a",
+      "gitInitialized": false,
+      "gitManagement": "external_read_only",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": "src_prompt",
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "lifecycle": "ready",
+      "reservedRole": null
+    },
+    "diskUnbound": "{\n  \"id\": \"$A\",\n  \"tenantId\": \"local-dev\",\n  \"ownerId\": \"local-user\",\n  \"name\": \"Binding A\",\n  \"slug\": \"binding-a\",\n  \"templateId\": \"general_code_project\",\n  \"brief\": null,\n  \"fidelityMode\": \"close\",\n  \"intakeCreatedAt\": \"$TIME\",\n  \"createdAt\": \"$TIME\",\n  \"updatedAt\": \"$TIME\",\n  \"rootDir\": \"$ROOT\\\\home\\\\a\",\n  \"gitInitialized\": false,\n  \"gitManagement\": \"external_read_only\",\n  \"latestCommitSha\": null,\n  \"projectContextId\": null,\n  \"primarySource\": \"src_prompt\",\n  \"selectedDemoReference\": null,\n  \"imageReference\": null,\n  \"figmaReference\": null,\n  \"specReference\": null,\n  \"startRequestId\": null,\n  \"lifecycle\": \"ready\",\n  \"reservedRole\": null\n}\n",
+    "listUnbound": [
+      {
+        "workspaceId": "$A",
+        "projectContextId": null
+      },
+      {
+        "workspaceId": "$B",
+        "projectContextId": null
+      }
+    ],
+    "invalidBinding": {
+      "name": "WorkspaceProjectBindingError",
+      "code": "invalid_project_context_id",
+      "message": "Unknown projectContextId: codevalanche-sample. Valid ids come from the project catalog."
+    },
+    "invalidPreserved": true
+  }
+}

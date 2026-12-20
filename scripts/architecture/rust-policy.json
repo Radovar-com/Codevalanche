@@ -1,0 +1,10 @@
+{
+  "severity": "error",
+  "cycles": "runtime-and-build-path-dependencies",
+  "layers": [
+    { "rank": 0, "name": "contracte", "pattern": "protocol|contract" },
+    { "rank": 1, "name": "utilitare", "pattern": "sha256|contained-fs|process-birth|text-core|index-core|fs-journal" },
+    { "rank": 2, "name": "adaptoare", "pattern": "host-api|host-runtime" },
+    { "rank": 3, "name": "produs", "pattern": ".*" }
+  ]
+}

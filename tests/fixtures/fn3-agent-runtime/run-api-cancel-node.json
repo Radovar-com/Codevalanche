@@ -1,0 +1,272 @@
+{
+  "now": "2026-10-29T00:00:00.000Z",
+  "cases": [
+    {
+      "name": "cancel_default",
+      "payload": {
+        "action": "request_cancel"
+      },
+      "response": {
+        "ok": true,
+        "error": null,
+        "state": {
+          "status": "cancelled",
+          "cancelRequested": false,
+          "toolCalls": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.cancel.requested",
+          "payload": {
+            "reason": "user"
+          }
+        },
+        {
+          "kind": "run.cancelled",
+          "payload": {
+            "reason": "safe_boundary_reached"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel_reason",
+      "payload": {
+        "action": "request_cancel",
+        "reason": "Human stop"
+      },
+      "response": {
+        "ok": true,
+        "error": null,
+        "state": {
+          "status": "cancelled",
+          "cancelRequested": false,
+          "toolCalls": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.cancel.requested",
+          "payload": {
+            "reason": "Human stop"
+          }
+        },
+        {
+          "kind": "run.cancelled",
+          "payload": {
+            "reason": "safe_boundary_reached"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel_empty_reason",
+      "payload": {
+        "action": "request_cancel",
+        "reason": ""
+      },
+      "response": {
+        "ok": true,
+        "error": null,
+        "state": {
+          "status": "cancelled",
+          "cancelRequested": false,
+          "toolCalls": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.cancel.requested",
+          "payload": {
+            "reason": "user"
+          }
+        },
+        {
+          "kind": "run.cancelled",
+          "payload": {
+            "reason": "safe_boundary_reached"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel_auto_false",
+      "payload": {
+        "action": "request_cancel",
+        "autoCancelIfSafe": false,
+        "reason": "fixture"
+      },
+      "response": {
+        "ok": true,
+        "error": null,
+        "state": {
+          "status": "cancelled",
+          "cancelRequested": false,
+          "toolCalls": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.cancel.requested",
+          "payload": {
+            "reason": "fixture"
+          }
+        },
+        {
+          "kind": "run.cancelled",
+          "payload": {
+            "reason": "safe_boundary_reached"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel_auto_true",
+      "payload": {
+        "action": "request_cancel",
+        "autoCancelIfSafe": true
+      },
+      "response": {
+        "ok": true,
+        "error": null,
+        "state": {
+          "status": "cancelled",
+          "cancelRequested": false,
+          "toolCalls": []
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.cancel.requested",
+          "payload": {
+            "reason": "user"
+          }
+        },
+        {
+          "kind": "run.cancelled",
+          "payload": {
+            "reason": "safe_boundary_reached"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel_requested_tool",
+      "setup": "tool",
+      "payload": {
+        "action": "request_cancel"
+      },
+      "response": {
+        "ok": true,
+        "error": null,
+        "state": {
+          "status": "cancelled",
+          "cancelRequested": false,
+          "toolCalls": [
+            {
+              "toolCallId": "tool_fixture",
+              "status": "failed"
+            }
+          ]
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.cancel.requested",
+          "payload": {
+            "reason": "user"
+          }
+        },
+        {
+          "kind": "tool.failed",
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "fs.read_file",
+            "providerId": "fixture",
+            "error": {
+              "code": "run_cancelled_before_tool_start",
+              "message": "The run was cancelled before this tool started."
+            }
+          }
+        },
+        {
+          "kind": "run.cancelled",
+          "payload": {
+            "reason": "safe_boundary_reached"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel_running_tool",
+      "setup": "running",
+      "payload": {
+        "action": "request_cancel",
+        "reason": "fixture"
+      },
+      "response": {
+        "ok": true,
+        "error": null,
+        "state": {
+          "status": "cancel_requested",
+          "cancelRequested": true,
+          "toolCalls": [
+            {
+              "toolCallId": "tool_fixture",
+              "status": "running"
+            }
+          ]
+        }
+      },
+      "tail": [
+        {
+          "kind": "run.cancel.requested",
+          "payload": {
+            "reason": "fixture"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel_running_twice",
+      "setup": "running_cancel",
+      "payload": {
+        "action": "request_cancel",
+        "reason": "again"
+      },
+      "response": {
+        "ok": false,
+        "error": "invalid_codevalanche_agent_event_log:duplicate_cancel_request:7",
+        "state": null
+      },
+      "tail": []
+    },
+    {
+      "name": "cancel_after_cancelled",
+      "setup": "cancel",
+      "payload": {
+        "action": "request_cancel"
+      },
+      "response": {
+        "ok": false,
+        "error": "run_terminal:run_fixture:run.cancelled",
+        "state": null
+      },
+      "tail": []
+    },
+    {
+      "name": "cancel_after_finished",
+      "setup": "finish",
+      "payload": {
+        "action": "request_cancel"
+      },
+      "response": {
+        "ok": false,
+        "error": "run_terminal:run_fixture:run.finished",
+        "state": null
+      },
+      "tail": []
+    }
+  ]
+}

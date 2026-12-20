@@ -1,0 +1,23 @@
+{
+  "text": "archive.confirm.titlearchive.confirm.countarchive.confirm.thresholdarchive.confirm.projectsarchive.confirm.reversiblearchive.confirm.confirmarchive.confirm.cancel",
+  "rect": {
+    "width": 536,
+    "height": 172
+  },
+  "controls": [
+    {
+      "text": "archive.confirm.confirm",
+      "label": null
+    },
+    {
+      "text": "archive.confirm.cancel",
+      "label": null
+    }
+  ],
+  "style": [
+    "12px 16px",
+    "10px",
+    "rgb(240, 242, 243)",
+    "rgb(12, 21, 24)"
+  ]
+}

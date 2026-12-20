@@ -1,0 +1,83 @@
+{
+  "now": "2026-10-29T00:00:00.000Z",
+  "event": {
+    "v": 1,
+    "runId": "run_truth",
+    "seq": 1,
+    "ts": "2026-10-29T00:00:00.000Z",
+    "kind": "run.started",
+    "payloadV": 1,
+    "payload": {
+      "actor": {
+        "id": "fixture-user",
+        "kind": "local_user"
+      },
+      "workspace": {
+        "id": "workspace_fixture"
+      },
+      "permissionSnapshot": []
+    }
+  },
+  "cases": [
+    {
+      "name": "fresh",
+      "truth": {
+        "truthMode": "durable",
+        "eventLogRootConfigured": true,
+        "verification": {
+          "mode": "local_hmac_sha256",
+          "verified": true,
+          "state": "clean",
+          "verifiedCount": 0,
+          "totalCount": 0,
+          "reason": null
+        }
+      }
+    },
+    {
+      "name": "existing_empty",
+      "truth": {
+        "truthMode": "durable",
+        "eventLogRootConfigured": true,
+        "verification": {
+          "mode": "local_hmac_sha256",
+          "verified": true,
+          "state": "clean",
+          "verifiedCount": 0,
+          "totalCount": 0,
+          "reason": null
+        }
+      }
+    },
+    {
+      "name": "existing_one",
+      "truth": {
+        "truthMode": "durable",
+        "eventLogRootConfigured": true,
+        "verification": {
+          "mode": "local_hmac_sha256",
+          "verified": true,
+          "state": "clean",
+          "verifiedCount": 1,
+          "totalCount": 1,
+          "reason": null
+        }
+      }
+    },
+    {
+      "name": "legacy_one",
+      "truth": {
+        "truthMode": "invalid-for-mutation",
+        "eventLogRootConfigured": true,
+        "verification": {
+          "mode": "legacy_unsigned",
+          "verified": false,
+          "state": "legacy-unsigned",
+          "verifiedCount": 1,
+          "totalCount": 1,
+          "reason": "legacy_unsigned_event_log"
+        }
+      }
+    }
+  ]
+}

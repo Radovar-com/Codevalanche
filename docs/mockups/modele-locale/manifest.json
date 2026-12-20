@@ -1,0 +1,20 @@
+{
+  "kind": "static-design-preview",
+  "productCodeChanged": false,
+  "locales": [
+    "en",
+    "ro"
+  ],
+  "sharedSources": {
+    "components/ui/button.tsx": "37722a54c156486400b5b069d2e4bdd383d417d5438e2c159a8fbbb7666f2bf0",
+    "components/ui/input.tsx": "2d5e1124a87e6b40c970bd965b9c09052eb68937069057c5812f0c5b06c11df0",
+    "lib/ui/settings-layout-styles.ts": "8eafc6f0d47a4f3ec62b5fafde2ddffef9932f9c92d7398835cf7db9a13e8999",
+    "lib/ui/theme-tokens.ts": "937632f3011f735e0e89a74694243279eec597071556032a53c26375a31922a7"
+  },
+  "pages": [
+    "en-light.html",
+    "en-dark.html",
+    "ro-light.html",
+    "ro-dark.html"
+  ]
+}

@@ -1,0 +1,386 @@
+[
+  {
+    "file": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+    "hash": "46a82cfe9cb14df82b016c65cd068638c66fb832f86ceaf9acac20f3a35569ee",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+    "hash": "af5ed1cc9ec79da8ac5abfe9056c93b2d63cd20c8b0ad71d92faac4566c89c34",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheComputerUseApprovalRow.tsx",
+    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
+    "count": 3,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheGuestAdoptionDialog.tsx",
+    "hash": "af5ed1cc9ec79da8ac5abfe9056c93b2d63cd20c8b0ad71d92faac4566c89c34",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheResponseTimelineBrowserConsentRow.tsx",
+    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+    "hash": "d4cbbaf6f07c7b6afbf7640eff82c7fc799ce54258a4dc2a02de871a270e39c2",
+    "count": 1,
+    "reason": "Linie de activitate a unui apel existent fără mesaje copil; nu absența unei liste."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
+    "count": 4,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioActivityGitSection.tsx",
+    "hash": "af5ed1cc9ec79da8ac5abfe9056c93b2d63cd20c8b0ad71d92faac4566c89c34",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioActivityGitSection.tsx",
+    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx",
+    "hash": "4321129a323f3c6eb7b45a1e2c27bb6292088fa50b766049e7587a567c9f42e9",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioComposerEnvironmentPicker.tsx",
+    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioNativePermissionPicker.tsx",
+    "hash": "ef35ca48da2ecca33a57506f7053a756ffd06ccf287f4d8edc3125907ef3a375",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioSearchReplacePreview.tsx",
+    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioShellEmptyState.tsx",
+    "hash": "caa77bec6b4157475b76a00e63d7ae59001082f155c13c1118049516debadc41",
+    "count": 2,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
+    "hash": "caa77bec6b4157475b76a00e63d7ae59001082f155c13c1118049516debadc41",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+    "hash": "d02e5ef2f36777142dd7f318b1bf158632dc339d334165543bd28cbefd42286a",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
+    "hash": "28a318b9e446cc8922be31735dc50cff4ae101aa10ec51288bed24f6ca303357",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/ContextWindowMeter.tsx",
+    "hash": "c4a34e34e59f0ac9abf3a3a82b42b27b0022ed8188e27af9c5af2889ee93d226",
+    "count": 1,
+    "reason": "Măsurătoare necunoscută a contextului, nu listă goală."
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioAutomationForm.tsx",
+    "hash": "e3e1d3112473926beaee19a83e10e05391b1185f4e30451e7160aa9903631e53",
+    "count": 1,
+    "reason": "Conexiune AI: motiv de indisponibilitate al selectorului, zonă exclusă explicit."
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioAutomationForm.tsx",
+    "hash": "833333a4265b9130a795aeb242cb50ba30f16913efb36a3fe82cd258db7c8d88",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioAutomationList.tsx",
+    "hash": "a35037febd6d2ca23c189036b52347b9530f35ac796162612769c2f0ba09d0b2",
+    "count": 2,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopSettingsCompanionSection.tsx",
+    "hash": "df41c4c9d8ac80dbff1683cbe6f96c541fe88074c12fd7fb9675953fe3aeb306",
+    "count": 1,
+    "reason": "Descriere a scorului jocului existent, afișată și când există partide; nu listă goală."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx",
+    "hash": "caa77bec6b4157475b76a00e63d7ae59001082f155c13c1118049516debadc41",
+    "count": 1,
+    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheRecipes.tsx",
+    "hash": "f0b48b97fb4f44a30b469074ced47fc4f5dc1141d39136a7be9ae289e90290cc",
+    "count": 1,
+    "reason": "Text explicativ într-o secțiune de Setări, nu înlocuitor al unei liste din panou; rețetele se creează din mesaje, iar Supabase cere întâi un folder sau un proiect. Adăugat la unirea cu Astra 46/67; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheSupabaseSection.tsx",
+    "hash": "fc7350a4407d16e884ea2b1528550a823be7157feab8864703ff3e229584f848",
+    "count": 1,
+    "reason": "Text explicativ într-o secțiune de Setări, nu înlocuitor al unei liste din panou; rețetele se creează din mesaje, iar Supabase cere întâi un folder sau un proiect. Adăugat la unirea cu Astra 46/67; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiLibraryRow.tsx",
+    "hash": "744e6f9499d9c878f5a33981e4a3a2ff925762c1bf86ee4d423b6c05ead1deb2",
+    "count": 2,
+    "reason": "Astra 91 (macheta aprobată): indicator decorativ de acțiune în curs în butonul principal al rândului și în butonul ⋯, cu aria-busy pe buton; nu înlocuiește conținutul listei. Înlocuiește excepțiile rândurilor vechi șterse; fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioAndroidDevicePanel.tsx",
+    "hash": "fcaa758a53f66d752f10f1f8fbebd3012b30f18792e6dbf83f7c5c52d00609fa",
+    "count": 1,
+    "reason": "Prezentare adusă de linia 1.1.0 (origin/test/1.1.0-build) la integrarea 93ec261f8, existentă acolo înainte de unire; indicator sau rând de stare al acelei linii, nu o regresie a adopției Astra 77. Fixată prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioAndroidDevicePanel.tsx",
+    "hash": "2f5d706a80aafa6488f439856a27cb24c0cc36cd42294183764fa892fad6e440",
+    "count": 1,
+    "reason": "Prezentare adusă de linia 1.1.0 (origin/test/1.1.0-build) la integrarea 93ec261f8, existentă acolo înainte de unire; indicator sau rând de stare al acelei linii, nu o regresie a adopției Astra 77. Fixată prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioAndroidDevicePanel.tsx",
+    "hash": "7845c0d95a65bb7d9a322923799bd42675f856ec41ff317a341947b229827365",
+    "count": 1,
+    "reason": "Prezentare adusă de linia 1.1.0 (origin/test/1.1.0-build) la integrarea 93ec261f8, existentă acolo înainte de unire; indicator sau rând de stare al acelei linii, nu o regresie a adopției Astra 77. Fixată prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioAndroidDevicePanel.tsx",
+    "hash": "16ddc8d3fb0586cd04835bdc42f11e10ce36c367a47f80318202cd27a79f888d",
+    "count": 1,
+    "reason": "Prezentare adusă de linia 1.1.0 (origin/test/1.1.0-build) la integrarea 93ec261f8, existentă acolo înainte de unire; indicator sau rând de stare al acelei linii, nu o regresie a adopției Astra 77. Fixată prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioComposerEditorRowView.tsx",
+    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
+    "count": 1,
+    "reason": "Prezentare adusă de linia 1.1.0 (origin/test/1.1.0-build) la integrarea 93ec261f8, existentă acolo înainte de unire; indicator sau rând de stare al acelei linii, nu o regresie a adopției Astra 77. Fixată prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioIosDevicePane.tsx",
+    "hash": "caa77bec6b4157475b76a00e63d7ae59001082f155c13c1118049516debadc41",
+    "count": 2,
+    "reason": "Prezentare adusă de linia 1.1.0 (origin/test/1.1.0-build) la integrarea 93ec261f8, existentă acolo înainte de unire; indicator sau rând de stare al acelei linii, nu o regresie a adopției Astra 77. Fixată prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/settings/_components/AiConnectionModelsOptions.tsx",
+    "hash": "0a5bd7acbffb575170649419f5381a91edaba8d3571a1bd9c1f831469718e1d3",
+    "count": 1,
+    "reason": "Prezentare adusă de linia 1.1.0 (origin/test/1.1.0-build) la integrarea 93ec261f8, existentă acolo înainte de unire; indicator sau rând de stare al acelei linii, nu o regresie a adopției Astra 77. Fixată prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/settings/_components/AiConnectionWizard.tsx",
+    "hash": "0ba3ae01d2e9fd0f0ddbbeb08fac09b82566a40febf0c572aa4437048fa42075",
+    "count": 1,
+    "reason": "Prezentare adusă de linia 1.1.0 (origin/test/1.1.0-build) la integrarea 93ec261f8, existentă acolo înainte de unire; indicator sau rând de stare al acelei linii, nu o regresie a adopției Astra 77. Fixată prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
+    "hash": "318bfa184681b76c48bc64e33c69c4f54436bec51c6acca54b125715533371d8",
+    "count": 1,
+    "reason": "Projects: fragment protejat al barei laterale (sidebar-projects-*), fixat octet cu octet de protected.test; se schimbă doar cu mandat aprobat. Revizuit la ștacheta 8 nov 2026."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiCancelDownloadButton.tsx",
+    "hash": "caa77bec6b4157475b76a00e63d7ae59001082f155c13c1118049516debadc41",
+    "count": 1,
+    "reason": "Glifă de progres în butonul de anulare a descărcării, cu aria-busy pe buton; nu înlocuiește conținutul unei liste."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopWebRemoteView.tsx",
+    "hash": "ad8007196cb6658679911bd5b6135c0bc42e1be1effebbcebee3d5c5de32a96d",
+    "count": 1,
+    "reason": "Livrat în 1.1.83, de trecut pe starea comună: lista „browsere conectate” din Setări (acces web de la distanță) afișează un text scris de mână când nu e niciun browser."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheKeyboardShortcutsPanel.tsx",
+    "hash": "0f050cc642d237a8fa0eb3bec4ed3471ccd79097656a4050a821d9857235ac7f",
+    "count": 1,
+    "reason": "Insignă pentru comanda fără tastă atribuită, în rândul existent; nu listă goală."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheSupabaseSection.tsx",
+    "hash": "3456601d3c57daa9d51b6937d94bd6d6d3b1ca7e01597317caf7957c4be9b377",
+    "count": 1,
+    "reason": "Text explicativ într-o secțiune de Setări (Supabase conectat, dar fără folder de lucru), nu înlocuitor al unei liste din panou; revizuit la livrarea 1.1.83."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheVoiceEngineList.tsx",
+    "hash": "caa77bec6b4157475b76a00e63d7ae59001082f155c13c1118049516debadc41",
+    "count": 1,
+    "reason": "Glifă de progres lângă rândul unui motor de voce în curs de instalare, nu înlocuitor al conținutului listei."
+  },
+  {
+    "file": "app/studio/vitrina/_components/CodevalancheIconComparisonPanel.tsx",
+    "hash": "af5ed1cc9ec79da8ac5abfe9056c93b2d63cd20c8b0ad71d92faac4566c89c34",
+    "count": 1,
+    "reason": "Livrat în 1.1.83, de trecut pe starea comună: Vitrina (comparația pictogramelor) afișează un spinner scris de mână în locul conținutului cât se încarcă catalogul."
+  },
+  {
+    "file": "app/studio/vitrina/_components/CodevalancheIconGallery.tsx",
+    "hash": "af5ed1cc9ec79da8ac5abfe9056c93b2d63cd20c8b0ad71d92faac4566c89c34",
+    "count": 1,
+    "reason": "Livrat în 1.1.83, de trecut pe starea comună: Vitrina (galeria de pictograme, categoria proiect) afișează un spinner scris de mână în locul listei cât se încarcă."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+    "hash": "562906e01200b2abf3f8ee5149e1371388f3650d08dba86128712774db5feb66",
+    "count": 1,
+    "reason": "Etichetă de rezultat al unui pas de agent (reîncercat cu succes / căutare fără potriviri), nu listă goală."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheAgentTurnActivity.tsx",
+    "hash": "2f53335cc4738781e1a8e099194d3af0cf52e80a43c41b4866a526ecfeba3eb0",
+    "count": 1,
+    "reason": "Glifă de progres în antetul unei ture de activitate care încă lucrează, nu înlocuitor al unei liste."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+    "hash": "fc67db072c18f25f32c4310658e79defbca7227fbe7ce7370815766e72433749",
+    "count": 1,
+    "reason": "Glifă de stare a unui rând, buton sau câmp în curs (se încarcă, lucrează), nu înlocuitor al conținutului unei liste; revizuit la livrarea 1.1.83, fixat prin hash și număr."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+    "hash": "6e8f5902631cba6e5bfc26ff6f75e57a325d4b7218c084cfe021fc022840090b",
+    "count": 1,
+    "reason": "Glifă de stare a unui rând, buton sau câmp în curs (se încarcă, lucrează), nu înlocuitor al conținutului unei liste; revizuit la livrarea 1.1.83, fixat prin hash și număr."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+    "hash": "fc67db072c18f25f32c4310658e79defbca7227fbe7ce7370815766e72433749",
+    "count": 4,
+    "reason": "Glifă de stare a unui rând, buton sau câmp în curs (se încarcă, lucrează), nu înlocuitor al conținutului unei liste; revizuit la livrarea 1.1.83, fixat prin hash și număr."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheSessionRecoveryPanel.tsx",
+    "hash": "caa77bec6b4157475b76a00e63d7ae59001082f155c13c1118049516debadc41",
+    "count": 1,
+    "reason": "Glifă de progres în banda de recuperare a sesiunii, nu înlocuitor al unei liste."
+  },
+  {
+    "file": "app/studio/_components/codevalancheStudioAutomationList.tsx",
+    "hash": "7cf2d6cdfb3ef0bd1ae2cff9c24dca9143151f01097f04bd9f372c01f6f2c87b",
+    "count": 1,
+    "reason": "Glifă de stare în insigna unei automatizări care rulează, nu înlocuitor al unei liste."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioChangedFilesCard.tsx",
+    "hash": "ce3fabed88282e871e2e867069e4a82901fdf7950cf42e286d26bb2c1ba8665e",
+    "count": 1,
+    "reason": "Explicație pentru lipsa unui diff la nivel de linie, lângă fișierul existent; nu declară lista goală."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
+    "hash": "d914fc1c24717c1175a420471cfbe1dfc3e30c07498d132d451d4fbe8cabce30",
+    "count": 1,
+    "reason": "Glifă de stare a unui rând, buton sau câmp în curs (se încarcă, lucrează), nu înlocuitor al conținutului unei liste; revizuit la livrarea 1.1.83, fixat prin hash și număr."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
+    "hash": "fb726defea15bc8cbecd665a05a662f4ee4c3bbede0a7ac06f589d4e539faac9",
+    "count": 1,
+    "reason": "Glifă de stare a unui rând, buton sau câmp în curs (se încarcă, lucrează), nu înlocuitor al conținutului unei liste; revizuit la livrarea 1.1.83, fixat prin hash și număr."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
+    "hash": "5c86318e605978fe2a636876008290eb646a03ffc1135a5a245d143c2b90a880",
+    "count": 1,
+    "reason": "Glifă de stare a unui rând, buton sau câmp în curs (se încarcă, lucrează), nu înlocuitor al conținutului unei liste; revizuit la livrarea 1.1.83, fixat prin hash și număr."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioDiffFragmentEditor.tsx",
+    "hash": "6eea5159296148256cde94f26045e525315f04d9822bd23db4cadf3d76de8ec6",
+    "count": 1,
+    "reason": "Glifă de reîmprospătare în butonul-pictogramă al editorului de diff, animată doar cât durează încărcarea; nu înlocuiește conținut."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioGoalCard.tsx",
+    "hash": "0be9ee78db8fb640d507b87b67cbf4dcfebe44ab719d625b938982e6ffa45ee2",
+    "count": 1,
+    "reason": "Rezumat de dovezi în confirmarea finalizării obiectivului existent, nu listă goală."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioHomeBoards.tsx",
+    "hash": "f2bf2dd77ec2428a20674d9b7529ca352dd504495018c60e86eb842de4add9cd",
+    "count": 1,
+    "reason": "Mesaj de eroare deasupra stării goale comune (BoardFirst) a tablei de conversații; starea goală folosește deja componenta comună."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioIndividualTasksSidebar.tsx",
+    "hash": "15c502bea3909e15065197ad85802003f3d23edd6d9ef45616b302512e5a7e0a",
+    "count": 1,
+    "reason": "Titlul antetului barei laterale; starea goală de dedesubt folosește deja EmptyState comun."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioNewHubDialog.tsx",
+    "hash": "759f40f4652d32a6ae2402c51f476d6e3d962db4c35d9de918448a196c61b1d4",
+    "count": 1,
+    "reason": "Text de ajutor sub câmpul Obiectiv (goalHintEmpty/goalHintSend), nu o stare goală."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioNewHubDialog.tsx",
+    "hash": "022b181967ece9f4c97ef7e0f33736f5b61ea41c5c974114e92ac6039cdceeaf",
+    "count": 1,
+    "reason": "Livrat în 1.1.83, de trecut pe starea comună: dialogul Proiect nou ține locul listei de foldere goale cu un buton scris de mână („contextEmpty”)."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioNewHubDialog.tsx",
+    "hash": "60b940ea2233c9b9b484f355e413e7c20f2201622c85817a2ddbddc4ba31e178",
+    "count": 1,
+    "reason": "Text de ajutor sub câmpul Obiectiv (goalHintEmpty/goalHintSend), nu o stare goală."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioOwnerApprovalCard.tsx",
+    "hash": "bd83dd23093c52377ee7eb75bb852c99122f352c762970764e2af5be777454d6",
+    "count": 1,
+    "reason": "Explicație într-un card de aprobare: apelul nu are argumente; nu listă goală."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioPaneBar.tsx",
+    "hash": "1faf0ca19ddb6522fdbb84cb96f62e85492738b569134896200e9b7dbf646e2d",
+    "count": 1,
+    "reason": "Insignă mică animată pe bara panoului (progres în curs), nu înlocuitor al unei liste."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioTurnImages.tsx",
+    "hash": "f644bbba9f8f0c5f0eb8cca324492cd4ede0fb1b66860a4f43b6ab2f83fe2182",
+    "count": 1,
+    "reason": "Marcaj de stare pentru o imagine în curs de generare (cadru de imagine, nu listă); glifa se rotește doar cât durează generarea."
+  }
+]

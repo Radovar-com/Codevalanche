@@ -1,0 +1,5606 @@
+{
+  "normalize": [
+    {
+      "input": null,
+      "output": {
+        "ok": false,
+        "reason": "not_an_object"
+      }
+    },
+    {
+      "input": [],
+      "output": {
+        "ok": false,
+        "reason": "not_an_object"
+      }
+    },
+    {
+      "input": {},
+      "output": {
+        "ok": false,
+        "reason": "unsupported_schema_version"
+      }
+    },
+    {
+      "input": {
+        "schemaVersion": 1,
+        "revision": -1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": null,
+        "run": null
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid_revision"
+      }
+    },
+    {
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": null,
+        "run": null
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid_saved_at"
+      }
+    },
+    {
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": " ",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": null,
+        "run": null
+      },
+      "output": {
+        "ok": false,
+        "reason": "invalid_writer_id"
+      }
+    },
+    {
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": null,
+        "run": null
+      },
+      "output": {
+        "ok": true,
+        "snapshot": {
+          "schemaVersion": 1,
+          "revision": 1,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "local-dev",
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "run": null
+        },
+        "degraded": []
+      }
+    },
+    {
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": {
+          "workspaceId": " ws_1 ",
+          "workspaceRoot": "X:/test",
+          "label": "Test"
+        },
+        "conversationId": " conversation ",
+        "draft": {
+          "draftId": "d",
+          "body": "",
+          "updatedAt": "2026-10-28T10:34:56.000Z",
+          "attachmentIds": [
+            " a "
+          ],
+          "references": [
+            "@A file"
+          ]
+        },
+        "run": {
+          "runId": " run ",
+          "workspaceRoot": "X:/test",
+          "observedStatus": "running"
+        }
+      },
+      "output": {
+        "ok": true,
+        "snapshot": {
+          "schemaVersion": 1,
+          "revision": 1,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "local-dev",
+          "project": {
+            "workspaceId": "ws_1",
+            "workspaceRoot": "X:/test",
+            "label": "Test"
+          },
+          "conversationId": "conversation",
+          "draft": {
+            "draftId": "d",
+            "body": "",
+            "updatedAt": "2026-10-28T10:34:56.000Z",
+            "modelId": "",
+            "mode": "",
+            "attachmentIds": [
+              "a"
+            ],
+            "references": [
+              "@A file"
+            ]
+          },
+          "run": {
+            "runId": "run",
+            "observedStatus": "running",
+            "correlationId": null,
+            "workspaceRoot": "X:/test"
+          }
+        },
+        "degraded": []
+      }
+    },
+    {
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": 1,
+        "conversationId": [],
+        "draft": {
+          "body": 1
+        },
+        "run": "broken"
+      },
+      "output": {
+        "ok": true,
+        "snapshot": {
+          "schemaVersion": 1,
+          "revision": 1,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "local-dev",
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "run": null
+        },
+        "degraded": [
+          "project_unreadable",
+          "conversation_unreadable",
+          "draft_unreadable",
+          "run_unreadable"
+        ]
+      }
+    },
+    {
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": {
+          "body": "text",
+          "attachmentIds": [
+            null
+          ]
+        },
+        "run": null
+      },
+      "output": {
+        "ok": true,
+        "snapshot": {
+          "schemaVersion": 1,
+          "revision": 1,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "local-dev",
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "run": null
+        },
+        "degraded": [
+          "draft_unreadable"
+        ]
+      }
+    },
+    {
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": {
+          "body": "text",
+          "references": [
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ]
+        },
+        "run": null
+      },
+      "output": {
+        "ok": true,
+        "snapshot": {
+          "schemaVersion": 1,
+          "revision": 1,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "local-dev",
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "run": null
+        },
+        "degraded": [
+          "draft_unreadable"
+        ]
+      }
+    },
+    {
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "  active-profile  ",
+        "project": null,
+        "conversationId": null,
+        "draft": null,
+        "run": null
+      },
+      "output": {
+        "ok": true,
+        "snapshot": {
+          "schemaVersion": 1,
+          "revision": 1,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "active-profile",
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "run": null
+        },
+        "degraded": []
+      }
+    }
+  ],
+  "reports": [
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "idle",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_live",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "idle",
+        "liveness": "worker_live",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "idle",
+          "liveness": "worker_live",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "idle",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_dead",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "idle",
+        "liveness": "worker_dead",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "idle",
+          "liveness": "worker_dead",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "idle",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "unknown",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "idle",
+        "liveness": "unknown",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "idle",
+          "liveness": "unknown",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "running",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_live",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "running",
+        "liveness": "worker_live",
+        "disposition": "still_running",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "running",
+          "liveness": "worker_live",
+          "disposition": "still_running",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": [
+            "review_changes",
+            "end_run"
+          ]
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "running",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_dead",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "running",
+        "liveness": "worker_dead",
+        "disposition": "interrupted",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": [
+          "continue_safely",
+          "review_changes",
+          "end_run"
+        ]
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "running",
+          "liveness": "worker_dead",
+          "disposition": "interrupted",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": [
+            "continue_safely",
+            "review_changes",
+            "end_run"
+          ]
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": [
+          "continue_safely",
+          "review_changes",
+          "end_run"
+        ]
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "running",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "unknown",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "running",
+        "liveness": "unknown",
+        "disposition": "unknown",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "running",
+          "liveness": "unknown",
+          "disposition": "unknown",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": [
+            "review_changes",
+            "end_run"
+          ]
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "interrupted",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_live",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "interrupted",
+        "liveness": "worker_live",
+        "disposition": "still_running",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "interrupted",
+          "liveness": "worker_live",
+          "disposition": "still_running",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": [
+            "review_changes",
+            "end_run"
+          ]
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "interrupted",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_dead",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "interrupted",
+        "liveness": "worker_dead",
+        "disposition": "interrupted",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": [
+          "continue_safely",
+          "review_changes",
+          "end_run"
+        ]
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "interrupted",
+          "liveness": "worker_dead",
+          "disposition": "interrupted",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": [
+            "continue_safely",
+            "review_changes",
+            "end_run"
+          ]
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": [
+          "continue_safely",
+          "review_changes",
+          "end_run"
+        ]
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "interrupted",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "unknown",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "interrupted",
+        "liveness": "unknown",
+        "disposition": "interrupted",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": [
+          "continue_safely",
+          "review_changes",
+          "end_run"
+        ]
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "interrupted",
+          "liveness": "unknown",
+          "disposition": "interrupted",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": [
+            "continue_safely",
+            "review_changes",
+            "end_run"
+          ]
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": [
+          "continue_safely",
+          "review_changes",
+          "end_run"
+        ]
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "completed",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_live",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "completed",
+        "liveness": "worker_live",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "completed",
+          "liveness": "worker_live",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "completed",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_dead",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "completed",
+        "liveness": "worker_dead",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "completed",
+          "liveness": "worker_dead",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "completed",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "unknown",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "completed",
+        "liveness": "unknown",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "completed",
+          "liveness": "unknown",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "failed",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_live",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "failed",
+        "liveness": "worker_live",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "failed",
+          "liveness": "worker_live",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "failed",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_dead",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "failed",
+        "liveness": "worker_dead",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "failed",
+          "liveness": "worker_dead",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "failed",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "unknown",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "failed",
+        "liveness": "unknown",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "failed",
+          "liveness": "unknown",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "cancelled",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_live",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "cancelled",
+        "liveness": "worker_live",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "cancelled",
+          "liveness": "worker_live",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "cancelled",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_dead",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "cancelled",
+        "liveness": "worker_dead",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "cancelled",
+          "liveness": "worker_dead",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "cancelled",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "unknown",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "cancelled",
+        "liveness": "unknown",
+        "disposition": "clean",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": []
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "cancelled",
+          "liveness": "unknown",
+          "disposition": "clean",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": []
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": []
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "waiting_approval",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_live",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "waiting_approval",
+        "liveness": "worker_live",
+        "disposition": "still_running",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "waiting_approval",
+          "liveness": "worker_live",
+          "disposition": "still_running",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": [
+            "review_changes",
+            "end_run"
+          ]
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "waiting_approval",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "worker_dead",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "waiting_approval",
+        "liveness": "worker_dead",
+        "disposition": "interrupted",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": [
+          "continue_safely",
+          "review_changes",
+          "end_run"
+        ]
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "waiting_approval",
+          "liveness": "worker_dead",
+          "disposition": "interrupted",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": [
+            "continue_safely",
+            "review_changes",
+            "end_run"
+          ]
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": [
+          "continue_safely",
+          "review_changes",
+          "end_run"
+        ]
+      }
+    },
+    {
+      "runState": {
+        "runId": "run_1",
+        "status": "waiting_approval",
+        "workspace": {
+          "rootRef": "root_1",
+          "conversationId": "conversation_1"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "resolved"
+          },
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "running",
+            "startedAt": "2026-10-28T10:34:56.000Z"
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "status": "requested"
+          },
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "status": "failed",
+            "error": {
+              "code": "bad"
+            }
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "status": "needs_verification"
+          }
+        ]
+      },
+      "liveness": "unknown",
+      "changedFiles": {
+        "state": "available",
+        "files": [
+          {
+            "path": "z.txt",
+            "change": "added"
+          },
+          {
+            "path": "a.txt",
+            "change": "modified"
+          }
+        ]
+      },
+      "report": {
+        "runId": "run_1",
+        "conversationId": "conversation_1",
+        "workspaceRootRef": "root_1",
+        "status": "waiting_approval",
+        "liveness": "unknown",
+        "disposition": "unknown",
+        "interruptedAt": null,
+        "finished": [
+          {
+            "toolCallId": "a",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "failed": [
+          {
+            "toolCallId": "d",
+            "capabilityId": "files.write",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": "bad"
+          }
+        ],
+        "inFlight": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "unverified": [
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "changedFiles": {
+          "state": "available",
+          "files": [
+            {
+              "path": "a.txt",
+              "change": "modified"
+            },
+            {
+              "path": "z.txt",
+              "change": "added"
+            }
+          ]
+        },
+        "hasReviewableChanges": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      },
+      "resume": {
+        "execute": [
+          {
+            "toolCallId": "c",
+            "capabilityId": "files.read",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ],
+        "skip": [
+          {
+            "toolCallId": "a",
+            "reason": "already_resolved"
+          },
+          {
+            "toolCallId": "d",
+            "reason": "already_failed"
+          }
+        ],
+        "requiresDecision": [
+          {
+            "toolCallId": "b",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": "2026-10-28T10:34:56.000Z",
+            "errorCode": null
+          },
+          {
+            "toolCallId": "e",
+            "capabilityId": "terminal.exec",
+            "providerId": "native",
+            "startedAt": null,
+            "errorCode": null
+          }
+        ]
+      },
+      "plan": {
+        "session": {
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "savedAt": "2026-10-28T10:34:56.000Z"
+        },
+        "run": {
+          "runId": "run_1",
+          "conversationId": "conversation_1",
+          "workspaceRootRef": "root_1",
+          "status": "waiting_approval",
+          "liveness": "unknown",
+          "disposition": "unknown",
+          "interruptedAt": null,
+          "finished": [
+            {
+              "toolCallId": "a",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "failed": [
+            {
+              "toolCallId": "d",
+              "capabilityId": "files.write",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": "bad"
+            }
+          ],
+          "inFlight": [
+            {
+              "toolCallId": "b",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": "2026-10-28T10:34:56.000Z",
+              "errorCode": null
+            },
+            {
+              "toolCallId": "c",
+              "capabilityId": "files.read",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "unverified": [
+            {
+              "toolCallId": "e",
+              "capabilityId": "terminal.exec",
+              "providerId": "native",
+              "startedAt": null,
+              "errorCode": null
+            }
+          ],
+          "changedFiles": {
+            "state": "available",
+            "files": [
+              {
+                "path": "a.txt",
+                "change": "modified"
+              },
+              {
+                "path": "z.txt",
+                "change": "added"
+              }
+            ]
+          },
+          "hasReviewableChanges": true,
+          "availableActions": [
+            "review_changes",
+            "end_run"
+          ]
+        },
+        "runPointerMatchesReport": true,
+        "availableActions": [
+          "review_changes",
+          "end_run"
+        ]
+      }
+    }
+  ],
+  "operations": [
+    {
+      "operation": "load",
+      "output": {
+        "state": "empty"
+      }
+    },
+    {
+      "operation": "save",
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": null,
+        "run": null
+      },
+      "output": {
+        "state": "saved",
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z"
+      }
+    },
+    {
+      "operation": "save",
+      "input": {
+        "schemaVersion": 1,
+        "revision": 0,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": null,
+        "run": null
+      },
+      "output": {
+        "state": "stale",
+        "stored": {
+          "schemaVersion": 1,
+          "revision": 1,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "local-dev",
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "run": null
+        }
+      }
+    },
+    {
+      "operation": "save",
+      "input": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_2",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": null,
+        "run": null
+      },
+      "output": {
+        "state": "conflict",
+        "stored": {
+          "schemaVersion": 1,
+          "revision": 1,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "local-dev",
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "run": null
+        }
+      }
+    },
+    {
+      "operation": "save",
+      "input": {
+        "schemaVersion": 1,
+        "revision": 2,
+        "savedAt": "2026-10-28T10:34:56.000Z",
+        "writerId": "window_1",
+        "tenantId": "local-dev",
+        "project": null,
+        "conversationId": null,
+        "draft": null,
+        "run": null
+      },
+      "output": {
+        "state": "saved",
+        "revision": 2,
+        "savedAt": "2026-10-28T10:34:56.000Z"
+      }
+    },
+    {
+      "operation": "load",
+      "output": {
+        "state": "loaded",
+        "source": "current",
+        "snapshot": {
+          "schemaVersion": 1,
+          "revision": 2,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "local-dev",
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "run": null
+        },
+        "degraded": []
+      }
+    },
+    {
+      "operation": "torn_load",
+      "output": {
+        "state": "recovered",
+        "source": "previous",
+        "snapshot": {
+          "schemaVersion": 1,
+          "revision": 1,
+          "savedAt": "2026-10-28T10:34:56.000Z",
+          "writerId": "window_1",
+          "tenantId": "local-dev",
+          "project": null,
+          "conversationId": null,
+          "draft": null,
+          "run": null
+        },
+        "degraded": [],
+        "reason": "current_unreadable"
+      }
+    }
+  ],
+  "disk": {
+    "current.json": "{\n  \"v\": 1,\n  \"checksum\": \"43f6d335756fb8a4364fa8e48e00267af40678513db161a2ee9a707bfdb8d8b3\",\n  \"snapshot\": {\n    \"schemaVersion\": 1,\n    \"revision\": 2,\n    \"savedAt\": \"2026-10-28T10:34:56.000Z\",\n    \"writerId\": \"window_1\",\n    \"tenantId\": \"local-dev\",\n    \"project\": null,\n    \"conversationId\": null,\n    \"draft\": null,\n    \"run\": null\n  }\n}\n",
+    "previous.json": "{\n  \"v\": 1,\n  \"checksum\": \"109962f9f789c3da0cadf3ea5c8abe31e3f0e73c975d7504923d0ed4453c543f\",\n  \"snapshot\": {\n    \"schemaVersion\": 1,\n    \"revision\": 1,\n    \"savedAt\": \"2026-10-28T10:34:56.000Z\",\n    \"writerId\": \"window_1\",\n    \"tenantId\": \"local-dev\",\n    \"project\": null,\n    \"conversationId\": null,\n    \"draft\": null,\n    \"run\": null\n  }\n}\n"
+  },
+  "canonical": "{\"a\":{\"a\":\"Ș\",\"z\":2},\"z\":1}"
+}

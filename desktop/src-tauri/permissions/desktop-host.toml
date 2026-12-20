@@ -1,0 +1,113 @@
+# The enumerated DesktopHost command set.
+#
+# Every command the shell exposes is named here AND in build.rs AND in the
+# generate_handler! block of src/lib.rs. Relying on Tauri's default
+# custom-command behaviour is forbidden for a remote-origin Studio (spike
+# finding #2), so an unlisted command is unreachable rather than quietly
+# permitted.
+#
+# tests/command_wiring.rs fails unless all three lists match
+# host_bridge::all_registered_command_names() exactly.
+#
+# The 8 contract subscriptions are deliberately absent: they are Tauri events,
+# delivered on the channel names the renderer already listens to, and giving
+# them a command would widen the surface past the Electron shell being replaced.
+
+[[permission]]
+identifier = "desktop-host"
+description = "Allows the DesktopHost commands, the window controls, the sidecar recovery and the keyboard menu actions the Studio window is entitled to call."
+commands.allow = [
+  "account_auth_cancel",
+  "account_auth_get_state",
+  "account_auth_list_accounts",
+  "account_auth_sign_out",
+  "account_auth_skip",
+  "account_auth_start",
+  "account_auth_switch_account",
+  "app_icon_get",
+  "app_icon_set",
+  "app_icon_set_badge",
+  "attachment_selection_pick",
+  "boot_report_milestone",
+  "cli_updates_get_state",
+  "cli_updates_install",
+  "cli_updates_update",
+  "computer_use_pip",
+  "computer_use_open_permission_settings",
+  "computer_use_revoke_rule",
+  "computer_use_status",
+  "computer_use_stop",
+  "computer_use_upsert_rule",
+  "create_workspace_folder",
+  "host_load_snapshot",
+  "host_load_unwatch",
+  "host_load_watch",
+  "get_build_info",
+  "list_workspace_editors",
+  "menu_keymap_get",
+  "menu_keymap_set",
+  "menu_run_shell_action",
+  "mobile_bridge_disable",
+  "mobile_bridge_enable",
+  "mobile_bridge_get_state",
+  "mobile_bridge_list_devices",
+  "mobile_bridge_open_pairing",
+  "mobile_bridge_read_audit",
+  "mobile_bridge_rename_device",
+  "mobile_bridge_revoke_all_devices",
+  "mobile_bridge_revoke_device",
+  "notifications_publish",
+  "open_external",
+  "open_workspace_in_editor",
+  "pick_github_import_folder",
+  "pick_workspace_folder",
+  "power_get_status",
+  "power_open_windows_power_settings",
+  "power_publish_activity",
+  "pty_close",
+  "pty_interrupt",
+  "pty_list",
+  "pty_plan",
+  "pty_replay",
+  "pty_resize",
+  "pty_start",
+  "pty_write",
+  "reveal_workspace",
+  "safe_reset_apply",
+  "safe_reset_preview",
+  "secrets_delete",
+  "secrets_list",
+  "secrets_set",
+  "secrets_connections_list",
+  "secrets_connection_create",
+  "secrets_connection_prepare",
+  "secrets_connection_activate",
+  "secrets_connection_discard",
+  "secrets_connection_delete",
+  "sidecar_get_state",
+  "sidecar_request_restart",
+  "diagnostic_export_save",
+  "updates_get_state",
+  "updates_install_and_restart",
+  "updates_install_on_quit",
+  "updates_observe_restart",
+  "updates_open_staged_installer",
+  "user_browser_agent",
+  "user_browser_close_tab",
+  "user_browser_create_tab",
+  "user_browser_eval_script",
+  "user_browser_navigate_tab",
+  "user_browser_traverse_history",
+  "user_browser_set_tab_bounds",
+  "user_browser_set_tab_visibility",
+  "voice_synthesis_list_voices",
+  "voice_synthesis_speak",
+  "window_close",
+  # Lot E — E5 (Q87): the Studio's answer to a held close.
+  "window_close_gate",
+  "window_material_set",
+  "window_minimize",
+  # The Studio page's heartbeat (window::page_watchdog).
+  "window_page_heartbeat",
+  "window_toggle_maximize",
+]

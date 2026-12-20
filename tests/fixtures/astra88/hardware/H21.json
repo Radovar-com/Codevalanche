@@ -1,0 +1,17 @@
+{
+  "id": "H21",
+  "label": "AMD Radeon integrated UMA / RAM 16",
+  "totalRamBytes": 17179869184,
+  "availableRamBytes": 10737418240,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "AMD Radeon Graphics shared pool",
+      "vramBytes": 8589934592,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 8589934592,
+  "shared": true,
+  "backend": "vulkan"
+}

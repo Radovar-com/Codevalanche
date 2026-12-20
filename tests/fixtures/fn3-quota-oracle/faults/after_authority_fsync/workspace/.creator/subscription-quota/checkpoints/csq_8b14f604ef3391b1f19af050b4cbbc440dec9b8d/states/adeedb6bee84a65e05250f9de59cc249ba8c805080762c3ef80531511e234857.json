@@ -1,0 +1,51 @@
+{
+  "format": "codevalanche-workspace-subscription-quota-checkpoint/v1",
+  "checkpointId": "csq_8b14f604ef3391b1f19af050b4cbbc440dec9b8d",
+  "workspaceId": "synthetic-workspace",
+  "logicalScopeId": "synthetic-run",
+  "provider": "anthropic-cli",
+  "modelId": "claude:fixture",
+  "authRoute": "claude_subscription",
+  "request": {
+    "path": "objects/bb0c34a02eaffa2cd6bbd681baa8ee16181146ab9fb1825420aa218985afe786.json",
+    "sha256": "bb0c34a02eaffa2cd6bbd681baa8ee16181146ab9fb1825420aa218985afe786",
+    "bytes": 395
+  },
+  "resumePolicy": "redispatch_same_request",
+  "claimGeneration": 0,
+  "attempts": [
+    {
+      "physicalAttemptId": "62e8b54b-5a1c-434f-b6f0-3eb20d86e2be",
+      "observedAt": "2026-07-15T09:00:00.000Z",
+      "providerReceipt": {
+        "path": "objects/97957b3d2264670b5ab6c5ba111914e692932adb8a6b21f0ef0170103e5b8110.json",
+        "sha256": "97957b3d2264670b5ab6c5ba111914e692932adb8a6b21f0ef0170103e5b8110",
+        "bytes": 549
+      },
+      "resetAt": "2026-07-15T10:00:00.000Z",
+      "rateLimitType": "five_hour",
+      "promptAccepted": false,
+      "partialOutput": false,
+      "exactContinuationHandle": null,
+      "continuity": null,
+      "beforeEffects": {
+        "status": "available",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fileCount": 0,
+        "totalBytes": 0
+      },
+      "afterEffects": {
+        "status": "available",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fileCount": 0,
+        "totalBytes": 0
+      }
+    }
+  ],
+  "lifecycle": {
+    "state": "paused_quota",
+    "pausedAt": "2026-07-15T09:00:00.000Z"
+  },
+  "createdAt": "2026-07-15T10:00:01.000Z",
+  "updatedAt": "2026-07-15T10:00:01.000Z"
+}

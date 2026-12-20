@@ -1,0 +1,86 @@
+{
+  "start": [
+    {
+      "input": {
+        "workspaceRoot": "/fixture",
+        "workspaceId": "workspace_fixture",
+        "prompt": "Synthetic message",
+        "admissionKey": "key_c"
+      }
+    },
+    {
+      "input": {
+        "workspaceRoot": "/fixture",
+        "workspaceId": "workspace_fixture",
+        "conversationId": "conv_fixture",
+        "prompt": "Synthetic message",
+        "admissionKey": "key_c"
+      }
+    }
+  ],
+  "calls": [
+    {
+      "operation": "runs.start",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs",
+      "fields": {
+        "admissionKey": "key_c",
+        "workspace.rootRef": "local:/fixture",
+        "workspace.conversationId": null
+      }
+    },
+    {
+      "operation": "runs.start",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs",
+      "fields": {
+        "admissionKey": "key_c",
+        "workspace.rootRef": "local:/fixture",
+        "workspace.conversationId": "conv_fixture"
+      }
+    },
+    {
+      "operation": "runs.input",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/run_fixture/input",
+      "fields": {
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "toolCallId": "external_run_fixture",
+        "toolInput.prompt": "Synthetic message"
+      }
+    },
+    {
+      "operation": "runs.execute",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/run_fixture/run"
+    },
+    {
+      "operation": "runs.execute.stream",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/run_fixture/run/stream"
+    },
+    {
+      "operation": "runs.cancel",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/run_fixture/cancel",
+      "fields": {
+        "reason": "user",
+        "autoCancelIfSafe": true
+      }
+    },
+    {
+      "operation": "runs.recover",
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/run_fixture/recover",
+      "fields": {
+        "decision": "continue"
+      }
+    },
+    {
+      "operation": "runs.observe",
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs/run_fixture/events/stream?afterSeq=7"
+    }
+  ]
+}

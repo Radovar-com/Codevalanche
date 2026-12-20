@@ -1,0 +1,122 @@
+{
+  "policy": "{\"permissionMode\":\"ask\",\"permissionSnapshot\":[],\"fullAccessAuthority\":null}",
+  "writeSafety": "{\"format\":\"codevalanche.external_agent.workspace_write_safety.v1\",\"baselineCaptured\":false,\"headMovedDuringRun\":false,\"createdPaths\":[],\"rewrittenPaths\":[],\"restoredEmptiedPaths\":[],\"unrestoredEmptiedPaths\":[],\"deletedPaths\":[],\"deletedTrackedPaths\":[],\"unobservedIgnoredPaths\":[]}",
+  "cases": [
+    {
+      "name": "middle",
+      "kind": "modified",
+      "before": "one\ntwo\nthree\n",
+      "after": "one\n2\nthree\n",
+      "path": "middle.txt",
+      "diff": "diff --git a/middle.txt b/middle.txt\n--- a/middle.txt\n+++ b/middle.txt\n@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n"
+    },
+    {
+      "name": "merged",
+      "kind": "modified",
+      "before": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n",
+      "after": "1\nB\n3\n4\n5\n6\n7\n8\nI\n10\n",
+      "path": "merged.txt",
+      "diff": "diff --git a/merged.txt b/merged.txt\n--- a/merged.txt\n+++ b/merged.txt\n@@ -1,10 +1,10 @@\n 1\n-2\n+B\n 3\n 4\n 5\n 6\n 7\n 8\n-9\n+I\n 10\n"
+    },
+    {
+      "name": "split",
+      "kind": "modified",
+      "before": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n",
+      "after": "1\nB\n3\n4\n5\n6\n7\n8\n9\nJ\n",
+      "path": "split.txt",
+      "diff": "diff --git a/split.txt b/split.txt\n--- a/split.txt\n+++ b/split.txt\n@@ -1,5 +1,5 @@\n 1\n-2\n+B\n 3\n 4\n 5\n@@ -7,4 +7,4 @@\n 7\n 8\n 9\n-10\n+J\n"
+    },
+    {
+      "name": "eol-added",
+      "kind": "modified",
+      "before": "a\nb",
+      "after": "a\nb\n",
+      "path": "eol-added.txt",
+      "diff": "diff --git a/eol-added.txt b/eol-added.txt\n--- a/eol-added.txt\n+++ b/eol-added.txt\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+b\n"
+    },
+    {
+      "name": "eol-removed",
+      "kind": "modified",
+      "before": "a\nb\n",
+      "after": "a\nb",
+      "path": "eol-removed.txt",
+      "diff": "diff --git a/eol-removed.txt b/eol-removed.txt\n--- a/eol-removed.txt\n+++ b/eol-removed.txt\n@@ -1,2 +1,2 @@\n a\n-b\n+b\n\\ No newline at end of file\n"
+    },
+    {
+      "name": "append",
+      "kind": "modified",
+      "before": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n",
+      "after": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n",
+      "path": "append.txt",
+      "diff": "diff --git a/append.txt b/append.txt\n--- a/append.txt\n+++ b/append.txt\n@@ -8,3 +8,5 @@\n 8\n 9\n 10\n+11\n+12\n"
+    },
+    {
+      "name": "prepend",
+      "kind": "modified",
+      "before": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n",
+      "after": "0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n",
+      "path": "prepend.txt",
+      "diff": "diff --git a/prepend.txt b/prepend.txt\n--- a/prepend.txt\n+++ b/prepend.txt\n@@ -1,3 +1,4 @@\n+0\n 1\n 2\n 3\n"
+    },
+    {
+      "name": "remove-head",
+      "kind": "modified",
+      "before": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n",
+      "after": "4\n5\n6\n7\n8\n9\n10\n",
+      "path": "remove-head.txt",
+      "diff": "diff --git a/remove-head.txt b/remove-head.txt\n--- a/remove-head.txt\n+++ b/remove-head.txt\n@@ -1,6 +1,3 @@\n-1\n-2\n-3\n 4\n 5\n 6\n"
+    },
+    {
+      "name": "replace-all",
+      "kind": "modified",
+      "before": "x\ny\n",
+      "after": "p\nq\nr\n",
+      "path": "replace-all.txt",
+      "diff": "diff --git a/replace-all.txt b/replace-all.txt\n--- a/replace-all.txt\n+++ b/replace-all.txt\n@@ -1,2 +1,3 @@\n-x\n-y\n+p\n+q\n+r\n"
+    },
+    {
+      "name": "deleted",
+      "kind": "deleted",
+      "before": "bye\nnow\n",
+      "after": null,
+      "path": "gone.txt",
+      "diff": "diff --git a/gone.txt b/gone.txt\ndeleted file mode 100644\n--- a/gone.txt\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-bye\n-now\n"
+    },
+    {
+      "name": "created",
+      "kind": "created",
+      "before": null,
+      "after": "hello",
+      "path": "new.txt",
+      "diff": "diff --git a/new.txt b/new.txt\nnew file mode 100644\n--- /dev/null\n+++ b/new.txt\n@@ -0,0 +1 @@\n+hello\n\\ No newline at end of file\n"
+    },
+    {
+      "name": "created-lines",
+      "kind": "created",
+      "before": null,
+      "after": "a\nb\n",
+      "path": "lines.txt",
+      "diff": "diff --git a/lines.txt b/lines.txt\nnew file mode 100644\n--- /dev/null\n+++ b/lines.txt\n@@ -0,0 +1,2 @@\n+a\n+b\n"
+    },
+    {
+      "name": "created-quoted",
+      "kind": "created",
+      "before": null,
+      "after": "x\n",
+      "path": "naïve \"q\".txt",
+      "diff": "diff --git \"a/na\\303\\257ve \\\"q\\\".txt\" \"b/na\\303\\257ve \\\"q\\\".txt\"\nnew file mode 100644\n--- /dev/null\n+++ \"b/na\\303\\257ve \\\"q\\\".txt\"\t\n@@ -0,0 +1 @@\n+x\n"
+    },
+    {
+      "name": "created-binary",
+      "kind": "created",
+      "before": null,
+      "after": "\u0000\u0001\u0002",
+      "path": "bin.dat",
+      "diff": "diff --git a/bin.dat b/bin.dat\nnew file mode 100644\nBinary files /dev/null and b/bin.dat differ\n"
+    }
+  ],
+  "sourceSha256": {
+    "lib/desktop/codevalancheDesktopWorkspaceWriteSafety.ts": "b620263ebfda124b894bb6495302598e5a63279573895e1a2162690e29f1689b",
+    "lib/agent/codevalancheAgentRunOwner.ts": "187e09863a4049510d3e44f12c5e1dcd4f9fd3dd83ba1912b81b2b22f8a47709"
+  }
+}

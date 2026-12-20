@@ -1,0 +1,363 @@
+{
+  "node": "v24.18.1",
+  "workspace": {
+    "id": "cws_d25b1870-1818-4600-b3b4-dd2f30cbd20a",
+    "tenantId": "local-dev",
+    "ownerId": "local-user",
+    "name": "Checkpoint oracle",
+    "slug": "checkpoint-oracle",
+    "templateId": "general_code_project",
+    "fidelityMode": "close",
+    "brief": null,
+    "intakeCreatedAt": "2026-10-28T15:49:14.625Z",
+    "createdAt": "2026-10-28T15:49:14.625Z",
+    "updatedAt": "2026-10-28T15:49:14.625Z",
+    "rootDir": "C:\\fixtures\\checkpoint\\workspaces\\local-dev\\cws_d25b1870-1818-4600-b3b4-dd2f30cbd20a",
+    "gitInitialized": false,
+    "gitManagement": "codevalanche",
+    "latestCommitSha": null,
+    "projectContextId": null,
+    "primarySource": "src_prompt",
+    "selectedDemoReference": null,
+    "imageReference": null,
+    "figmaReference": null,
+    "specReference": null,
+    "startRequestId": null,
+    "lifecycle": "ready",
+    "reservedRole": null
+  },
+  "bundle": {
+    "version": 2,
+    "id": "cwcb_1d7f537f4ced5a5b087706a526d4944d",
+    "workspaceId": "cws_d25b1870-1818-4600-b3b4-dd2f30cbd20a",
+    "createdAt": "2026-10-28T12:00:00.000Z",
+    "status": "capture-only",
+    "consistency": "double-read-consistent",
+    "fileTree": {
+      "fileCount": 4,
+      "totalBytes": 1613,
+      "rootSha256": "60ec0f65468d2138723ba84c8175b7cd00fd2820be8f71f108819a033e3626e7",
+      "files": [
+        {
+          "path": ".gitignore",
+          "bytes": 73,
+          "sha256": "46df6ce04985342e172d3385a0c62c598e114f927036f1111738a64bb26d796f"
+        },
+        {
+          "path": "README.md",
+          "bytes": 334,
+          "sha256": "ce473ee64aa3edb8cd04de75e268625d933642a702e3862fd85c6d5ef61cdf0e"
+        },
+        {
+          "path": "docs/codevalanche-intake.md",
+          "bytes": 1200,
+          "sha256": "7d3a62dceacdf8b90bee12c5d1d119cde247d36336105e3f03c2faeb824aac7c"
+        },
+        {
+          "path": "hello.txt",
+          "bytes": 6,
+          "sha256": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+        }
+      ]
+    },
+    "surfaces": [
+      {
+        "name": "file-tree",
+        "state": "captured",
+        "note": "Complete visible authored file-tree hashes.",
+        "artifacts": [
+          {
+            "ref": "workspace:file-tree",
+            "bytes": 1613,
+            "sha256": "60ec0f65468d2138723ba84c8175b7cd00fd2820be8f71f108819a033e3626e7",
+            "itemCount": 4
+          }
+        ]
+      },
+      {
+        "name": "workspace-manifest",
+        "state": "captured",
+        "note": "Current Codevalanche workspace manifest bytes.",
+        "artifacts": [
+          {
+            "ref": "metadata:workspace.json",
+            "bytes": 912,
+            "sha256": "8f0c87814604a6a184931e37d96e9cad4a9a2f58e1dabcb9e518d3ac7d3a5a81",
+            "itemCount": 1
+          }
+        ]
+      },
+      {
+        "name": "mutation-journal",
+        "state": "captured",
+        "note": "Journal is explicitly clear.",
+        "artifacts": [
+          {
+            "ref": "metadata:mutation-journal:clear",
+            "bytes": 0,
+            "sha256": "217394c8a3d15cd332690a3ee90b06959da0eda3afd4dbe5c70ad2a00947ce58",
+            "itemCount": 0
+          }
+        ]
+      },
+      {
+        "name": "conversation-projection",
+        "state": "not-collected",
+        "note": "Projection only; the canonical append-only event ledger is not captured by this artifact. Artifact is absent.",
+        "artifacts": []
+      },
+      {
+        "name": "operation-history",
+        "state": "not-collected",
+        "note": "Current undo-operation history bytes. Artifact is absent.",
+        "artifacts": []
+      },
+      {
+        "name": "file-review-decisions",
+        "state": "not-collected",
+        "note": "Current file-review annotation ledger bytes. Artifact is absent.",
+        "artifacts": []
+      },
+      {
+        "name": "tool-approval",
+        "state": "not-collected",
+        "note": "No Agent tool/approval receipts were observed for this workspace.",
+        "artifacts": []
+      },
+      {
+        "name": "usage-budget",
+        "state": "not-collected",
+        "note": "No workspace quota or Agent usage/budget receipts were observed.",
+        "artifacts": []
+      },
+      {
+        "name": "evidence",
+        "state": "not-collected",
+        "note": "Known browser and visual-diff artifact inventories only.",
+        "artifacts": []
+      },
+      {
+        "name": "provider-auth",
+        "state": "not-collected",
+        "note": "Provider secrets and auth material are intentionally excluded.",
+        "artifacts": []
+      },
+      {
+        "name": "runtime-generation",
+        "state": "not-collected",
+        "note": "No agent-loop driver or Agent runtime-generation receipts were observed.",
+        "artifacts": []
+      },
+      {
+        "name": "children-mcp",
+        "state": "not-collected",
+        "note": "No validated harness MCP operation receipts were observed for this workspace.",
+        "artifacts": []
+      },
+      {
+        "name": "environment",
+        "state": "not-collected",
+        "note": "No ambient environment values are captured.",
+        "artifacts": []
+      }
+    ],
+    "bundleSha256": "eab9fc08827ff056ce1e76a8591fb8c7b380c3ce2042c885d628b1b6e941c9bd",
+    "gitSnapshotRef": {
+      "repository": "codevalanche-internal:checkpoint-git/store.git",
+      "objectFormat": "sha1",
+      "ref": "refs/codevalanche/checkpoints/60ec0f65468d2138723ba84c8175b7cd00fd2820be8f71f108819a033e3626e7",
+      "treeSha1": "2f3579ddb4874951e0e7deca66f8757843179520",
+      "fileTreeRootSha256": "60ec0f65468d2138723ba84c8175b7cd00fd2820be8f71f108819a033e3626e7",
+      "fileCount": 4
+    }
+  },
+  "plan": {
+    "version": 1,
+    "status": "executable",
+    "canExecute": true,
+    "workspaceId": "cws_d25b1870-1818-4600-b3b4-dd2f30cbd20a",
+    "bundle": {
+      "id": "cwcb_1d7f537f4ced5a5b087706a526d4944d",
+      "bundleSha256": "eab9fc08827ff056ce1e76a8591fb8c7b380c3ce2042c885d628b1b6e941c9bd",
+      "version": 2,
+      "createdAt": "2026-10-28T12:00:00.000Z"
+    },
+    "target": {
+      "rootSha256": "60ec0f65468d2138723ba84c8175b7cd00fd2820be8f71f108819a033e3626e7",
+      "fileCount": 4,
+      "totalBytes": 1613,
+      "gitSnapshotRef": {
+        "repository": "codevalanche-internal:checkpoint-git/store.git",
+        "objectFormat": "sha1",
+        "ref": "refs/codevalanche/checkpoints/60ec0f65468d2138723ba84c8175b7cd00fd2820be8f71f108819a033e3626e7",
+        "treeSha1": "2f3579ddb4874951e0e7deca66f8757843179520",
+        "fileTreeRootSha256": "60ec0f65468d2138723ba84c8175b7cd00fd2820be8f71f108819a033e3626e7",
+        "fileCount": 4
+      }
+    },
+    "current": {
+      "rootSha256": "0454e629f182ce9f4ba60e3a9ba4edd42b405caeee5838cf5a434dbb29099e63",
+      "fileCount": 5,
+      "totalBytes": 1619
+    },
+    "entries": [
+      {
+        "path": ".gitignore",
+        "action": "unchanged",
+        "current": {
+          "bytes": 73,
+          "sha256": "46df6ce04985342e172d3385a0c62c598e114f927036f1111738a64bb26d796f"
+        },
+        "target": {
+          "bytes": 73,
+          "sha256": "46df6ce04985342e172d3385a0c62c598e114f927036f1111738a64bb26d796f"
+        }
+      },
+      {
+        "path": "README.md",
+        "action": "unchanged",
+        "current": {
+          "bytes": 334,
+          "sha256": "ce473ee64aa3edb8cd04de75e268625d933642a702e3862fd85c6d5ef61cdf0e"
+        },
+        "target": {
+          "bytes": 334,
+          "sha256": "ce473ee64aa3edb8cd04de75e268625d933642a702e3862fd85c6d5ef61cdf0e"
+        }
+      },
+      {
+        "path": "docs/codevalanche-intake.md",
+        "action": "unchanged",
+        "current": {
+          "bytes": 1200,
+          "sha256": "7d3a62dceacdf8b90bee12c5d1d119cde247d36336105e3f03c2faeb824aac7c"
+        },
+        "target": {
+          "bytes": 1200,
+          "sha256": "7d3a62dceacdf8b90bee12c5d1d119cde247d36336105e3f03c2faeb824aac7c"
+        }
+      },
+      {
+        "path": "hello.txt",
+        "action": "restore-replace",
+        "current": {
+          "bytes": 8,
+          "sha256": "7f8b1dfc466b6249f06cbe55c9174df2578e7754da793fded244ef5cba2a38f1"
+        },
+        "target": {
+          "bytes": 6,
+          "sha256": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+        }
+      },
+      {
+        "path": "new.txt",
+        "action": "restore-delete",
+        "current": {
+          "bytes": 4,
+          "sha256": "7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c"
+        },
+        "target": null
+      }
+    ],
+    "summary": {
+      "restoreAdd": 0,
+      "restoreReplace": 1,
+      "restoreDelete": 1,
+      "unchanged": 3,
+      "changedEntries": 2,
+      "currentBytes": 1619,
+      "targetBytes": 1613
+    },
+    "blockers": [
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "conversation-projection",
+        "state": "not-collected"
+      },
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "operation-history",
+        "state": "not-collected"
+      },
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "file-review-decisions",
+        "state": "not-collected"
+      },
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "tool-approval",
+        "state": "not-collected"
+      },
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "usage-budget",
+        "state": "not-collected"
+      },
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "evidence",
+        "state": "not-collected"
+      },
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "provider-auth",
+        "state": "not-collected"
+      },
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "runtime-generation",
+        "state": "not-collected"
+      },
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "children-mcp",
+        "state": "not-collected"
+      },
+      {
+        "code": "checkpoint_surface_incomplete",
+        "surface": "environment",
+        "state": "not-collected"
+      }
+    ],
+    "planSha256": "3406fe58cbc7ea4d6311f66867be2c53a88accc675653d61556d612cdec6b9cf"
+  },
+  "result": {
+    "status": "restored",
+    "workspaceId": "cws_d25b1870-1818-4600-b3b4-dd2f30cbd20a",
+    "bundleId": "cwcb_1d7f537f4ced5a5b087706a526d4944d",
+    "planSha256": "3406fe58cbc7ea4d6311f66867be2c53a88accc675653d61556d612cdec6b9cf",
+    "restoredRootSha256": "60ec0f65468d2138723ba84c8175b7cd00fd2820be8f71f108819a033e3626e7",
+    "rescue": {
+      "bundleId": "cwcb_02fec759e129a0d73c9f6c7fb5d4f66f",
+      "ref": "refs/codevalanche/checkpoints/0454e629f182ce9f4ba60e3a9ba4edd42b405caeee5838cf5a434dbb29099e63",
+      "rootSha256": "0454e629f182ce9f4ba60e3a9ba4edd42b405caeee5838cf5a434dbb29099e63"
+    },
+    "applied": {
+      "added": 0,
+      "replaced": 1,
+      "deleted": 1
+    }
+  },
+  "authored": {
+    ".gitignore": "LmNyZWF0b3IKLmVudioKbm9kZV9tb2R1bGVzCmRpc3QKYnVpbGQKLm5leHQKLnZlbnYKX19weWNhY2hlX18KLkRTX1N0b3JlCg==",
+    "README.md": "IyBDaGVja3BvaW50IG9yYWNsZQoKR2VuZXJhbCBjb2RlIHByb2plY3QgY3JlYXRlZCBieSBDb2RldmFsYW5jaGUuCgojIyBQdXJwb3NlCgpObyB1c2VyIGJyaWVmIHdhcyBzdXBwbGllZCBhdCBwcm9qZWN0IGNyZWF0aW9uLiBVc2UgdGhlIG5leHQgcHJvbXB0IGFzIHRoZSBwcm9qZWN0IGdvYWwuCgojIyBOb3RlcwoKLSBBZGQgdGhlIHN0YWNrLCBwYWNrYWdlIG1hbmFnZXIsIGJ1aWxkIHNjcmlwdHMsIGFuZCB0ZXN0cyB0aGF0IGZpdCB0aGUgcmVxdWVzdGVkIHByb2R1Y3QuCi0gVXNlIHJldmlld2VkIGRpZmZzIGZvciBkZXBlbmRlbmN5IGFuZCBjb25maWd1cmF0aW9uIGNoYW5nZXMuCg==",
+    "docs/codevalanche-intake.md": "IyBDb2RldmFsYW5jaGUgSW50YWtlOiBDaGVja3BvaW50IG9yYWNsZQoKVGhpcyBkb2N1bWVudCBjYXB0dXJlcyB0aGUgY3JlYXRpb24tdGltZSBwcm9qZWN0IGJyaWVmIGZvciBhIGdlbmVyYWwgY29kZSB3b3Jrc3BhY2UuCkl0IGlzIG5vdCBUaWVyIDEgYW5kIGl0IGlzIG5vdCBhIGR1cGxpY2F0ZSBpbXBsZW1lbnRhdGlvbiBzcGVjLiBUaWVyIDIgc291cmNlIGNvZGUgcmVtYWlucyB0aGUgc291cmNlIG9mIHRydXRoLgoKIyMgUHJvamVjdCBCcmllZgoKTm8gdXNlciBicmllZiB3YXMgc3VwcGxpZWQgYXQgcHJvamVjdCBjcmVhdGlvbi4gVXNlIHRoZSBuZXh0IHByb21wdCBhcyB0aGUgcHJvamVjdCBnb2FsLgoKIyMgVGVtcGxhdGUgRGlyZWN0aW9uCgotIFRlbXBsYXRlOiBgZ2VuZXJhbF9jb2RlX3Byb2plY3RgCi0gRmlkZWxpdHkgbW9kZTogYGNsb3NlYAotIERpcmVjdGlvbjogR2VuZXJhbC1wdXJwb3NlIGNvZGViYXNlLiBUaGUgaW1wbGVtZW50YXRpb24gbWF5IGJlIGJhY2tlbmQsIENMSSwgbmF0aXZlLCBzZXJ2aWNlLCBsaWJyYXJ5LCB3ZWIsIG9yIG1peGVkIHN0YWNrLgoKIyMgR2VuZXJhdGlvbiBSdWxlcwoKLSBDaG9vc2UgdGhlIHN0YWNrIGFuZCBwcm9qZWN0IHN0cnVjdHVyZSB0aGF0IGZpdCB0aGUgcmVxdWVzdGVkIHByb2R1Y3QuCi0gS2VlcCBjaGFuZ2VzIHNtYWxsLCByZXZpZXdhYmxlLCBhbmQgYmFja2VkIGJ5IHJ1bm5hYmxlIGNoZWNrcyB3aGVuIHRoZSBzdGFjayBwcm92aWRlcyB0aGVtLgotIEFkZCB0ZXN0cyBvciBleGVjdXRhYmxlIHZlcmlmaWNhdGlvbiBjbG9zZSB0byB0aGUgYmVoYXZpb3IgYmVpbmcgY2hhbmdlZC4KLSBSZWNvcmQgc2tpcHBlZCB2ZXJpZmljYXRpb24gaG9uZXN0bHkgd2hlbiB0aGUgcmVxdWVzdGVkIHN0YWNrIGNhbm5vdCBydW4gaW4gdGhlIGN1cnJlbnQgZW52aXJvbm1lbnQuCgojIyBBY2NlcHRhbmNlIEdhdGUKCi0gU291cmNlIGZpbGVzIGFyZSBpbnNwZWN0YWJsZSBpbiBTdHVkaW8gQ29kZSB0YWIuCi0gRGVwZW5kZW5jeS9jb25maWcgY2hhbmdlcyBhcmUgcHJvcG9zZWQgdGhyb3VnaCByZXZpZXdlZCBkaWZmcy4KLSBDaGVja3MvdGVzdHMgYXJlIHJlYWwgZm9yIHRoZSBjaG9zZW4gc3RhY2ssIG9yIGV4cGxpY2l0bHkgc2tpcHBlZCB3aXRoIGEgcmVhc29uLgotIEV4cG9ydCBjb250YWlucyBzb3VyY2UgZmlsZXMgcGx1cyBoYW5kb2ZmIGFydGlmYWN0cy4K",
+    "hello.txt": "aGVsbG8K"
+  },
+  "checkpointStore": {
+    "config": "W2NvcmVdCglyZXBvc2l0b3J5Zm9ybWF0dmVyc2lvbiA9IDAKCWZpbGVtb2RlID0gZmFsc2UKCWJhcmUgPSB0cnVlCglzeW1saW5rcyA9IGZhbHNlCglpZ25vcmVjYXNlID0gdHJ1ZQo=",
+    "HEAD": "cmVmOiByZWZzL2hlYWRzL21hc3Rlcgo=",
+    "objects/18/f90937d1da5658121b478a1f5054d0a3463588": "eAErKUpNVTA1YDA0MDAzMVFIzk9JLUvMScxLzkjVzcwrScxO1ctNYXg/i+v4NOtt9iGFddNd2nLWOJXvDAIAON8Vqg==",
+    "objects/2f/3579ddb4874951e0e7deca66f8757843179520": "eAErKUpNVTA0MWYwNDAwMzFR0EvPLMlMz8svSmUI2rBVmq+X59CzpmUXqlbzRN5dm/YTqirI1dHF11UvN4Xhx1WBLbMWFsR/fDb/A8Nh3fw337hbTQyAQCElP7mYQeInp/nFW2ERQtLuXfIBIRcWu5l2QM3ISM3JydcrqShhOMdopsrMveL2SrbvYdPq581ZPMXNCwAH3Dpk",
+    "objects/3e/757656cf36eca53338e520d134963a44f793f8": "eAFLyslPUjBhyEst5wIAFWcDSA==",
+    "objects/52/b0b51b0e8d0cc2e682a6d07aab0c59ddad66f9": "eAENy7sNgDAMBUDqNwU1hRsKFmCDDGDlY4lIIUb5CbYn/Z1L6tZjX8gXsU0LSPLYkDUI3xp6kooQa4PrMQVQlreBxkRgfj5v/SXMoNOwmV3wA1tnG2k=",
+    "objects/5e/a2ed416fbd4a4cbe227b75fe255dd7fa6bd4d6": "eAFLyslPUrBgSM5IzEtPTeECACd5BMw=",
+    "objects/66/e2b75f9f05bca1e1ecbe430c5473dc4c2b4874": "eAErKUpNVTA0t2AwNDAwMzFR0EvPLMlMz8svSmUI2rBVmq+X59CzpmUXqlbzRN5dm/YTqirI1dHF11UvN4Xhx1WBLbMWFsR/fDb/A8Nh3fw337hbTQyAQCElP7mYQeInp/nFW2ERQtLuXfIBIRcWu5l2QM3ISM3JydcrqShhiFv01jF/r5fPPqXq0n+qsdd/ZV+5BlWUl1oOVmJXWhZ23uzNUmOLpwoXTaZZuXyf/AMAR1VLDA==",
+    "objects/ce/013625030ba8dba906f756967f9e9ca394464a": "eAFLyslPUjBjyEjNycnnAgAdxQQU",
+    "objects/ef/9a0ac7963bb63f54717e9744866cac4277b952": "eAFdVMtuGzEM7Hm/gkCujvM45pYmbRC0KIokPadaLderWiupeqztv+9QspO2JxsUOZwZkttb39PV9eXlhzO68wMvyiqnJ6ZHl9WWb+huYr0N3rhMPiptueteJpNo8LrMjKhWIZfIiTKqdGSVjXfn2cxMIfpfrDP10fBIo4+kaMOOo7Kk0Yx2Pm5TUJrX3WMmoDqf6cVwpCtSbiDzFlQ0lGCNVpnJzMGy9K6tKAXW61Z1TcmXqMFD0CPPyrhG7Bj3I+VY8rTuurMz+n7k91H4dd03TyWhd6O7U4lSCWjKA6n8JuYkcU0/ElfRjvf1eQ6ZUCQ+nJRvvLKt1wuDtbC/NxGewKOuO6dT9IZ+Ho15Feqvx/qfSPlsBrYmH2jGA/K09Ynl4Q3ohh6aqeehxIDXKr9XiWELyPzn16wO1DP1Sm/ZDSu6+/q4IgcvF14R9C9G4481fVTxsKId9yuMnmazhxEpo6wpak1FCT0Vy0n03E1e+osFNbNO8WRGgvVadgXvMHTEdCUx8u/CKQMciQMy1gD6whxIT8ptsFlpVtaukLgY3qnegp5sR1WAnwPF4pzEUYFtTbSb2P1FArgLXKyjmQX9dhgoo2cSYbxnXXItXziaUZZMRFWjKfsK1POkFoPsno3bHJkNgvXE2kcYszUhQMM/EJN36GIP74TexTZ/tHKy8xBAplHWJUa5K3aLid7Jnje/b7XmkHGdTA9YJLH7uW37aGA/KRiLdcc1NDHAe85lML4eNiEodO85YOrs9OFCezeak5ZWD6dkgeDOFH3ZTEfPERjMOCYBqB+EdNHsk544eVuPW4apJ5S7Nvy6NryXszViwsminckTvgSoS94J5Kd98BFfEo+TloM9HmuTFWxJhEUY/DhCYzaj0hlM/gDyQqwf",
+    "objects/f8/d510b49aa1705ff1e69ff000c32d6fecf60b85": "eAFVTztuwzAM7axTPMBr6iW9QJGhW9ClB6Al2lajSCpFJc3tS7vo0IUEHt+PUyoTjseXpwGnlf2llpgVRcgndu6NMwsl+BIYVcone4UXJuWA6YGT4TdKlP3Ko3PDgPcutTSTngt6Y8EkkWfcqaH1WlM0Iel/r1jyiI/G0JWR+Xs/X6vCRBv0F7wUSr8p56LcnHvGawg7pSn5ywHVJi2MK2VbcsDUYwpoXmLVdgBlo3PTzddazFF3tfBXN9SqWVToXkez3goJ3yLfDQ9xnhvmIghcOQfO/rG7+ZLnuHQhtS/gV8oLt9H9AL0Edxk=",
+    "refs/codevalanche/checkpoints/0454e629f182ce9f4ba60e3a9ba4edd42b405caeee5838cf5a434dbb29099e63": "NjZlMmI3NWY5ZjA1YmNhMWUxZWNiZTQzMGM1NDczZGM0YzJiNDg3NAo=",
+    "refs/codevalanche/checkpoints/60ec0f65468d2138723ba84c8175b7cd00fd2820be8f71f108819a033e3626e7": "MmYzNTc5ZGRiNDg3NDk1MWUwZTdkZWNhNjZmODc1Nzg0MzE3OTUyMAo="
+  }
+}

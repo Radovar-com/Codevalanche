@@ -1,0 +1,8 @@
+{
+  "note": "Startup thresholds in milliseconds and memory limits for the benchmark profile.",
+  "measuredOn": { "version": "1.1.77-stable-d7054ef6ceac+2", "at": "2026-11-28T10:55Z", "runs": 20, "maxMs": 4049, "medianMs": 3295, "memoryMedianMb": 1026, "memoryMaxMb": 1031 },
+  "runs": 20,
+  "maxBootMs": 15000,
+  "medianBootMs": 10000,
+  "memory": { "atS": 10, "maxPrivateMb": 1200, "medianPrivateMb": 1180 }
+}

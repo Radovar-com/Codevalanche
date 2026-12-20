@@ -1,0 +1,554 @@
+{
+ "generatedBy": "node --experimental-strip-types tests/agents/fn3a-codex-owner-reference.mts (current TypeScript owner policies), run once; regenerate only when those policies change on purpose",
+ "cases": [
+  {
+   "text": "if token == \"abc\":"
+  },
+  {
+   "text": "token = await getToken()"
+  },
+  {
+   "text": "token = getToken()"
+  },
+  {
+   "text": "api_key = self.api_key"
+  },
+  {
+   "text": "SECRET = None"
+  },
+  {
+   "text": "API_KEY=$OPENAI_API_KEY"
+  },
+  {
+   "text": "const pick = (token) => token"
+  },
+  {
+   "text": "assert TOKEN <= limit"
+  },
+  {
+   "text": "password = os.environ[\"PW\"]"
+  },
+  {
+   "text": "TOKEN = config.auth.token"
+  },
+  {
+   "text": "token=>token"
+  },
+  {
+   "text": "TOKEN =~ /x/"
+  },
+  {
+   "text": "API_KEY=r08-false-value"
+  },
+  {
+   "text": "DB_PASSWORD=Xy7{kq]9Lm"
+  },
+  {
+   "text": "PASSWORD=p@ss(w0rd)2026"
+  },
+  {
+   "text": "API_KEY=$3cr3tV4lue"
+  },
+  {
+   "text": "PASSWORD=!ChangeMe123 tail"
+  },
+  {
+   "text": "PASSWORD=john.doe1985"
+  },
+  {
+   "text": "TOKEN=*hunter2*"
+  },
+  {
+   "text": "STRIPE_SECRET=whsec.live.abc;x"
+  },
+  {
+   "text": "PASSWORD=\"false-value ordinary-tail"
+  },
+  {
+   "text": "sk-r08falsevalue\nnext"
+  },
+  {
+   "text": "ghp_r08falsevalue"
+  },
+  {
+   "text": "sk-etch of src/lib/a.ts"
+  },
+  {
+   "text": "TOKEN = cond ? a : b"
+  },
+  {
+   "text": "TOKEN = token"
+  },
+  {
+   "text": "TOKEN = process.invalid-chain"
+  },
+  {
+   "text": "🧪 TOKEN=plain-literal"
+  },
+  {
+   "text": "API_KEY=\u001b[31m[REDACTED]\u001b[0m"
+  },
+  {
+   "known": [
+    "401"
+   ],
+   "text": "{\"401\":\"ordinary\",\"status\":401,\"seq\":900719925474099312345,\"message\":\"cred 401 rejected\",\"escaped\":\"\\u0034\\u0030\\u0031\"}"
+  },
+  {
+   "known": [
+    "opaque-key"
+   ],
+   "text": "{\"numbers\":[1e400,900719925474099312345],\"message\":\"opaque-key\"}"
+  },
+  {
+   "text": "{\"API_KEY\":\"literal-valued-key\",\"text\":\"TOKEN=literal\"}"
+  }
+ ],
+ "expected": [
+  {
+   "owner": "if token == \"abc\":",
+   "plain": "if token == \"abc\":",
+   "assignment": null,
+   "changes": {
+    "text": "if token == \"abc\":",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "token = await getToken()",
+   "plain": "token = await getToken()",
+   "assignment": null,
+   "changes": {
+    "text": "token = await getToken()",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "token = getToken()",
+   "plain": "token = getToken()",
+   "assignment": null,
+   "changes": {
+    "text": "token = getToken()",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "api_key = self.api_key",
+   "plain": "api_key = self.api_key",
+   "assignment": null,
+   "changes": {
+    "text": "api_key = self.api_key",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "SECRET = None",
+   "plain": "SECRET = None",
+   "assignment": null,
+   "changes": {
+    "text": "SECRET = None",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "API_KEY=$OPENAI_API_KEY",
+   "plain": "API_KEY=$OPENAI_API_KEY",
+   "assignment": null,
+   "changes": {
+    "text": "API_KEY=$OPENAI_API_KEY",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "const pick = (token) => token",
+   "plain": "const pick = (token) => token",
+   "assignment": null,
+   "changes": {
+    "text": "const pick = (token) => token",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "assert TOKEN <= limit",
+   "plain": "assert TOKEN <= limit",
+   "assignment": null,
+   "changes": {
+    "text": "assert TOKEN <= limit",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "password = os.environ[\"PW\"]",
+   "plain": "password = os.environ[\"PW\"]",
+   "assignment": null,
+   "changes": {
+    "text": "password = os.environ[\"PW\"]",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "TOKEN = config.auth.token",
+   "plain": "TOKEN = config.auth.token",
+   "assignment": null,
+   "changes": {
+    "text": "TOKEN = config.auth.token",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "token=>token",
+   "plain": "token=>token",
+   "assignment": null,
+   "changes": {
+    "text": "token=>token",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "TOKEN =~ /x/",
+   "plain": "TOKEN =~ /x/",
+   "assignment": null,
+   "changes": {
+    "text": "TOKEN =~ /x/",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "API_KEY=[REDACTED]",
+   "plain": "API_KEY=[REDACTED]",
+   "assignment": {
+    "end": 23,
+    "prefixLength": 8,
+    "value": "r08-false-value",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "API_KEY=[REDACTED]",
+    "changes": []
+   },
+   "boundaries": [
+    8
+   ]
+  },
+  {
+   "owner": "DB_PASSWORD=[REDACTED]",
+   "plain": "DB_PASSWORD=[REDACTED]",
+   "assignment": {
+    "end": 22,
+    "prefixLength": 12,
+    "value": "Xy7{kq]9Lm",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "DB_PASSWORD=[REDACTED]",
+    "changes": []
+   },
+   "boundaries": [
+    12
+   ]
+  },
+  {
+   "owner": "PASSWORD=[REDACTED]",
+   "plain": "PASSWORD=[REDACTED]",
+   "assignment": {
+    "end": 23,
+    "prefixLength": 9,
+    "value": "p@ss(w0rd)2026",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "PASSWORD=[REDACTED]",
+    "changes": []
+   },
+   "boundaries": [
+    9
+   ]
+  },
+  {
+   "owner": "API_KEY=[REDACTED]",
+   "plain": "API_KEY=[REDACTED]",
+   "assignment": {
+    "end": 19,
+    "prefixLength": 8,
+    "value": "$3cr3tV4lue",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "API_KEY=[REDACTED]",
+    "changes": []
+   },
+   "boundaries": [
+    8
+   ]
+  },
+  {
+   "owner": "PASSWORD=[REDACTED] tail",
+   "plain": "PASSWORD=[REDACTED] tail",
+   "assignment": {
+    "end": 21,
+    "prefixLength": 9,
+    "value": "!ChangeMe123",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "PASSWORD=[REDACTED] tail",
+    "changes": []
+   },
+   "boundaries": [
+    9
+   ]
+  },
+  {
+   "owner": "PASSWORD=[REDACTED]",
+   "plain": "PASSWORD=[REDACTED]",
+   "assignment": {
+    "end": 21,
+    "prefixLength": 9,
+    "value": "john.doe1985",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "PASSWORD=[REDACTED]",
+    "changes": []
+   },
+   "boundaries": [
+    9
+   ]
+  },
+  {
+   "owner": "TOKEN=[REDACTED]",
+   "plain": "TOKEN=[REDACTED]",
+   "assignment": {
+    "end": 15,
+    "prefixLength": 6,
+    "value": "*hunter2*",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "TOKEN=[REDACTED]",
+    "changes": []
+   },
+   "boundaries": [
+    6
+   ]
+  },
+  {
+   "owner": "STRIPE_SECRET=[REDACTED];x",
+   "plain": "STRIPE_SECRET=[REDACTED];x",
+   "assignment": {
+    "end": 28,
+    "prefixLength": 14,
+    "value": "whsec.live.abc",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "STRIPE_SECRET=[REDACTED];x",
+    "changes": []
+   },
+   "boundaries": [
+    14
+   ]
+  },
+  {
+   "owner": "PASSWORD=\"[REDACTED] ordinary-tail",
+   "plain": "PASSWORD=\"[REDACTED] ordinary-tail",
+   "assignment": {
+    "end": 21,
+    "prefixLength": 9,
+    "value": "\"false-value",
+    "quote": "\"",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "PASSWORD=\"[REDACTED] ordinary-tail",
+    "changes": []
+   },
+   "boundaries": [
+    9
+   ]
+  },
+  {
+   "owner": "[REDACTED]\nnext",
+   "plain": "[REDACTED]\nnext",
+   "assignment": null,
+   "changes": {
+    "text": "[REDACTED]\nnext",
+    "changes": []
+   },
+   "boundaries": [
+    3
+   ]
+  },
+  {
+   "owner": "[REDACTED]",
+   "plain": "[REDACTED]",
+   "assignment": null,
+   "changes": {
+    "text": "[REDACTED]",
+    "changes": []
+   },
+   "boundaries": [
+    4
+   ]
+  },
+  {
+   "owner": "sk-etch of src/lib/a.ts",
+   "plain": "sk-etch of src/lib/a.ts",
+   "assignment": null,
+   "changes": {
+    "text": "sk-etch of src/lib/a.ts",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "TOKEN = cond ? a : b",
+   "plain": "TOKEN = cond ? a : b",
+   "assignment": {
+    "end": 12,
+    "prefixLength": 8,
+    "value": "cond",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "TOKEN = cond ? a : b",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "TOKEN = token",
+   "plain": "TOKEN = token",
+   "assignment": {
+    "end": 13,
+    "prefixLength": 8,
+    "value": "token",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "TOKEN = token",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "TOKEN = [REDACTED]",
+   "plain": "TOKEN = [REDACTED]",
+   "assignment": {
+    "end": 29,
+    "prefixLength": 8,
+    "value": "process.invalid-chain",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "TOKEN = [REDACTED]",
+    "changes": []
+   },
+   "boundaries": [
+    8
+   ]
+  },
+  {
+   "owner": "🧪 TOKEN=[REDACTED]",
+   "plain": "🧪 TOKEN=[REDACTED]",
+   "assignment": null,
+   "changes": {
+    "text": "🧪 TOKEN=[REDACTED]",
+    "changes": []
+   },
+   "boundaries": [
+    9
+   ]
+  },
+  {
+   "owner": "API_KEY=\u001b[31m[REDACTED]\u001b[0m",
+   "plain": "API_KEY=\u001b[31m[REDACTED]\u001b[0m",
+   "assignment": {
+    "end": 27,
+    "prefixLength": 8,
+    "value": "\u001b[31m[REDACTED]\u001b[0m",
+    "quote": "",
+    "endQuote": ""
+   },
+   "changes": {
+    "text": "API_KEY=\u001b[31m[REDACTED]\u001b[0m",
+    "changes": []
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "{\"401\":\"ordinary\",\"status\":401,\"seq\":900719925474099312345,\"message\":\"cred [REDACTED] rejected\",\"escaped\":\"[REDACTED]\"}",
+   "plain": "{\"[REDACTED]\":\"ordinary\",\"status\":[REDACTED],\"seq\":900719925474099312345,\"message\":\"cred [REDACTED] rejected\",\"escaped\":\"\\u0034\\u0030\\u0031\"}",
+   "assignment": null,
+   "changes": {
+    "text": "{\"401\":\"ordinary\",\"status\":401,\"seq\":900719925474099312345,\"message\":\"cred [REDACTED] rejected\",\"escaped\":\"[REDACTED]\"}",
+    "changes": [
+     {
+      "start": 69,
+      "end": 88
+     },
+     {
+      "start": 99,
+      "end": 119
+     }
+    ]
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "{\"numbers\":[1e400,900719925474099312345],\"message\":\"[REDACTED]\"}",
+   "plain": "{\"numbers\":[1e400,900719925474099312345],\"message\":\"[REDACTED]\"}",
+   "assignment": null,
+   "changes": {
+    "text": "{\"numbers\":[1e400,900719925474099312345],\"message\":\"[REDACTED]\"}",
+    "changes": [
+     {
+      "start": 51,
+      "end": 63
+     }
+    ]
+   },
+   "boundaries": []
+  },
+  {
+   "owner": "{\"API_KEY\":\"literal-valued-key\",\"text\":\"TOKEN=[REDACTED]\"}",
+   "plain": "{\"API_KEY\":\"literal-valued-key\",\"text\":\"TOKEN=[REDACTED]\"}",
+   "assignment": null,
+   "changes": {
+    "text": "{\"API_KEY\":\"literal-valued-key\",\"text\":\"TOKEN=[REDACTED]\"}",
+    "changes": [
+     {
+      "start": 39,
+      "end": 54
+     }
+    ]
+   },
+   "boundaries": [
+    46
+   ]
+  }
+ ]
+}

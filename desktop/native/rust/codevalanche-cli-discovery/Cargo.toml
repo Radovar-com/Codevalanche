@@ -1,0 +1,10 @@
+[package]
+name = "codevalanche-cli-discovery"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+codevalanche-platform = { path = "../codevalanche-platform" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }

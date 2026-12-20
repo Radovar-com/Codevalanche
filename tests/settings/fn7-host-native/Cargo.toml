@@ -1,0 +1,21 @@
+[package]
+name = "fn7-production-host-contract"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-desktop-domain-api = { path = "../../../desktop/domains/api" }
+codevalanche-desktop-host-domain = { path = "../../../desktop/domains/host" }
+serde_json = "1"
+url = "2"
+time = { version = "0.3", features = ["formatting"] }
+dunce = "1"
+
+[dev-dependencies]
+tempfile = "3"
+codevalanche-automation-delivery = { path = "../../../desktop/native/rust/codevalanche-automation-delivery" }
+codevalanche-computer-use-host = { path = "../../../desktop/native/rust/computer-use/codevalanche-computer-use-host" }
+codevalanche-computer-use-protocol = { path = "../../../desktop/native/rust/computer-use/codevalanche-computer-use-protocol" }

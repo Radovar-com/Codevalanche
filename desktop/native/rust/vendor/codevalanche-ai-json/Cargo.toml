@@ -1,0 +1,38 @@
+[package]
+name = "codevalanche-ai-json"
+version = "1.0.154"
+edition = "2021"
+rust-version = "1.71"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "Isolated serde_json 1.0.154 for AI connection JSON values"
+repository = "https://github.com/serde-rs/json"
+readme = "README.md"
+build = "build.rs"
+autotests = false
+autoexamples = false
+autobenches = false
+
+[lib]
+name = "serde_json"
+path = "src/lib.rs"
+test = false
+doctest = false
+
+[features]
+default = ["std"]
+alloc = ["serde_core/alloc"]
+std = ["memchr/std", "serde_core/std"]
+arbitrary_precision = []
+float_roundtrip = []
+raw_value = []
+unbounded_depth = []
+preserve_order = ["indexmap", "alloc", "dep:foldhash"]
+
+[dependencies]
+itoa = "1.0"
+memchr = { version = "2", default-features = false }
+serde_core = { version = "1.0.220", default-features = false }
+zmij = "1.0"
+indexmap = { version = "2.2.3", optional = true, default-features = false }
+foldhash = { version = "0.2", optional = true, default-features = false }

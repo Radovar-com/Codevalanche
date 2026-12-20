@@ -1,0 +1,79 @@
+{
+  "expression": "(async()=>{const canvas={};const painter=document.createElement('canvas').getContext('2d');for(const family of ['serif','sans-serif','monospace','cursive','fantasy','system-ui']){painter.font='16px '+family;const m=painter.measureText('AfiIl01 Ж العربية 中文');canvas[family]=[m.width,m.actualBoundingBoxAscent,m.actualBoundingBoxDescent]};const estimate=await navigator.storage.estimate();return {canvas,hasFocus:document.hasFocus(),userAgent:navigator.userAgent,platform:navigator.platform,vendor:navigator.vendor,language:navigator.language,languages:navigator.languages,webdriver:navigator.webdriver,maxTouchPoints:navigator.maxTouchPoints,cookieEnabled:navigator.cookieEnabled,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory??null,viewport:[innerWidth,innerHeight,devicePixelRatio],screen:[screen.width,screen.height,screen.availWidth,screen.availHeight,screen.colorDepth,screen.pixelDepth],media:{light:matchMedia('(prefers-color-scheme: light)').matches,dark:matchMedia('(prefers-color-scheme: dark)').matches,reduced:matchMedia('(prefers-reduced-motion: no-preference)').matches,forced:matchMedia('(forced-colors: none)').matches,contrast:matchMedia('(prefers-contrast: no-preference)').matches,hover:matchMedia('(hover: hover)').matches,pointer:matchMedia('(pointer: fine)').matches},storage:{empty:localStorage.length===0&&sessionStorage.length===0&&document.cookie==='',quota:estimate.quota>0?'positive':'nonpositive',usage:estimate.usage,persisted:await navigator.storage.persisted()},notifications:(await navigator.permissions.query({name:'notifications'})).state}})()",
+  "expected": {
+    "canvas": {
+      "serif": [
+        140,
+        14,
+        2
+      ],
+      "sans-serif": [
+        139.140625,
+        14,
+        2
+      ],
+      "monospace": [
+        163.328125,
+        14,
+        2
+      ],
+      "cursive": [
+        149.0703125,
+        14,
+        2
+      ],
+      "fantasy": [
+        127.6640625,
+        14,
+        2
+      ],
+      "system-ui": [
+        147.6875,
+        14,
+        4
+      ]
+    },
+    "hasFocus": true,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+    "platform": "Win32",
+    "vendor": "Google Inc.",
+    "language": "en-US",
+    "languages": [
+      "en-US"
+    ],
+    "webdriver": true,
+    "maxTouchPoints": 0,
+    "cookieEnabled": true,
+    "hardwareConcurrency": 16,
+    "deviceMemory": 32,
+    "viewport": [
+      800,
+      600,
+      1
+    ],
+    "screen": [
+      800,
+      600,
+      800,
+      600,
+      24,
+      24
+    ],
+    "media": {
+      "light": true,
+      "dark": false,
+      "reduced": true,
+      "forced": true,
+      "contrast": true,
+      "hover": true,
+      "pointer": true
+    },
+    "storage": {
+      "empty": true,
+      "quota": "positive",
+      "usage": 0,
+      "persisted": false
+    },
+    "notifications": "prompt"
+  }
+}

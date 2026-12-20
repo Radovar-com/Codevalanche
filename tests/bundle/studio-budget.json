@@ -1,0 +1,4 @@
+{
+  "initialJsBytes": 4238190,
+  "measurement": "Uncompressed unique JavaScript response bodies through five seconds after usable composer; cold Chromium context; 400 persisted messages."
+}

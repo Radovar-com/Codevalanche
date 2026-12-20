@@ -1,0 +1,101 @@
+{
+  "base": "/tmp/cv-fn3-gemini-oracle",
+  "files": {
+    "h-oauth/.gemini/settings.json": "{\"security\":{\"auth\":{\"selectedType\":\"oauth-personal\"}}}",
+    "h-oauth/.gemini/oauth_creds.json": "{\"access_token\":\"at-1\",\"refresh_token\":\"rt-1\",\"expiry_date\":1}",
+    "h-access/.gemini/settings.json": "{\"security\":{\"auth\":{\"selectedType\":\"oauth-personal\"}}}",
+    "h-access/.gemini/oauth_creds.json": "{\"access_token\":\"at-2\",\"expiry_date\":4102444800000}",
+    "h-expired/.gemini/settings.json": "{\"security\":{\"auth\":{\"selectedType\":\"oauth-personal\"}}}",
+    "h-expired/.gemini/oauth_creds.json": "{\"access_token\":\"at-3\",\"expiry_date\":1}",
+    "h-dotenv/.gemini/settings.json": "{\"security\":{\"auth\":{\"selectedType\":\"gemini-api-key\"}}}",
+    "h-dotenv/.gemini/.env": "OTHER=1\nexport GEMINI_API_KEY=\"AIza-dotenv\"\n",
+    "h-none/.keep": "",
+    "ws/app/.gemini/settings.json": "{\"security\":{\"auth\":{\"selectedType\":\"gemini-api-key\",\"useExternal\":false}},\"other\":1}",
+    "ws/app/.env": "GEMINI_MODEL=x\r\nPLAIN=1\n  export GOOGLE_CLOUD_PROJECT=p\n_GEMINI_FOO=1\n",
+    "ws/.gemini/.env": "GOOGLE_API_KEY=parent\n"
+  },
+  "scopeCases": [
+    {
+      "name": "oauth-refresh",
+      "home": "h-oauth",
+      "env": {},
+      "credentialScope": "a6a6ded3a57a27b2a72b8f56af75ffd01d2be2a083ed33314f9fcb6d97c04483"
+    },
+    {
+      "name": "oauth-access",
+      "home": "h-access",
+      "env": {},
+      "credentialScope": "eb7f8a9bc306c5d52a4c167104c42ac6563d3a77a09719c279339fa632ab2725"
+    },
+    {
+      "name": "oauth-expired",
+      "home": "h-expired",
+      "env": {},
+      "credentialScope": null
+    },
+    {
+      "name": "api-key-env",
+      "home": "h-none",
+      "env": {
+        "GEMINI_API_KEY": "AIza-env",
+        "GOOGLE_CLOUD_PROJECT": "proj"
+      },
+      "credentialScope": "7d95152359e8480078fb55126fa888de76d5de91556ac55e43e63e227fc302da"
+    },
+    {
+      "name": "api-key-dotenv",
+      "home": "h-dotenv",
+      "env": {},
+      "credentialScope": "53538589a979b38fc0e1a0fdbb6a05c21a5da331b7900065bb28dccbd147b95e"
+    },
+    {
+      "name": "cli-home",
+      "home": "h-none",
+      "env": {
+        "GEMINI_CLI_HOME": "/tmp/cv-fn3-gemini-oracle/h-oauth"
+      },
+      "credentialScope": "a6a6ded3a57a27b2a72b8f56af75ffd01d2be2a083ed33314f9fcb6d97c04483"
+    },
+    {
+      "name": "vertex-key",
+      "home": "h-none",
+      "env": {
+        "GOOGLE_GENAI_USE_VERTEXAI": "true",
+        "GOOGLE_API_KEY": "g-key"
+      },
+      "credentialScope": "0355eae94848bfce2084c0c3ce647eb8b7ebb5cd5d5190953623a1077f67a385"
+    },
+    {
+      "name": "none",
+      "home": "h-none",
+      "env": {},
+      "credentialScope": null
+    },
+    {
+      "name": "workspace-sources",
+      "home": "h-dotenv",
+      "env": {},
+      "workspace": "ws/app",
+      "credentialScope": "1bd2f798800c11b2d875e757242fd0f72cf1a03a8ee4487a9b63db04c8bf60f7"
+    }
+  ],
+  "record": {
+    "binding": {
+      "workspaceId": "ws-1",
+      "conversationId": "conv-1",
+      "workspaceRoot": "/tmp/cv-fn3-gemini-oracle/ws/app/",
+      "connectionId": "gemini-connection",
+      "credentialScope": "scope-abc"
+    },
+    "session": "0b7e3c1a-2f4d-4a6b-9c8d-1e2f3a4b5c6d",
+    "modelId": "gemini-2.5-pro",
+    "file": "c8c1a990534ebb998d0e2fe7e564987cff044d38dea14268e5b72f92f1f2dc24.json",
+    "bytes": "{\n  \"format\": \"codevalanche.gemini_session.v1\",\n  \"bindingId\": \"c8c1a990534ebb998d0e2fe7e564987cff044d38dea14268e5b72f92f1f2dc24\",\n  \"sessionId\": \"0b7e3c1a-2f4d-4a6b-9c8d-1e2f3a4b5c6d\",\n  \"modelId\": \"gemini-2.5-pro\"\n}\n",
+    "readBack": {
+      "format": "codevalanche.gemini_session.v1",
+      "bindingId": "c8c1a990534ebb998d0e2fe7e564987cff044d38dea14268e5b72f92f1f2dc24",
+      "sessionId": "0b7e3c1a-2f4d-4a6b-9c8d-1e2f3a4b5c6d",
+      "modelId": "gemini-2.5-pro"
+    }
+  }
+}

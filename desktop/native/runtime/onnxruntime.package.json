@@ -1,0 +1,36 @@
+{
+  "schema": "codevalanche.onnxruntime.package@1",
+  "version": "1.30.0",
+  "upstream": "https://github.com/microsoft/onnxruntime/releases/tag/v1.30.0",
+  "runtimeDirectory": "runtime/onnxruntime",
+  "artifacts": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.30.0/onnxruntime-win-x64-1.30.0.zip",
+      "archiveBytes": 82645522,
+      "archiveSha256": "c6ba983baf5681af108599675d2a89c2d145512d02de28aed0bff177cd0ba949",
+      "archiveRoot": "onnxruntime-win-x64-1.30.0",
+      "library": "lib/onnxruntime.dll",
+      "payload": [
+        {"path": "lib/onnxruntime.dll", "bytes": 16462648, "sha256": "7e39e2bdbba836d98071ef28620735ba36a47c554cf794585269aecc50fab0da"},
+        {"path": "lib/onnxruntime_providers_shared.dll", "bytes": 21816, "sha256": "b9b7ab9e2a8b08ee7ae4a7ac1c8bfd44a741f17ad8d0f764953140a57de0b796"}
+      ]
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.30.0/onnxruntime-linux-x64-1.30.0.tgz",
+      "archiveBytes": 11306877,
+      "archiveSha256": "a5ed5a3cac51fbb2e90da632ae43d19212faaa20e76484e62bcb7c23ddb3b3fd",
+      "archiveRoot": "onnxruntime-linux-x64-1.30.0",
+      "library": "lib/libonnxruntime.so.1.30.0"
+    },
+    {
+      "target": "aarch64-apple-darwin",
+      "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.30.0/onnxruntime-osx-arm64-1.30.0.tgz",
+      "archiveBytes": 42373116,
+      "archiveSha256": "6ebb5062a934537c352937821f9fe9718e7de1a2db1122a93dd363ffd53a7012",
+      "archiveRoot": "onnxruntime-osx-arm64-1.30.0",
+      "library": "lib/libonnxruntime.1.30.0.dylib"
+    }
+  ]
+}

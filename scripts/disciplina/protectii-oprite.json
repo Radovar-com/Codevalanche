@@ -1,0 +1,74 @@
+{
+ "despre": "Protecții care există, dar sunt oprite, ocolite sau ținute doar pe „avertisment”. Fiecare are o dată până la care e repornită sau hotărâtă din nou; după acea dată, verificarea oprește. „masura” spune cum se numără azi; „maxim” e cifra de azi și poate doar să scadă. O protecție se scoate de aici când e repornită, nu când e uitată. „repornite” ține protecțiile care au fost oprite și au fost repornite: dacă una se oprește din nou, verificarea oprește pe loc, fără termen. O intrare nouă are „adaugata” (ziua în care a intrat) și expiră în cel mult 3 zile de atunci; cele patru găsite la 27 nov 2026 sunt „mostenita” și își păstrează datele.",
+ "protectii": [
+  {
+   "id": "teste-rust-sarite",
+   "ce": "Potriviri pentru marcajul Rust #[ignore] în desktop și tests. Cele nouă adăugate peste plafon rămân de verificat individual.",
+   "masura": {
+    "fel": "grep",
+    "model": "#\\[ignore",
+    "cai": [
+     "desktop/**/*.rs",
+     "tests/**/*.rs"
+    ]
+   },
+   "maxim": 60,
+   "repornire": "2026-12-18",
+   "a-cui": "constructorul: care au motiv scris și care nu",
+   "mostenita": true
+  },
+  {
+   "id": "teste-ts-sarite",
+   "ce": "Teste TypeScript sărite (.skip).",
+   "masura": {
+    "fel": "grep",
+    "model": "\\b(test|it|describe)\\.skip\\(",
+    "cai": [
+     "tests",
+     "teste"
+    ]
+   },
+   "maxim": 44,
+   "repornire": "2026-12-18",
+   "a-cui": "constructorul: care au motiv scris și care nu",
+   "mostenita": true
+  }
+ ],
+ "repornite": [
+  {
+   "id": "carlige-git",
+   "ce": "Cârligele din depozit (scanarea de chei și parole la commit, blocarea publicării) rulează: core.hooksPath arată spre .githooks.",
+   "repornita-la": "2026-11-27",
+   "masura": {
+    "fel": "git-config",
+    "cheie": "core.hooksPath",
+    "bun": ".githooks"
+   },
+   "doar-local": "Setarea ține de copia de pe disc, nu de depozit; pe GitHub nu există și nu se verifică."
+  },
+  {
+   "id": "pasi-doar-cu-avertisment",
+   "ce": "Organizarea testelor, contractele, tokenurile și configurarea trebuie să rămână obligatorii.",
+   "repornita-la": "2026-12-12",
+   "masura": {
+    "fel": "pasi-ci",
+    "ids": [
+     "test-organization",
+     "contracts",
+     "design-tokens",
+     "configuration"
+    ]
+   }
+  },
+  {
+   "id": "teste-rosii-cunoscute",
+   "ce": "Lista testelor roșii exceptate trebuie să rămână goală.",
+   "repornita-la": "2026-12-12",
+   "masura": {
+    "fel": "json-lungime",
+    "fisier": "tests/super-regression/manifest/baseline.known-red.json",
+    "camp": "knownRed"
+   }
+  }
+ ]
+}

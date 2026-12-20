@@ -1,0 +1,55 @@
+{
+  "source": "lib/desktop/automations/codevalancheDesktopSchedulerIdentity.ts",
+  "cases": [
+    {
+      "name": "empty-root",
+      "layout": [],
+      "tenants": []
+    },
+    {
+      "name": "guest-only",
+      "layout": [
+        "local-dev/cws_a/"
+      ],
+      "tenants": [
+        "local-dev"
+      ]
+    },
+    {
+      "name": "tenant-is-a-file",
+      "layout": [
+        "local-dev"
+      ],
+      "tenants": [
+        "local-dev"
+      ]
+    },
+    {
+      "name": "accounts",
+      "layout": [
+        "local-dev/cws_a/",
+        "local-dev/cws_a/registry-removed.json",
+        "acct-00000000000000ff/cws_b/",
+        "acct-0000000000000001/cws_c/",
+        "acct-0000000000000001/cws_c/registry-removed.json",
+        "acct-0000000000000001/cws_d/",
+        "acct-000000000000000a/notes/",
+        "acct-000000000000000a/cws_file",
+        "acct-ABCDEF0000000000/cws_e/",
+        "acct-0000/cws_f/",
+        "other/cws_g/",
+        "acct-0000000000000002",
+        "acct-0000000000000003/"
+      ],
+      "tenants": [
+        "acct-0000000000000001",
+        "acct-00000000000000ff"
+      ]
+    },
+    {
+      "name": "missing-root",
+      "layout": null,
+      "tenants": []
+    }
+  ]
+}

@@ -1,0 +1,1216 @@
+{
+ "node": "v24.18.1",
+ "urlLine": "https://auth.openai.com/oauth/authorize?state=synthetic-state",
+ "steps": [
+  {
+   "id": "codex-url-stay",
+   "kind": "codex",
+   "mode": "stay\nhttps://auth.openai.com/oauth/authorize?state=synthetic-state\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a",
+    "CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a",
+   "stop": "control"
+  },
+  {
+   "id": "codex-url-stay-registry",
+   "kind": "codex",
+   "mode": "stay\nSign in at https://auth.openai.com/oauth/authorize?state=synthetic-state to continue\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a",
+   "stop": "registry"
+  },
+  {
+   "id": "codex-exit0",
+   "kind": "codex",
+   "mode": "exit0\nDone\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-exit1",
+   "kind": "codex",
+   "mode": "exit1\nbroken\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-url-exit1",
+   "kind": "codex",
+   "mode": "exit1\nhttps://auth.openai.com/oauth/authorize?state=synthetic-state\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-bare-question-mark",
+   "kind": "codex",
+   "mode": "exit1\nhttps://auth.openai.com/oauth/authorize?\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-other-host",
+   "kind": "codex",
+   "mode": "exit1\nhttps://evil.example.com/oauth/authorize?x=1\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-silent-stay",
+   "kind": "codex",
+   "mode": "stay\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a",
+   "stop": "control",
+   "wait": true
+  },
+  {
+   "id": "codex-no-mode-exit0",
+   "kind": "codex",
+   "mode": null,
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-hook-throws",
+   "kind": "codex",
+   "mode": "stay\nhttps://auth.openai.com/oauth/authorize?state=synthetic-state\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a",
+   "hook": "throw"
+  },
+  {
+   "id": "codex-home-outside-state",
+   "kind": "codex",
+   "mode": "stay\nhttps://auth.openai.com/oauth/authorize?state=synthetic-state\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "$HOME/.codex"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a",
+   "stop": "control"
+  },
+  {
+   "id": "codex-relative-home",
+   "kind": "codex",
+   "mode": "exit0\n",
+   "env": {
+    "CODEVALANCHE_DESKTOP_CODEX_HOME": "relative/home",
+    "CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-ambient-profile-home",
+   "kind": "codex",
+   "mode": "exit0\n",
+   "env": {
+    "CODEX_HOME": "$U/codex-account-profiles/acct_0000000a"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-ambient-outside-profiles",
+   "kind": "codex",
+   "mode": "exit0\n",
+   "env": {
+    "CODEX_HOME": "$HOME/.codex"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-ambient-relative",
+   "kind": "codex",
+   "mode": "exit0\n",
+   "env": {
+    "CODEX_HOME": "relative"
+   },
+   "cwd": "$U/codex-account-profiles/acct_0000000a"
+  },
+  {
+   "id": "codex-own-home",
+   "kind": "codex",
+   "mode": "exit0\n",
+   "env": {},
+   "cwd": "$U"
+  },
+  {
+   "id": "codex-keys-dropped",
+   "kind": "codex",
+   "mode": "exit0\n",
+   "env": {
+    "OPENAI_API_KEY": "synthetic-a",
+    "ANTHROPIC_API_KEY": "synthetic-b",
+    "GEMINI_API_KEY": "synthetic-c",
+    "CLAUDE_CODE_OAUTH_TOKEN": "synthetic-d",
+    "NODE_OPTIONS": "--max-old-space-size=1",
+    "npm_config_userconfig": "/x",
+    "SYNTHETIC_OTHER": "kept"
+   },
+   "cwd": "$U"
+  },
+  {
+   "id": "claude-stay",
+   "kind": "claude",
+   "mode": "stay\n",
+   "env": {
+    "CLAUDE_CONFIG_DIR": "$U/claude-account-profiles/acct_0000000b"
+   },
+   "stop": "control"
+  },
+  {
+   "id": "claude-exit0",
+   "kind": "claude",
+   "mode": "exit0\n",
+   "env": {
+    "CLAUDE_CONFIG_DIR": "$U/claude-account-profiles/acct_0000000b"
+   }
+  },
+  {
+   "id": "claude-exit1",
+   "kind": "claude",
+   "mode": "exit1\nnope\n",
+   "env": {
+    "CLAUDE_CONFIG_DIR": "$U/claude-account-profiles/acct_0000000b"
+   }
+  },
+  {
+   "id": "claude-no-config-dir",
+   "kind": "claude",
+   "mode": "exit0\n",
+   "env": {}
+  },
+  {
+   "id": "claude-missing-command",
+   "kind": "claude",
+   "mode": null,
+   "env": {},
+   "command": "$U/no-such-claude"
+  },
+  {
+   "id": "claude-hook-throws",
+   "kind": "claude",
+   "mode": "stay\n",
+   "env": {
+    "CLAUDE_CONFIG_DIR": "$U/claude-account-profiles/acct_0000000b"
+   },
+   "hook": "throw"
+  },
+  {
+   "id": "claude-replaced-by-a-second",
+   "kind": "claude",
+   "mode": "stay\n",
+   "env": {
+    "CLAUDE_CONFIG_DIR": "$U/claude-account-profiles/acct_0000000b/"
+   },
+   "again": true,
+   "stop": "control"
+  },
+  {
+   "id": "claude-other-profile-kept",
+   "kind": "claude",
+   "mode": "stay\n",
+   "env": {
+    "CLAUDE_CONFIG_DIR": "$U/claude-account-profiles/acct_0000000c"
+   },
+   "stop": "control"
+  },
+  {
+   "id": "claude-keys-dropped",
+   "kind": "claude",
+   "mode": "exit0\n",
+   "env": {
+    "CLAUDE_CODE_OAUTH_TOKEN": "synthetic-d",
+    "NODE_OPTIONS": "--max-old-space-size=1",
+    "ANTHROPIC_API_KEY": "synthetic-b",
+    "SYNTHETIC_OTHER": "kept",
+    "CLAUDE_CONFIG_DIR": "$U/claude-account-profiles/acct_0000000b"
+   }
+  },
+  {
+   "id": "kimi-stay",
+   "kind": "kimi",
+   "mode": "stay\n",
+   "env": {
+    "KIMI_CODE_HOME": "$HOME/.kimi-code"
+   },
+   "stop": "control"
+  },
+  {
+   "id": "kimi-stay-registry",
+   "kind": "kimi",
+   "mode": "stay\n",
+   "env": {
+    "KIMI_CODE_HOME": "$HOME/.kimi-code"
+   },
+   "stop": "registry"
+  },
+  {
+   "id": "kimi-exit0",
+   "kind": "kimi",
+   "mode": "exit0\n",
+   "env": {
+    "KIMI_CODE_HOME": "$HOME/.kimi-code"
+   }
+  },
+  {
+   "id": "kimi-exit1",
+   "kind": "kimi",
+   "mode": "exit1\n",
+   "env": {
+    "KIMI_CODE_HOME": "$HOME/.kimi-code"
+   }
+  },
+  {
+   "id": "kimi-hook-throws",
+   "kind": "kimi",
+   "mode": "stay\n",
+   "env": {
+    "KIMI_CODE_HOME": "$HOME/.kimi-code"
+   },
+   "hook": "throw"
+  },
+  {
+   "id": "kimi-missing-program",
+   "kind": "kimi",
+   "mode": null,
+   "env": {
+    "KIMI_CODE_HOME": "$HOME/.kimi-code"
+   },
+   "command": "$U/no-such-node"
+  },
+  {
+   "id": "kimi-keys-dropped",
+   "kind": "kimi",
+   "mode": "exit0\n",
+   "env": {
+    "OPENAI_API_KEY": "synthetic-a",
+    "GEMINI_API_KEY": "synthetic-c",
+    "MOONSHOT_API_KEY": "synthetic-e",
+    "SYNTHETIC_OTHER": "kept",
+    "KIMI_CODE_HOME": "$HOME/.kimi-code"
+   }
+  }
+ ],
+ "results": [
+  {
+   "id": "codex-url-stay",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": "https://auth.openai.com/oauth/authorize?state=synthetic-state",
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": null,
+    "stopOwned": true,
+    "exitCode": null
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-url-stay-registry",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": "https://auth.openai.com/oauth/authorize?state=synthetic-state",
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": null,
+    "registryStop": true,
+    "exitCode": null
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-exit0",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": null,
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-exit1",
+   "result": {
+    "ok": false,
+    "launched": false,
+    "authUrl": null,
+    "failed": true,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 1
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-url-exit1",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": "https://auth.openai.com/oauth/authorize?state=synthetic-state",
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 1
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-bare-question-mark",
+   "result": {
+    "ok": false,
+    "launched": false,
+    "authUrl": null,
+    "failed": true,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 1
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-other-host",
+   "result": {
+    "ok": false,
+    "launched": false,
+    "authUrl": null,
+    "failed": true,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 1
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-silent-stay",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": null,
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": null,
+    "stopOwned": true,
+    "exitCode": null
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-no-mode-exit0",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": null,
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-hook-throws",
+   "result": {
+    "ok": false,
+    "launched": false,
+    "authUrl": null,
+    "failed": true,
+    "error": "owned_login_control_callback_failed"
+   },
+   "after": {}
+  },
+  {
+   "id": "codex-home-outside-state",
+   "result": {
+    "ok": false,
+    "launched": false,
+    "authUrl": null,
+    "failed": true,
+    "error": null
+   },
+   "after": {},
+   "calls": []
+  },
+  {
+   "id": "codex-relative-home",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": null,
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-ambient-profile-home",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": null,
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/codex-account-profiles/acct_0000000a",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-ambient-outside-profiles",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": null,
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/providers/codex-subscription",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-ambient-relative",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": null,
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/providers/codex-subscription",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-own-home",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": null,
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/providers/codex-subscription",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex-keys-dropped",
+   "result": {
+    "ok": true,
+    "launched": true,
+    "authUrl": null,
+    "failed": false,
+    "error": null
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/providers/codex-subscription",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin",
+      "SYNTHETIC_OTHER": "kept"
+     }
+    }
+   ]
+  },
+  {
+   "id": "claude-stay",
+   "result": {
+    "resolved": true,
+    "hasTerminate": true
+   },
+   "after": {
+    "closedByItself": null,
+    "stopOwned": true,
+    "exitCode": null
+   },
+   "calls": [
+    {
+     "cli": "claude",
+     "cwd": "$R/user",
+     "args": [
+      "auth",
+      "login"
+     ],
+     "env": {
+      "CLAUDE_CONFIG_DIR": "$R/user/claude-account-profiles/acct_0000000b",
+      "HOME": "$R/home",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "claude-exit0",
+   "result": {
+    "resolved": true,
+    "hasTerminate": true
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "claude",
+     "cwd": "$R/user",
+     "args": [
+      "auth",
+      "login"
+     ],
+     "env": {
+      "CLAUDE_CONFIG_DIR": "$R/user/claude-account-profiles/acct_0000000b",
+      "HOME": "$R/home",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "claude-exit1",
+   "result": {
+    "resolved": true,
+    "hasTerminate": true
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 1
+    }
+   },
+   "calls": [
+    {
+     "cli": "claude",
+     "cwd": "$R/user",
+     "args": [
+      "auth",
+      "login"
+     ],
+     "env": {
+      "CLAUDE_CONFIG_DIR": "$R/user/claude-account-profiles/acct_0000000b",
+      "HOME": "$R/home",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "claude-no-config-dir",
+   "result": {
+    "resolved": true,
+    "hasTerminate": true
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "claude",
+     "cwd": "$R/user",
+     "args": [
+      "auth",
+      "login"
+     ],
+     "env": {
+      "HOME": "$R/home",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "claude-missing-command",
+   "result": {
+    "rejected": "failed"
+   },
+   "after": {},
+   "calls": []
+  },
+  {
+   "id": "claude-hook-throws",
+   "result": {
+    "rejected": "owned_login_control_callback_failed"
+   },
+   "after": {}
+  },
+  {
+   "id": "claude-replaced-by-a-second",
+   "result": {
+    "resolved": true,
+    "hasTerminate": true
+   },
+   "after": {
+    "firstEndedByTheSecond": null,
+    "closedByItself": null,
+    "stopOwned": true,
+    "exitCode": null
+   },
+   "calls": [
+    {
+     "cli": "claude",
+     "cwd": "$R/user",
+     "args": [
+      "auth",
+      "login"
+     ],
+     "env": {
+      "CLAUDE_CONFIG_DIR": "$R/user/claude-account-profiles/acct_0000000b/",
+      "HOME": "$R/home",
+      "PATH": "/usr/bin:/bin"
+     }
+    },
+    {
+     "cli": "claude",
+     "cwd": "$R/user",
+     "args": [
+      "auth",
+      "login"
+     ],
+     "env": {
+      "CLAUDE_CONFIG_DIR": "$R/user/claude-account-profiles/acct_0000000b/",
+      "HOME": "$R/home",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "claude-other-profile-kept",
+   "result": {
+    "resolved": true,
+    "hasTerminate": true
+   },
+   "after": {
+    "closedByItself": null,
+    "stopOwned": true,
+    "exitCode": null
+   },
+   "calls": [
+    {
+     "cli": "claude",
+     "cwd": "$R/user",
+     "args": [
+      "auth",
+      "login"
+     ],
+     "env": {
+      "CLAUDE_CONFIG_DIR": "$R/user/claude-account-profiles/acct_0000000c",
+      "HOME": "$R/home",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "claude-keys-dropped",
+   "result": {
+    "resolved": true,
+    "hasTerminate": true
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "claude",
+     "cwd": "$R/user",
+     "args": [
+      "auth",
+      "login"
+     ],
+     "env": {
+      "CLAUDE_CONFIG_DIR": "$R/user/claude-account-profiles/acct_0000000b",
+      "HOME": "$R/home",
+      "PATH": "/usr/bin:/bin",
+      "SYNTHETIC_OTHER": "kept"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kimi-stay",
+   "result": {
+    "resolved": true
+   },
+   "after": {
+    "closedByItself": null,
+    "stopOwned": true,
+    "exitCode": null
+   },
+   "calls": [
+    {
+     "cli": "kimi-bin.sh",
+     "cwd": "$R/user",
+     "args": [
+      "login",
+      "--synthetic"
+     ],
+     "env": {
+      "HOME": "$R/home",
+      "KIMI_CODE_HOME": "$R/home/.kimi-code",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kimi-stay-registry",
+   "result": {
+    "resolved": true
+   },
+   "after": {
+    "closedByItself": null,
+    "registryStop": true,
+    "exitCode": null
+   },
+   "calls": [
+    {
+     "cli": "kimi-bin.sh",
+     "cwd": "$R/user",
+     "args": [
+      "login",
+      "--synthetic"
+     ],
+     "env": {
+      "HOME": "$R/home",
+      "KIMI_CODE_HOME": "$R/home/.kimi-code",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kimi-exit0",
+   "result": {
+    "resolved": true
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "kimi-bin.sh",
+     "cwd": "$R/user",
+     "args": [
+      "login",
+      "--synthetic"
+     ],
+     "env": {
+      "HOME": "$R/home",
+      "KIMI_CODE_HOME": "$R/home/.kimi-code",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kimi-exit1",
+   "result": {
+    "resolved": true
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 1
+    }
+   },
+   "calls": [
+    {
+     "cli": "kimi-bin.sh",
+     "cwd": "$R/user",
+     "args": [
+      "login",
+      "--synthetic"
+     ],
+     "env": {
+      "HOME": "$R/home",
+      "KIMI_CODE_HOME": "$R/home/.kimi-code",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kimi-hook-throws",
+   "result": {
+    "rejected": "owned_login_control_callback_failed"
+   },
+   "after": {}
+  },
+  {
+   "id": "kimi-missing-program",
+   "result": {
+    "rejected": "failed"
+   },
+   "after": {},
+   "calls": []
+  },
+  {
+   "id": "kimi-keys-dropped",
+   "result": {
+    "resolved": true
+   },
+   "after": {
+    "closedByItself": {
+     "exitCode": 0
+    }
+   },
+   "calls": [
+    {
+     "cli": "kimi-bin.sh",
+     "cwd": "$R/user",
+     "args": [
+      "login",
+      "--synthetic"
+     ],
+     "env": {
+      "GEMINI_API_KEY": "synthetic-c",
+      "HOME": "$R/home",
+      "KIMI_CODE_HOME": "$R/home/.kimi-code",
+      "MOONSHOT_API_KEY": "synthetic-e",
+      "OPENAI_API_KEY": "synthetic-a",
+      "PATH": "/usr/bin:/bin",
+      "SYNTHETIC_OTHER": "kept"
+     }
+    }
+   ]
+  }
+ ]
+}

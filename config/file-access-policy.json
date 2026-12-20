@@ -1,0 +1,168 @@
+{
+  "despre": "P23 (execuția 36): inventarul căilor de acces la fișiere și al modurilor de permisiune ale CLI-urilor. Verificat de scripts/disciplina/acces-fisiere.mjs (pasul de poartă „acces-fisiere”); gardienii cu matrice: true sunt încercați cu fiecare evadare de desktop/native/rust/codevalanche-projects/tests/path_escape_matrix.rs. iesireDinRadacina: refuzata = codul refuză; cere-aprobare = CLI-ul întreabă omul înainte; autorizata-de-utilizator = omul a ales Full, ieșirea e autorizată de el; granita-cli = granița e a sandboxului CLI-ului însuși, verificată pe instalare de proba T4.",
+  "gardieni": [
+    {
+      "id": "contained-fs.resolve_contained",
+      "locuri": ["desktop/native/rust/codevalanche-contained-fs/src/path_guard.rs#resolve_contained", "desktop/native/rust/codevalanche-contained-fs/src/path_guard.rs#verify_contained"],
+      "radacina": "rădăcina canonică dată de apelant",
+      "operatii": ["rezolvare"],
+      "politica": "Refuz lexical (.., absolut, UNC/\\\\?\\, ADS, nume de dispozitiv, punct/spațiu final), apoi lstat pe fiecare componentă existentă: punct de reparare (symlink, joncțiune) sau legătură tare = refuz; strămoșul existent canonicalizat trebuie să fie în rădăcină.",
+      "matrice": true
+    },
+    {
+      "id": "contained-fs.resolve.read",
+      "locuri": ["desktop/native/rust/codevalanche-contained-fs/src/ops.rs#resolve"],
+      "radacina": "FsGrant (rădăcină + mod)",
+      "operatii": ["citire"],
+      "politica": "FsGrant ReadOnly + resolve_contained, reverificat imediat înaintea fiecărui apel de sistem.",
+      "matrice": true
+    },
+    {
+      "id": "contained-fs.resolve.write",
+      "locuri": ["desktop/native/rust/codevalanche-contained-fs/src/ops.rs#resolve"],
+      "radacina": "FsGrant (rădăcină + mod)",
+      "operatii": ["scriere", "ștergere pe handle"],
+      "politica": "FsGrant ReadWrite + resolve_contained; scrierea e pusă în scenă în același dosar și publicată prin redenumire; ștergerea se face pe handle-ul dovedit.",
+      "matrice": true
+    },
+    {
+      "id": "contained-fs.resolve_inside_real",
+      "locuri": ["desktop/native/rust/codevalanche-contained-fs/src/inside.rs#resolve_inside_real", "desktop/src-tauri/src/native_composition/agents_tools_wake.rs#resolve_inside"],
+      "radacina": "proiectul conversației",
+      "operatii": ["citire (monitor_start urmărește un fișier de jurnal)"],
+      "politica": "Judecată pe căi reale: strămoșul existent canonicalizat + restul, strict în rădăcina reală. O componentă existentă care nu se poate canonicaliza (legătură atârnată) e refuzată (P23: înainte era acceptată și ducea afară când ținta apărea).",
+      "matrice": true
+    },
+    {
+      "id": "projects.fs.checked_path.read",
+      "locuri": ["desktop/native/rust/codevalanche-projects/src/fs.rs#checked_path"],
+      "radacina": "rădăcina proiectului",
+      "operatii": ["citire (Files, Compare, notificări, conformitate)"],
+      "politica": "Rădăcina fizică verificată, „..” și peste 240 de unități UTF-16 refuzate, apoi contained-fs ReadOnly.",
+      "matrice": true
+    },
+    {
+      "id": "projects.fs.checked_path.write",
+      "locuri": ["desktop/native/rust/codevalanche-projects/src/fs.rs#checked_path"],
+      "radacina": "rădăcina proiectului",
+      "operatii": ["scriere", "mutare", "lease", "stare .creator"],
+      "politica": "Ca la citire, cu contained-fs ReadWrite.",
+      "matrice": true
+    },
+    {
+      "id": "projects.git.checked_discard_path",
+      "locuri": ["desktop/native/rust/codevalanche-projects/src/git.rs#checked_discard_path"],
+      "radacina": "rădăcina depozitului",
+      "operatii": ["ștergerea unui fișier neurmărit la Discard", "hash pentru identitatea revizuită"],
+      "politica": "Cale relativă fără ., .., literă de unitate sau opțiune Git; fiecare părinte existent e verificat: legătură sau ieșire din rădăcina fizică = refuz. Ultima componentă nu e urmată: ștergerea scoate intrarea însăși, hash-ul compară semnătura deschiderii fără urmare.",
+      "matrice": true
+    },
+    {
+      "id": "agent-process.delete_scope.refuses_delete_outside",
+      "locuri": ["desktop/native/rust/codevalanche-agent-process/src/delete_scope.rs#refuses_delete_outside"],
+      "radacina": "spațiul de lucru al rulării",
+      "operatii": ["comenzi de ștergere ale CLI-urilor (Claude, Codex, DeepSeek) înainte de aprobare"],
+      "politica": "Comanda e despărțită în jetoane; orice țintă de ștergere care nu se rezolvă fizic în spațiu (sau nu se poate cunoaște) e refuzată.",
+      "matrice": true
+    },
+    {
+      "id": "fs-journal.validate_within",
+      "locuri": ["desktop/native/rust/kernel/codevalanche-fs-journal/src/paths.rs#validate_within"],
+      "radacina": "rădăcina jurnalului",
+      "operatii": ["reducerea unei căi la restul relativ"],
+      "politica": "Doar lexical (separatori, ., prefix fără majuscule, graniță pe separator). Accesul fizic trece numai prin WorkspaceFs (handle-uri cap-std deschise fără urmarea legăturilor), deci matricea îl încearcă doar cu evadări lexicale.",
+      "matrice": true
+    },
+    {
+      "id": "fs-journal.recovery.checked_path",
+      "locuri": ["desktop/native/rust/kernel/codevalanche-fs-journal/src/recovery/replay.rs#checked_path", "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn.rs#checked_path"],
+      "radacina": "rădăcina jurnalului",
+      "operatii": ["diagnostic înaintea restaurării"],
+      "politica": "validate_within / SafeRelPath + părintele prin WorkspaceFs; nu e autoritate de I/O: restaurarea rezolvă numele relativ la handle-urile reținute.",
+      "matrice": false
+    }
+  ],
+  "nuSuntGardieni": {
+    "desktop/native/rust/kernel/codevalanche-index-core/src/deps.rs#resolve_relative": "Rezolvă un specificator de import între două căi relative din index, fără acces la disc; rezultatul e doar o cheie de graf."
+  },
+  "cliuri": [
+    {
+      "plan": "Codex",
+      "dovada": "codevalanche-agent-runtime/src/runtime/admission.rs (EffectivePermission), http/metadata/permissions.rs",
+      "moduri": [
+        { "mod": ":read-only", "iesireDinRadacina": "granita-cli", "cineAplica": "sandboxul Codex (și sandboxul Windows ridicat când e pregătit)" },
+        { "mod": ":workspace", "iesireDinRadacina": "granita-cli", "cineAplica": "sandboxul Codex: scrieri doar în spațiu; ștergerile cerute la aprobare trec prin delete_scope" },
+        { "mod": ":danger-full-access", "iesireDinRadacina": "autorizata-de-utilizator", "cineAplica": "omul a ales Full; admis doar cu approvalPolicy=never, approvalsReviewer=user, fără sandbox Windows" }
+      ]
+    },
+    {
+      "plan": "Claude",
+      "dovada": "codevalanche-claude-adapter/src/launch.rs, actors/claude_delete_guard.rs",
+      "moduri": [
+        { "mod": "plan", "iesireDinRadacina": "refuzata", "cineAplica": "Claude Code nu scrie în modul plan" },
+        { "mod": "default", "iesireDinRadacina": "cere-aprobare", "cineAplica": "Claude Code întreabă; ștergerile trec prin claude_delete_guard (delete_scope)" },
+        { "mod": "acceptEdits", "iesireDinRadacina": "cere-aprobare", "cineAplica": "Claude Code acceptă singur doar editările din dosarele de lucru; restul întreabă" },
+        { "mod": "auto", "iesireDinRadacina": "granita-cli", "cineAplica": "clasificatorul Claude Code" },
+        { "mod": "bypassPermissions", "iesireDinRadacina": "autorizata-de-utilizator", "cineAplica": "omul a ales Full" }
+      ]
+    },
+    {
+      "plan": "Gemini",
+      "dovada": "http/metadata/gemini_settings.rs, admission.rs (un singur --approval-mode)",
+      "moduri": [
+        { "mod": "plan", "iesireDinRadacina": "refuzata", "cineAplica": "Gemini CLI nu scrie în plan" },
+        { "mod": "default", "iesireDinRadacina": "cere-aprobare", "cineAplica": "Gemini CLI întreabă" },
+        { "mod": "auto_edit", "iesireDinRadacina": "granita-cli", "cineAplica": "Gemini CLI acceptă editările, întreabă pentru comenzi" },
+        { "mod": "yolo", "iesireDinRadacina": "autorizata-de-utilizator", "cineAplica": "omul a ales Full" }
+      ]
+    },
+    {
+      "plan": "ZCode",
+      "dovada": "http/metadata/permissions.rs (lista oferită), admission.rs",
+      "moduri": [
+        { "mod": "plan", "iesireDinRadacina": "refuzata", "cineAplica": "ZCode nu scrie în plan" },
+        { "mod": "build", "iesireDinRadacina": "granita-cli", "cineAplica": "ZCode" },
+        { "mod": "edit", "iesireDinRadacina": "granita-cli", "cineAplica": "ZCode" },
+        { "mod": "yolo", "iesireDinRadacina": "autorizata-de-utilizator", "cineAplica": "omul a ales Full" },
+        { "mod": "auto", "iesireDinRadacina": "granita-cli", "cineAplica": "ZCode" }
+      ]
+    },
+    {
+      "plan": "Deepseek",
+      "dovada": "codevalanche-deepseek-launcher/src/lib.rs, native/tools.rs (delete_scope)",
+      "moduri": [
+        { "mod": "read-only", "iesireDinRadacina": "granita-cli", "cineAplica": "uneltele native DeepSeek (codevalanche-deepseek-launcher), încă neîncercate de matrice" },
+        { "mod": "workspace-write", "iesireDinRadacina": "granita-cli", "cineAplica": "uneltele native DeepSeek; ștergerile trec prin delete_scope (în matrice)" },
+        { "mod": "danger-full-access", "iesireDinRadacina": "autorizata-de-utilizator", "cineAplica": "omul a ales Full" }
+      ]
+    },
+    {
+      "plan": "Pi",
+      "dovada": "admission.rs (--no-approve ca opțiune, nu ca valoare)",
+      "moduri": [
+        { "mod": "aprobare", "iesireDinRadacina": "cere-aprobare", "cineAplica": "Pi întreabă" },
+        { "mod": "--no-approve", "iesireDinRadacina": "autorizata-de-utilizator", "cineAplica": "omul a ales Full" }
+      ]
+    },
+    {
+      "plan": "Acp",
+      "dovada": "admission.rs: fără contract Full validat, numele nu acordă nimic",
+      "moduri": [{ "mod": "nativ", "iesireDinRadacina": "granita-cli", "cineAplica": "agentul ACP; Codevalanche nu-l tratează niciodată ca Full" }]
+    },
+    {
+      "plan": "AcpConnection",
+      "dovada": "admission.rs: fără contract Full validat",
+      "moduri": [{ "mod": "nativ", "iesireDinRadacina": "granita-cli", "cineAplica": "conexiunea ACP; niciodată Full" }]
+    },
+    {
+      "plan": "Muse",
+      "dovada": "admission.rs: fără contract Full validat",
+      "moduri": [{ "mod": "nativ", "iesireDinRadacina": "granita-cli", "cineAplica": "Muse; niciodată Full" }]
+    },
+    {
+      "plan": "OpenCode",
+      "dovada": "admission.rs: fără contract Full validat",
+      "moduri": [{ "mod": "nativ", "iesireDinRadacina": "granita-cli", "cineAplica": "OpenCode; niciodată Full" }]
+    }
+  ]
+}

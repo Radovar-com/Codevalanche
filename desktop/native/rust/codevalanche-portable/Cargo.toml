@@ -1,0 +1,26 @@
+[package]
+name = "codevalanche-portable"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+codevalanche-platform-core = { path = "../codevalanche-platform/core" }
+codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-conversations = { path = "../codevalanche-conversations" }
+codevalanche-projects = { path = "../codevalanche-projects" }
+codevalanche-store = { path = "../codevalanche-store" }
+codevalanche-redaction = { path = "../codevalanche-redaction" }
+codevalanche-settings-domain = { path = "../../../domains/settings" }
+rusqlite = { version = "=0.41.1", features = ["bundled"] }
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+base64.workspace = true
+
+codevalanche-agent-runtime = { path = "../codevalanche-agent-runtime" }
+codevalanche-ai-connections = { path = "../codevalanche-ai-connections", features = ["connections"] }
+
+[dev-dependencies]
+codevalanche-missions = { path = "../codevalanche-missions" }

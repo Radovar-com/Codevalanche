@@ -1,0 +1,5360 @@
+{
+  "generatedBy": "scripts/astra131/generate-domain-vectors.mts",
+  "now": "2026-10-27T12:34:56.789Z",
+  "nowMs": 1793104496789,
+  "rootPlaceholder": "<root>",
+  "standaloneDir": "<root>/app/.next/standalone",
+  "sessions": {
+    "local-owner": {
+      "tenantId": "local-dev",
+      "userId": "local-user"
+    },
+    "offline-account": {
+      "tenantId": "acct-1363a51739dc55a9",
+      "userId": "account-subject-0001"
+    }
+  },
+  "vectors": [
+    {
+      "name": "visual-frame",
+      "route": "VisualFrame",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob: https:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; sandbox allow-scripts",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff"
+        },
+        "bodyBase64": "PCFkb2N0eXBlIGh0bWw+CjxodG1sPjxoZWFkPjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij48bWV0YSBuYW1lPSJ2aWV3cG9ydCIgY29udGVudD0id2lkdGg9ZGV2aWNlLXdpZHRoLGluaXRpYWwtc2NhbGU9MSI+PC9oZWFkPgo8Ym9keT48c2NyaXB0PgooZnVuY3Rpb24gKCkgewogIHZhciBNQVggPSAyNzAzMzY7CiAgZnVuY3Rpb24gb25NZXNzYWdlKGV2ZW50KSB7CiAgICBpZiAoZXZlbnQuc291cmNlICE9PSB3aW5kb3cucGFyZW50KSByZXR1cm47CiAgICB2YXIgZGF0YSA9IGV2ZW50LmRhdGE7CiAgICBpZiAoIWRhdGEgfHwgZGF0YS50eXBlICE9PSAiY3YtdmlzdWFsLXJlbmRlciIgfHwgdHlwZW9mIGRhdGEuZG9jdW1lbnQgIT09ICJzdHJpbmciIHx8IGRhdGEuZG9jdW1lbnQubGVuZ3RoID4gTUFYKSByZXR1cm47CiAgICB3aW5kb3cucmVtb3ZlRXZlbnRMaXN0ZW5lcigibWVzc2FnZSIsIG9uTWVzc2FnZSk7CiAgICBkb2N1bWVudC5vcGVuKCk7CiAgICBkb2N1bWVudC53cml0ZShkYXRhLmRvY3VtZW50KTsKICAgIGRvY3VtZW50LmNsb3NlKCk7CiAgfQogIHdpbmRvdy5hZGRFdmVudExpc3RlbmVyKCJtZXNzYWdlIiwgb25NZXNzYWdlKTsKfSkoKTsKPC9zY3JpcHQ+PC9ib2R5PjwvaHRtbD4="
+      }
+    },
+    {
+      "name": "visual-frame offline account",
+      "route": "VisualFrame",
+      "session": "offline-account",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-security-policy": "default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob: https:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; sandbox allow-scripts",
+          "content-type": "text/html; charset=utf-8",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff"
+        },
+        "bodyBase64": "PCFkb2N0eXBlIGh0bWw+CjxodG1sPjxoZWFkPjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij48bWV0YSBuYW1lPSJ2aWV3cG9ydCIgY29udGVudD0id2lkdGg9ZGV2aWNlLXdpZHRoLGluaXRpYWwtc2NhbGU9MSI+PC9oZWFkPgo8Ym9keT48c2NyaXB0PgooZnVuY3Rpb24gKCkgewogIHZhciBNQVggPSAyNzAzMzY7CiAgZnVuY3Rpb24gb25NZXNzYWdlKGV2ZW50KSB7CiAgICBpZiAoZXZlbnQuc291cmNlICE9PSB3aW5kb3cucGFyZW50KSByZXR1cm47CiAgICB2YXIgZGF0YSA9IGV2ZW50LmRhdGE7CiAgICBpZiAoIWRhdGEgfHwgZGF0YS50eXBlICE9PSAiY3YtdmlzdWFsLXJlbmRlciIgfHwgdHlwZW9mIGRhdGEuZG9jdW1lbnQgIT09ICJzdHJpbmciIHx8IGRhdGEuZG9jdW1lbnQubGVuZ3RoID4gTUFYKSByZXR1cm47CiAgICB3aW5kb3cucmVtb3ZlRXZlbnRMaXN0ZW5lcigibWVzc2FnZSIsIG9uTWVzc2FnZSk7CiAgICBkb2N1bWVudC5vcGVuKCk7CiAgICBkb2N1bWVudC53cml0ZShkYXRhLmRvY3VtZW50KTsKICAgIGRvY3VtZW50LmNsb3NlKCk7CiAgfQogIHdpbmRvdy5hZGRFdmVudExpc3RlbmVyKCJtZXNzYWdlIiwgb25NZXNzYWdlKTsKfSkoKTsKPC9zY3JpcHQ+PC9ib2R5PjwvaHRtbD4="
+      }
+    },
+    {
+      "name": "notices missing",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 404,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6ZmFsc2UsImVycm9yIjoidGhpcmRfcGFydHlfbm90aWNlc191bmF2YWlsYWJsZSJ9"
+      }
+    },
+    {
+      "name": "notices build-info copy",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "Build notices\n",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "QnVpbGQgbm90aWNlcwo="
+      }
+    },
+    {
+      "name": "notices repository copy",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "Repository notices\n",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "UmVwb3NpdG9yeSBub3RpY2VzCg=="
+      }
+    },
+    {
+      "name": "notices build-info before repository copy",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "first",
+              1
+            ]
+          ]
+        },
+        {
+          "path": "app/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "second",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "Zmlyc3Q="
+      }
+    },
+    {
+      "name": "notices empty file",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": ""
+      }
+    },
+    {
+      "name": "notices byte order mark",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "﻿Notices with a BOM\r\n",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "77u/Tm90aWNlcyB3aXRoIGEgQk9NDQo="
+      }
+    },
+    {
+      "name": "notices NUL bytes",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "base64": "YQBiAAAK"
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "YQBiAAAK"
+      }
+    },
+    {
+      "name": "notices malformed UTF-8",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "base64": "Yf9iwyjigmPwn5hB7aCAwK/0kICA4oKsgPCfmIDD"
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "Ye+/vWLvv70o77+9Y++/vUHvv73vv73vv73vv73vv73vv73vv73vv73vv73igqzvv73wn5iA77+9"
+      }
+    },
+    {
+      "name": "notices symlink skipped",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "elsewhere.txt",
+          "parts": [
+            [
+              "linked",
+              1
+            ]
+          ]
+        },
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "symlink": "<root>/elsewhere.txt"
+        },
+        {
+          "path": "app/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "after the link",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "YWZ0ZXIgdGhlIGxpbms="
+      }
+    },
+    {
+      "name": "notices symlink only",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "elsewhere.txt",
+          "parts": [
+            [
+              "linked",
+              1
+            ]
+          ]
+        },
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "symlink": "<root>/elsewhere.txt"
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 404,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6ZmFsc2UsImVycm9yIjoidGhpcmRfcGFydHlfbm90aWNlc191bmF2YWlsYWJsZSJ9"
+      }
+    },
+    {
+      "name": "notices directory skipped",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "directory": true
+        },
+        {
+          "path": "app/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "after the directory",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "YWZ0ZXIgdGhlIGRpcmVjdG9yeQ=="
+      }
+    },
+    {
+      "name": "notices exactly 32 MiB",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "n",
+              33554432
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyLength": 33554432,
+        "bodySha256": "4cf9be616635ac12883dc6f0a17ca0e5a8e1161cfaa77fcfdc472eee81d54f5c"
+      }
+    },
+    {
+      "name": "notices over 32 MiB skipped",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "n",
+              33554433
+            ]
+          ]
+        },
+        {
+          "path": "app/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "within the bound",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "d2l0aGluIHRoZSBib3VuZA=="
+      }
+    },
+    {
+      "name": "notices packaged path precedence",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH": "<root>/resources/app"
+      },
+      "files": [
+        {
+          "path": "resources/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "packaged",
+              1
+            ]
+          ]
+        },
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "build",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "cGFja2FnZWQ="
+      }
+    },
+    {
+      "name": "notices packaged path without a file",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH": "<root>/resources/app"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "build",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 404,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6ZmFsc2UsImVycm9yIjoidGhpcmRfcGFydHlfbm90aWNlc191bmF2YWlsYWJsZSJ9"
+      }
+    },
+    {
+      "name": "notices packaged path relative to the working directory",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH": "resources/app"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/resources/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "relative",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "cmVsYXRpdmU="
+      }
+    },
+    {
+      "name": "notices packaged path padded",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH": " <root>/resources/app\t"
+      },
+      "files": [
+        {
+          "path": "resources/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "padded",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "cGFkZGVk"
+      }
+    },
+    {
+      "name": "notices packaged path blank",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH": "  "
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/desktop/src-tauri/build-info/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "blank packaged path",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "YmxhbmsgcGFja2FnZWQgcGF0aA=="
+      }
+    },
+    {
+      "name": "notices packaged path with dot segments",
+      "route": "ThirdPartyNotices",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH": "<root>/missing/../resources/./app"
+      },
+      "files": [
+        {
+          "path": "resources/THIRD-PARTY-NOTICES.txt",
+          "parts": [
+            [
+              "dotted",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "bodyBase64": "ZG90dGVk"
+      }
+    },
+    {
+      "name": "studio missing",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJsYXN0TW9kZWxDaG9pY2VQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbXSwic2lkZWJhckNvbGxhcHNlZCI6bnVsbCwic2lkZWJhck9yZ2FuaXplclN0YXRlIjpudWxsLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0yN1QxMjozNDo1Ni43ODlaIn19"
+      }
+    },
+    {
+      "name": "studio private document",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbInByb2plY3QtYSJdLCJzaWRlYmFyQ29sbGFwc2VkIjp0cnVlLCJzaWRlYmFyT3JnYW5pemVyU3RhdGUiOiJ7XCJncm91cHNcIjpbXX0iLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0wMVQwODowMDowMC4wMDBaIn19"
+      }
+    },
+    {
+      "name": "studio legacy document",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":false,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbInByb2plY3QtYSJdLCJzaWRlYmFyQ29sbGFwc2VkIjpmYWxzZSwic2lkZWJhck9yZ2FuaXplclN0YXRlIjoie1wiZ3JvdXBzXCI6W119IiwicmVuZGVyZXJQcmVmZXJlbmNlcyI6e30sInVwZGF0ZWRBdCI6IjIwMjYtMTAtMDFUMDg6MDA6MDAuMDAwWiJ9fQ=="
+      }
+    },
+    {
+      "name": "studio private before legacy",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        },
+        {
+          "path": "workspaces/local-dev/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":false,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbInByb2plY3QtYSJdLCJzaWRlYmFyQ29sbGFwc2VkIjp0cnVlLCJzaWRlYmFyT3JnYW5pemVyU3RhdGUiOiJ7XCJncm91cHNcIjpbXX0iLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0wMVQwODowMDowMC4wMDBaIn19"
+      }
+    },
+    {
+      "name": "studio invalid private does not fall back",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{bad",
+              1
+            ]
+          ]
+        },
+        {
+          "path": "workspaces/local-dev/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJsYXN0TW9kZWxDaG9pY2VQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbXSwic2lkZWJhckNvbGxhcHNlZCI6bnVsbCwic2lkZWJhck9yZ2FuaXplclN0YXRlIjpudWxsLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0yN1QxMjozNDo1Ni43ODlaIn19"
+      }
+    },
+    {
+      "name": "studio invalid legacy",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/studio-ui-state.json",
+          "parts": [
+            [
+              "[1,",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJsYXN0TW9kZWxDaG9pY2VQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbXSwic2lkZWJhckNvbGxhcHNlZCI6bnVsbCwic2lkZWJhck9yZ2FuaXplclN0YXRlIjpudWxsLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0yN1QxMjozNDo1Ni43ODlaIn19"
+      }
+    },
+    {
+      "name": "studio subject mismatch",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"someone-else\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJsYXN0TW9kZWxDaG9pY2VQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbXSwic2lkZWJhckNvbGxhcHNlZCI6bnVsbCwic2lkZWJhck9yZ2FuaXplclN0YXRlIjpudWxsLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0yN1QxMjozNDo1Ni43ODlaIn19"
+      }
+    },
+    {
+      "name": "studio tenant mismatch",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"other-tenant\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJsYXN0TW9kZWxDaG9pY2VQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbXSwic2lkZWJhckNvbGxhcHNlZCI6bnVsbCwic2lkZWJhck9yZ2FuaXplclN0YXRlIjpudWxsLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0yN1QxMjozNDo1Ni43ODlaIn19"
+      }
+    },
+    {
+      "name": "studio schema violation",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":2,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJsYXN0TW9kZWxDaG9pY2VQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbXSwic2lkZWJhckNvbGxhcHNlZCI6bnVsbCwic2lkZWJhck9yZ2FuaXplclN0YXRlIjpudWxsLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0yN1QxMjozNDo1Ni43ODlaIn19"
+      }
+    },
+    {
+      "name": "studio large document",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"collapsedProjectIds\":[",
+              1
+            ],
+            [
+              "\"project-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",",
+              1999
+            ],
+            [
+              "\"project-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"],\"sidebarOrganizerState\":\"",
+              1
+            ],
+            [
+              "\\u0000é🧊\\ud800 x\\\"",
+              24000
+            ],
+            [
+              "\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\",\"unknownField\":[1e2,-0,0.1]}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyLength": 982258,
+        "bodySha256": "2d34a3c43ec15f5af53af1c93e806cd7dccb7c72b8ba32df8106d68bc1599d77"
+      }
+    },
+    {
+      "name": "studio document over the size bound",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"pad\":\"",
+              1
+            ],
+            [
+              "p",
+              4194304
+            ],
+            [
+              "\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJsYXN0TW9kZWxDaG9pY2VQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbXSwic2lkZWJhckNvbGxhcHNlZCI6bnVsbCwic2lkZWJhck9yZ2FuaXplclN0YXRlIjpudWxsLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0yN1QxMjozNDo1Ni43ODlaIn19"
+      }
+    },
+    {
+      "name": "studio private path is a directory",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "directory": true
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 500,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6ZmFsc2UsImVycm9yIjoiRUlTRElSOiBpbGxlZ2FsIG9wZXJhdGlvbiBvbiBhIGRpcmVjdG9yeSwgcmVhZCJ9"
+      }
+    },
+    {
+      "name": "studio offline account",
+      "route": "StudioUiState",
+      "session": "offline-account",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/acct-1363a51739dc55a9/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"acct-1363a51739dc55a9\",\"userId\":\"account-subject-0001\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImFjY3QtMTM2M2E1MTczOWRjNTVhOSIsInVzZXJJZCI6ImFjY291bnQtc3ViamVjdC0wMDAxIiwibGFzdE1vZGVsUHJlZmVyZW5jZSI6bnVsbCwiY29sbGFwc2VkUHJvamVjdElkcyI6WyJwcm9qZWN0LWEiXSwic2lkZWJhckNvbGxhcHNlZCI6dHJ1ZSwic2lkZWJhck9yZ2FuaXplclN0YXRlIjoie1wiZ3JvdXBzXCI6W119IiwicmVuZGVyZXJQcmVmZXJlbmNlcyI6e30sInVwZGF0ZWRBdCI6IjIwMjYtMTAtMDFUMDg6MDA6MDAuMDAwWiJ9fQ=="
+      }
+    },
+    {
+      "name": "studio tenant-scoped workspace root",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/LOCAL-DEV",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "LOCAL-DEV/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbInByb2plY3QtYSJdLCJzaWRlYmFyQ29sbGFwc2VkIjp0cnVlLCJzaWRlYmFyT3JnYW5pemVyU3RhdGUiOiJ7XCJncm91cHNcIjpbXX0iLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0wMVQwODowMDowMC4wMDBaIn19"
+      }
+    },
+    {
+      "name": "studio relative workspace root",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "relative-workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/relative-workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbInByb2plY3QtYSJdLCJzaWRlYmFyQ29sbGFwc2VkIjp0cnVlLCJzaWRlYmFyT3JnYW5pemVyU3RhdGUiOiJ7XCJncm91cHNcIjpbXX0iLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0wMVQwODowMDowMC4wMDBaIn19"
+      }
+    },
+    {
+      "name": "studio workspace root with dot segments",
+      "route": "StudioUiState",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": " <root>/missing/../workspaces/./ ",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "workspaces/local-dev/.creator-private/studio-ui-state.json",
+          "parts": [
+            [
+              "{\"schemaVersion\":1,\"tenantId\":\"local-dev\",\"userId\":\"local-user\",\"lastModelPreference\":null,\"collapsedProjectIds\":[\"project-a\"],\"sidebarCollapsed\":true,\"sidebarOrganizerState\":\"{\\\"groups\\\":[]}\",\"rendererPreferences\":{},\"updatedAt\":\"2026-10-01T08:00:00.000Z\"}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3R1ZGlvVWlTdGF0ZSI6eyJzY2hlbWFWZXJzaW9uIjoxLCJ0ZW5hbnRJZCI6ImxvY2FsLWRldiIsInVzZXJJZCI6ImxvY2FsLXVzZXIiLCJsYXN0TW9kZWxQcmVmZXJlbmNlIjpudWxsLCJjb2xsYXBzZWRQcm9qZWN0SWRzIjpbInByb2plY3QtYSJdLCJzaWRlYmFyQ29sbGFwc2VkIjp0cnVlLCJzaWRlYmFyT3JnYW5pemVyU3RhdGUiOiJ7XCJncm91cHNcIjpbXX0iLCJyZW5kZXJlclByZWZlcmVuY2VzIjp7fSwidXBkYXRlZEF0IjoiMjAyNi0xMC0wMVQwODowMDowMC4wMDBaIn19"
+      }
+    },
+    {
+      "name": "flags missing",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjpudWxsLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOmZhbHNlLCJzb3VyY2UiOiJkZWZhdWx0In19fQ=="
+      }
+    },
+    {
+      "name": "flags local choice",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "user-data/feature-flags.json",
+          "parts": [
+            [
+              "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjp0cnVlLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOmZhbHNlLCJzb3VyY2UiOiJkZWZhdWx0In19fQ=="
+      }
+    },
+    {
+      "name": "flags byte order mark and duplicate keys",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "user-data/feature-flags.json",
+          "parts": [
+            [
+              "﻿{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":false,\"phoneCompanion\":true}}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjp0cnVlLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOmZhbHNlLCJzb3VyY2UiOiJkZWZhdWx0In19fQ=="
+      }
+    },
+    {
+      "name": "flags damaged",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "user-data/feature-flags.json",
+          "parts": [
+            [
+              "{bad",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjpudWxsLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOmZhbHNlLCJzb3VyY2UiOiJkZWZhdWx0In19fQ=="
+      }
+    },
+    {
+      "name": "flags wrong schema",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [
+        {
+          "path": "user-data/feature-flags.json",
+          "parts": [
+            [
+              "{\"schema\":\"future\",\"flags\":{\"phoneCompanion\":true}}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjpudWxsLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOmZhbHNlLCJzb3VyY2UiOiJkZWZhdWx0In19fQ=="
+      }
+    },
+    {
+      "name": "flags environment override on",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_FEATURE_PHONE_COMPANION": "1"
+      },
+      "files": [],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6dHJ1ZSwibG9jYWxDaG9pY2UiOm51bGwsImRlZmF1bHRFbmFibGVkIjpmYWxzZSwicmVtb3RlbHlEaXNhYmxlZCI6ZmFsc2UsInNvdXJjZSI6ImVudmlyb25tZW50In19fQ=="
+      }
+    },
+    {
+      "name": "flags environment override off over a local choice",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_FEATURE_PHONE_COMPANION": "0"
+      },
+      "files": [
+        {
+          "path": "user-data/feature-flags.json",
+          "parts": [
+            [
+              "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjp0cnVlLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOmZhbHNlLCJzb3VyY2UiOiJlbnZpcm9ubWVudCJ9fX0="
+      }
+    },
+    {
+      "name": "flags environment override unparsed",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_FEATURE_PHONE_COMPANION": "maybe"
+      },
+      "files": [],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjpudWxsLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOmZhbHNlLCJzb3VyY2UiOiJkZWZhdWx0In19fQ=="
+      }
+    },
+    {
+      "name": "flags remotely disabled",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_FEATURE_PHONE_COMPANION": "1"
+      },
+      "files": [
+        {
+          "path": "user-data/feature-flags.json",
+          "parts": [
+            [
+              "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+              1
+            ]
+          ]
+        }
+      ],
+      "remote": "disabled",
+      "live": {
+        "phoneCompanionRemoteDisabled": true
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjp0cnVlLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOnRydWUsInNvdXJjZSI6InJlbW90ZSJ9fX0="
+      }
+    },
+    {
+      "name": "flags remotely enabled",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_FEATURE_PHONE_COMPANION": "1"
+      },
+      "files": [
+        {
+          "path": "user-data/feature-flags.json",
+          "parts": [
+            [
+              "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+              1
+            ]
+          ]
+        }
+      ],
+      "remote": "enabled",
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6dHJ1ZSwibG9jYWxDaG9pY2UiOnRydWUsImRlZmF1bHRFbmFibGVkIjpmYWxzZSwicmVtb3RlbHlEaXNhYmxlZCI6ZmFsc2UsInNvdXJjZSI6ImVudmlyb25tZW50In19fQ=="
+      }
+    },
+    {
+      "name": "flags relative user data directory",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "user-data"
+      },
+      "files": [
+        {
+          "path": "app/.next/standalone/user-data/feature-flags.json",
+          "parts": [
+            [
+              "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjpudWxsLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOmZhbHNlLCJzb3VyY2UiOiJkZWZhdWx0In19fQ=="
+      }
+    },
+    {
+      "name": "flags user data directory padded with dot segments",
+      "route": "FeatureFlags",
+      "session": "local-owner",
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": " <root>/x/../user-data/. "
+      },
+      "files": [
+        {
+          "path": "user-data/feature-flags.json",
+          "parts": [
+            [
+              "{\"schema\":\"codevalanche.feature-flags@1\",\"flags\":{\"phoneCompanion\":true}}",
+              1
+            ]
+          ]
+        }
+      ],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store, max-age=0",
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwiZmxhZ3MiOnsicGhvbmVDb21wYW5pb24iOnsiZW5hYmxlZCI6ZmFsc2UsImxvY2FsQ2hvaWNlIjp0cnVlLCJkZWZhdWx0RW5hYmxlZCI6ZmFsc2UsInJlbW90ZWx5RGlzYWJsZWQiOmZhbHNlLCJzb3VyY2UiOiJkZWZhdWx0In19fQ=="
+      }
+    },
+    {
+      "name": "health journal not configured",
+      "route": "Health",
+      "session": null,
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data"
+      },
+      "files": [],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3RhdHVzIjoicGFzcyIsInRpbWVzdGFtcCI6IjIwMjYtMTAtMjdUMTI6MzQ6NTYuNzg5WiIsInJlYWRpbmVzcyI6eyJhZ2VudEpvdXJuYWwiOiJub3RfY29uZmlndXJlZCJ9LCJjaGVja3MiOlt7Im5hbWUiOiJwcm9jZXNzIiwic3RhdHVzIjoicGFzcyJ9XX0="
+      }
+    },
+    {
+      "name": "health journal root blank",
+      "route": "Health",
+      "session": null,
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": " \t"
+      },
+      "files": [],
+      "live": {
+        "phoneCompanionRemoteDisabled": false
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3RhdHVzIjoicGFzcyIsInRpbWVzdGFtcCI6IjIwMjYtMTAtMjdUMTI6MzQ6NTYuNzg5WiIsInJlYWRpbmVzcyI6eyJhZ2VudEpvdXJuYWwiOiJub3RfY29uZmlndXJlZCJ9LCJjaGVja3MiOlt7Im5hbWUiOiJwcm9jZXNzIiwic3RhdHVzIjoicGFzcyJ9XX0="
+      }
+    },
+    {
+      "name": "health journal not_started",
+      "route": "Health",
+      "session": null,
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<root>/journal"
+      },
+      "files": [],
+      "journal": "not_started",
+      "live": {
+        "phoneCompanionRemoteDisabled": false,
+        "journalPreparation": "not_started"
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3RhdHVzIjoicGFzcyIsInRpbWVzdGFtcCI6IjIwMjYtMTAtMjdUMTI6MzQ6NTYuNzg5WiIsInJlYWRpbmVzcyI6eyJhZ2VudEpvdXJuYWwiOiJub3Rfc3RhcnRlZCJ9LCJjaGVja3MiOlt7Im5hbWUiOiJwcm9jZXNzIiwic3RhdHVzIjoicGFzcyJ9XX0="
+      }
+    },
+    {
+      "name": "health journal preparing",
+      "route": "Health",
+      "session": null,
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<root>/journal"
+      },
+      "files": [],
+      "journal": "preparing",
+      "live": {
+        "phoneCompanionRemoteDisabled": false,
+        "journalPreparation": "preparing"
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3RhdHVzIjoicGFzcyIsInRpbWVzdGFtcCI6IjIwMjYtMTAtMjdUMTI6MzQ6NTYuNzg5WiIsInJlYWRpbmVzcyI6eyJhZ2VudEpvdXJuYWwiOiJwcmVwYXJpbmcifSwiY2hlY2tzIjpbeyJuYW1lIjoicHJvY2VzcyIsInN0YXR1cyI6InBhc3MifV19"
+      }
+    },
+    {
+      "name": "health journal ready",
+      "route": "Health",
+      "session": null,
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<root>/journal"
+      },
+      "files": [],
+      "journal": "ready",
+      "live": {
+        "phoneCompanionRemoteDisabled": false,
+        "journalPreparation": "ready"
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3RhdHVzIjoicGFzcyIsInRpbWVzdGFtcCI6IjIwMjYtMTAtMjdUMTI6MzQ6NTYuNzg5WiIsInJlYWRpbmVzcyI6eyJhZ2VudEpvdXJuYWwiOiJyZWFkeSJ9LCJjaGVja3MiOlt7Im5hbWUiOiJwcm9jZXNzIiwic3RhdHVzIjoicGFzcyJ9XX0="
+      }
+    },
+    {
+      "name": "health journal failed",
+      "route": "Health",
+      "session": null,
+      "env": {
+        "CODEVALANCHE_WORKSPACE_ROOT": "<root>/workspaces",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<root>/user-data",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<root>/journal"
+      },
+      "files": [],
+      "journal": "failed",
+      "live": {
+        "phoneCompanionRemoteDisabled": false,
+        "journalPreparation": "failed"
+      },
+      "node": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bodyBase64": "eyJvayI6dHJ1ZSwic3RhdHVzIjoicGFzcyIsInRpbWVzdGFtcCI6IjIwMjYtMTAtMjdUMTI6MzQ6NTYuNzg5WiIsInJlYWRpbmVzcyI6eyJhZ2VudEpvdXJuYWwiOiJmYWlsZWQifSwiY2hlY2tzIjpbeyJuYW1lIjoicHJvY2VzcyIsInN0YXR1cyI6InBhc3MifV19"
+      }
+    }
+  ],
+  "storagePaths": [
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "local-dev",
+      "node": {
+        "root": "<root>/workspaces/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "acct-1363a51739dc55a9",
+      "node": {
+        "root": "<root>/workspaces/acct-1363a51739dc55a9"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": ".",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "..",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a/b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a\\b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a:b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a*b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a?b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a|b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a\"b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a<b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a>b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "a\u0001b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "\ttenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": " tenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "tenant.",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "con",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "CON",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "con.txt",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "Nul.tar.gz",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "conin$",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "CONOUT$.x",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "com0",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "com9",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "LPT1",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "lpt1.log",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "com10",
+      "node": {
+        "root": "<root>/workspaces/com10"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "comx",
+      "node": {
+        "root": "<root>/workspaces/comx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "console",
+      "node": {
+        "root": "<root>/workspaces/console"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "aux-tenant",
+      "node": {
+        "root": "<root>/workspaces/aux-tenant"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "root": "<root>/workspaces/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "café",
+      "node": {
+        "root": "<root>/workspaces/café"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "com¹",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "Kelvin",
+      "node": {
+        "root": "<root>/workspaces/Kelvin"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "LOCAL-DEV",
+      "node": {
+        "root": "<root>/workspaces/LOCAL-DEV"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces",
+      "tenantId": "Local-Dev",
+      "node": {
+        "root": "<root>/workspaces/Local-Dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "local-dev",
+      "node": {
+        "root": "<root>/workspaces/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "acct-1363a51739dc55a9",
+      "node": {
+        "root": "<root>/workspaces/acct-1363a51739dc55a9"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": ".",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "..",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a/b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a\\b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a:b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a*b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a?b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a|b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a\"b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a<b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a>b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "a\u0001b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "\ttenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": " tenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "tenant.",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "con",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "CON",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "con.txt",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "Nul.tar.gz",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "conin$",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "CONOUT$.x",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "com0",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "com9",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "LPT1",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "lpt1.log",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "com10",
+      "node": {
+        "root": "<root>/workspaces/com10"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "comx",
+      "node": {
+        "root": "<root>/workspaces/comx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "console",
+      "node": {
+        "root": "<root>/workspaces/console"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "aux-tenant",
+      "node": {
+        "root": "<root>/workspaces/aux-tenant"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "root": "<root>/workspaces/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "café",
+      "node": {
+        "root": "<root>/workspaces/café"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "com¹",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "Kelvin",
+      "node": {
+        "root": "<root>/workspaces/Kelvin"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "LOCAL-DEV",
+      "node": {
+        "root": "<root>/workspaces/LOCAL-DEV"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/workspaces/",
+      "tenantId": "Local-Dev",
+      "node": {
+        "root": "<root>/workspaces/Local-Dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "local-dev",
+      "node": {
+        "root": "<root>/workspaces/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "acct-1363a51739dc55a9",
+      "node": {
+        "root": "<root>/workspaces/acct-1363a51739dc55a9"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": ".",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "..",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a/b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a\\b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a:b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a*b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a?b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a|b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a\"b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a<b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a>b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "a\u0001b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "\ttenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": " tenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "tenant.",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "con",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "CON",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "con.txt",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "Nul.tar.gz",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "conin$",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "CONOUT$.x",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "com0",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "com9",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "LPT1",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "lpt1.log",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "com10",
+      "node": {
+        "root": "<root>/workspaces/com10"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "comx",
+      "node": {
+        "root": "<root>/workspaces/comx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "console",
+      "node": {
+        "root": "<root>/workspaces/console"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "aux-tenant",
+      "node": {
+        "root": "<root>/workspaces/aux-tenant"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "root": "<root>/workspaces/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "café",
+      "node": {
+        "root": "<root>/workspaces/café"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "com¹",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "Kelvin",
+      "node": {
+        "root": "<root>/workspaces/Kelvin"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "LOCAL-DEV",
+      "node": {
+        "root": "<root>/workspaces/LOCAL-DEV"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/a/../workspaces",
+      "tenantId": "Local-Dev",
+      "node": {
+        "root": "<root>/workspaces/Local-Dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "local-dev",
+      "node": {
+        "root": "<root>/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "acct-1363a51739dc55a9",
+      "node": {
+        "root": "<root>/local-dev/acct-1363a51739dc55a9"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": ".",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "..",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a/b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a\\b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a:b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a*b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a?b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a|b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a\"b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a<b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a>b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "a\u0001b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "\ttenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": " tenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "tenant.",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "con",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "CON",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "con.txt",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "Nul.tar.gz",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "conin$",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "CONOUT$.x",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "com0",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "com9",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "LPT1",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "lpt1.log",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "com10",
+      "node": {
+        "root": "<root>/local-dev/com10"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "comx",
+      "node": {
+        "root": "<root>/local-dev/comx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "console",
+      "node": {
+        "root": "<root>/local-dev/console"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "aux-tenant",
+      "node": {
+        "root": "<root>/local-dev/aux-tenant"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "root": "<root>/local-dev/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "café",
+      "node": {
+        "root": "<root>/local-dev/café"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "com¹",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "Kelvin",
+      "node": {
+        "root": "<root>/local-dev/Kelvin"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "LOCAL-DEV",
+      "node": {
+        "root": "<root>/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/local-dev",
+      "tenantId": "Local-Dev",
+      "node": {
+        "root": "<root>/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "local-dev",
+      "node": {
+        "root": "<root>/kelvin/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "acct-1363a51739dc55a9",
+      "node": {
+        "root": "<root>/kelvin/acct-1363a51739dc55a9"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": ".",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "..",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a/b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a\\b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a:b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a*b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a?b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a|b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a\"b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a<b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a>b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "a\u0001b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "\ttenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": " tenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "tenant.",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "con",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "CON",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "con.txt",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "Nul.tar.gz",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "conin$",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "CONOUT$.x",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "com0",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "com9",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "LPT1",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "lpt1.log",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "com10",
+      "node": {
+        "root": "<root>/kelvin/com10"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "comx",
+      "node": {
+        "root": "<root>/kelvin/comx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "console",
+      "node": {
+        "root": "<root>/kelvin/console"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "aux-tenant",
+      "node": {
+        "root": "<root>/kelvin/aux-tenant"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "root": "<root>/kelvin/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "café",
+      "node": {
+        "root": "<root>/kelvin/café"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "com¹",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "Kelvin",
+      "node": {
+        "root": "<root>/kelvin"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "LOCAL-DEV",
+      "node": {
+        "root": "<root>/kelvin/LOCAL-DEV"
+      }
+    },
+    {
+      "workspaceRoot": "<root>/kelvin",
+      "tenantId": "Local-Dev",
+      "node": {
+        "root": "<root>/kelvin/Local-Dev"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "local-dev",
+      "node": {
+        "root": "/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "acct-1363a51739dc55a9",
+      "node": {
+        "root": "/acct-1363a51739dc55a9"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": ".",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "..",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a/b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a\\b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a:b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a*b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a?b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a|b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a\"b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a<b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a>b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "a\u0001b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "\ttenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": " tenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "tenant.",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "con",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "CON",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "con.txt",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "Nul.tar.gz",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "conin$",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "CONOUT$.x",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "com0",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "com9",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "LPT1",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "lpt1.log",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "com10",
+      "node": {
+        "root": "/com10"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "comx",
+      "node": {
+        "root": "/comx"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "console",
+      "node": {
+        "root": "/console"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "aux-tenant",
+      "node": {
+        "root": "/aux-tenant"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "root": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "café",
+      "node": {
+        "root": "/café"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "com¹",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "Kelvin",
+      "node": {
+        "root": "/Kelvin"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "LOCAL-DEV",
+      "node": {
+        "root": "/LOCAL-DEV"
+      }
+    },
+    {
+      "workspaceRoot": "/",
+      "tenantId": "Local-Dev",
+      "node": {
+        "root": "/Local-Dev"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "local-dev",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "acct-1363a51739dc55a9",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/acct-1363a51739dc55a9"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": ".",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "..",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a/b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a\\b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a:b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a*b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a?b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a|b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a\"b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a<b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a>b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "a\u0001b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "\ttenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": " tenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "tenant.",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "con",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "CON",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "con.txt",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "Nul.tar.gz",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "conin$",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "CONOUT$.x",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "com0",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "com9",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "LPT1",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "lpt1.log",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "com10",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/com10"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "comx",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/comx"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "console",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/console"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "aux-tenant",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/aux-tenant"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "café",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/café"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "com¹",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "Kelvin",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/Kelvin"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "LOCAL-DEV",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/LOCAL-DEV"
+      }
+    },
+    {
+      "workspaceRoot": "relative-root",
+      "tenantId": "Local-Dev",
+      "node": {
+        "root": "<root>/app/.next/standalone/relative-root/Local-Dev"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "local-dev",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "acct-1363a51739dc55a9",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/acct-1363a51739dc55a9"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": ".",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "..",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a/b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a\\b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a:b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a*b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a?b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a|b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a\"b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a<b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a>b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "a\u0001b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "\ttenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": " tenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "tenant.",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "con",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "CON",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "con.txt",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "Nul.tar.gz",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "conin$",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "CONOUT$.x",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "com0",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "com9",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "LPT1",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "lpt1.log",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "com10",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/com10"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "comx",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/comx"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "console",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/console"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "aux-tenant",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/aux-tenant"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "café",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/café"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "com¹",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "Kelvin",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/Kelvin"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "LOCAL-DEV",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/LOCAL-DEV"
+      }
+    },
+    {
+      "workspaceRoot": "   ",
+      "tenantId": "Local-Dev",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/Local-Dev"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "local-dev",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/local-dev"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "acct-1363a51739dc55a9",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/acct-1363a51739dc55a9"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": ".",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "..",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a/b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a\\b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a:b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a*b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a?b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a|b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a\"b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a<b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a>b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "a\u0001b",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "\ttenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": " tenant",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "tenant.",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "con",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "CON",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "con.txt",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "Nul.tar.gz",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "conin$",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "CONOUT$.x",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "com0",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "com9",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "LPT1",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "lpt1.log",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "com10",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/com10"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "comx",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/comx"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "console",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/console"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "aux-tenant",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/aux-tenant"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "café",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/café"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "com¹",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "tenant ",
+      "node": {
+        "error": "Tenant is not allowed."
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "Kelvin",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/Kelvin"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "LOCAL-DEV",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/LOCAL-DEV"
+      }
+    },
+    {
+      "workspaceRoot": "",
+      "tenantId": "Local-Dev",
+      "node": {
+        "root": "<root>/app/.next/standalone/.creator-workspaces/Local-Dev"
+      }
+    }
+  ],
+  "storagePathsWin32": {
+    "cwd": "C:\\Program Files\\Codevalanche\\resources\\app\\.next\\standalone",
+    "vectors": [
+      {
+        "workspaceRoot": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\Users\\user\\AppData\\Roaming\\Codevalanche\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "C:/Users/user/workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\Users\\user\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "C:/Users/user/workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\Users\\user\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "C:/Users/user/workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\Users\\user\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "C:/Users/user/workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:/Users/user/workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:/Users/user/workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:/Users/user/workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:/Users/user/workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:/Users/user/workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\Users\\user\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "c:\\Users\\user\\workspaces\\",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "c:\\Users\\user\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "c:\\Users\\user\\workspaces\\",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "c:\\Users\\user\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "c:\\Users\\user\\workspaces\\",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "c:\\Users\\user\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "c:\\Users\\user\\workspaces\\",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "c:\\Users\\user\\workspaces\\",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "c:\\Users\\user\\workspaces\\",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "c:\\Users\\user\\workspaces\\",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "c:\\Users\\user\\workspaces\\",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "c:\\Users\\user\\workspaces\\",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "c:\\Users\\user\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a\\..\\workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a\\..\\workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a\\..\\workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a\\..\\workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a\\..\\workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a\\..\\workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a\\..\\workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a\\..\\workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a\\..\\workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a/b\\.\\workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\a\\b\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a/b\\.\\workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\a\\b\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a/b\\.\\workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\a\\b\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a/b\\.\\workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a/b\\.\\workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a/b\\.\\workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a/b\\.\\workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a/b\\.\\workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\a/b\\.\\workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\a\\b\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\local-dev",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\local-dev",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\workspaces\\local-dev\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\local-dev",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\local-dev",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\local-dev",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\local-dev",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\local-dev",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\local-dev",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\local-dev",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\workspaces\\local-dev\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\LOCAL-DEV",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\LOCAL-DEV",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\workspaces\\LOCAL-DEV\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\LOCAL-DEV",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\LOCAL-DEV",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\LOCAL-DEV",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\LOCAL-DEV",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\LOCAL-DEV",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\LOCAL-DEV",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\workspaces\\LOCAL-DEV",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\workspaces\\LOCAL-DEV\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "C:\\",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:\\",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "D:\\data\\workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "D:\\data\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "D:\\data\\workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "D:\\data\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "D:\\data\\workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "D:\\data\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "D:\\data\\workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "D:\\data\\workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "D:\\data\\workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "D:\\data\\workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "D:\\data\\workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "D:\\data\\workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "D:\\data\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "\\\\server\\share\\workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "\\\\server\\share\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "\\\\server\\share\\workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "\\\\server\\share\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "\\\\server\\share\\workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "\\\\server\\share\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "\\\\server\\share\\workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\server\\share\\workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\server\\share\\workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\server\\share\\workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\server\\share\\workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\server\\share\\workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "\\\\server\\share\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "//server/share/workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "\\\\server\\share\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "//server/share/workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "\\\\server\\share\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "//server/share/workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "\\\\server\\share\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "//server/share/workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "//server/share/workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "//server/share/workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "//server/share/workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "//server/share/workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "//server/share/workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "\\\\server\\share\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "\\\\?\\C:\\workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "\\\\?\\C:\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "\\\\?\\C:\\workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "\\\\?\\C:\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "\\\\?\\C:\\workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "\\\\?\\C:\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "\\\\?\\C:\\workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\?\\C:\\workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\?\\C:\\workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\?\\C:\\workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\?\\C:\\workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\\\?\\C:\\workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "\\\\?\\C:\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "\\rooted\\workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\rooted\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "\\rooted\\workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\rooted\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "\\rooted\\workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\rooted\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "\\rooted\\workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\rooted\\workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\rooted\\workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\rooted\\workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\rooted\\workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "\\rooted\\workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\rooted\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "/rooted/workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\rooted\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "/rooted/workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\rooted\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "/rooted/workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\rooted\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "/rooted/workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "/rooted/workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "/rooted/workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "/rooted/workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "/rooted/workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "/rooted/workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\rooted\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "C:relative",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\Program Files\\Codevalanche\\resources\\app\\.next\\standalone\\relative\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "C:relative",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\Program Files\\Codevalanche\\resources\\app\\.next\\standalone\\relative\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "C:relative",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\Program Files\\Codevalanche\\resources\\app\\.next\\standalone\\relative\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "C:relative",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:relative",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:relative",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:relative",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:relative",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "C:relative",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\Program Files\\Codevalanche\\resources\\app\\.next\\standalone\\relative\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "relative\\workspaces",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\Program Files\\Codevalanche\\resources\\app\\.next\\standalone\\relative\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "relative\\workspaces",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\Program Files\\Codevalanche\\resources\\app\\.next\\standalone\\relative\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "relative\\workspaces",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\Program Files\\Codevalanche\\resources\\app\\.next\\standalone\\relative\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "relative\\workspaces",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "relative\\workspaces",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "relative\\workspaces",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "relative\\workspaces",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "relative\\workspaces",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "relative\\workspaces",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\Program Files\\Codevalanche\\resources\\app\\.next\\standalone\\relative\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "workspaceRoot": "  C:\\padded\\workspaces  ",
+        "tenantId": "local-dev",
+        "node": {
+          "root": "C:\\padded\\workspaces\\local-dev"
+        }
+      },
+      {
+        "workspaceRoot": "  C:\\padded\\workspaces  ",
+        "tenantId": "acct-1363a51739dc55a9",
+        "node": {
+          "root": "C:\\padded\\workspaces\\acct-1363a51739dc55a9"
+        }
+      },
+      {
+        "workspaceRoot": "  C:\\padded\\workspaces  ",
+        "tenantId": "LOCAL-DEV",
+        "node": {
+          "root": "C:\\padded\\workspaces\\LOCAL-DEV"
+        }
+      },
+      {
+        "workspaceRoot": "  C:\\padded\\workspaces  ",
+        "tenantId": "con",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "  C:\\padded\\workspaces  ",
+        "tenantId": "a:b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "  C:\\padded\\workspaces  ",
+        "tenantId": "a\\b",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "  C:\\padded\\workspaces  ",
+        "tenantId": "..",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "  C:\\padded\\workspaces  ",
+        "tenantId": "tenant.",
+        "node": {
+          "error": "Tenant is not allowed."
+        }
+      },
+      {
+        "workspaceRoot": "  C:\\padded\\workspaces  ",
+        "tenantId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "node": {
+          "root": "C:\\padded\\workspaces\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      }
+    ]
+  }
+}

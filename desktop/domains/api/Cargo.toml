@@ -1,0 +1,25 @@
+[package]
+workspace = "../../native/rust"
+name = "codevalanche-desktop-domain-api"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+codevalanche-desktop-host-domain = { path = "../host" }
+codevalanche-settings-domain = { path = "../settings" }
+codevalanche-automations-domain = { path = "../automations" }
+creator-native-updates = { path = "../updates" }
+codevalanche-local-host-domain = { path = "../local-host" }
+codevalanche-computer-use-domain = { path = "../computer-use" }
+serde_json = { version = "1", features = ["preserve_order"] }
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"
+codevalanche-computer-use-host = { path = "../../native/rust/computer-use/codevalanche-computer-use-host" }
+creator-native-updates = { path = "../updates", features = ["test-support"] }
+base64 = "0.22"
+ed25519-dalek = { version = "2", features = ["pkcs8", "pem"] }
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }

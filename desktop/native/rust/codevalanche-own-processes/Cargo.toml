@@ -1,0 +1,14 @@
+[package]
+name = "codevalanche-own-processes"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "The app's own process tree: enumeration with start-time identity, per-process CPU and memory, and ending one member by pid and start time."
+
+[dependencies]
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_System_Diagnostics_ToolHelp"] }

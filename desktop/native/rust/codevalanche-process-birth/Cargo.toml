@@ -1,0 +1,11 @@
+[package]
+name = "codevalanche-process-birth"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+# No dependencies, on purpose. Both callers -- `codevalanche-share-lease-addon`
+# (a Node addon, the offer's SENDER) and `codevalanche-native-host` (its
+# RECEIVER) -- declare their Win32 surface by hand instead of through
+# windows-sys. This crate keeps that shape, so neither caller gains a
+# dependency it did not already have.

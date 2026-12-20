@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T414 correction worker",
+      "instructions": "QA_T414_WORKER_HOLD. Wait in the active fixture turn."
+    }
+  ],
+  "rules": [
+    { "contains": "QA_T414_SEND_CORRECTION", "mode": "correction" },
+    { "contains": "QA_DELEGATE_T414", "mode": "delegate" },
+    { "contains": "QA_T414_WORKER_HOLD", "mode": "silent" }
+  ]
+}

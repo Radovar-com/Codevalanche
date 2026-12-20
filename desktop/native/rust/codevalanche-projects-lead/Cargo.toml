@@ -1,0 +1,13 @@
+[package]
+name = "codevalanche-projects-lead"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Projects / Lead domain (L6): control journal, state reducer and views, ported from lib/projects."
+
+[dependencies]
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+sha2.workspace = true
+ryu-js.workspace = true
+
+[dev-dependencies]

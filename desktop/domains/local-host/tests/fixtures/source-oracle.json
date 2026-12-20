@@ -1,0 +1,268 @@
+{
+  "launch": [
+    {
+      "input": "invalid",
+      "expectedJson": "[]"
+    },
+    {
+      "input": "null",
+      "expectedJson": "[]"
+    },
+    {
+      "input": "[]",
+      "expectedJson": "[]"
+    },
+    {
+      "input": "{\"configurations\":{}}",
+      "expectedJson": "[]"
+    },
+    {
+      "input": "﻿{\"configurations\":[{\"port\":\"3000\",\"name\":\"  Web\\u0000 server  \",\"url\":\"https://127.0.0.1:3000/private?q=1\"},{\"port\":3000},{\"port\":80,\"url\":\"https://foreign.example/\"}]}",
+      "expectedJson": "[{\"id\":\"launch-3000\",\"name\":\"Web server\",\"port\":3000,\"url\":\"https://127.0.0.1:3000/\",\"source\":\"launch.json\"},{\"id\":\"launch-80\",\"name\":\"Port 80\",\"port\":80,\"url\":\"http://localhost:80/\",\"source\":\"launch.json\"}]"
+    },
+    {
+      "input": "{\"configurations\":[{\"port\":1,\"name\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀\"},{\"port\":2,\"name\":\"﻿Hi﻿\"},{\"port\":3,\"name\":\"trim\"},{\"port\":4,\"name\":\"lone \\ud800\"}]}",
+      "expectedJson": "[{\"id\":\"launch-1\",\"name\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\ud83d\",\"port\":1,\"url\":\"http://localhost:1/\",\"source\":\"launch.json\"},{\"id\":\"launch-2\",\"name\":\"Hi\",\"port\":2,\"url\":\"http://localhost:2/\",\"source\":\"launch.json\"},{\"id\":\"launch-3\",\"name\":\"trim\",\"port\":3,\"url\":\"http://localhost:3/\",\"source\":\"launch.json\"},{\"id\":\"launch-4\",\"name\":\"lone \\ud800\",\"port\":4,\"url\":\"http://localhost:4/\",\"source\":\"launch.json\"}]"
+    },
+    {
+      "input": "{\"configurations\":[{\"port\":1,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":2,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":3,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":4,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":5,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":6,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":7,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":8,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":9,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":10,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":11,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":12,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":13,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":14,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":15,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":16,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":17,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":18,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":19,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":20,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":21,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":22,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":23,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":24,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":25,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":26,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":27,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":28,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":29,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},{\"port\":30,\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]}",
+      "expectedJson": "[{\"id\":\"launch-1\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":1,\"url\":\"http://localhost:1/\",\"source\":\"launch.json\"},{\"id\":\"launch-2\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":2,\"url\":\"http://localhost:2/\",\"source\":\"launch.json\"},{\"id\":\"launch-3\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":3,\"url\":\"http://localhost:3/\",\"source\":\"launch.json\"},{\"id\":\"launch-4\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":4,\"url\":\"http://localhost:4/\",\"source\":\"launch.json\"},{\"id\":\"launch-5\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":5,\"url\":\"http://localhost:5/\",\"source\":\"launch.json\"},{\"id\":\"launch-6\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":6,\"url\":\"http://localhost:6/\",\"source\":\"launch.json\"},{\"id\":\"launch-7\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":7,\"url\":\"http://localhost:7/\",\"source\":\"launch.json\"},{\"id\":\"launch-8\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":8,\"url\":\"http://localhost:8/\",\"source\":\"launch.json\"},{\"id\":\"launch-9\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":9,\"url\":\"http://localhost:9/\",\"source\":\"launch.json\"},{\"id\":\"launch-10\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":10,\"url\":\"http://localhost:10/\",\"source\":\"launch.json\"},{\"id\":\"launch-11\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":11,\"url\":\"http://localhost:11/\",\"source\":\"launch.json\"},{\"id\":\"launch-12\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":12,\"url\":\"http://localhost:12/\",\"source\":\"launch.json\"},{\"id\":\"launch-13\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":13,\"url\":\"http://localhost:13/\",\"source\":\"launch.json\"},{\"id\":\"launch-14\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":14,\"url\":\"http://localhost:14/\",\"source\":\"launch.json\"},{\"id\":\"launch-15\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":15,\"url\":\"http://localhost:15/\",\"source\":\"launch.json\"},{\"id\":\"launch-16\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":16,\"url\":\"http://localhost:16/\",\"source\":\"launch.json\"},{\"id\":\"launch-17\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":17,\"url\":\"http://localhost:17/\",\"source\":\"launch.json\"},{\"id\":\"launch-18\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":18,\"url\":\"http://localhost:18/\",\"source\":\"launch.json\"},{\"id\":\"launch-19\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":19,\"url\":\"http://localhost:19/\",\"source\":\"launch.json\"},{\"id\":\"launch-20\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":20,\"url\":\"http://localhost:20/\",\"source\":\"launch.json\"},{\"id\":\"launch-21\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":21,\"url\":\"http://localhost:21/\",\"source\":\"launch.json\"},{\"id\":\"launch-22\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":22,\"url\":\"http://localhost:22/\",\"source\":\"launch.json\"},{\"id\":\"launch-23\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":23,\"url\":\"http://localhost:23/\",\"source\":\"launch.json\"},{\"id\":\"launch-24\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"port\":24,\"url\":\"http://localhost:24/\",\"source\":\"launch.json\"}]"
+    },
+    {
+      "input": "{\"configurations\":[{\"port\":\"00001\"},{\"port\":\"000001\"},{\"port\":\" 12\"},{\"port\":false},{\"port\":3.2},{\"port\":65536},{\"port\":0},{\"port\":-1}]}",
+      "expectedJson": "[{\"id\":\"launch-1\",\"name\":\"Port 1\",\"port\":1,\"url\":\"http://localhost:1/\",\"source\":\"launch.json\"}]"
+    },
+    {
+      "input": "{\"configurations\":[{\"port\":80,\"url\":\"http://user:pass@127.1/path\"},{\"port\":443,\"url\":\"https://[::1]/private\"},{\"port\":3000,\"url\":\"ftp://localhost:3000\"},{\"port\":3001,\"url\":\"http://localhost:3002\"}]}",
+      "expectedJson": "[{\"id\":\"launch-80\",\"name\":\"Port 80\",\"port\":80,\"url\":\"http://127.0.0.1/\",\"source\":\"launch.json\"},{\"id\":\"launch-443\",\"name\":\"Port 443\",\"port\":443,\"url\":\"https://[::1]/\",\"source\":\"launch.json\"},{\"id\":\"launch-3000\",\"name\":\"Port 3000\",\"port\":3000,\"url\":\"http://localhost:3000/\",\"source\":\"launch.json\"},{\"id\":\"launch-3001\",\"name\":\"Port 3001\",\"port\":3001,\"url\":\"http://localhost:3001/\",\"source\":\"launch.json\"}]"
+    },
+    {
+      "input": "{\"configurations\":[{\"port\":1e999},{\"port\":4000,\"name\":\"still valid\"}]}",
+      "expectedJson": "[{\"id\":\"launch-4000\",\"name\":\"still valid\",\"port\":4000,\"url\":\"http://localhost:4000/\",\"source\":\"launch.json\"}]"
+    }
+  ],
+  "netstat": [
+    {
+      "input": "",
+      "expected": []
+    },
+    {
+      "input": "TCP 0.0.0.0:3000 0.0.0.0:0 ASCULTARE 41\nTCP [::]:3000 [::]:0 EN ECOUTE 41\nTCP [::1]:444 [::]:0 LISTENING 42\nTCP 192.168.1.2:80 0.0.0.0:0 LISTENING 43\nTCP 127.0.0.1:19 8.8.8.8:0 ESTABLISHED 44",
+      "expected": [
+        {
+          "pid": 41,
+          "host": "0.0.0.0",
+          "port": 3000
+        },
+        {
+          "pid": 42,
+          "host": "::1",
+          "port": 444
+        }
+      ]
+    },
+    {
+      "input": "TCP ::1:18 [::]:0 LISTENING 45\nUDP 127.0.0.1:100 *:0 LISTENING 1\nTCP 127.0.0.1:0 *:0 LISTENING 3\nTCP 127.0.0.1:65535 *:0 LISTENING 99\nTCP 127.0.0.1:65536 *:0 LISTENING 99\nTCP 127.0.0.1:5 *:0 LISTENING 9007199254740992",
+      "expected": [
+        {
+          "pid": 99,
+          "host": "127.0.0.1",
+          "port": 65535
+        }
+      ]
+    }
+  ],
+  "tasklist": [
+    {
+      "input": "",
+      "expected": {}
+    },
+    {
+      "input": "\"my, \"\"server\"\".exe\",\"41\",\"Console\"\n\"new.exe\",\"41\"\n\"unterminated,42\n\"node.exe\",\"42\"",
+      "expected": {
+        "41": "my, \"server\".exe",
+        "42": "node.exe"
+      }
+    },
+    {
+      "input": "INFO: no tasks\n\"\",\"1\"\n\"unknown.exe\",\"00099\"\n\"bad.exe\",\"9007199254740992\"",
+      "expected": {
+        "99": "unknown.exe"
+      }
+    }
+  ],
+  "grouped": [
+    {
+      "listeners": [
+        {
+          "pid": 41,
+          "host": "0.0.0.0",
+          "port": 3000
+        },
+        {
+          "pid": 41,
+          "host": "::1",
+          "port": 443
+        },
+        {
+          "pid": 99,
+          "host": "127.0.0.1",
+          "port": 7000
+        },
+        {
+          "pid": 4,
+          "host": "127.0.0.1",
+          "port": 5
+        }
+      ],
+      "names": "\"node.exe\",\"41\"",
+      "excludePids": [],
+      "excludePorts": [],
+      "expected": [
+        {
+          "id": "local-server-41",
+          "pid": 41,
+          "displayName": "node",
+          "command": "node.exe",
+          "args": "",
+          "ports": [
+            443,
+            3000
+          ],
+          "addresses": [
+            {
+              "host": "::1",
+              "port": 443,
+              "url": "http://[::1]:443/"
+            },
+            {
+              "host": "0.0.0.0",
+              "port": 3000,
+              "url": "http://127.0.0.1:3000/"
+            }
+          ]
+        },
+        {
+          "id": "local-server-99",
+          "pid": 99,
+          "displayName": "pid 99",
+          "command": "",
+          "args": "",
+          "ports": [
+            7000
+          ],
+          "addresses": [
+            {
+              "host": "127.0.0.1",
+              "port": 7000,
+              "url": "http://127.0.0.1:7000/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "listeners": [
+        {
+          "pid": 41,
+          "host": "0.0.0.0",
+          "port": 3000
+        },
+        {
+          "pid": 41,
+          "host": "::1",
+          "port": 443
+        },
+        {
+          "pid": 99,
+          "host": "127.0.0.1",
+          "port": 7000
+        },
+        {
+          "pid": 4,
+          "host": "127.0.0.1",
+          "port": 5
+        }
+      ],
+      "names": "\"node.exe\",\"41\"",
+      "excludePids": [],
+      "excludePorts": [
+        443
+      ],
+      "expected": [
+        {
+          "id": "local-server-41",
+          "pid": 41,
+          "displayName": "node",
+          "command": "node.exe",
+          "args": "",
+          "ports": [
+            443,
+            3000
+          ],
+          "addresses": [
+            {
+              "host": "::1",
+              "port": 443,
+              "url": "http://[::1]:443/"
+            },
+            {
+              "host": "0.0.0.0",
+              "port": 3000,
+              "url": "http://127.0.0.1:3000/"
+            }
+          ]
+        },
+        {
+          "id": "local-server-99",
+          "pid": 99,
+          "displayName": "pid 99",
+          "command": "",
+          "args": "",
+          "ports": [
+            7000
+          ],
+          "addresses": [
+            {
+              "host": "127.0.0.1",
+              "port": 7000,
+              "url": "http://127.0.0.1:7000/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "listeners": [
+        {
+          "pid": 41,
+          "host": "0.0.0.0",
+          "port": 3000
+        },
+        {
+          "pid": 41,
+          "host": "::1",
+          "port": 443
+        },
+        {
+          "pid": 99,
+          "host": "127.0.0.1",
+          "port": 7000
+        },
+        {
+          "pid": 4,
+          "host": "127.0.0.1",
+          "port": 5
+        }
+      ],
+      "names": "\"node.exe\",\"41\"",
+      "excludePids": [],
+      "excludePorts": [
+        443,
+        3000,
+        7000
+      ],
+      "expected": []
+    }
+  ]
+}

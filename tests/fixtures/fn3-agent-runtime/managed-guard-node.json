@@ -1,0 +1,1962 @@
+{
+ "node": "v24.18.1",
+ "cases": [
+  {
+   "id": "no-root",
+   "setup": [],
+   "steps": [
+    {
+     "label": "every driver is neutral without a profile folder",
+     "env": {
+      "CODEVALANCHE_DESKTOP_USER_DATA_DIR": null
+     },
+     "capture": {
+      "driver": "codex"
+     },
+     "check": true
+    },
+    {
+     "label": "",
+     "capture": {
+      "driver": "creator-local"
+     },
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "ran",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "creator-local",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "ran",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    }
+   ]
+  },
+  {
+   "id": "api-key-drivers",
+   "setup": [
+    [
+     "identity",
+     "codex-primary",
+     "cvconn_00000101-0000-4000-8000-000000000101"
+    ],
+    [
+     "identity",
+     "claude-primary",
+     "cvconn_00000102-0000-4000-8000-000000000102"
+    ],
+    [
+     "identity",
+     "gemini-primary",
+     "cvconn_00000103-0000-4000-8000-000000000103"
+    ],
+    [
+     "identity",
+     "zcode-primary",
+     "cvconn_00000104-0000-4000-8000-000000000104"
+    ],
+    [
+     "identity",
+     "creator-local",
+     "cvconn_00000107-0000-4000-8000-000000000107"
+    ],
+    [
+     "identity",
+     "lmstudio",
+     "cvconn_00000108-0000-4000-8000-000000000108"
+    ],
+    [
+     "identity",
+     "openai-compatible-local",
+     "cvconn_00000109-0000-4000-8000-000000000109"
+    ]
+   ],
+   "steps": [
+    {
+     "label": "openai keeps its own custody",
+     "capture": {
+      "driver": "openai"
+     },
+     "check": true
+    },
+    {
+     "label": "anthropic keeps its own custody",
+     "capture": {
+      "driver": "anthropic"
+     },
+     "check": true
+    },
+    {
+     "label": "acp keeps its own custody",
+     "capture": {
+      "driver": "acp"
+     },
+     "check": true
+    },
+    {
+     "label": "deepseek keeps its own custody",
+     "capture": {
+      "driver": "deepseek"
+     },
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "openai",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "ran",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "anthropic",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "ran",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "acp",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "ran",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "deepseek",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "ran",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    }
+   ]
+  },
+  {
+   "id": "slots",
+   "setup": [
+    [
+     "identity",
+     "codex-primary",
+     "cvconn_00000101-0000-4000-8000-000000000101"
+    ],
+    [
+     "identity",
+     "claude-primary",
+     "cvconn_00000102-0000-4000-8000-000000000102"
+    ],
+    [
+     "identity",
+     "gemini-primary",
+     "cvconn_00000103-0000-4000-8000-000000000103"
+    ],
+    [
+     "identity",
+     "zcode-primary",
+     "cvconn_00000104-0000-4000-8000-000000000104"
+    ],
+    [
+     "identity",
+     "creator-local",
+     "cvconn_00000107-0000-4000-8000-000000000107"
+    ],
+    [
+     "identity",
+     "lmstudio",
+     "cvconn_00000108-0000-4000-8000-000000000108"
+    ],
+    [
+     "identity",
+     "openai-compatible-local",
+     "cvconn_00000109-0000-4000-8000-000000000109"
+    ],
+    [
+     "env",
+     "CODEX_HOME",
+     "$HOME/codex"
+    ],
+    [
+     "mkdir",
+     "$HOME/codex",
+     448
+    ],
+    [
+     "write",
+     "$HOME/codex/auth.json",
+     "{\"auth_mode\":\"chatgpt\",\"OPENAI_API_KEY\":null,\"last_refresh\":\"2026-01-02T03:04:05.000Z\",\"tokens\":{\"id_token\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJzeW50aGV0aWMtc3ViamVjdCIsImVtYWlsIjoiU3ludGhldGljQEV4YW1wbGUuQ09NIiwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9hdXRoIjp7ImNoYXRncHRfYWNjb3VudF9pZCI6InN5bnRoZXRpYy1hY2NvdW50LTEiLCJjaGF0Z3B0X3VzZXJfaWQiOiJzeW50aGV0aWMtdXNlciIsImNoYXRncHRfcGxhbl90eXBlIjoicGx1cyJ9fQ.c2lnbmF0dXJl\",\"access_token\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJzeW50aGV0aWMtc3ViamVjdCIsImVtYWlsIjoiU3ludGhldGljQEV4YW1wbGUuQ09NIiwiZXhwIjo0MTAyNDQ0ODAwLCJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoic3ludGhldGljLWFjY291bnQtMSIsImNoYXRncHRfdXNlcl9pZCI6InN5bnRoZXRpYy11c2VyIiwiY2hhdGdwdF9wbGFuX3R5cGUiOiJwbHVzIn19.c2lnbmF0dXJl\",\"refresh_token\":\"synthetic-refresh\",\"account_id\":\"synthetic-account-1\"}}\n",
+     384
+    ],
+    [
+     "env",
+     "CLAUDE_CONFIG_DIR",
+     "$HOME/claude"
+    ],
+    [
+     "mkdir",
+     "$HOME/claude",
+     448
+    ],
+    [
+     "write",
+     "$HOME/claude/.credentials.json",
+     "synthetic opaque credential file",
+     384
+    ],
+    [
+     "write",
+     "$HOME/claude/.claude.json",
+     "{\"oauthAccount\":{\"emailAddress\":\"Synthetic@Example.com\"}}",
+     384
+    ]
+   ],
+   "steps": [
+    {
+     "label": "codex slot",
+     "capture": {
+      "driver": "codex"
+     },
+     "check": true
+    },
+    {
+     "label": "anthropic-cli slot",
+     "capture": {
+      "driver": "anthropic-cli"
+     },
+     "check": true
+    },
+    {
+     "label": "gemini slot",
+     "capture": {
+      "driver": "gemini"
+     },
+     "check": true
+    },
+    {
+     "label": "zai-plan slot",
+     "capture": {
+      "driver": "zai-plan"
+     },
+     "check": true
+    },
+    {
+     "label": "creator-local slot",
+     "capture": {
+      "driver": "creator-local"
+     },
+     "check": true
+    },
+    {
+     "label": "lmstudio slot",
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "openai-compatible-local slot",
+     "capture": {
+      "driver": "openai-compatible-local"
+     },
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000101-0000-4000-8000-000000000101",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "anthropic-cli",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000102-0000-4000-8000-000000000102",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "gemini",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000103-0000-4000-8000-000000000103",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "zai-plan",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000104-0000-4000-8000-000000000104",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "creator-local",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000107-0000-4000-8000-000000000107",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "openai-compatible-local",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000109-0000-4000-8000-000000000109",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    }
+   ]
+  },
+  {
+   "id": "no-identity",
+   "setup": [],
+   "steps": [
+    {
+     "label": "a slot without an identity file",
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "an identity appears after the capture",
+     "fs": [
+      [
+       "identity",
+       "lmstudio",
+       "cvconn_00000108-0000-4000-8000-000000000108"
+      ]
+     ],
+     "check": true
+    },
+    {
+     "label": "captured again",
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    }
+   ]
+  },
+  {
+   "id": "bad-identity",
+   "setup": [
+    [
+     "identity",
+     "lmstudio",
+     "cvconn_00000108-0000-4000-8000-000000000108"
+    ],
+    [
+     "identity",
+     "creator-local",
+     "cvconn_00000107-0000-4000-8000-000000000107"
+    ]
+   ],
+   "steps": [
+    {
+     "label": "an identity file that does not parse",
+     "fs": [
+      [
+       "write",
+       "configured-connection-identities/lmstudio.json",
+       "{",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "a foreign slot name inside",
+     "fs": [
+      [
+       "write",
+       "configured-connection-identities/creator-local.json",
+       "{\"schemaVersion\":1,\"slot\":\"lmstudio\",\"configuredConnectionId\":\"cvconn_00000107-0000-4000-8000-000000000107\"}",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "creator-local"
+     },
+     "check": true
+    },
+    {
+     "label": "a linked identity folder",
+     "fs": [
+      [
+       "rm",
+       "configured-connection-identities"
+      ],
+      [
+       "mkdir",
+       "elsewhere",
+       448
+      ],
+      [
+       "symlink",
+       "$U/elsewhere",
+       "configured-connection-identities"
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "no identity folder at all",
+     "fs": [
+      [
+       "rm",
+       "configured-connection-identities"
+      ],
+      [
+       "rm",
+       "elsewhere"
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "creator-local",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": null,
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    }
+   ]
+  },
+  {
+   "id": "policy",
+   "setup": [
+    [
+     "identity",
+     "codex-primary",
+     "cvconn_00000101-0000-4000-8000-000000000101"
+    ],
+    [
+     "identity",
+     "claude-primary",
+     "cvconn_00000102-0000-4000-8000-000000000102"
+    ],
+    [
+     "identity",
+     "gemini-primary",
+     "cvconn_00000103-0000-4000-8000-000000000103"
+    ],
+    [
+     "identity",
+     "zcode-primary",
+     "cvconn_00000104-0000-4000-8000-000000000104"
+    ],
+    [
+     "identity",
+     "creator-local",
+     "cvconn_00000107-0000-4000-8000-000000000107"
+    ],
+    [
+     "identity",
+     "lmstudio",
+     "cvconn_00000108-0000-4000-8000-000000000108"
+    ],
+    [
+     "identity",
+     "openai-compatible-local",
+     "cvconn_00000109-0000-4000-8000-000000000109"
+    ]
+   ],
+   "steps": [
+    {
+     "label": "no store",
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "a record that allows",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000108-0000-4000-8000-000000000108\",\"sourceKey\":\"slot:lmstudio\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":true,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "disabled for new runs",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000108-0000-4000-8000-000000000108\",\"sourceKey\":\"slot:lmstudio\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":false,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "detached",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000108-0000-4000-8000-000000000108\",\"sourceKey\":\"slot:lmstudio\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":true,\"detached\":true}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "the record names another source",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000108-0000-4000-8000-000000000108\",\"sourceKey\":\"slot:creator-local\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":true,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "the record names another connection",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000109-0000-4000-8000-000000000109\",\"sourceKey\":\"slot:lmstudio\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":true,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "a record for a sibling only",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000107-0000-4000-8000-000000000107\",\"sourceKey\":\"slot:creator-local\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":false,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "an invalid store",
+     "fs": [
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "the store goes away",
+     "fs": [
+      [
+       "rm",
+       "managed-connection-configuration"
+      ],
+      [
+       "rm",
+       "managed-connection-configuration.anchor.json"
+      ]
+     ],
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    }
+   ]
+  },
+  {
+   "id": "policy-changes-after-capture",
+   "setup": [
+    [
+     "identity",
+     "codex-primary",
+     "cvconn_00000101-0000-4000-8000-000000000101"
+    ],
+    [
+     "identity",
+     "claude-primary",
+     "cvconn_00000102-0000-4000-8000-000000000102"
+    ],
+    [
+     "identity",
+     "gemini-primary",
+     "cvconn_00000103-0000-4000-8000-000000000103"
+    ],
+    [
+     "identity",
+     "zcode-primary",
+     "cvconn_00000104-0000-4000-8000-000000000104"
+    ],
+    [
+     "identity",
+     "creator-local",
+     "cvconn_00000107-0000-4000-8000-000000000107"
+    ],
+    [
+     "identity",
+     "lmstudio",
+     "cvconn_00000108-0000-4000-8000-000000000108"
+    ],
+    [
+     "identity",
+     "openai-compatible-local",
+     "cvconn_00000109-0000-4000-8000-000000000109"
+    ],
+    [
+     "mkdir",
+     "managed-connection-configuration",
+     448
+    ],
+    [
+     "write",
+     "managed-connection-configuration.anchor.json",
+     "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+     384
+    ],
+    [
+     "write",
+     "managed-connection-configuration/state.json",
+     "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000108-0000-4000-8000-000000000108\",\"sourceKey\":\"slot:lmstudio\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":true,\"detached\":false}],\"requests\":[]}\n",
+     384
+    ]
+   ],
+   "steps": [
+    {
+     "label": "captured while allowed",
+     "capture": {
+      "driver": "lmstudio"
+     },
+     "check": true
+    },
+    {
+     "label": "disabled afterwards",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000108-0000-4000-8000-000000000108\",\"sourceKey\":\"slot:lmstudio\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":false,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "check": true
+    },
+    {
+     "label": "enabled again",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000108-0000-4000-8000-000000000108\",\"sourceKey\":\"slot:lmstudio\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":true,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "check": true
+    },
+    {
+     "label": "the identity changes",
+     "fs": [
+      [
+       "identity",
+       "lmstudio",
+       "cvconn_00000109-0000-4000-8000-000000000109"
+      ]
+     ],
+     "check": true
+    },
+    {
+     "label": "the identity file goes away",
+     "fs": [
+      [
+       "rm",
+       "configured-connection-identities/lmstudio.json"
+      ]
+     ],
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "lmstudio",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    }
+   ]
+  },
+  {
+   "id": "source-fence",
+   "setup": [
+    [
+     "identity",
+     "codex-primary",
+     "cvconn_00000101-0000-4000-8000-000000000101"
+    ],
+    [
+     "identity",
+     "claude-primary",
+     "cvconn_00000102-0000-4000-8000-000000000102"
+    ],
+    [
+     "identity",
+     "gemini-primary",
+     "cvconn_00000103-0000-4000-8000-000000000103"
+    ],
+    [
+     "identity",
+     "zcode-primary",
+     "cvconn_00000104-0000-4000-8000-000000000104"
+    ],
+    [
+     "identity",
+     "creator-local",
+     "cvconn_00000107-0000-4000-8000-000000000107"
+    ],
+    [
+     "identity",
+     "lmstudio",
+     "cvconn_00000108-0000-4000-8000-000000000108"
+    ],
+    [
+     "identity",
+     "openai-compatible-local",
+     "cvconn_00000109-0000-4000-8000-000000000109"
+    ]
+   ],
+   "steps": [
+    {
+     "label": "a free source",
+     "capture": {
+      "driver": "creator-local"
+     },
+     "check": true
+    },
+    {
+     "label": "a lock left by something else",
+     "fs": [
+      [
+       "write",
+       "managed-connection-source-0000000000000000000000000000000000000000000000000000000000000000.lock",
+       "x",
+       384
+      ]
+     ],
+     "check": true
+    },
+    {
+     "label": "a fresh ownerless lock on the source",
+     "fs": [
+      [
+       "lock",
+       "slot:creator-local",
+       "x"
+      ]
+     ],
+     "check": true
+    },
+    {
+     "label": "a lock of a process that is gone",
+     "fs": [
+      [
+       "rm",
+       "managed-connection-source-7718318bd09cfea02037f021505f8e606df9de0cde83bd7985257f852017e40b.lock"
+      ],
+      [
+       "lock",
+       "slot:creator-local",
+       "2147483646:1:x\n"
+      ]
+     ],
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "creator-local",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000107-0000-4000-8000-000000000107",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "creator-local",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000107-0000-4000-8000-000000000107",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 1,
+     "locksAfter": 1,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "creator-local",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000107-0000-4000-8000-000000000107",
+     "canDispatch": true,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 2,
+     "locksAfter": 2,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "creator-local",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000107-0000-4000-8000-000000000107",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 2,
+     "locksAfter": 1,
+     "adopt": "ran"
+    }
+   ]
+  },
+  {
+   "id": "codex-accounts",
+   "setup": [
+    [
+     "account",
+     "codex",
+     "acct_0000000a",
+     "cvconn_00000105-0000-4000-8000-000000000105"
+    ],
+    [
+     "account",
+     "codex",
+     "acct_0000000c",
+     "cvconn_00000110-0000-4000-8000-000000000110"
+    ],
+    [
+     "identity",
+     "codex-primary",
+     "cvconn_00000101-0000-4000-8000-000000000101"
+    ],
+    [
+     "write",
+     "codex-account-profiles/acct_0000000a/auth.json",
+     "{\"auth_mode\":\"chatgpt\",\"OPENAI_API_KEY\":null,\"last_refresh\":\"2026-01-02T03:04:05.000Z\",\"tokens\":{\"id_token\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJzeW50aGV0aWMtc3ViamVjdCIsImVtYWlsIjoiU3ludGhldGljQEV4YW1wbGUuQ09NIiwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9hdXRoIjp7ImNoYXRncHRfYWNjb3VudF9pZCI6InN5bnRoZXRpYy1hY2NvdW50LTIiLCJjaGF0Z3B0X3VzZXJfaWQiOiJzeW50aGV0aWMtdXNlciIsImNoYXRncHRfcGxhbl90eXBlIjoicGx1cyJ9fQ.c2lnbmF0dXJl\",\"access_token\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJzeW50aGV0aWMtc3ViamVjdCIsImVtYWlsIjoiU3ludGhldGljQEV4YW1wbGUuQ09NIiwiZXhwIjo0MTAyNDQ0ODAwLCJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoic3ludGhldGljLWFjY291bnQtMiIsImNoYXRncHRfdXNlcl9pZCI6InN5bnRoZXRpYy11c2VyIiwiY2hhdGdwdF9wbGFuX3R5cGUiOiJwbHVzIn19.c2lnbmF0dXJl\",\"refresh_token\":\"synthetic-refresh\",\"account_id\":\"synthetic-account-2\"}}\n",
+     384
+    ],
+    [
+     "write",
+     "codex-account-profiles/acct_0000000c/auth.json",
+     "{\"auth_mode\":\"chatgpt\",\"OPENAI_API_KEY\":null,\"last_refresh\":\"2026-01-02T03:04:05.000Z\",\"tokens\":{\"id_token\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJzeW50aGV0aWMtc3ViamVjdCIsImVtYWlsIjoiU3ludGhldGljQEV4YW1wbGUuQ09NIiwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9hdXRoIjp7ImNoYXRncHRfYWNjb3VudF9pZCI6InN5bnRoZXRpYy1hY2NvdW50LTEiLCJjaGF0Z3B0X3VzZXJfaWQiOiJzeW50aGV0aWMtdXNlciIsImNoYXRncHRfcGxhbl90eXBlIjoicGx1cyJ9fQ.c2lnbmF0dXJl\",\"access_token\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJzeW50aGV0aWMtc3ViamVjdCIsImVtYWlsIjoiU3ludGhldGljQEV4YW1wbGUuQ09NIiwiZXhwIjo0MTAyNDQ0ODAwLCJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoic3ludGhldGljLWFjY291bnQtMSIsImNoYXRncHRfdXNlcl9pZCI6InN5bnRoZXRpYy11c2VyIiwiY2hhdGdwdF9wbGFuX3R5cGUiOiJwbHVzIn19.c2lnbmF0dXJl\",\"refresh_token\":\"synthetic-refresh\",\"account_id\":\"synthetic-account-1\"}}\n",
+     384
+    ],
+    [
+     "env",
+     "CODEX_HOME",
+     "$HOME/codex"
+    ],
+    [
+     "mkdir",
+     "$HOME/codex",
+     448
+    ],
+    [
+     "write",
+     "$HOME/codex/auth.json",
+     "{\"auth_mode\":\"chatgpt\",\"OPENAI_API_KEY\":null,\"last_refresh\":\"2026-01-02T03:04:05.000Z\",\"tokens\":{\"id_token\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJzeW50aGV0aWMtc3ViamVjdCIsImVtYWlsIjoiU3ludGhldGljQEV4YW1wbGUuQ09NIiwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9hdXRoIjp7ImNoYXRncHRfYWNjb3VudF9pZCI6InN5bnRoZXRpYy1hY2NvdW50LTEiLCJjaGF0Z3B0X3VzZXJfaWQiOiJzeW50aGV0aWMtdXNlciIsImNoYXRncHRfcGxhbl90eXBlIjoicGx1cyJ9fQ.c2lnbmF0dXJl\",\"access_token\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJzeW50aGV0aWMtc3ViamVjdCIsImVtYWlsIjoiU3ludGhldGljQEV4YW1wbGUuQ09NIiwiZXhwIjo0MTAyNDQ0ODAwLCJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoic3ludGhldGljLWFjY291bnQtMSIsImNoYXRncHRfdXNlcl9pZCI6InN5bnRoZXRpYy11c2VyIiwiY2hhdGdwdF9wbGFuX3R5cGUiOiJwbHVzIn19.c2lnbmF0dXJl\",\"refresh_token\":\"synthetic-refresh\",\"account_id\":\"synthetic-account-1\"}}\n",
+     384
+    ]
+   ],
+   "steps": [
+    {
+     "label": "no connection named: the default home",
+     "capture": {
+      "driver": "codex"
+     },
+     "check": true
+    },
+    {
+     "label": "the configured identity of a profile",
+     "capture": {
+      "driver": "codex",
+      "legacy": "cvconn_00000105-0000-4000-8000-000000000105"
+     },
+     "check": true
+    },
+    {
+     "label": "the other profile's identity",
+     "capture": {
+      "driver": "codex",
+      "legacy": "cvconn_00000110-0000-4000-8000-000000000110"
+     },
+     "check": true
+    },
+    {
+     "label": "a legacy connection id of a profile",
+     "capture": {
+      "driver": "codex",
+      "legacy": {
+       "codex": 0
+      }
+     },
+     "check": true
+    },
+    {
+     "label": "the legacy id of the default sign-in",
+     "capture": {
+      "driver": "codex",
+      "legacy": {
+       "codex": -1
+      }
+     },
+     "check": true
+    },
+    {
+     "label": "an unknown configured id",
+     "capture": {
+      "driver": "codex",
+      "legacy": "cvconn_00000999-0000-4000-8000-000000000999"
+     },
+     "check": true
+    },
+    {
+     "label": "an id with blanks around it",
+     "capture": {
+      "driver": "codex",
+      "legacy": " cvconn_00000105-0000-4000-8000-000000000105 "
+     },
+     "check": true
+    },
+    {
+     "label": "the profile is disabled",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000105-0000-4000-8000-000000000105\",\"sourceKey\":\"profile:codex:acct_0000000a\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":false,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "codex",
+      "legacy": "cvconn_00000105-0000-4000-8000-000000000105"
+     },
+     "check": true
+    },
+    {
+     "label": "its sibling stays allowed",
+     "capture": {
+      "driver": "codex",
+      "legacy": "cvconn_00000110-0000-4000-8000-000000000110"
+     },
+     "check": true
+    },
+    {
+     "label": "the record is for the slot",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000105-0000-4000-8000-000000000105\",\"sourceKey\":\"slot:codex-primary\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":true,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "codex",
+      "legacy": "cvconn_00000105-0000-4000-8000-000000000105"
+     },
+     "check": true
+    },
+    {
+     "label": "the profile's identity file is invalid",
+     "fs": [
+      [
+       "write",
+       "codex-account-profiles/acct_0000000a/codevalanche-connection.json",
+       "{",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "codex",
+      "legacy": "cvconn_00000105-0000-4000-8000-000000000105"
+     },
+     "check": true
+    },
+    {
+     "label": "CODEX_HOME names the profile home",
+     "fs": [
+      [
+       "env",
+       "CODEX_HOME",
+       "$U/codex-account-profiles/acct_0000000c"
+      ]
+     ],
+     "capture": {
+      "driver": "codex"
+     },
+     "check": true
+    },
+    {
+     "label": "CODEX_HOME names a folder inside it",
+     "fs": [
+      [
+       "env",
+       "CODEX_HOME",
+       "$U/codex-account-profiles/acct_0000000c/nested"
+      ]
+     ],
+     "capture": {
+      "driver": "codex"
+     },
+     "check": true
+    },
+    {
+     "label": "CODEX_HOME is not set",
+     "fs": [
+      [
+       "env",
+       "CODEX_HOME",
+       null
+      ]
+     ],
+     "capture": {
+      "driver": "codex"
+     },
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000101-0000-4000-8000-000000000101",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": "cvconn_00000105-0000-4000-8000-000000000105"
+     },
+     "configuredConnectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": "cvconn_00000110-0000-4000-8000-000000000110"
+     },
+     "configuredConnectionId": "cvconn_00000110-0000-4000-8000-000000000110",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": "1fa6466aa999861de535788157ac9696"
+     },
+     "configuredConnectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": "490ed9acadaa49e5552388b60d4359ce"
+     },
+     "configuredConnectionId": "cvconn_00000101-0000-4000-8000-000000000101",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": "cvconn_00000999-0000-4000-8000-000000000999"
+     },
+     "configuredConnectionId": "cvconn_00000101-0000-4000-8000-000000000101",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": " cvconn_00000105-0000-4000-8000-000000000105 "
+     },
+     "configuredConnectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": "cvconn_00000105-0000-4000-8000-000000000105"
+     },
+     "configuredConnectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": "cvconn_00000110-0000-4000-8000-000000000110"
+     },
+     "configuredConnectionId": "cvconn_00000110-0000-4000-8000-000000000110",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": "cvconn_00000105-0000-4000-8000-000000000105"
+     },
+     "configuredConnectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": "cvconn_00000105-0000-4000-8000-000000000105"
+     },
+     "configuredConnectionId": "cvconn_00000101-0000-4000-8000-000000000101",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000110-0000-4000-8000-000000000110",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000101-0000-4000-8000-000000000101",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "codex",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000101-0000-4000-8000-000000000101",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    }
+   ]
+  },
+  {
+   "id": "claude-accounts",
+   "setup": [
+    [
+     "account",
+     "claude-code",
+     "acct_0000000b",
+     "cvconn_00000106-0000-4000-8000-000000000106"
+    ],
+    [
+     "identity",
+     "claude-primary",
+     "cvconn_00000102-0000-4000-8000-000000000102"
+    ],
+    [
+     "write",
+     "$U/claude-account-profiles/acct_0000000b/.credentials.json",
+     "synthetic opaque credential file",
+     384
+    ],
+    [
+     "write",
+     "$U/claude-account-profiles/acct_0000000b/.claude.json",
+     "{\"oauthAccount\":{\"emailAddress\":\"Other@Example.com\"}}",
+     384
+    ],
+    [
+     "env",
+     "CLAUDE_CONFIG_DIR",
+     "$HOME/claude"
+    ],
+    [
+     "mkdir",
+     "$HOME/claude",
+     448
+    ],
+    [
+     "write",
+     "$HOME/claude/.credentials.json",
+     "synthetic opaque credential file",
+     384
+    ],
+    [
+     "write",
+     "$HOME/claude/.claude.json",
+     "{\"oauthAccount\":{\"emailAddress\":\"Synthetic@Example.com\"}}",
+     384
+    ]
+   ],
+   "steps": [
+    {
+     "label": "no connection named",
+     "capture": {
+      "driver": "anthropic-cli"
+     },
+     "check": true
+    },
+    {
+     "label": "the configured identity of a profile",
+     "capture": {
+      "driver": "anthropic-cli",
+      "legacy": "cvconn_00000106-0000-4000-8000-000000000106"
+     },
+     "check": true
+    },
+    {
+     "label": "a legacy id of the profile",
+     "capture": {
+      "driver": "anthropic-cli",
+      "legacy": {
+       "claude": 0
+      }
+     },
+     "check": true
+    },
+    {
+     "label": "the legacy id of the default sign-in",
+     "capture": {
+      "driver": "anthropic-cli",
+      "legacy": {
+       "claude": -1
+      }
+     },
+     "check": true
+    },
+    {
+     "label": "disabled",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000106-0000-4000-8000-000000000106\",\"sourceKey\":\"profile:claude-code:acct_0000000b\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":false,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "capture": {
+      "driver": "anthropic-cli",
+      "legacy": "cvconn_00000106-0000-4000-8000-000000000106"
+     },
+     "check": true
+    },
+    {
+     "label": "CLAUDE_CONFIG_DIR names the profile",
+     "fs": [
+      [
+       "env",
+       "CLAUDE_CONFIG_DIR",
+       "$U/claude-account-profiles/acct_0000000b"
+      ]
+     ],
+     "capture": {
+      "driver": "anthropic-cli"
+     },
+     "check": true
+    },
+    {
+     "label": "CLAUDE_CONFIG_DIR is not set",
+     "fs": [
+      [
+       "env",
+       "CLAUDE_CONFIG_DIR",
+       null
+      ]
+     ],
+     "capture": {
+      "driver": "anthropic-cli"
+     },
+     "check": true
+    }
+   ],
+   "results": [
+    {
+     "captured": {
+      "driver": "anthropic-cli",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000102-0000-4000-8000-000000000102",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "anthropic-cli",
+      "legacy": "cvconn_00000106-0000-4000-8000-000000000106"
+     },
+     "configuredConnectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "anthropic-cli",
+      "legacy": "44c63cd4d50b8a0fb12ae7494cee64bd"
+     },
+     "configuredConnectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "anthropic-cli",
+      "legacy": "32d6cd909bddd1f03876535be1173b63"
+     },
+     "configuredConnectionId": "cvconn_00000102-0000-4000-8000-000000000102",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    },
+    {
+     "captured": {
+      "driver": "anthropic-cli",
+      "legacy": "cvconn_00000106-0000-4000-8000-000000000106"
+     },
+     "configuredConnectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "anthropic-cli",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+     "canDispatch": false,
+     "send": "managed_connection_new_run_unavailable",
+     "nested": null,
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "managed_connection_new_run_unavailable"
+    },
+    {
+     "captured": {
+      "driver": "anthropic-cli",
+      "legacy": null
+     },
+     "configuredConnectionId": "cvconn_00000102-0000-4000-8000-000000000102",
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
+     "locksBefore": 0,
+     "locksAfter": 0,
+     "adopt": "ran"
+    }
+   ]
+  }
+ ]
+}

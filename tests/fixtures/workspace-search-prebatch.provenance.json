@@ -1,0 +1,7 @@
+{
+  "originCommit": "918c9219fe6b5067830cb9f10c2e8ae52a5a5169",
+  "originalPath": "lib/codevalanche/workspace/workspaceSearchReplaceService.ts",
+  "sha256": "6712a468656cbf4e7bdb43c9150a41afd39ab00f6d247ea5d01e2eaca7b957e9",
+  "purpose": "Historical full production module oracle for the PERF06 report comparison, never imported by product code.",
+  "normalization": "CRLF to LF for source snapshot checksum only; original string-literal escapes are unchanged."
+}

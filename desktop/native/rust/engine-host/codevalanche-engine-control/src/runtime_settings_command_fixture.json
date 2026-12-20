@@ -1,0 +1,30 @@
+{
+  "format": "codevalanche-local-ai-runtime-settings/v1",
+  "settings": {
+    "idleUnloadSeconds": 3600,
+    "loadGuardrails": "off",
+    "customMaxModelBytes": null
+  },
+  "explicitFields": [],
+  "modelSettings": {
+    "creator-local:wire-fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+      "binding": {
+        "modelId": "creator-local:wire-fixture",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "settings": {
+        "contextTokens": 65536,
+        "keepInMemory": true,
+        "parallelRequests": 2,
+        "sampling": {
+          "temperature": 0.7,
+          "topK": 17,
+          "topP": 0.91,
+          "minP": 0.04,
+          "repeatPenalty": 1.1
+        },
+        "kvCachePreference": "disable_quantization"
+      }
+    }
+  }
+}

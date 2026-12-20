@@ -1,0 +1,986 @@
+{
+  "collectorCases": [
+    {
+      "name": "same-message-and-child-do-not-prove-pickup",
+      "replay": false,
+      "steps": [
+        [
+          "frame",
+          {
+            "type": "system",
+            "subtype": "init",
+            "session_id": "11111111-1111-4111-8111-111111111111",
+            "model": "fixture-model"
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "assistant",
+            "parent_tool_use_id": null,
+            "message": {
+              "id": "before",
+              "model": "fixture-model",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "before"
+                }
+              ]
+            }
+          }
+        ],
+        [
+          "note",
+          "m1",
+          "hello"
+        ],
+        [
+          "frame",
+          {
+            "type": "assistant",
+            "parent_tool_use_id": null,
+            "message": {
+              "id": "before",
+              "model": "fixture-model",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "before"
+                }
+              ]
+            }
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "assistant",
+            "parent_tool_use_id": "parent",
+            "message": {
+              "id": "child",
+              "model": "fixture-model",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "child"
+                }
+              ]
+            }
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "assistant",
+            "parent_tool_use_id": null,
+            "message": {
+              "id": "after",
+              "model": "fixture-model",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "after"
+                }
+              ]
+            }
+          }
+        ]
+      ],
+      "observations": [
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": [
+            {
+              "messageId": "m1",
+              "deliveredTurnId": "11111111-1111-4111-8111-111111111111#1",
+              "turnId": "11111111-1111-4111-8111-111111111111#1",
+              "sameTurn": true,
+              "outputsAfterDelivery": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fallback-crosses-turn",
+      "replay": false,
+      "steps": [
+        [
+          "frame",
+          {
+            "type": "system",
+            "subtype": "init",
+            "session_id": "11111111-1111-4111-8111-111111111111",
+            "model": "fixture-model"
+          }
+        ],
+        [
+          "note",
+          "m1",
+          "hello"
+        ],
+        [
+          "note",
+          "m1",
+          "hello"
+        ],
+        [
+          "frame",
+          {
+            "type": "result",
+            "subtype": "success",
+            "is_error": false,
+            "result": "answer",
+            "session_id": "11111111-1111-4111-8111-111111111111"
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "assistant",
+            "parent_tool_use_id": null,
+            "message": {
+              "id": "after",
+              "model": "fixture-model",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "after"
+                }
+              ]
+            }
+          }
+        ]
+      ],
+      "observations": [
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#2",
+          "turnCount": 1,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#2",
+          "turnCount": 1,
+          "pickups": [
+            {
+              "messageId": "m1",
+              "deliveredTurnId": "11111111-1111-4111-8111-111111111111#1",
+              "turnId": "11111111-1111-4111-8111-111111111111#2",
+              "sameTurn": false,
+              "outputsAfterDelivery": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "native-replay-ordered-exact-text",
+      "replay": true,
+      "steps": [
+        [
+          "frame",
+          {
+            "type": "system",
+            "subtype": "init",
+            "session_id": "11111111-1111-4111-8111-111111111111",
+            "model": "fixture-model"
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": null,
+            "message": {
+              "role": "user",
+              "content": "initial"
+            }
+          }
+        ],
+        [
+          "note",
+          "m1",
+          "hello"
+        ],
+        [
+          "note",
+          "m2",
+          "next"
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": null,
+            "message": {
+              "role": "user",
+              "content": "wrong"
+            }
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": "child",
+            "message": {
+              "role": "user",
+              "content": "hello"
+            }
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": null,
+            "message": {
+              "role": "user",
+              "content": "hello"
+            }
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": null,
+            "message": {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "next"
+                }
+              ]
+            }
+          }
+        ]
+      ],
+      "observations": [
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": [
+            {
+              "messageId": "m1",
+              "deliveredTurnId": "11111111-1111-4111-8111-111111111111#1",
+              "turnId": "11111111-1111-4111-8111-111111111111#1",
+              "sameTurn": true,
+              "outputsAfterDelivery": 0,
+              "evidenceKind": "native_user_message_replay"
+            }
+          ]
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": [
+            {
+              "messageId": "m1",
+              "deliveredTurnId": "11111111-1111-4111-8111-111111111111#1",
+              "turnId": "11111111-1111-4111-8111-111111111111#1",
+              "sameTurn": true,
+              "outputsAfterDelivery": 0,
+              "evidenceKind": "native_user_message_replay"
+            },
+            {
+              "messageId": "m2",
+              "deliveredTurnId": "11111111-1111-4111-8111-111111111111#1",
+              "turnId": "11111111-1111-4111-8111-111111111111#1",
+              "sameTurn": true,
+              "outputsAfterDelivery": 0,
+              "evidenceKind": "native_user_message_replay"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "housekeeping-does-not-advance-replay-turn",
+      "replay": true,
+      "steps": [
+        [
+          "frame",
+          {
+            "type": "system",
+            "subtype": "init",
+            "session_id": "11111111-1111-4111-8111-111111111111",
+            "model": "fixture-model"
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": null,
+            "message": {
+              "role": "user",
+              "content": "initial"
+            }
+          }
+        ],
+        [
+          "note",
+          "m1",
+          "hello"
+        ],
+        [
+          "frame",
+          {
+            "type": "result",
+            "subtype": "success",
+            "is_error": false,
+            "result": "answer",
+            "session_id": "11111111-1111-4111-8111-111111111111",
+            "num_turns": 0,
+            "origin": {
+              "kind": "task-notification"
+            }
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": null,
+            "message": {
+              "role": "user",
+              "content": "hello"
+            }
+          }
+        ]
+      ],
+      "observations": [
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": [
+            {
+              "messageId": "m1",
+              "deliveredTurnId": "11111111-1111-4111-8111-111111111111#1",
+              "turnId": "11111111-1111-4111-8111-111111111111#1",
+              "sameTurn": true,
+              "outputsAfterDelivery": 0,
+              "evidenceKind": "native_user_message_replay"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "native-replay-next-turn",
+      "replay": true,
+      "steps": [
+        [
+          "frame",
+          {
+            "type": "system",
+            "subtype": "init",
+            "session_id": "11111111-1111-4111-8111-111111111111",
+            "model": "fixture-model"
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": null,
+            "message": {
+              "role": "user",
+              "content": "initial"
+            }
+          }
+        ],
+        [
+          "note",
+          "m1",
+          "hello"
+        ],
+        [
+          "frame",
+          {
+            "type": "result",
+            "subtype": "success",
+            "is_error": false,
+            "result": "answer",
+            "session_id": "11111111-1111-4111-8111-111111111111"
+          }
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": null,
+            "message": {
+              "role": "user",
+              "content": "hello"
+            }
+          }
+        ]
+      ],
+      "observations": [
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#2",
+          "turnCount": 1,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#2",
+          "turnCount": 1,
+          "pickups": [
+            {
+              "messageId": "m1",
+              "deliveredTurnId": "11111111-1111-4111-8111-111111111111#1",
+              "turnId": "11111111-1111-4111-8111-111111111111#2",
+              "sameTurn": false,
+              "outputsAfterDelivery": 0,
+              "evidenceKind": "native_user_message_replay"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "harness-turn-has-no-initial-user-replay",
+      "replay": true,
+      "steps": [
+        [
+          "frame",
+          {
+            "type": "system",
+            "subtype": "init",
+            "session_id": "11111111-1111-4111-8111-111111111111",
+            "model": "fixture-model"
+          }
+        ],
+        [
+          "harness"
+        ],
+        [
+          "note",
+          "m1",
+          "hello"
+        ],
+        [
+          "frame",
+          {
+            "type": "user",
+            "isReplay": true,
+            "parent_tool_use_id": null,
+            "message": {
+              "role": "user",
+              "content": "hello"
+            }
+          }
+        ]
+      ],
+      "observations": [
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": []
+        },
+        {
+          "turn": "11111111-1111-4111-8111-111111111111#1",
+          "turnCount": 0,
+          "pickups": [
+            {
+              "messageId": "m1",
+              "deliveredTurnId": "11111111-1111-4111-8111-111111111111#1",
+              "turnId": "11111111-1111-4111-8111-111111111111#1",
+              "sameTurn": true,
+              "outputsAfterDelivery": 0,
+              "evidenceKind": "native_user_message_replay"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "flowCases": [
+    {
+      "name": "fallback-needs-next-result",
+      "replay": false,
+      "steps": [
+        "note",
+        "result",
+        "result"
+      ],
+      "observations": [
+        {
+          "verdicts": [],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [
+            "continue"
+          ],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [
+            "continue",
+            "finish"
+          ],
+          "closes": [
+            true
+          ],
+          "missing": 0,
+          "timer": false
+        }
+      ]
+    },
+    {
+      "name": "fallback-pickup-in-flight",
+      "replay": false,
+      "steps": [
+        "note",
+        "same-pickup",
+        "result"
+      ],
+      "observations": [
+        {
+          "verdicts": [],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [
+            "finish"
+          ],
+          "closes": [
+            true
+          ],
+          "missing": 0,
+          "timer": false
+        }
+      ]
+    },
+    {
+      "name": "native-replay-before-result",
+      "replay": true,
+      "steps": [
+        "note",
+        "native-pickup",
+        "result"
+      ],
+      "observations": [
+        {
+          "verdicts": [],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [
+            "finish"
+          ],
+          "closes": [
+            true
+          ],
+          "missing": 0,
+          "timer": false
+        }
+      ]
+    },
+    {
+      "name": "native-missing-replay-drains-only-after-result",
+      "replay": true,
+      "steps": [
+        "note",
+        "result",
+        "timer",
+        "result"
+      ],
+      "observations": [
+        {
+          "verdicts": [],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [
+            "continue"
+          ],
+          "closes": [],
+          "missing": 0,
+          "timer": true
+        },
+        {
+          "verdicts": [
+            "continue"
+          ],
+          "closes": [
+            false
+          ],
+          "missing": 1,
+          "timer": false
+        },
+        {
+          "verdicts": [
+            "continue",
+            "continue"
+          ],
+          "closes": [
+            false
+          ],
+          "missing": 1,
+          "timer": false
+        }
+      ]
+    },
+    {
+      "name": "native-second-result-drains",
+      "replay": true,
+      "steps": [
+        "note",
+        "result",
+        "result"
+      ],
+      "observations": [
+        {
+          "verdicts": [],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [
+            "continue"
+          ],
+          "closes": [],
+          "missing": 0,
+          "timer": true
+        },
+        {
+          "verdicts": [
+            "continue",
+            "continue"
+          ],
+          "closes": [
+            false
+          ],
+          "missing": 1,
+          "timer": false
+        }
+      ]
+    },
+    {
+      "name": "background-park",
+      "replay": true,
+      "steps": [
+        "background-result"
+      ],
+      "observations": [
+        {
+          "verdicts": [
+            "finish"
+          ],
+          "closes": [
+            true
+          ],
+          "missing": 0,
+          "timer": false
+        }
+      ]
+    },
+    {
+      "name": "initial-housekeeping-waits",
+      "replay": true,
+      "steps": [
+        "housekeeping",
+        "result"
+      ],
+      "observations": [
+        {
+          "verdicts": [
+            "continue"
+          ],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [
+            "continue",
+            "finish"
+          ],
+          "closes": [
+            true
+          ],
+          "missing": 0,
+          "timer": false
+        }
+      ]
+    },
+    {
+      "name": "self-start-housekeeping-finishes",
+      "replay": true,
+      "steps": [
+        "harness",
+        "housekeeping"
+      ],
+      "observations": [
+        {
+          "verdicts": [],
+          "closes": [],
+          "missing": 0,
+          "timer": false
+        },
+        {
+          "verdicts": [
+            "finish"
+          ],
+          "closes": [
+            true
+          ],
+          "missing": 0,
+          "timer": false
+        }
+      ]
+    }
+  ],
+  "callbackCases": [
+    {
+      "mode": "written",
+      "events": [
+        [
+          "note"
+        ],
+        [
+          "write",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n"
+        ],
+        [
+          "flush"
+        ],
+        [
+          "stdout"
+        ],
+        [
+          "evidence"
+        ],
+        [
+          "pickup-pending",
+          "m1",
+          "hello"
+        ]
+      ],
+      "outcome": true
+    },
+    {
+      "mode": "backpressure",
+      "events": [
+        [
+          "note"
+        ],
+        [
+          "write",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n"
+        ],
+        [
+          "flush"
+        ],
+        [
+          "stdout"
+        ],
+        [
+          "evidence"
+        ],
+        [
+          "pickup-pending",
+          "m1",
+          "hello"
+        ]
+      ],
+      "outcome": true
+    },
+    {
+      "mode": "write-failed",
+      "events": [
+        [
+          "note"
+        ],
+        [
+          "write",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n"
+        ],
+        [
+          "rollback"
+        ]
+      ],
+      "outcome": false
+    },
+    {
+      "mode": "publication-failed",
+      "events": [
+        [
+          "note"
+        ],
+        [
+          "write",
+          "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n"
+        ],
+        [
+          "flush"
+        ],
+        [
+          "stdout"
+        ],
+        [
+          "evidence"
+        ]
+      ],
+      "outcome": {
+        "error": "publish failed"
+      }
+    }
+  ],
+  "sourceSha256": "a77cdef9a56e036e5600e68318d02b23be9586956e6bf1866bf1804c7cb045e7",
+  "flowSourceSha256": "f2448a68c72f918825f8e1319134e9e39caa5c8dee235b56efac4b51974c3eae"
+}

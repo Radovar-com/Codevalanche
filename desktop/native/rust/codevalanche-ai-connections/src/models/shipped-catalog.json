@@ -1,0 +1,1261 @@
+{
+  "providers": [
+    {
+      "id": "openai",
+      "label": "OpenAI",
+      "kind": "remote_api",
+      "secretRequired": true,
+      "apiKeyEnvironmentVariable": "OPENAI_API_KEY",
+      "defaultBaseUrl": "https://api.openai.com/v1",
+      "modelDiscovery": "openai_compatible_models",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "json_mode",
+        "tool_use",
+        "vision",
+        "model_discovery",
+        "reasoning_effort"
+      ],
+      "endpointPresets": [],
+      "notes": "Remote OpenAI API provider."
+    },
+    {
+      "id": "codex",
+      "label": "OpenAI Codex",
+      "kind": "remote_subscription",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": null,
+      "modelDiscovery": "static",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "json_mode",
+        "tool_use",
+        "vision",
+        "reasoning_effort"
+      ],
+      "endpointPresets": [],
+      "notes": "Uses the Codex runtime and managed login included with Codevalanche, including ChatGPT subscription auth when available."
+    },
+    {
+      "id": "anthropic",
+      "label": "Anthropic Claude",
+      "kind": "remote_api",
+      "secretRequired": true,
+      "apiKeyEnvironmentVariable": "ANTHROPIC_API_KEY",
+      "defaultBaseUrl": "https://api.anthropic.com",
+      "modelDiscovery": "static",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "tool_use"
+      ],
+      "endpointPresets": [],
+      "notes": "Remote Anthropic API provider."
+    },
+    {
+      "id": "anthropic-cli",
+      "label": "Claude Code",
+      "kind": "remote_subscription",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": null,
+      "modelDiscovery": "static",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "tool_use",
+        "reasoning_effort"
+      ],
+      "endpointPresets": [],
+      "notes": "Uses the local Claude Code CLI login session, including Claude subscription auth and model-specific effort controls when available."
+    },
+    {
+      "id": "gemini",
+      "label": "Google Gemini",
+      "kind": "remote_api",
+      "secretRequired": true,
+      "apiKeyEnvironmentVariable": "GEMINI_API_KEY",
+      "defaultBaseUrl": "https://generativelanguage.googleapis.com",
+      "modelDiscovery": "gemini_models",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "json_mode",
+        "vision",
+        "model_discovery"
+      ],
+      "endpointPresets": [],
+      "notes": "Remote Google Gemini API provider."
+    },
+    {
+      "id": "deepseek",
+      "label": "DeepSeek",
+      "kind": "remote_api",
+      "secretRequired": true,
+      "apiKeyEnvironmentVariable": "DEEPSEEK_API_KEY",
+      "defaultBaseUrl": "https://api.deepseek.com/v1",
+      "modelDiscovery": "openai_compatible_models",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "json_mode",
+        "model_discovery"
+      ],
+      "endpointPresets": [],
+      "notes": "Remote DeepSeek provider using an OpenAI-compatible shape."
+    },
+    {
+      "id": "grok",
+      "label": "Grok / xAI",
+      "kind": "remote_api",
+      "secretRequired": true,
+      "apiKeyEnvironmentVariable": "XAI_API_KEY",
+      "defaultBaseUrl": "https://api.x.ai/v1",
+      "modelDiscovery": "static",
+      "capabilities": [
+        "chat",
+        "streaming"
+      ],
+      "endpointPresets": [],
+      "notes": "Remote xAI provider using the native Responses API; chat and streaming only."
+    },
+    {
+      "id": "zai",
+      "label": "Z.ai",
+      "kind": "remote_api",
+      "secretRequired": true,
+      "apiKeyEnvironmentVariable": "ZAI_API_KEY",
+      "defaultBaseUrl": "https://api.z.ai/api/anthropic",
+      "modelDiscovery": "static",
+      "capabilities": [
+        "chat",
+        "json_mode",
+        "reasoning_effort"
+      ],
+      "endpointPresets": [],
+      "notes": "Remote Z.ai API provider (Anthropic Messages shape). Pay per token with a ZAI_API_KEY. GLM-5.2 and GLM-5-Turbo models."
+    },
+    {
+      "id": "zai-plan",
+      "label": "Z.ai Coding Plan",
+      "kind": "remote_subscription",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": "https://api.z.ai/api/anthropic",
+      "modelDiscovery": "static",
+      "capabilities": [
+        "chat",
+        "reasoning_effort"
+      ],
+      "endpointPresets": [],
+      "notes": "Uses the Z.ai Coding Plan login (OAuth). Consumes the subscription quota; no per-token cost. GLM-5.2 and GLM-5-Turbo models. Default selection when connected."
+    },
+    {
+      "id": "moonshot",
+      "label": "Moonshot Kimi",
+      "kind": "remote_api",
+      "secretRequired": true,
+      "apiKeyEnvironmentVariable": "MOONSHOT_API_KEY",
+      "defaultBaseUrl": "https://api.moonshot.ai/v1",
+      "modelDiscovery": "static",
+      "capabilities": [
+        "chat",
+        "streaming"
+      ],
+      "endpointPresets": [],
+      "notes": "Remote Moonshot API provider (OpenAI chat-completions shape). Pay per token with a MOONSHOT_API_KEY. Kimi K3 with a 1M-token context window; text chat and streaming only."
+    },
+    {
+      "id": "meta",
+      "label": "Meta Muse",
+      "kind": "remote_api",
+      "secretRequired": true,
+      "apiKeyEnvironmentVariable": "META_API_KEY",
+      "defaultBaseUrl": "https://api.meta.ai/v1",
+      "modelDiscovery": "static",
+      "capabilities": [
+        "chat",
+        "streaming"
+      ],
+      "endpointPresets": [],
+      "notes": "Remote Meta Model API provider (OpenAI chat-completions shape). Pay per token with a META_API_KEY. Muse Spark 1.3 with a 1M-token context window; text chat and streaming only. The Muse Code subscription is NOT usable here: Meta documents it as working only through the Muse Code CLI."
+    },
+    {
+      "id": "creator-local",
+      "label": "Codevalanche Local",
+      "kind": "local_http",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": "http://127.0.0.1:11540",
+      "modelDiscovery": "codevalanche_local_tags",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "model_discovery"
+      ],
+      "endpointPresets": [
+        {
+          "id": "codevalanche-local-default",
+          "label": "Codevalanche local default",
+          "baseUrl": "http://127.0.0.1:11540"
+        }
+      ],
+      "notes": "Codevalanche-managed local engine using Codevalanche userData for engine metadata and model files. No external AI app is installed silently."
+    },
+    {
+      "id": "lmstudio",
+      "label": "LM Studio Local",
+      "kind": "local_http",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": "http://127.0.0.1:1234/v1",
+      "modelDiscovery": "openai_compatible_models",
+      "localGeneration": true,
+      "capabilities": [
+        "chat",
+        "streaming",
+        "json_mode",
+        "model_discovery"
+      ],
+      "endpointPresets": [
+        {
+          "id": "lmstudio-default",
+          "label": "LM Studio default",
+          "baseUrl": "http://127.0.0.1:1234/v1"
+        }
+      ],
+      "notes": "Local downloaded models served by LM Studio on this PC."
+    },
+    {
+      "id": "ollama",
+      "label": "Ollama",
+      "kind": "local_http",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": "http://127.0.0.1:11434",
+      "modelDiscovery": "ollama_tags",
+      "capabilities": [
+        "model_discovery"
+      ],
+      "endpointPresets": [],
+      "notes": "Read-only inventory from the Ollama loopback service."
+    },
+    {
+      "id": "openai-compatible-local",
+      "label": "Local OpenAI-Compatible",
+      "kind": "local_http",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": "http://127.0.0.1:8080/v1",
+      "modelDiscovery": "openai_compatible_models",
+      "localGeneration": true,
+      "capabilities": [
+        "chat",
+        "streaming",
+        "json_mode",
+        "tool_use",
+        "model_discovery"
+      ],
+      "endpointPresets": [
+        {
+          "id": "localhost-8080",
+          "label": "Localhost 8080",
+          "baseUrl": "http://127.0.0.1:8080/v1"
+        }
+      ],
+      "notes": "Generic localhost server compatible with the OpenAI chat/models APIs."
+    },
+    {
+      "id": "openai-compatible-cloud",
+      "label": "Compatible cloud API",
+      "kind": "remote_api",
+      "secretRequired": true,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": null,
+      "modelDiscovery": "openai_compatible_models",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "model_discovery"
+      ],
+      "endpointPresets": [],
+      "notes": ""
+    },
+    {
+      "id": "acp",
+      "label": "ACP",
+      "kind": "external_agent",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": null,
+      "modelDiscovery": "agent_protocol",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "tool_use"
+      ],
+      "endpointPresets": [],
+      "notes": ""
+    },
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "kind": "external_agent",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": null,
+      "modelDiscovery": "agent_protocol",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "tool_use"
+      ],
+      "endpointPresets": [],
+      "notes": ""
+    },
+    {
+      "id": "pi",
+      "label": "Pi",
+      "kind": "external_agent",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": null,
+      "modelDiscovery": "agent_protocol",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "tool_use"
+      ],
+      "endpointPresets": [],
+      "notes": ""
+    },
+    {
+      "id": "muse",
+      "label": "Muse Code",
+      "kind": "external_agent",
+      "secretRequired": false,
+      "apiKeyEnvironmentVariable": null,
+      "defaultBaseUrl": null,
+      "modelDiscovery": "agent_protocol",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "tool_use"
+      ],
+      "endpointPresets": [],
+      "notes": ""
+    }
+  ],
+  "models": [
+    {
+      "id": "openai:gpt-4o-mini",
+      "label": "GPT-4o Mini",
+      "providerId": "openai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 128000
+    },
+    {
+      "id": "openai:gpt-5-mini",
+      "label": "GPT-5 Mini",
+      "providerId": "openai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 400000
+    },
+    {
+      "id": "openai:gpt-5.4",
+      "label": "GPT-5.4",
+      "providerId": "openai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "openai:gpt-5.5",
+      "label": "GPT-5.5",
+      "providerId": "openai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "openai:gpt-6-astra",
+      "label": "GPT-6-Astra",
+      "providerId": "openai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "openai:gpt-6-sol",
+      "label": "GPT-6-Sol",
+      "providerId": "openai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "openai:gpt-6-luna",
+      "label": "GPT-6-Luna",
+      "providerId": "openai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "openai:gpt-6.1-sol",
+      "label": "GPT-6.1 Sol",
+      "providerId": "openai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-6-astra",
+      "label": "GPT-6-Astra",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "defaultReasoningEffort": "medium",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-6-sol",
+      "label": "GPT-6-Sol",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "defaultReasoningEffort": "medium",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-6-luna",
+      "label": "GPT-6-Luna",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": "medium",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-5.6-sol",
+      "label": "GPT-5.6-Sol",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "defaultReasoningEffort": "medium",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-5.6-terra",
+      "label": "GPT-5.6-Terra",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "defaultReasoningEffort": "medium",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-5.6-luna",
+      "label": "GPT-5.6-Luna",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": "medium",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-5.5",
+      "label": "GPT-5.5",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultReasoningEffort": "medium",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-5.4",
+      "label": "GPT-5.4",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultReasoningEffort": "medium",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-5.4-mini",
+      "label": "GPT-5.4 Mini",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultReasoningEffort": "medium",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "codex:gpt-5.3-codex-spark",
+      "label": "GPT-5.3 Codex Spark",
+      "providerId": "codex",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultReasoningEffort": "high",
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "anthropic:claude-opus-5-5",
+      "label": "Claude Opus 5.5",
+      "providerId": "anthropic",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1000000
+    },
+    {
+      "id": "anthropic:claude-sonnet-5-5",
+      "label": "Claude Sonnet 5.5",
+      "providerId": "anthropic",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1000000
+    },
+    {
+      "id": "anthropic:claude-fable-5-1",
+      "label": "Claude Fable 5.1",
+      "providerId": "anthropic",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "anthropic:claude-haiku-4-5-20251001",
+      "label": "Claude Haiku 4.5",
+      "providerId": "anthropic",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "anthropic:claude-haiku-5-5",
+      "label": "Claude Haiku 5.5",
+      "providerId": "anthropic",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1000000
+    },
+    {
+      "id": "claude:claude-haiku-4-5-20251001",
+      "label": "Haiku 4.5",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "claude:claude-fable-5-2",
+      "label": "Fable 5.2",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "claude:claude-fable-5-1",
+      "label": "Fable 5.1",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "claude:claude-opus-5",
+      "label": "Opus 5",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "claude:claude-fable-5",
+      "label": "Fable 5",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "claude:claude-opus-4-8",
+      "label": "Opus 4.8",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "claude:claude-sonnet-5",
+      "label": "Sonnet 5",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 1000000
+    },
+    {
+      "id": "claude:claude-opus-4-7",
+      "label": "Opus 4.7",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "claude:claude-opus-5-5",
+      "label": "Opus 5.5",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 1000000
+    },
+    {
+      "id": "claude:claude-sonnet-5-5",
+      "label": "Sonnet 5.5",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 1000000
+    },
+    {
+      "id": "claude:claude-haiku-5-5",
+      "label": "Haiku 5.5",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 1000000
+    },
+    {
+      "id": "gemini:auto",
+      "label": "Auto",
+      "providerId": "gemini",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1048576
+    },
+    {
+      "id": "gemini:gemini-2.5-flash-lite",
+      "label": "Gemini 2.5 Flash Lite",
+      "providerId": "gemini",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1048576
+    },
+    {
+      "id": "gemini:gemini-2.5-flash",
+      "label": "Gemini 2.5 Flash",
+      "providerId": "gemini",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1048576
+    },
+    {
+      "id": "gemini:gemini-3.5-flash",
+      "label": "Gemini 3.5 Flash",
+      "providerId": "gemini",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1048576
+    },
+    {
+      "id": "gemini:gemini-3.1-pro",
+      "label": "Gemini 3.1 Pro",
+      "providerId": "gemini",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1048576
+    },
+    {
+      "id": "deepseek:deepseek-flash",
+      "label": "DeepSeek Flash",
+      "providerId": "deepseek",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "deepseek:deepseek-v4-pro",
+      "label": "DeepSeek V4 Pro",
+      "providerId": "deepseek",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "grok:grok-4.5",
+      "label": "Grok 4.5",
+      "providerId": "grok",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "zai:glm-5.2",
+      "label": "GLM-5.2",
+      "providerId": "zai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1000000
+    },
+    {
+      "id": "zai:glm-5-turbo",
+      "label": "GLM-5-Turbo",
+      "providerId": "zai",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "zai-plan:glm-5.2",
+      "label": "GLM-5.2 (Coding Plan)",
+      "providerId": "zai-plan",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 1000000
+    },
+    {
+      "id": "zai-plan:glm-5-turbo",
+      "label": "GLM-5-Turbo (Coding Plan)",
+      "providerId": "zai-plan",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "moonshot:kimi-k3",
+      "label": "Kimi K3",
+      "providerId": "moonshot",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 200000
+    },
+    {
+      "id": "meta:muse-spark-1.3",
+      "label": "Muse Spark 1.3",
+      "providerId": "meta",
+      "requiresApiKey": true,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "declaredWindowTokens": 258400
+    },
+    {
+      "id": "creator-local:local-auto",
+      "label": "Codevalanche Local - Auto",
+      "providerId": "creator-local",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": true,
+      "isStaticPlaceholder": true,
+      "declaredWindowTokens": null
+    },
+    {
+      "id": "lmstudio:local-auto",
+      "label": "LM Studio Local - Auto",
+      "providerId": "lmstudio",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": true,
+      "isStaticPlaceholder": true,
+      "declaredWindowTokens": null
+    },
+    {
+      "id": "openai-compatible-local:local-auto",
+      "label": "Local OpenAI-Compatible - Auto",
+      "providerId": "openai-compatible-local",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": true,
+      "isStaticPlaceholder": true,
+      "declaredWindowTokens": null
+    }
+  ],
+  "harnesses": {
+    "openai": {
+      "default": "codex",
+      "development": [
+        "codex"
+      ],
+      "packaged": [
+        "codex"
+      ]
+    },
+    "codex": {
+      "default": "codex",
+      "development": [
+        "codex"
+      ],
+      "packaged": [
+        "codex"
+      ]
+    },
+    "anthropic": {
+      "default": "claude-code",
+      "development": [
+        "claude-code"
+      ],
+      "packaged": [
+        "claude-code"
+      ]
+    },
+    "anthropic-cli": {
+      "default": "claude-code",
+      "development": [
+        "claude-code"
+      ],
+      "packaged": [
+        "claude-code"
+      ]
+    },
+    "gemini": {
+      "default": "gemini-cli",
+      "development": [
+        "gemini-cli"
+      ],
+      "packaged": [
+        "gemini-cli"
+      ]
+    },
+    "deepseek": {
+      "default": "claude-code",
+      "development": [
+        "claude-code"
+      ],
+      "packaged": [
+        "claude-code"
+      ]
+    },
+    "grok": {
+      "default": "codex",
+      "development": [
+        "codex"
+      ],
+      "packaged": [
+        "codex"
+      ]
+    },
+    "zai": {
+      "default": "claude-code",
+      "development": [
+        "claude-code"
+      ],
+      "packaged": [
+        "claude-code"
+      ]
+    },
+    "zai-plan": {
+      "default": "zcode",
+      "development": [
+        "zcode"
+      ],
+      "packaged": [
+        "zcode"
+      ]
+    },
+    "moonshot": {
+      "default": "claude-code",
+      "development": [
+        "claude-code"
+      ],
+      "packaged": [
+        "claude-code"
+      ]
+    },
+    "meta": {
+      "default": "codex",
+      "development": [
+        "codex"
+      ],
+      "packaged": [
+        "codex"
+      ]
+    },
+    "creator-local": {
+      "default": "claude-code",
+      "development": [
+        "claude-code",
+        "codex",
+        "deepseek-harness"
+      ],
+      "packaged": [
+        "claude-code",
+        "codex"
+      ]
+    },
+    "lmstudio": {
+      "default": "claude-code",
+      "development": [
+        "claude-code",
+        "codex"
+      ],
+      "packaged": [
+        "claude-code",
+        "codex"
+      ]
+    },
+    "openai-compatible-local": {
+      "default": "claude-code",
+      "development": [
+        "claude-code",
+        "codex"
+      ],
+      "packaged": [
+        "claude-code",
+        "codex"
+      ]
+    },
+    "openai-compatible-cloud": {
+      "default": null,
+      "development": [],
+      "packaged": []
+    },
+    "acp": {
+      "default": "acp",
+      "development": [
+        "acp"
+      ],
+      "packaged": [
+        "acp"
+      ]
+    },
+    "opencode": {
+      "default": "opencode",
+      "development": [
+        "opencode"
+      ],
+      "packaged": [
+        "opencode"
+      ]
+    },
+    "pi": {
+      "default": "pi",
+      "development": [
+        "pi"
+      ],
+      "packaged": [
+        "pi"
+      ]
+    },
+    "muse": {
+      "default": "muse",
+      "development": [
+        "muse"
+      ],
+      "packaged": [
+        "muse"
+      ]
+    }
+  },
+  "zcodeRegistry": {
+    "revision": "codevalanche-zai-coding-plan-v1",
+    "generatedAt": 0,
+    "providers": [
+      {
+        "providerId": "builtin:zai-coding-plan",
+        "kind": "anthropic",
+        "apiFormat": "anthropic-messages",
+        "label": "Z.ai Coding Plan",
+        "source": "ephemeral",
+        "baseURL": "https://api.z.ai/api/anthropic",
+        "apiKey": {
+          "source": "inline",
+          "value": "__NATIVE_ZCODE_CREDENTIAL__"
+        },
+        "apiKeyRequired": true,
+        "models": [
+          {
+            "modelId": "GLM-5.2",
+            "label": "GLM-5.2",
+            "contextWindow": 1000000,
+            "maxOutputTokens": 64000,
+            "supportsTools": true,
+            "reasoning": {
+              "enabled": true,
+              "defaultLevel": "max",
+              "levels": [
+                {
+                  "value": "max",
+                  "label": "Max"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "nothink",
+                  "label": "No thinking"
+                }
+              ],
+              "providerOptionsByLevel": {
+                "max": {
+                  "anthropic": {
+                    "effort": "max",
+                    "thinking": {
+                      "type": "enabled",
+                      "budgetTokens": 32000
+                    }
+                  }
+                },
+                "high": {
+                  "anthropic": {
+                    "effort": "high",
+                    "thinking": {
+                      "type": "enabled",
+                      "budgetTokens": 16000
+                    }
+                  }
+                },
+                "nothink": {
+                  "anthropic": {
+                    "thinking": {
+                      "type": "disabled"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "modelId": "GLM-5-Turbo",
+            "label": "GLM-5-Turbo",
+            "contextWindow": 200000,
+            "maxOutputTokens": 64000,
+            "supportsTools": true,
+            "reasoning": {
+              "enabled": true,
+              "defaultLevel": "high",
+              "levels": [
+                {
+                  "value": "high",
+                  "label": "On"
+                },
+                {
+                  "value": "nothink",
+                  "label": "Off"
+                }
+              ],
+              "providerOptionsByLevel": {
+                "high": {
+                  "anthropic": {
+                    "thinking": {
+                      "type": "enabled"
+                    }
+                  }
+                },
+                "nothink": {
+                  "anthropic": {
+                    "thinking": {
+                      "type": "disabled"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "windows": [
+    { "shell": "powershell", "invocation": { "executable": "powershell.exe", "args": ["-NoProfile"] } },
+    { "shell": "cmd", "invocation": { "executable": "cmd.exe", "args": ["/d", "/q"] } },
+    { "shell": "git-bash", "invocation": { "executable": "bash.exe", "args": ["-l", "-i"] } }
+  ],
+  "macos": [
+    { "shell": "zsh", "invocation": { "executable": "/bin/zsh", "args": ["-l"] } },
+    { "shell": "bash", "invocation": { "executable": "/bin/bash", "args": ["-l"] } }
+  ]
+}

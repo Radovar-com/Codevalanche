@@ -1,0 +1,19 @@
+{
+  "text": "EffortMediumFasterSmarter",
+  "rect": {
+    "width": 248,
+    "height": 124
+  },
+  "controls": [
+    {
+      "text": "",
+      "label": "Reasoning effort"
+    }
+  ],
+  "style": [
+    "12px",
+    "10px",
+    "rgb(255, 255, 255)",
+    "rgb(12, 21, 24)"
+  ]
+}

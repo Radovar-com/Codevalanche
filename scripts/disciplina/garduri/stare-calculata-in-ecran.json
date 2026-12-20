@@ -1,0 +1,10 @@
+{
+ "ce": "Fișierele ecranului care își calculează singure starea unei rulări din evenimente (importă reductorul din TypeScript), în loc să o primească de la motor. Un fișier care nu e aici are voie zero. Lista poate doar să scadă.",
+ "fisiere": {
+  "app/studio/_components/containers/agentChatDesktopRunControlActions.ts": 1,
+  "lib/agent/codevalancheAgentPlatformKernel.ts": 1,
+  "lib/agent/codevalancheAgentRunReplay.ts": 1,
+  "lib/agent/codevalancheAgentStudioClient.ts": 1,
+  "lib/agent/codevalancheAgentStudioClientResults.ts": 1
+ }
+}

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T417 worker A",
+      "instructions": "QA_T417_ASK_A. Ask the fixture question."
+    },
+    {
+      "title": "QA T417 worker B",
+      "instructions": "QA_T417_ASK_B. Ask the fixture question."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "Codevalanche: a message from the conversation",
+      "mode": "normal"
+    },
+    {
+      "contains": "QA_T417_COORD_BLOCK",
+      "mode": "silent"
+    },
+    {
+      "contains": "QA_DELEGATE_T417",
+      "mode": "delegate"
+    },
+    {
+      "contains": "QA_T417_ASK_",
+      "mode": "question"
+    }
+  ]
+}

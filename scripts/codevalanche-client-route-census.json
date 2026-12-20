@@ -1,0 +1,7 @@
+{
+  "format": "codevalanche-client-route-census/v1",
+  "note": "Codevalanche-owned /api paths named by a client for which no app/api route exists. This set may only SHRINK. Regenerate deliberately with --write.",
+  "routesServed": 173,
+  "clientPathsSeen": 158,
+  "dangling": []
+}

@@ -1,0 +1,574 @@
+[
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "createProviderContinuationTurnScope",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "runWithProviderContinuationTurnScope",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "runAsNaturalChatProviderContinuation",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "getActiveProviderContinuationRuntimeToken",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "getActiveProviderContinuationInvocationMetadata",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "inspectProviderContinuationTurn",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "prepareLatestProviderContinuationWinner",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "commitProviderContinuationReference",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "abortProviderContinuationReferenceAfterRestart",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "abortProviderContinuationTurn",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts",
+    "name": "CodevalancheDesktopMobileBridgeSchemaBlocker",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts",
+    "name": "isCodevalancheDesktopMobileBridgeEmptyRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isCodevalancheDesktopHostAppIconSetRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isCodevalancheDesktopHostComputerUsePipRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isCodevalancheDesktopHostComputerUsePipResult",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isCodevalancheDesktopHostBuildInfoRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isCodevalancheDesktopHostBuildInfoResult",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isCodevalancheDesktopHostWindowMaterialSetRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isCodevalancheDesktopHostWindowMaterialSetNoResult",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "CodevalancheDesktopHostPowerHoldReason",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "CodevalancheDesktopHostPowerActivityState",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "isCodevalancheDesktopHostPowerGetStatusRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "isCodevalancheDesktopHostPowerOnEventRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "isCodevalancheDesktopHostPowerSleepInterruptionEvent",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPtySchemas.ts",
+    "name": "CodevalancheDesktopHostPtyFailureCode",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSafeResetPreviewRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSafeResetApplyRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSafeResetPreviewResult",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSafeResetApplyResult",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSecretSetRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSecretDeleteRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSecretListRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSecretSetResult",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSecretDeleteResult",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSecretListResult",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSidecarGetStateRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSidecarOnEventRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCodevalancheDesktopHostSidecarGetStateResult",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostUserBrowserSchemas.ts",
+    "name": "isCodevalancheDesktopHostUserBrowserSubscribeRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostWorkspaceSelectionSchemas.ts",
+    "name": "isCodevalancheDesktopHostWorkspaceSelectionRequest",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "latestCandidate",
+    "kind": "transitive-approved-B01"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "requireMatchingTurn",
+    "kind": "transitive-approved-B01"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "requireTurnState",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "PIP_ERRORS",
+    "kind": "transitive-approved-B01"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "LOWER_HEX_COLOR",
+    "kind": "transitive-approved-B01"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isExactUtcTimestamp",
+    "kind": "transitive-approved-B01"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isExactLoopbackUrl",
+    "kind": "transitive-approved-B01"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "isBoundedString",
+    "kind": "transitive-approved-B01"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "CODEVALANCHE_DESKTOP_HOST_POWER_U64_MAX",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "SECRET_LIST_ERRORS",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "readSelectedProjectPaths",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSafeResetPlan",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSafeResetReport",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCommandFailure",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSecretMutationFailure",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSecretRuntimeSuccess",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSecretListEntry",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "turnStateByScope",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "commitProviderContinuationReferenceAfterRestart",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts",
+    "name": "CodevalancheDesktopMobileBridgeEmptyRequest",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "CodevalancheDesktopHostAppIconSetRequest",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "CodevalancheDesktopHostComputerUsePipRequest",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "CodevalancheDesktopHostWindowMaterialSetRequest",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "CodevalancheDesktopHostWindowMaterialSetNoResult",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "CodevalancheDesktopHostPowerSleepInterruptionEvent",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "CodevalancheDesktopHostPowerGetStatusRequest",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "CodevalancheDesktopHostPowerOnEventRequest",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "MAX_RESET_SELECTED_PATHS",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "PLAN_ID_PATTERN",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "SECRET_MUTATION_ERRORS",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isExactErrorCode",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSafeResetTarget",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSafeResetPathReport",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isBoundedExactArray",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSecretProviderId",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSecretRef",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isExactUtcTimestamp",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostUserBrowserSchemas.ts",
+    "name": "CodevalancheDesktopHostUserBrowserSubscribeRequest",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostUserBrowserSchemas.ts",
+    "name": "CodevalancheDesktopHostUserBrowserAgentRequest",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostUserBrowserSchemas.ts",
+    "name": "CodevalancheDesktopHostUserBrowserAgentResult",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostWorkspaceSelectionSchemas.ts",
+    "name": "CodevalancheDesktopHostWorkspaceSelectionRequest",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/ai/providers/providerContinuationScope.ts",
+    "name": "ProviderContinuationTurnScope",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "MAX_RESET_RESULT_ENTRIES",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "MAX_REASON_LENGTH",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "MAX_FINGERPRINT_LENGTH",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "MAX_WORKSPACE_ID_LENGTH",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "ERROR_CODE_PATTERN",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "WORKSPACE_ID_PATTERN",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "SAFE_RESET_KINDS",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "readExactSerializableArray",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isCanonicalAbsolutePath",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isSafeResetCategory",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "SAFE_RESET_CATEGORIES",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "isBoundedString",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "CODEVALANCHE_DESKTOP_HOST_PLATFORM_CONCRETE_SCHEMA_IDS",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPowerSchemas.ts",
+    "name": "CODEVALANCHE_DESKTOP_HOST_POWER_EVENT_SUBSCRIPTION_MARKER",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "CODEVALANCHE_DESKTOP_HOST_SECURITY_STATE_CONCRETE_SCHEMA_IDS",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "SECRET_PROVIDER_ENV_VARS",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostWorkspaceSelectionSchemas.ts",
+    "name": "CODEVALANCHE_DESKTOP_HOST_WORKSPACE_SELECTION_CONCRETE_SCHEMA_IDS",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostWorkspaceSelectionSchemas.ts",
+    "name": "CODEVALANCHE_DESKTOP_HOST_WORKSPACE_SELECTION_CHANNELS",
+    "kind": "FirstStatement"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "CodevalancheDesktopHostSecretProviderId",
+    "kind": "TypeAliasDeclaration"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "PIP_ACTIONS",
+    "kind": "FirstStatement",
+    "batch": "B01b-manually-revalidated"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "WORKSPACE_ID",
+    "kind": "FirstStatement",
+    "batch": "B01b-manually-revalidated"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostPlatformSchemas.ts",
+    "name": "SESSION_ID",
+    "kind": "FirstStatement",
+    "batch": "B01b-manually-revalidated"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "MAX_PATH_LENGTH",
+    "kind": "FirstStatement",
+    "batch": "B01b-manually-revalidated"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "MAX_SECRET_VALUE_LENGTH",
+    "kind": "FirstStatement",
+    "batch": "B01b-manually-revalidated"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "pathIdentity",
+    "kind": "FunctionDeclaration",
+    "batch": "B01b-manually-revalidated"
+  },
+  {
+    "file": "lib/desktop/host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
+    "name": "WINDOWS_ABSOLUTE_PATH_PATTERN",
+    "kind": "FirstStatement",
+    "batch": "B01b-manually-revalidated"
+  },
+  {
+    "file": "lib/desktop/onboarding/codevalancheOnboardingImport.ts",
+    "name": "hasCodevalancheOnboardingImportableSource",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/onboarding/codevalancheOnboardingModelPath.ts",
+    "name": "isCodevalancheOnboardingDetectedModelPathId",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/onboarding/codevalancheOnboardingModelPath.ts",
+    "name": "getCodevalancheOnboardingModelPathOption",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/onboarding/codevalancheOnboardingPermissions.ts",
+    "name": "getCodevalancheOnboardingPermissionChoice",
+    "kind": "FunctionDeclaration"
+  },
+  {
+    "file": "lib/desktop/onboarding/codevalancheOnboardingSteps.ts",
+    "name": "isCodevalancheOnboardingStepId",
+    "kind": "FunctionDeclaration"
+  }
+]

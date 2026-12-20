@@ -1,0 +1,117 @@
+[
+  {
+    "file":"desktop/native/rust/codevalanche-agent-durable-writer/src/lib.rs",
+    "scope":"Expose verified replay using the existing verifier/locks, existing cooperative FileLock for signed sibling receipts, and an opaque last-durable-commit head snapshot; fixed accepted-attachment manifest signing/verifying reuses the same current journal key and canonical serializer without exposing key material. Preserve writer format/semantics; snapshot is not a new filesystem verifier or execution permit.",
+    "reviewGate":"FN3 Task2 RED/GREEN differential/scoped review; Task4 signed receipt, contention and forgery cases; actual Node/native attachment-signature cross-verification, tampering/current-key refusal and existing writer10 native tests. Frozen original hash remains in preservation.json."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-agent-durable-writer/src/worker.rs",
+    "scope":"Carry verified replay and opaque last-commit head through the same writer client, publishing snapshots only after verified bootstrap/durable commit and refusing failed/closed owners; no second verifier or storage format.",
+    "reviewGate":"FN3 Task2 RED/GREEN differential cases and scoped independent review. Frozen original hash remains in preservation.json."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-projects/tests/windows_native.rs",
+    "scope":"Test-only locator repair: use the explicitly supplied pinned Node executable instead of a previous lot's temporary tools directory.",
+    "reviewGate":"Original Windows process-generation differential observed RED with missing old locator; same real process/Node assertion must pass with CODEVALANCHE_TEST_NODE. Frozen original hash remains in preservation.json."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-agent-process/src/lib.rs",
+    "scope":"Task3: scoped helper runner and captured-start/pre-setup barrier; opt-in private child-exit status for the incumbent Gemini post-exit pipe-drain bound; chunk larger valid stdin writes into existing bounded kind1 frames while holding one logical-write mutex reservation. Existing default spawn/ProcessEvent and wire protocol remain unchanged.",
+    "reviewGate":"Recorded protocol/actual process fixture RED-GREEN plus scoped Task3 review; actual >8MiB stdin exact bytes and concurrent logical-write non-interleaving plus unchanged ordinary helper corpus; no second supervisor or fabricated custody."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-agent-process/src/main.rs",
+    "scope":"Gemini native composition: only opt-in/negotiated internal direct-child exit status before pipe EOF, so post-exit cleanup never becomes a productive-turn deadline; ordinary helper protocol unchanged.",
+    "reviewGate":"Live productive silence, actual exited-child/retained-descendant pipe and tail/EOF RED-GREEN plus unchanged ordinary helper corpus; independent scoped review."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-codex-adapter/src/session.rs",
+    "scope":"Task3: thread required scoped helper runner/setup guard through an additional session constructor only.",
+    "reviewGate":"Existing wire/session corpus and scoped helper-start/stop regression; ordinary constructor remains compatible."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-codex-adapter/src/adapter.rs",
+    "scope":"Task3: expose existing output projector image-store setter through composed adapter.",
+    "reviewGate":"Recorded image-output fixture proves the actual native image store is called and projected identically."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-deepseek-launcher/src/runtime.rs",
+    "scope":"Task3: additional constructor accepts scoped helper runner without replacing launch/protocol/projection implementation.",
+    "reviewGate":"Existing DeepSeek corpus and scoped-start/drain tests; no Node-Rust transport added."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-deepseek-launcher/src/launch.rs",
+    "scope":"NativePlans narrow LaunchPlan::with_runtime_prefix composition preserving the acquired native program prefix before generated harness argv; existing construction defaults unchanged.",
+    "reviewGate":"Actual missing-prefix RED then native construction GREEN, existing launcher corpus and independent scoped native-plan review; prefix never sourced from unqualified HTTP paths."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-claude-adapter/src/lib.rs",
+    "scope":"Narrow existing Collector steer-delivery/active-turn/pickup hooks used by the native Claude actor; preserve the existing stream reducer, permission bridge and background-task semantics.",
+    "reviewGate":"Actual Node stdin-ACK versus model-pickup oracle, queued-turn lifetime and held-text flushing RED/GREEN; unchanged Claude collector corpus and independent scoped review."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-projects/src/fs.rs",
+    "scope":"Expose existing structured file-signature parts for metadata stat/source identities without changing existing Git formatting; narrow atomic-private write entry point shares the existing writer and requests Unix mode 0600 at creation, leaving ordinary writes and Windows behavior unchanged.",
+    "reviewGate":"Node/native command-source stat identity and private-material byte/mode tests plus existing native FN1 filesystem/Windows suite and independent scoped review."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-projects/src/git.rs",
+    "scope":"Extract structured file-signature parts behind the existing fs wrapper while retaining the existing Git signature string exactly.",
+    "reviewGate":"Exact existing signature formatter comparison, command-source Node/native stat oracle and existing native FN1 Git/Windows suite."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-projects/src/files_lease.rs",
+    "scope":"Task4: narrowly expose held native directory-lease validation and compatible configured acquisition/legacy migration composition for existing metadata publication. Keep current callers' defaults and the existing lock authority.",
+    "reviewGate":"Workspace metadata Node/Rust disk and concurrency oracles, stale/compromised lock RED-GREEN and independent Task4 review. Do not duplicate containment or directory identity algorithms."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-projects/src/studio_history.rs",
+    "scope":"Task4: expose existing captured-schema parse_schema for sibling native domain schemas instead of copying its interpreter.",
+    "reviewGate":"Only visibility extension; existing history suite and new actual producer differential schemas remain green."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-projects/src/registry.rs",
+    "scope":"Only narrow decode_attachment_content/validate_attachment_integrity wrappers over the existing attachment helpers for native phone uploads; resource admission and existing registry behavior unchanged.",
+    "reviewGate":"Actual phone upload/shared attachment Node corpus, native MIME/base64/signature/refusal byte parity and existing FN1 registry tests plus scoped review."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-projects/src/registry_attachments.rs",
+    "scope":"Only promote the existing decode/integrity helpers to parent visibility for the public narrow registry wrappers; validation algorithm and creation-time evidence unchanged.",
+    "reviewGate":"Exact visibility-only diff; Node/native attachment cases and existing FN1 registry suite."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-projects/src/files.rs",
+    "scope":"Task4: narrow serialized user-mutation composition retaining existing durability, policy, current manifest and mutation owner while validating and consuming undo history under the same mutex.",
+    "reviewGate":"Workspace undo/CAS/crash differential tests, no agent-authority bypass, exact accepted receipt/preimage and independent scoped Task4 review."
+  },
+  {
+    "file":"desktop/native/rust/codevalanche-projects/src/snapshots.rs",
+    "scope":"Task4: shared restore implementation returns its existing accepted preimage receipt to native undo/redo without a second filesystem pre-read; ordinary restore response unchanged.",
+    "reviewGate":"Existing snapshot tests plus exact native redo preimage/atomic refusal tests and scoped Task4 review."
+  },
+  {
+    "file":"desktop/native/rust/kernel/codevalanche-fs-journal/src/lock.rs",
+    "scope":"Workspace fix I3: narrow typed release outcome distinguishing uncertain ownership from proven cleanup-only errors; preserve existing release/Drop results and all acquisition, stale-recovery and heartbeat protocols.",
+    "reviewGate":"Meaningful release-only/ownership-compromise RED-GREEN, unchanged existing lock tests and independent scoped fix re-review. No parsing diagnostic FsError.detail and no suppression of unknown ownership."
+  },
+  {
+    "file":"desktop/src-tauri/Cargo.toml",
+    "scope":"Concrete FN3 in-process desktop composition local runtime/process/projects path dependency links; no renderer command, proxy or session change.",
+    "reviewGate":"Preserve baseline dependency versions through minimal offline lock refresh; native desktop library custody/setup/retained tests and scoped review."
+  },
+  {
+    "file":"desktop/src-tauri/Cargo.lock",
+    "scope":"Only required local FN3 composition dependency resolution, retaining preexisting locked versions where compatible.",
+    "reviewGate":"Compare against baseline; offline locked desktop library gates and independent scoped review."
+  },
+  {
+    "file":"desktop/src-tauri/src/commands/authorities/update.rs",
+    "scope":"Only declare the new FN3 child composition module with access to the existing private authority; preserve existing activity/custody/process algorithms.",
+    "reviewGate":"Real native UpdateAuthority/helper capture, setup revocation, closure and retained transfer tests; independent scoped review."
+  },
+  {
+    "file":"desktop/src-tauri/src/commands/authorities/mod.rs",
+    "scope":"Only if needed, export the native FN3 composition module; no new invoke/IPC registration or existing authority behavior change.",
+    "reviewGate":"Exact module-link diff and concrete desktop composition tests/review."
+  }
+]

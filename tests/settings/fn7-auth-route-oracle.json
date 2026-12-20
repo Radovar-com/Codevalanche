@@ -1,0 +1,796 @@
+{
+  "secret": "fn7-auth-isolated-session-secret-0123456789",
+  "launch": "launch-token-0123456789abcdef0123456789abcdef",
+  "admission": "admission-secret-0123456789abcdef0123456789",
+  "cases": [
+    {
+      "name": "logout_cross_site",
+      "route": "logout",
+      "method": "POST",
+      "url": "logout",
+      "headers": {
+        "host": "127.0.0.1:3999",
+        "sec-fetch-site": "cross-site"
+      },
+      "body": null,
+      "env": {},
+      "expected": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "error": "Codevalanche logout request was rejected.",
+          "reasons": [
+            "sec-fetch-site rejected by logout CSRF guard"
+          ]
+        },
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "logout_foreign_origin",
+      "route": "logout",
+      "method": "POST",
+      "url": "logout",
+      "headers": {
+        "host": "127.0.0.1:3999",
+        "origin": "http://evil.test"
+      },
+      "body": null,
+      "env": {},
+      "expected": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "error": "Codevalanche logout request was rejected.",
+          "reasons": [
+            "origin rejected by logout CSRF guard"
+          ]
+        },
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "logout_signed_in",
+      "route": "logout",
+      "method": "POST",
+      "url": "logout",
+      "headers": {
+        "host": "127.0.0.1:3999",
+        "origin": "http://127.0.0.1:3999",
+        "sec-fetch-site": "same-origin"
+      },
+      "body": null,
+      "env": {},
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "revoked": true
+        },
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": [
+          "codevalanche_session=; Path=/; Max-Age=0; HttpOnly; SameSite=lax"
+        ]
+      },
+      "session": "signed-in"
+    },
+    {
+      "name": "dev_signin_packaged",
+      "route": "dev-signin",
+      "method": "GET",
+      "url": "dev-signin",
+      "headers": {
+        "host": "127.0.0.1:3999"
+      },
+      "body": null,
+      "env": {},
+      "expected": {
+        "status": 404,
+        "body": null,
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "dev_signin_redirect",
+      "route": "dev-signin",
+      "method": "GET",
+      "url": "dev-signin?next=/account",
+      "headers": {
+        "host": "127.0.0.1:3999"
+      },
+      "body": null,
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "expected": {
+        "status": 307,
+        "body": null,
+        "cacheControl": "no-store, max-age=0",
+        "location": "http://127.0.0.1:3999/account",
+        "retryAfter": null,
+        "setCookie": [
+          "codevalanche_session=<token>; Path=/; Expires=<date>; Max-Age=28800; HttpOnly; SameSite=lax"
+        ]
+      }
+    },
+    {
+      "name": "dev_signin_escape",
+      "route": "dev-signin",
+      "method": "GET",
+      "url": "dev-signin?next=//attacker.test",
+      "headers": {
+        "host": "127.0.0.1:3999"
+      },
+      "body": null,
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "expected": {
+        "status": 307,
+        "body": null,
+        "cacheControl": "no-store, max-age=0",
+        "location": "http://127.0.0.1:3999/studio",
+        "retryAfter": null,
+        "setCookie": [
+          "codevalanche_session=<token>; Path=/; Expires=<date>; Max-Age=28800; HttpOnly; SameSite=lax"
+        ]
+      }
+    },
+    {
+      "name": "dev_signin_json",
+      "route": "dev-signin",
+      "method": "GET",
+      "url": "dev-signin",
+      "headers": {
+        "host": "127.0.0.1:3999",
+        "accept": "application/json"
+      },
+      "body": null,
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": [
+          "codevalanche_session=<token>; Path=/; Expires=<date>; Max-Age=28800; HttpOnly; SameSite=lax"
+        ]
+      }
+    },
+    {
+      "name": "dev_signin_lan",
+      "route": "dev-signin",
+      "method": "GET",
+      "url": "dev-signin",
+      "headers": {
+        "host": "192.168.1.4:3999"
+      },
+      "body": null,
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "expected": {
+        "status": 404,
+        "body": null,
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "capabilities_packaged",
+      "route": "web/capabilities",
+      "method": "GET",
+      "url": "web/capabilities",
+      "headers": {
+        "host": "127.0.0.1:3999"
+      },
+      "body": null,
+      "env": {},
+      "expected": {
+        "status": 200,
+        "body": {
+          "enabledBrokers": [],
+          "signup": true,
+          "localFallback": false
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "capabilities_development",
+      "route": "web/capabilities",
+      "method": "GET",
+      "url": "web/capabilities",
+      "headers": {
+        "host": "127.0.0.1:3999"
+      },
+      "body": null,
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "enabledBrokers": [],
+          "signup": true,
+          "localFallback": true
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_accounts_disabled",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "mode": "offline",
+        "snapshot": {
+          "<fresh>": {}
+        }
+      },
+      "env": {
+        "CODEVALANCHE_ACCOUNTS_MODE": ""
+      },
+      "expected": {
+        "status": 404,
+        "body": {
+          "ok": false,
+          "reason": "accounts_mode_disabled"
+        },
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_unconfigured",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "mode": "offline",
+        "snapshot": {
+          "<fresh>": {}
+        }
+      },
+      "env": {
+        "CODEVALANCHE_DESKTOP_ADMISSION_SECRET": ""
+      },
+      "expected": {
+        "status": 503,
+        "body": {
+          "ok": false,
+          "reason": "admission_unconfigured"
+        },
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_rejected",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "wrong",
+        "content-type": "application/json"
+      },
+      "body": {
+        "mode": "offline",
+        "snapshot": {
+          "<fresh>": {}
+        }
+      },
+      "env": {},
+      "expected": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "reason": "admission_rejected"
+        },
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_invalid_json",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": "{",
+      "env": {},
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "admission_request_invalid"
+        },
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_mode_invalid",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "mode": "sideways"
+      },
+      "env": {},
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "admission_mode_invalid"
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_body_array",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": "[]",
+      "env": {},
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "admission_mode_invalid"
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_body_bom",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": "﻿{\"mode\":\"sideways\"}",
+      "env": {},
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "admission_mode_invalid"
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_unsealed",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "mode": "offline",
+        "snapshot": {
+          "<fresh>": {
+            "roles": [
+              "owner",
+              "tenant_admin"
+            ]
+          }
+        }
+      },
+      "env": {},
+      "expected": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "reason": "offline_snapshot_unsealed"
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_snapshot_invalid",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "mode": "offline",
+        "snapshot": {
+          "<fresh>": {
+            "issuer": "  "
+          }
+        }
+      },
+      "env": {},
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "offline_snapshot_invalid"
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_checkpoint_future",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "mode": "offline",
+        "snapshot": {
+          "sub": "user-7",
+          "userId": "user-7",
+          "tenantId": "acct-092081140b677b45",
+          "issuer": "https://accounts.example.test",
+          "roles": [
+            "owner"
+          ],
+          "displayName": "Ada",
+          "email": "ada@example.test",
+          "avatarUrl": null,
+          "offlineSeal": "BUpROO0aHkq3xSxqrNkVoAOk7i7A5YW5T-4H88J-ePQ",
+          "offlineSealedAt": "2099-01-01T00:00:00.000Z",
+          "lastOnlineAuthAt": "2099-01-01T00:00:00.000Z"
+        }
+      },
+      "env": {},
+      "expected": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "reason": "offline_checkpoint_invalid"
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_grace_expired",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "mode": "offline",
+        "snapshot": {
+          "sub": "user-7",
+          "userId": "user-7",
+          "tenantId": "acct-092081140b677b45",
+          "issuer": "https://accounts.example.test",
+          "roles": [
+            "owner"
+          ],
+          "displayName": "Ada",
+          "email": "ada@example.test",
+          "avatarUrl": null,
+          "offlineSeal": "MVGvpNKw_tAAwhxh_BZ94xpZDhbnmtkrVFXlOEi15_E",
+          "offlineSealedAt": "2001-01-01T00:00:00.000Z",
+          "lastOnlineAuthAt": "2001-01-01T00:00:00.000Z"
+        }
+      },
+      "env": {},
+      "expected": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "reason": "offline_grace_expired"
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "admit_offline",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "mode": "offline",
+        "snapshot": {
+          "<fresh>": {}
+        }
+      },
+      "env": {},
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "grantCode": "<grant>",
+          "offlineGraceUntil": "<time>",
+          "user": {
+            "userId": "user-7",
+            "tenantId": "acct-092081140b677b45",
+            "displayName": "Ada",
+            "email": "ada@example.test",
+            "avatarUrl": null,
+            "roles": [
+              "owner"
+            ],
+            "issuer": "https://accounts.example.test",
+            "created": false
+          }
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "session_grant_missing",
+      "route": "oidc/session",
+      "method": "POST",
+      "url": "oidc/session",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {},
+      "env": {},
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "grant_missing"
+        },
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "session_grant_too_long",
+      "route": "oidc/session",
+      "method": "POST",
+      "url": "oidc/session",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "grantCode": "ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+      },
+      "env": {},
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "grant_invalid"
+        },
+        "cacheControl": null,
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      }
+    },
+    {
+      "name": "session_redeemed",
+      "route": "oidc/session",
+      "method": "POST",
+      "url": "oidc/session",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": {
+        "grantCode": "<fresh>"
+      },
+      "env": {},
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "session": {
+            "userId": "user-7",
+            "tenantId": "acct-092081140b677b45",
+            "displayName": "Ada",
+            "email": "ada@example.test",
+            "avatarUrl": null,
+            "source": "codevalanche-account-offline",
+            "expiresAt": "<time>"
+          }
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": [
+          "codevalanche_session=<token>; Path=/; Expires=<date>; Max-Age=86400; HttpOnly; SameSite=lax"
+        ]
+      }
+    },
+    {
+      "name": "session_projection",
+      "route": "session",
+      "method": "GET",
+      "url": "session",
+      "headers": {
+        "x-request-id": "fn7-oracle-1"
+      },
+      "body": null,
+      "env": {},
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "session": {
+            "tenantId": "acct-092081140b677b45",
+            "userId": "user-7",
+            "displayName": "Ada",
+            "email": "ada@example.test",
+            "avatarUrl": null,
+            "authProvider": "https://accounts.example.test",
+            "identitySource": "codevalanche-account-offline",
+            "entitlementsSource": "local-dev",
+            "sourceVersion": null,
+            "globalRoles": [
+              "owner",
+              "tenant_admin"
+            ],
+            "projectRoles": {},
+            "apps": [
+              "codevalanche",
+              "codevalanche-studio",
+              "codevalanche-workspaces"
+            ],
+            "requestId": "fn7-oracle-1",
+            "identityAdapter": "desktop-cookie",
+            "enterpriseRequired": false
+          }
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": null,
+        "setCookie": []
+      },
+      "session": "redeemed"
+    },
+    {
+      "name": "admit_rate_limited",
+      "route": "oidc/admit",
+      "method": "POST",
+      "url": "oidc/admit",
+      "headers": {
+        "x-codevalanche-desktop-launch-token": "launch-token-0123456789abcdef0123456789abcdef",
+        "x-codevalanche-desktop-admission": "admission-secret-0123456789abcdef0123456789",
+        "content-type": "application/json"
+      },
+      "body": "{",
+      "env": {},
+      "expected": {
+        "status": 429,
+        "body": {
+          "ok": false,
+          "error": "too_many_requests",
+          "errorInfo": {
+            "code": "too_many_requests",
+            "area": "limits",
+            "messageKey": "errors.limits.exceeded",
+            "retryable": true
+          }
+        },
+        "cacheControl": "no-store, max-age=0",
+        "location": null,
+        "retryAfter": "<seconds>",
+        "setCookie": []
+      }
+    }
+  ]
+}

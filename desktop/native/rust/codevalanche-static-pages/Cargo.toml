@@ -1,0 +1,13 @@
+[package]
+name = "codevalanche-static-pages"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+http = "1"
+serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

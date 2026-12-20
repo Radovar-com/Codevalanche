@@ -1,0 +1,185 @@
+{
+  "revision": "aafc6e32416a594460b32413efc49d7fe4ce6d46",
+  "assets": [
+    {
+      "relativePath": "onnx/duration_predictor.onnx",
+      "url": "https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/duration_predictor.onnx",
+      "sha256": "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db",
+      "bytes": 3700147
+    },
+    {
+      "relativePath": "onnx/text_encoder.onnx",
+      "url": "https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/text_encoder.onnx",
+      "sha256": "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff",
+      "bytes": 36416150
+    },
+    {
+      "relativePath": "onnx/tts.json",
+      "url": "https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/tts.json",
+      "sha256": "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09",
+      "bytes": 8253
+    },
+    {
+      "relativePath": "onnx/unicode_indexer.json",
+      "url": "https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/unicode_indexer.json",
+      "sha256": "9bf7346e43883a81f8645c81224f786d43c5b57f3641f6e7671a7d6c493cb24f",
+      "bytes": 277676
+    },
+    {
+      "relativePath": "onnx/vector_estimator.onnx",
+      "url": "https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/vector_estimator.onnx",
+      "sha256": "883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c",
+      "bytes": 256534781
+    },
+    {
+      "relativePath": "onnx/vocoder.onnx",
+      "url": "https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/vocoder.onnx",
+      "sha256": "085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba",
+      "bytes": 101424195
+    },
+    {
+      "relativePath": "voice_styles/F1.json",
+      "url": "https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/F1.json",
+      "sha256": "bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2",
+      "bytes": 292046
+    },
+    {
+      "relativePath": "voice_styles/M1.json",
+      "url": "https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/M1.json",
+      "sha256": "e35604687f5d23694b8e91593a93eec0e4eca6c0b02bb8ed69139ab2ea6b0a5b",
+      "bytes": 291748
+    },
+    {
+      "relativePath": "MODEL-LICENSE.txt",
+      "url": "https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/LICENSE",
+      "sha256": "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f",
+      "bytes": 15007
+    },
+    {
+      "relativePath": "vad/silero_vad.onnx",
+      "url": "https://raw.githubusercontent.com/snakers4/silero-vad/5cd7945676eb32225748052e2e6a0580e4686a08/src/silero_vad/data/silero_vad.onnx",
+      "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+      "bytes": 2327524
+    },
+    {
+      "relativePath": "VAD-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/snakers4/silero-vad/5cd7945676eb32225748052e2e6a0580e4686a08/LICENSE",
+      "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b",
+      "bytes": 1075
+    }
+  ],
+  "bundle": {
+    "id": "supertonic-3-fp16-2",
+    "assets": [
+      {
+        "relativePath": "onnx/duration_predictor.onnx",
+        "sha256": "95bf8c2dd3affd6e40bb57ad1c76018e47abc7b56a7978fe211ebe1359e478f1",
+        "bytes": 2059197
+      },
+      {
+        "relativePath": "onnx/text_encoder.onnx",
+        "sha256": "fdfb21cb1596a6ac84699a6a0e236add97f95bfb492264209807777dd6c2e046",
+        "bytes": 18578974
+      },
+      {
+        "relativePath": "onnx/tts.json",
+        "sha256": "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09",
+        "bytes": 8253
+      },
+      {
+        "relativePath": "onnx/unicode_indexer.json",
+        "sha256": "9bf7346e43883a81f8645c81224f786d43c5b57f3641f6e7671a7d6c493cb24f",
+        "bytes": 277676
+      },
+      {
+        "relativePath": "onnx/vector_estimator.onnx",
+        "sha256": "a1e4899fb6294b3cd7d30e23bba08468b9b9c2b89d4a47fe65cf993df4e374fb",
+        "bytes": 128517269
+      },
+      {
+        "relativePath": "onnx/vocoder.onnx",
+        "sha256": "f409960b6e74ef6e51c32b2cc77047ffbd426179f341214f42efb2a61aa91e57",
+        "bytes": 50773459
+      },
+      {
+        "relativePath": "voice_styles/F1.json",
+        "sha256": "bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2",
+        "bytes": 292046
+      },
+      {
+        "relativePath": "voice_styles/M1.json",
+        "sha256": "e35604687f5d23694b8e91593a93eec0e4eca6c0b02bb8ed69139ab2ea6b0a5b",
+        "bytes": 291748
+      },
+      {
+        "relativePath": "MODEL-LICENSE.txt",
+        "sha256": "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f",
+        "bytes": 15007
+      },
+      {
+        "relativePath": "vad/silero_vad.onnx",
+        "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+        "bytes": 2327524
+      },
+      {
+        "relativePath": "VAD-LICENSE.txt",
+        "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b",
+        "bytes": 1075
+      },
+      {
+        "relativePath": "speaker/campplus.onnx",
+        "sha256": "1dbf5113586cf8cfb2975e44df8acc696999fd601a9964613e9de1d15c508b9c",
+        "bytes": 14946777
+      },
+      {
+        "relativePath": "SPEAKER-LICENSE.txt",
+        "sha256": "e7cb6bdc656a5af951ffd48183b604b6a7038f078024bb0cfcea8699ea7a4f72",
+        "bytes": 1370
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "whisper-large-v3-turbo-q5",
+      "label": "Balanced",
+      "summary": "The best speed-to-accuracy trade-off. Start here.",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-large-v3-turbo-q5_0.bin",
+      "sizeBytes": 574041195,
+      "approximateSizeLabel": "574 MB",
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "digestStatus": "captured",
+      "languageNotes": "99 languages. Romanian measured at 8.24% word-error rate for the large-v3 family (FLEURS, arXiv:2509.14128).",
+      "speedNote": "Roughly 4–8× faster than the accuracy model on CPU.",
+      "recommended": true
+    },
+    {
+      "id": "whisper-large-v3-q5",
+      "label": "Most accurate",
+      "summary": "Slower, and worth it when the balanced model keeps missing words.",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-large-v3-q5_0.bin",
+      "sizeBytes": 1081140203,
+      "approximateSizeLabel": "1.08 GB",
+      "sha256": "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1",
+      "digestStatus": "captured",
+      "languageNotes": "99 languages. Romanian measured at 8.24% word-error rate (FLEURS, arXiv:2509.14128).",
+      "speedNote": "Roughly 2–5× slower than real time on a mid-range CPU.",
+      "recommended": false
+    },
+    {
+      "id": "whisper-small-q5",
+      "label": "Light",
+      "summary": "For older machines, or when disk space matters more than accuracy.",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-small-q5_1.bin",
+      "sizeBytes": 190085487,
+      "approximateSizeLabel": "190 MB",
+      "sha256": "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+      "digestStatus": "captured",
+      "languageNotes": "99 languages, noticeably weaker outside the best-resourced ones. No Codevalanche-verified Romanian measurement for this size.",
+      "speedNote": "Comfortably faster than real time on almost any machine.",
+      "recommended": false
+    }
+  ]
+}

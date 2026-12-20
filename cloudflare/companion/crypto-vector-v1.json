@@ -1,0 +1,30 @@
+{
+  "purpose": "PUBLIC FIXTURE: static nonce and fake secret only; never use fixed nonce in production",
+  "descriptor": {
+    "roomId": "owner-room",
+    "deviceId": "dev_vector",
+    "epoch": 1,
+    "keyKind": "pair",
+    "secret": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "routeToken": "4zxfgbES_3HciPok9lu1fjMKmLJ-c3nZyKGr3Y_fA7w",
+  "routeTokenHash": "5e72569baaa623bf9b3729d47b812f40457b2808f19a8bc5561528960e55d047",
+  "AAD": "[\"Codevalanche companion opaque relay v1\",\"owner-room\",\"dev_vector\",1,\"phone_to_desktop\",1,\"00000000-0000-4000-8000-000000000001\",\"vector-request\"]",
+  "plaintext": {
+    "kind": "cancel",
+    "requestId": "vector-request"
+  },
+  "frame": {
+    "type": "opaque",
+    "v": 1,
+    "roomId": "owner-room",
+    "deviceId": "dev_vector",
+    "epoch": 1,
+    "direction": "phone_to_desktop",
+    "sequence": 1,
+    "frameId": "00000000-0000-4000-8000-000000000001",
+    "requestId": "vector-request",
+    "nonce": "AAECAwQFBgcICQoL",
+    "ciphertext": "8CxPZim72x5pz44weql7fPfbM4nTPVP3-X_RxirYlDeN43bUsQl11Ak9J3pmz6G2wIlcsx_s8TIlU6rf_XY"
+  }
+}

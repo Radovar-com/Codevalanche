@@ -1,0 +1,46 @@
+[package]
+name = "astra73-readiness-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
+rand = "0.8"
+dunce = "1"
+thiserror = "2"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+png = "0.17.16"
+tempfile = "3"
+uuid = { version = "1", features = ["v4", "serde"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Threading",
+    "Win32_System_JobObjects",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[lib]
+name = "codevalanche_desktop_shell"
+test = false
+doctest = false
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[[test]]
+name = "sidecar_readiness"
+path = "../../../desktop/src-tauri/tests/sidecar_readiness.rs"
+
+[[test]]
+name = "shell_geometry"
+path = "src/shell_geometry.rs"
+
+## install_identity.rs reads the shell build script's rehearsal cfg; here it is
+## never set, so this harness sees the product identity.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(codevalanche_rehearsal_identity)'] }

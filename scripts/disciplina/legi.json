@@ -1,0 +1,1134 @@
+{
+ "despre": "Legile de lucru ale proiectului și treapta pe care stă fiecare. Scara, de la slab la tare: memorie (o știe doar un agent) < regula-scrisa (e într-un fișier din depozit sau din atelier) < proba (o verifică o probă pe aplicația instalată) < test (o verifică o comandă care iese cu eroare) < compilator (greșeala nu compilează). O lege urcă, nu coboară. „plafon” = un număr care poate doar să scadă, numărat de scripts/disciplina/legi.mjs.",
+ "legi": [
+  {
+   "id": "selector-model-inghetat",
+   "lege": "Selectorul de model din composer nu se schimbă fără da-ul explicit al lui Maintainer.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/predare.mjs",
+     "scripts/disciplina/zone-inghetate.json"
+    ]
+   }
+  },
+  {
+   "id": "zone-protejate-cu-aprobare",
+   "lege": "Orice commit care atinge o zonă protejată declară în trailer aprobarea explicită a lui Maintainer pentru zona respectivă.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "config/protected-zones.json",
+     "scripts/disciplina/zone-protejate.mjs"
+    ]
+   }
+  },
+  {
+   "id": "predarea-isi-stie-baza",
+   "lege": "O predare spune pe ce commit a fost făcută și se verifică singură că se mai aplică.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/predare.mjs"
+    ]
+   }
+  },
+  {
+   "id": "al-doilea-ochi",
+   "lege": "O predare e citită de altcineva decât autorul ei înainte să fie aplicată, iar cititorul scrie ce a verificat.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/predare.mjs"
+    ]
+   }
+  },
+  {
+   "id": "protectii-oprite-cu-termen",
+   "lege": "O protecție oprită are o dată de repornire și o cifră care poate doar să scadă; după dată, oprește.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/protectii-oprite.mjs",
+     "scripts/disciplina/protectii-oprite.json"
+    ]
+   }
+  },
+  {
+   "id": "protectie-oprita-cel-mult-3-zile",
+   "lege": "O protecție oprită de acum înainte expiră în cel mult 3 zile de la adăugare; altfel poarta se înroșește. Cele patru moștenite își păstrează datele.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/protectii-oprite.mjs"
+    ]
+   }
+  },
+  {
+   "id": "piesa-nelegata",
+   "lege": "O piesă nouă a compoziției native nu poate rămâne nelegată fără să fie numită.",
+   "treapta": "compilator",
+   "gard": {
+    "fisiere": [
+     "desktop/src-tauri/src/fn7_host/ports.rs",
+     "desktop/src-tauri/src/native_composition/fn7_tests.rs"
+    ]
+   }
+  },
+  {
+   "id": "un-singur-drum",
+   "lege": "O mutare nu e gata până nu dispare drumul vechi: nicio cerere a aplicației instalate nu mai cade pe motorul vechi.",
+   "treapta": "proba",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/drum-vechi.mjs"
+    ]
+   }
+  },
+  {
+   "id": "mesaje-citibile-de-versiunea-veche",
+   "lege": "Înregistrările salvate ale conversațiilor nu refuză un câmp necunoscut: o versiune mai veche trebuie să poată citi ce a scris una mai nouă.",
+   "treapta": "test",
+   "plafon": {
+    "model": "deny_unknown_fields",
+    "cai": [
+     "desktop/native/rust/codevalanche-conversations/src/messages"
+    ],
+    "maxim": 1
+   }
+  },
+  {
+   "id": "serde-disc-tolerant",
+   "lege": "Tipurile Rust salvate de proprietarii cunoscuți ai jurnalelor, setărilor și actualizărilor nu primesc deny_unknown_fields nou.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/serde-disc.mjs",
+     "scripts/disciplina/garduri/serde-disc.json"
+    ]
+   }
+  },
+  {
+   "id": "motorul-vechi-nu-se-mai-verifica",
+   "lege": "Verificarea de pe GitHub nu mai rulează nimic cu motorul vechi ales (API_BACKEND node).",
+   "treapta": "test",
+   "plafon": {
+    "model": "API_BACKEND: *[\"']?node",
+    "cai": [
+     ".github"
+    ],
+    "maxim": 0
+   }
+  },
+  {
+   "id": "comutatorul-spre-motorul-vechi",
+   "lege": "Comutatorul CODEVALANCHE_DESKTOP_API_BACKEND e un rest al mutării: locurile din produs care îl citesc pot doar să scadă.",
+   "treapta": "test",
+   "plafon": {
+    "model": "CODEVALANCHE_DESKTOP_API_BACKEND",
+    "cai": [
+     "desktop",
+     "lib",
+     "app",
+     "components",
+     ":!**/*test*",
+     ":!**/*.md"
+    ],
+    "maxim": 14
+   }
+  },
+  {
+   "id": "poarta-de-actualizare",
+   "lege": "Aplicația instalată știe să spună ce mai rulează înainte de o actualizare.",
+   "treapta": "proba",
+   "gard": {
+    "fisiere": [
+     "teste/drumuri/drum-40-poarta-actualizare.spec.ts",
+     "teste/lib/poarta-actualizare.ts"
+    ]
+   }
+  },
+  {
+   "id": "17-limbi-typescript",
+   "lege": "Orice text vizibil există în toate cele 17 limbi.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/localization/check.mts"
+    ]
+   }
+  },
+  {
+   "id": "17-limbi-rust",
+   "lege": "Rust întoarce coduri, nu propoziții în engleză; lista moștenită poate doar să scadă.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/texte-rust.mjs",
+     "scripts/disciplina/texte-rust-lista.json"
+    ]
+   }
+  },
+  {
+   "id": "catalog-erori",
+   "lege": "Un cod de eroare trimis de Rust e cunoscut de interfață, ca omul să citească o propoziție în limba lui; lista celor necunoscute poate doar să scadă.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/coduri-eroare.mjs",
+     "scripts/disciplina/coduri-eroare-lista.json"
+    ]
+   }
+  },
+  {
+   "id": "gardurile-opresc-ce-e-nou",
+   "lege": "Un gard nu rămâne pe avertisment: ce e moștenit stă pe listă, ce e nou oprește.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/gard-nou.mjs",
+     "scripts/disciplina/garduri/configurare.json",
+     "scripts/disciplina/garduri/contracte.json",
+     "scripts/disciplina/garduri/arhitectura.json",
+     "scripts/disciplina/garduri/organizare.json",
+     "scripts/disciplina/garduri/tokenuri.json"
+    ]
+   }
+  },
+  {
+   "id": "cod-nefolosit",
+   "lege": "Codul pe care nu îl mai cheamă nimeni stă pe o listă care poate doar să scadă; un fișier nefolosit nou oprește.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/knip.mjs",
+     "knip.jsonc"
+    ]
+   }
+  },
+  {
+   "id": "adrese-private",
+   "lege": "Adresele private @radovar.com nu apar nicăieri în depozit; public sunt doar info@, press@ și security@.",
+   "treapta": "test",
+   "plafon": {
+    "model": "creator[a-z.]*@radovar\\.com",
+    "cai": [
+     ".",
+     ":!audit",
+     ":!docs/archive"
+    ],
+    "maxim": 0
+   }
+  },
+  {
+   "id": "fara-nume-de-alte-produse",
+   "lege": "Codul, comentariile și testele nu numesc alte produse. Sunt permise doar identitățile surselor de import la detectare, afișare, în probe și în documentarea sursei.",
+   "treapta": "test",
+   "plafon": {
+    "corp": "identitati-import",
+    "model": "\\b(Synara|T3 Code|t3code)\\b",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     "desktop",
+     "scripts",
+     "tests",
+     "teste",
+     ":!scripts/configuration/inventory.json"
+    ],
+    "maxim": 0
+   }
+  },
+  {
+   "id": "fara-ts-ignore",
+   "lege": "Tipurile nu se ocolesc cu @ts-ignore sau @ts-nocheck în codul de producție.",
+   "treapta": "test",
+   "plafon": {
+    "model": "@ts-ignore|@ts-nocheck",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     ":!**/*.test.*"
+    ],
+    "maxim": 0
+   }
+  },
+  {
+   "id": "fara-intrebat-din-timp-in-timp",
+   "lege": "O buclă nouă care întreabă din timp în timp e o condiție de review, nu o soluție.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/fara-polling.mjs",
+     "scripts/disciplina/garduri/polling.json"
+    ]
+   },
+   "plafon": {
+    "model": "\\bsetInterval\\(",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     "hooks",
+     ":!**/*.test.*"
+    ],
+    "maxim": 48
+   }
+  },
+  {
+   "id": "fetch-direct",
+   "lege": "Ecranele nu mai adaugă apeluri fetch() directe, nici scrise ca window.fetch().",
+   "treapta": "test",
+   "plafon": {
+    "model": "(^|[^.A-Za-z_])fetch\\(|(window|globalThis|self)\\.fetch\\(",
+    "cai": [
+     "app/**/*.tsx",
+     "components/**/*.tsx",
+     ":!**/*.test.*",
+     ":!app/api/**"
+    ],
+    "maxim": 6
+   }
+  },
+  {
+   "id": "catch-gol",
+   "lege": "O eroare nu se înghite într-un catch gol.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/catch-gol.mjs",
+     "scripts/disciplina/garduri/catch-gol.json"
+    ]
+   },
+   "plafon": {
+    "model": "catch\\s*(\\([^)]*\\))?\\s*\\{\\s*\\}",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     ":!**/*.test.*"
+    ],
+    "maxim": 28
+   }
+  },
+  {
+   "id": "catch-doar-comentariu",
+   "lege": "Un catch care are în el doar un comentariu înghite eroarea la fel ca unul gol.",
+   "treapta": "test",
+   "plafon": {
+    "model": "catch\\s*(\\([^)]*\\))?\\s*\\{\\s*/\\*.*\\*/\\s*\\}",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     "hooks",
+     ":!**/*.test.*"
+    ],
+    "maxim": 248
+   }
+  },
+  {
+   "id": "catch-gol-pe-mai-multe-randuri",
+   "lege": "Un catch gol sau doar cu un comentariu, întins pe mai multe rânduri, înghite eroarea la fel.",
+   "treapta": "test",
+   "plafon": {
+    "model": "catch\\s*(\\([^)]*\\))?\\s*\\{\\s*((//|/\\*).*)?$",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     "hooks",
+     ":!**/*.test.*"
+    ],
+    "corp": "gol-sau-comentariu",
+    "maxim": 377
+   }
+  },
+  {
+   "id": "promisiune-inghitita",
+   "lege": "O promisiune eșuată nu se preface în nimic cu .catch(() => null).",
+   "treapta": "test",
+   "plafon": {
+    "model": "\\.catch\\(\\s*(\\(\\s*[A-Za-z_]*\\s*\\)|[A-Za-z_]+)\\s*=>\\s*(null|undefined|void 0|false|\\{\\s*\\}|\\(\\s*\\{\\s*\\}\\s*\\)|\\[\\s*\\])\\s*\\)",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     "hooks",
+     ":!**/*.test.*"
+    ],
+    "maxim": 585
+   }
+  },
+  {
+   "id": "erori-fara-nume",
+   "lege": "O eroare nouă are un cod pe care interfața îl cunoaște, nu doar un text aruncat cu throw new Error().",
+   "treapta": "test",
+   "plafon": {
+    "model": "throw new Error\\(",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     "hooks",
+     ":!**/*.test.*"
+    ],
+    "maxim": 2451
+   }
+  },
+  {
+   "id": "montate-fara-exceptii",
+   "lege": "Registrul excepțiilor de la testele montate rămâne gol.",
+   "treapta": "test",
+   "plafon": {
+    "liste": [{ "fisier": "scripts/testing/montate-rosii.json", "cale": "fisiere.#" }],
+    "maxim": 0
+   }
+  },
+  {
+   "id": "carantina-teste",
+   "lege": "Carantina testelor rămâne goală.",
+   "treapta": "test",
+   "plafon": {
+    "liste": [{ "fisier": "teste/CARANTINA.json", "cale": "entries" }],
+    "maxim": 0
+   }
+  },
+  {
+   "id": "exceptii-toate",
+   "lege": "Toate listele de excepții de la reguli, adunate, pot doar să scadă.",
+   "treapta": "test",
+   "plafon": {
+    "model": "(eslint|oxlint)-disable",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     "hooks",
+     "scripts",
+     "desktop",
+     ":!**/*.test.*"
+    ],
+    "maxim": 15141,
+    "liste": [
+     {
+      "fisier": "scripts/architecture/exceptions.json",
+      "cale": ""
+     },
+     {
+      "fisier": "scripts/configuration/exceptions.json",
+      "cale": "*.occurrences"
+     },
+     {
+      "fisier": "scripts/contracts/exceptions.json",
+      "cale": "*.ids"
+     },
+     {
+      "fisier": "scripts/astra110/legacy-baseline.json",
+      "cale": "ids"
+     },
+     {
+      "fisier": "scripts/disciplina/texte-rust-lista.json",
+      "cale": "fisiere.*",
+      "numaratoare": "28 nov 2026: sare doar blocul de test, nu se mai oprește la primul"
+     },
+     {
+      "fisier": "scripts/disciplina/coduri-eroare-lista.json",
+      "cale": "coduri",
+      "numaratoare": "28 nov 2026: sare doar blocul de test, nu se mai oprește la primul"
+     },
+     {
+      "fisier": "scripts/ui-guard-baseline.json",
+      "cale": "totals.*"
+     },
+     {
+      "fisier": "scripts/design-tokens/guard-baseline.json",
+      "cale": "findings"
+     },
+     {
+      "fisier": "scripts/design-tokens/exceptions.json",
+      "cale": "findings"
+     }
+    ]
+   }
+  },
+  {
+   "id": "fara-fs-sincron-nou-in-ui-si-pornire",
+   "lege": "Interfața și pornirea aplicației nu primesc apeluri sincrone noi la sistemul de fișiere.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/fs-sync-ui.mjs",
+     "scripts/disciplina/garduri/fs-sync-ui.json"
+    ]
+   }
+  },
+  {
+   "id": "sigurante-pe-panouri",
+   "lege": "Fiecare panou mare montat la nivelul ferestrei stă într-o limită de eroare: un defect de desenare scoate doar acel panou, nu toată fereastra. Numărul siguranțelor nu scade.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/sigurante-panouri.mjs",
+     "scripts/disciplina/garduri/sigurante-panouri.json"
+    ]
+   }
+  },
+  {
+   "id": "fire-ascunse-la-pornire",
+   "lege": "Pornirea nu mai primește variabile globale noi; piesele se dau una alteia pe față.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/once-lock.mjs",
+     "scripts/disciplina/garduri/once-lock.json"
+    ]
+   },
+   "plafon": {
+    "model": "^\\s*(pub(\\([a-z]+\\))? )?static [A-Z_0-9]+: (std::sync::)?OnceLock",
+    "cai": [
+     "desktop/src-tauri/src",
+     ":!**/*tests*.rs"
+    ],
+    "maxim": 80
+   }
+  },
+  {
+   "id": "unsafe-cu-safety",
+   "lege": "Blocurile și implementările unsafe noi din Rust de produs au un comentariu de linie SAFETY care explică precondițiile.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/unsafe-safety.mjs",
+     "scripts/disciplina/garduri/unsafe-safety.json"
+    ]
+   }
+  },
+  {
+   "id": "rust-fara-panica-noua",
+   "lege": "Codul Rust de produs nu primește apeluri unwrap, expect, panic sau todo noi.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/rust-fara-panica.mjs",
+     "scripts/disciplina/garduri/rust-fara-panica.json"
+    ]
+   }
+  },
+  {
+   "id": "fara-oprire-pe-nume-de-proces",
+   "lege": "Un proces se oprește după PID-ul lui, niciodată după nume (taskkill /IM).",
+   "treapta": "test",
+   "plafon": {
+    "model": "taskkill[^|;&]* /IM|Stop-Process +-Name",
+    "cai": [
+     "scripts",
+     "teste",
+     "desktop"
+    ],
+    "maxim": 1
+   }
+  },
+  {
+   "id": "componente-mari",
+   "lege": "Nicio componentă peste 1000 de linii nu mai crește și nu apare alta nouă.",
+   "treapta": "test",
+   "linii": {
+    "cai": [
+     "app/**/*.tsx",
+     "components/**/*.tsx"
+    ],
+    "prag": 1000,
+    "maxime": {
+     "app/studio/_components/containers/AgentChatContainer.tsx": 2547,
+     "app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx": 1814,
+     "app/studio/_components/CodevalancheStudioShell.tsx": 800,
+     "app/studio/_components/CodevalancheStudioConversationSidebar.tsx": 800,
+     "app/studio/_components/CodevalancheStudioBrowserPanel.tsx": 1393,
+     "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx": 1214,
+     "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx": 1187,
+     "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx": 1185,
+     "app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection.tsx": 1174,
+     "app/studio/_components/CodevalancheStudioChangedFilesCard.tsx": 1107,
+     "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx": 1047,
+     "app/studio/_components/CodevalancheStudioGitChangesPanel.tsx": 1044,
+     "app/studio/_components/CodevalancheStudioChatMessageBody.tsx": 802,
+     "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx": 1028,
+     "app/studio/_components/CodevalancheConversationOptionsMenu.tsx": 1003,
+     "app/studio/_components/CodevalancheStudioChatPanel.tsx": 1002,
+     "app/studio/_components/CodevalancheAgentRunSteps.tsx": 1035
+    }
+   }
+  },
+  {
+   "id": "fisiere-extrase",
+   "lege": "Un fișier extras dintr-unul mare (o felie cu un singur rost) rămâne sub 800 de rânduri. Cele care au trecut deja îngheață la mărimea lor și pot doar să scadă.",
+   "treapta": "test",
+   "linii": {
+    "cai": [
+     "app/studio/_components/useCodevalancheStudioRuntimeInventory.ts",
+     "app/studio/_components/CodevalancheStudioShellEmptyState.tsx",
+     "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx",
+     "app/studio/_components/codevalancheStudioShellActions.ts",
+     "app/studio/_components/useCodevalancheStudioSidebarResize.ts",
+     "app/studio/_components/CodevalancheStudioChatTranscriptView.tsx",
+     "app/studio/_components/CodevalancheStudioComposerEditorRow.tsx",
+     "app/studio/_components/useCodevalancheStudioComposerBootMilestones.ts",
+     "app/studio/_components/codevalancheStudioComposerReferenceActions.ts",
+     "app/studio/_components/useCodevalancheStudioComposerSubmitActions.ts",
+     "app/studio/_components/CodevalancheStudioChatComposerView.tsx",
+     "app/studio/_components/CodevalancheStudioComposerTextarea.tsx",
+     "lib/desktop/settings/localAiRoleSettings.ts",
+     "lib/desktop/settings/providerReadiness.ts",
+     "lib/desktop/settings/settingsValidation.ts",
+     "app/studio/settings/_components/CodevalancheVoiceEngineList.tsx",
+     "lib/codevalanche/workspace/workspacePreviewInspectorElementDescription.ts",
+     ":(glob)lib/localization/settingsLocaleKeys/*.ts",
+     "lib/ui/keyboard-shortcut-catalog.ts",
+     "lib/ui/theme-derivation-token-model.ts",
+     "app/studio/_components/CodevalancheStudioSidebarOverlays.tsx",
+     "app/studio/_components/codevalancheStudioSidebarProjectActions.ts"
+    ],
+    "prag": 800,
+    "maxime": {
+     "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx": 859
+    }
+   }
+  },
+  {
+   "id": "fisiere-mari",
+   "lege": "Niciun fișier de produs (TypeScript, JavaScript, Rust) peste 1000 de rânduri nu mai crește și nu apare altul nou; plafonul fiecăruia poate doar să scadă. Dicționarele de traduceri (lib/localization/bundles și cele două liste de chei) nu se numără: sunt date, și cresc cu fiecare text nou pus în 17 limbi.",
+   "treapta": "test",
+   "linii": {
+    "cai": [
+     ":(glob)**/*.ts",
+     ":(glob)**/*.tsx",
+     ":(glob)**/*.js",
+     ":(glob)**/*.jsx",
+     ":(glob)**/*.mjs",
+     ":(glob)**/*.cjs",
+     ":(glob)**/*.mts",
+     ":(glob)**/*.cts",
+     ":(glob)**/*.rs",
+     ":(exclude,glob)lib/localization/bundles/**",
+     ":(exclude)lib/localization/codevalancheStudioLocaleKeys.ts",
+     ":(exclude)lib/localization/codevalancheStudioHardcodedCopyLocaleKeys.ts",
+     ":(exclude,glob)**/node_modules/**",
+     ":(exclude,glob)**/dist/**",
+     ":(exclude,glob)**/.next/**",
+     ":(exclude,glob)**/target/**",
+     ":(exclude,glob)**/build/**",
+     ":(exclude,glob)**/out/**",
+     ":(exclude,glob)**/*.test.*",
+     ":(exclude,glob)**/*.spec.*",
+     ":(exclude,glob)**/test/**",
+     ":(exclude,glob)**/tests/**",
+     ":(exclude,glob)**/__tests__/**",
+     ":(exclude,glob)**/e2e/**",
+     ":(exclude,glob)**/fixtures/**",
+     ":(exclude,glob)**/*_tests.rs",
+     ":(exclude,glob)**/tests.rs",
+     ":(exclude,glob)**/*.d.ts",
+     ":(exclude,glob)scripts/**",
+     ":(exclude,glob)docs/**",
+     ":(exclude,glob).github/**",
+     ":(exclude,glob)audit/**",
+     ":(exclude,glob)evidence/**",
+     ":(exclude,glob)benchmarks/**",
+     ":(exclude,glob)teste/**",
+     ":(exclude,glob)_handoffs/**",
+     ":(exclude,glob)wiki/**",
+     ":(exclude,glob)config/**",
+     ":(exclude,glob)examples/**",
+     ":(exclude,glob)skills/**",
+     ":(exclude,glob)**/generated/**",
+     ":(exclude,glob)**/vendor/**",
+     ":(exclude,glob)**/third-party*/**",
+     ":(exclude,glob)**/*.min.js"
+    ],
+    "prag": 1000,
+    "maxime": {
+     "desktop/native/rust/codevalanche-projects/src/git.rs": 3365,
+     "desktop/src-tauri/src/native_composition/missions.rs": 2438,
+     "app/studio/_components/containers/AgentChatContainer.tsx": 2547,
+     "desktop/native/rust/codevalanche-native-host/src/kernels.rs": 2631,
+     "desktop/native/rust/kernel/codevalanche-workspace-kernel/src/patch.rs": 2569,
+     "desktop/native/rust/process-supervisor/src/main.rs": 2407,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/search/regex.rs": 2374,
+     "desktop/native/rust/updater-verification/codevalanche-updater-verification/src/lib.rs": 2108,
+     "desktop/src-tauri/src/commands/authorities/update.rs": 2126,
+     "desktop/native/rust/codevalanche-agent-runtime/src/runtime/execution.rs": 2090,
+     "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows.rs": 2059,
+     "desktop/native/rust/kernel/codevalanche-fs-journal/src/recovery.rs": 2027,
+     "desktop/native/rust/engine-host/codevalanche-engine-control/src/facade_responses.rs": 2052,
+     "desktop/src-tauri/src/commands/authorities/account_auth.rs": 1920,
+     "desktop/src-tauri/src/window/mod.rs": 1880,
+     "desktop/native/rust/engine-host/codevalanche-engine-control/src/main.rs": 1878,
+     "desktop/src-tauri/src/window/user_browser_windows.rs": 1864,
+     "desktop/native/rust/kernel/codevalanche-fs-journal/src/lock.rs": 1862,
+     "desktop/native/rust/kernel/codevalanche-workspace-kernel/src/apply.rs": 1840,
+     "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry.rs": 1882,
+     "desktop/src-tauri/src/commands/authorities/mod.rs": 1796,
+     "desktop/domains/computer-use/src/runtime.rs": 1780,
+     "desktop/src-tauri/src/sidecar_supervisor/checks.rs": 1768,
+     "desktop/native/rust/codevalanche-agent-runtime/src/runtime/quota.rs": 1739,
+     "desktop/native/rust/codevalanche-agent-runtime/src/store.rs": 1770,
+     "desktop/native/rust/kernel/codevalanche-index-core/src/grep.rs": 1720,
+     "desktop/native/rust/codevalanche-conversations/src/conversation_http.rs": 1716,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/replace.rs": 1675,
+     "desktop/native/rust/codevalanche-missions/src/merge.rs": 1647,
+     "desktop/src-tauri/src/commands/authorities/power.rs": 1623,
+     "desktop/native/rust/codevalanche-agent-runtime/src/actors/codex.rs": 1626,
+     "desktop/native/rust/codevalanche-agent-runtime/src/steps/state.rs": 1608,
+     "desktop/src-tauri/src/commands/authorities/account_auth_backend.rs": 1606,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/diff/apply.rs": 1600,
+     "desktop/native/rust/codevalanche-account-credential-authority/src/lib.rs": 1574,
+     "desktop/src-tauri/src/bootstrap.rs": 1573,
+     "desktop/src-tauri/src/lib.rs": 1559,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/diff/unified.rs": 1539,
+     "desktop/native/rust/codevalanche-agent-runtime/src/opencode/client.rs": 1514,
+     "desktop/native/rust/codevalanche-agent-runtime/src/journal_compaction/cost.rs": 1508,
+     "desktop/native/rust/kernel/codevalanche-fs-journal/src/blobs.rs": 1507,
+     "desktop/native/rust/kernel/codevalanche-fs-journal/src/atomic.rs": 1483,
+     "desktop/native/rust/codevalanche-workspace-preview/src/inspector.js": 1479,
+     "desktop/domains/settings/src/normalize.rs": 1475,
+     "desktop/domains/automations/src/runtime.rs": 1470,
+     "desktop/src-tauri/src/prewarm/checks.rs": 1470,
+     "desktop/native/rust/kernel/codevalanche-index-core/src/symbols.rs": 1468,
+     "desktop/native/rust/codevalanche-ai-connections/src/services/oauth.rs": 1463,
+     "lib/runtime/codevalancheOutboundHttpClient.ts": 1463,
+     "desktop/src-tauri/src/commands/authorities/cli_update.rs": 1462,
+     "desktop/native/rust/kernel/codevalanche-index-core/src/walk.rs": 1451,
+     "desktop/native/rust/codevalanche-missions/src/text.rs": 1448,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/diff/myers.rs": 1447,
+     "desktop/bridge/server.mjs": 1433,
+     "desktop/native/rust/codevalanche-agent-runtime/src/http/metadata/permissions.rs": 1439,
+     "lib/desktop/codevalancheDesktopComputerUseRuntime.ts": 1411,
+     "desktop/native/rust/codevalanche-agent-runtime/src/runtime/native_plans.rs": 1406,
+     "lib/desktop/claudeCliStreamCollector.ts": 1401,
+     "app/studio/_components/containers/agentChatQueueAuthorityClient.ts": 1386,
+     "lib/agent/codevalancheAgentRunOwner.ts": 1381,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/encoding.rs": 1374,
+     "desktop/native/rust/codevalanche-native-host/src/local_prefix_cache_commit_win.rs": 1369,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/diff/patience.rs": 1358,
+     "desktop/native/rust/downloader/codevalanche-downloader/src/lib.rs": 1351,
+     "desktop/native/rust/codevalanche-workspace-publishing/src/vercel.rs": 1336,
+     "desktop/native/rust/codevalanche-agent-runtime/src/actors/claude.rs": 1312,
+     "desktop/native/rust/process-supervisor/src/turn_guardian_macos.rs": 1302,
+     "desktop/native/rust/codevalanche-claude-adapter/src/lib.rs": 1300,
+     "desktop/native/rust/kernel/codevalanche-fs-journal/src/journal.rs": 1298,
+     "app/studio/_components/codevalancheProfileSettingsModel.ts": 1291,
+     "desktop/src-tauri/src/commands/authorities/user_browser.rs": 1286,
+     "desktop/src-tauri/src/native_composition/agents_owners_plans.rs": 1282,
+     "lib/agent/codevalancheAgentApiRuntime.ts": 1260,
+     "app/studio/_components/useCodevalancheVoiceMode.ts": 1283,
+     "desktop/native/rust/kernel/codevalanche-workspace-kernel/src/relocate.rs": 1251,
+     "desktop/native/rust/codevalanche-projects/src/files.rs": 1243,
+     "desktop/src-tauri/src/commands/authorities/safe_reset.rs": 1240,
+     "desktop/native/rust/engine-host/codevalanche-engine-control/src/facade_anthropic.rs": 1818,
+     "desktop/src-tauri/src/menu/mod.rs": 1220,
+     "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn.rs": 1214,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/search/literal.rs": 1208,
+     "desktop/native/rust/codevalanche-cli-discovery/src/lib.rs": 1206,
+     "lib/codevalanche/workspace/workspaceGit.ts": 1195,
+     "desktop/native/rust/codevalanche-agent-runtime/src/muse/client.rs": 1193,
+     "desktop/native/rust/codevalanche-agent-runtime/src/actors/zcode.rs": 1190,
+     "desktop/native/rust/codevalanche-conversations/src/conversations/mod.rs": 1190,
+     "lib/agent/codevalancheAgentPlatformKernel.ts": 1190,
+     "lib/desktop/codevalancheNativeKernelClient.ts": 1184,
+     "lib/codevalanche/voice/codevalancheVoiceConversation.ts": 1235,
+     "desktop/src-tauri/src/commands/authorities/security_state.rs": 1181,
+     "lib/desktop/onboarding/codevalancheOnboardingModelPath.ts": 1171,
+     "desktop/src-tauri/src/commands/mobile_bridge.rs": 1167,
+     "desktop/native/rust/kernel/codevalanche-index-core/src/ignore.rs": 1159,
+     "desktop/src-tauri/src/proxy/mod.rs": 1153,
+     "desktop/native/rust/codevalanche-native-protocol/src/bulk.rs": 1145,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/search/glob.rs": 1141,
+     "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter.rs": 1148,
+     "desktop/native/rust/codevalanche-agent-durable-writer/src/lib.rs": 1151,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/lines.rs": 1129,
+     "desktop/native/rust/kernel/codevalanche-workspace-kernel/src/receipt.rs": 1129,
+     "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime/lifecycle.rs": 1321,
+     "lib/codevalanche/voice/codevalancheVoiceEngineInstall.ts": 1123,
+     "desktop/native/rust/codevalanche-missions/src/tools.rs": 1306,
+     "desktop/domains/host/src/auth.rs": 1118,
+     "desktop/native/rust/codevalanche-missions/src/verify.rs": 1118,
+     "desktop/native/rust/engine-host/codevalanche-engine-host/src/context_indexer.rs": 1117,
+     "app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts": 1128,
+     "desktop/native/rust/codevalanche-account-credential-authority/src/profile_acl.rs": 1112,
+     "desktop/native/rust/codevalanche-conversations/src/messages/journal.rs": 1111,
+     "desktop/native/rust/codevalanche-workspace-github/src/transport.rs": 1107,
+     "desktop/native/rust/codevalanche-automation-delivery/src/authority.rs": 1105,
+     "desktop/src-tauri/src/native_composition/agents_automations.rs": 1104,
+     "lib/codevalanche/workspace/workspaceTier1.ts": 1100,
+     "desktop/native/rust/codevalanche-agent-runtime/src/journal_compaction/expiry.rs": 1094,
+     "desktop/native/rust/codevalanche-conversations/src/projection/entries.rs": 1094,
+     "desktop/native/rust/kernel/codevalanche-index-core/src/deps.rs": 1087,
+     "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/lib.rs": 1085,
+     "desktop/native/rust/codevalanche-agent-runtime/src/kernel_validation.rs": 1079,
+     "desktop/native/rust/process-supervisor/src/turn_guardian.rs": 1076,
+     "lib/ui/theme-state.ts": 1076,
+     "desktop/native/rust/codevalanche-missions/src/turns.rs": 1075,
+     "lib/agent/codevalancheChatStepsState.ts": 1135,
+     "desktop/src-tauri/src/commands/authorities/update_backend_operations.rs": 1074,
+     "desktop/native/rust/codevalanche-agent-runtime/src/provider_routes/engine.rs": 1065,
+     "desktop/native/rust/codevalanche-safe-reset/src/lib.rs": 1061,
+     "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/macos.rs": 1061,
+     "desktop/src-tauri/src/native_route_extensions/missions.rs": 1059,
+     "desktop/native/rust/codevalanche-ai-connections/src/local_ai/engine.rs": 1335,
+     "app/studio/_components/containers/studioComposerDraftStorage.ts": 1055,
+     "lib/codevalanche/workspace/workspaceChatAttachmentsCore.ts": 1054,
+     "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/history_running.rs": 1053,
+     "lib/desktop/codevalancheDesktopAutomationStore.ts": 1046,
+     "desktop/src-tauri/src/commands/authorities/backend_lifecycle_control.rs": 1045,
+     "desktop/native/rust/computer-use/codevalanche-computer-use-protocol/src/lib.rs": 1039,
+     "app/studio/_components/codevalancheResponseTimelineModel.ts": 1157,
+     "desktop/src-tauri/src/native_composition/agents_tools.rs": 1038,
+     "lib/codevalanche/accounts/migrationBackup.ts": 1034,
+     "desktop/native/rust/kernel/codevalanche-text-core/src/patch_target.rs": 1032,
+     "desktop/bridge/policy.mjs": 1030,
+     "desktop/src-tauri/src/commands/authorities/agent_turn_custody.rs": 1030,
+     "desktop/src-tauri/src/native_composition/agents_tools_preview.rs": 1030,
+     "desktop/native/rust/codevalanche-ai-connections/src/flows/setup.rs": 1029,
+     "lib/codevalanche/workspace/workspaceExternalMetadataSidecar.ts": 1028,
+     "desktop/native/rust/codevalanche-projects/src/registry.rs": 1027,
+     "lib/desktop/codevalancheNativeKernelHostPool.ts": 1024,
+     "desktop/native/rust/codevalanche-agent-runtime/src/runtime/plan_stores/codex_threads.rs": 1022,
+     "desktop/src-tauri/src/contained_process.rs": 1020,
+     "desktop/native/rust/kernel/codevalanche-index-core/src/persist.rs": 1017,
+     "desktop/src-tauri/src/commands/authorities/pty_redaction.rs": 1013,
+     "desktop/native/rust/codevalanche-missions/src/wake_batches.rs": 1028,
+     "desktop/native/rust/codevalanche-native-host/src/desktop_release_history.rs": 1007,
+     "desktop/src-tauri/src/fn7_host/auth/custody.rs": 1003,
+     "app/studio/_components/CodevalancheAgentRunSteps.tsx": 1035,
+     "app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx": 1094,
+     "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/execution.rs": 1034,
+     "desktop/native/rust/codevalanche-ai-connections/src/local_ai/runtime_packs.rs": 1264,
+     "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime/planning.rs": 1199,
+     "desktop/native/rust/engine-host/codevalanche-engine-control/src/transfer.rs": 1269
+    }
+   }
+  },
+  {
+   "id": "reguli-de-disc",
+   "lege": "Un singur loc pentru fiecare fel de lucru; cine creează un folder îl șterge când termină.",
+   "treapta": "regula-scrisa",
+   "unde": "scripts/disciplina/legi.json",
+   "urmatoarea-treapta": "Construirea refuză un dosar de construire din afara _build și _build2 și arată GB liberi."
+  },
+  {
+   "id": "lege-rust",
+   "lege": "Ce se mută în Rust și ce rămâne în TypeScript (decizia din 6 aug 2026).",
+   "treapta": "regula-scrisa",
+   "unde": "docs/archive/decisions/2026-08-06-rust-adoption-owner-decision.md",
+   "urmatoarea-treapta": "Gardul de arhitectură pe „oprește ce e nou”, după prima rulare cu cargo."
+  },
+  {
+   "id": "gata-inseamna-aplicatia-reala",
+   "lege": "„Gata” înseamnă verificat în aplicația instalată, pe PC-ul lui Maintainer, cu proba lui de 2 minute.",
+   "treapta": "proba",
+   "gard": {
+    "fisiere": [
+     "teste/drumuri/poarta.mjs",
+     "scripts/disciplina/poarta.mjs"
+    ]
+   }
+  },
+  {
+   "id": "doar-ultima-versiune-public",
+   "lege": "Pe pagina publică de versiuni rămâne doar ultima versiune și manifestul harness-ului.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/versiuni-publice.mjs"
+    ]
+   }
+  },
+  {
+   "id": "stergeri-doar-cu-vorbele-lui-maintainer",
+   "lege": "Ștergerile se fac doar sub Creator, după ce copia git e urcată, și sar peste ce a fost schimbat în ultimele 24 de ore, ce e deschis într-un proces și ce e pe lista protejată.",
+   "treapta": "regula-scrisa",
+   "urmatoarea-treapta": "Un singur script de curățenie care verifică cele trei condiții înainte de fiecare ștergere și scrie jurnal.",
+   "unde": "scripts/disciplina/legi.json"
+  },
+  {
+   "id": "gandirea-agentului-nu-se-coboara",
+   "lege": "Aplicația nu coboară niciodată forțat nivelul de gândire al agentului; nivelurile vin din harness, pe model.",
+   "treapta": "memorie",
+   "urmatoarea-treapta": "Un test care trimite fiecare nivel oferit de harness și verifică ce ajunge la agent."
+  },
+  {
+   "id": "fara-reguli-pe-o-limba",
+   "lege": "Nicio ramură de logică scrisă pentru o singură limbă; implicit e automat.",
+   "treapta": "test",
+   "plafon": {
+    "model": "(locale|language|lang|Locale|Language)[A-Za-z]*\\s*(===|!==|==)\\s*[\"'](ro|en|de|fr|es|it|ru|ja|ko|ar)(-[A-Z]{2})?[\"']",
+    "cai": [
+     "app",
+     "components",
+     "lib",
+     ":!lib/localization",
+     ":!**/*.test.*"
+    ],
+    "maxim": 3
+   }
+  },
+  {
+   "id": "design-prin-libraria-noastra",
+   "lege": "Un element vizibil nou se face din librăria noastră: culori, colțuri și iconițe din sursa unică.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/ui-guard.mjs",
+     "scripts/design-tokens/guard.mjs"
+    ]
+   }
+  },
+  {
+   "id": "capturi-inainte-de-livrare",
+   "lege": "Orice element vizibil nou i se arată lui Maintainer în capturi reale înainte de livrare.",
+   "treapta": "memorie",
+   "urmatoarea-treapta": "Comutatorul de stări din Vitrina și poze comparate pe 3 ecrane cheie."
+  },
+  {
+   "id": "fidel-peste-harness",
+   "lege": "Aplicația e o față fidelă și rapidă peste harness, niciodată paznic sau poartă în plus.",
+   "treapta": "proba",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/sabotaj.mjs",
+     "scripts/disciplina/sabotaj.json"
+    ]
+   }
+  },
+  {
+   "id": "copiile-de-profil-fara-credentiale",
+   "lege": "O copie de profil pentru teste nu păstrează credențialele contului.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "teste/lib/Profil-Test.psm1"
+    ]
+   }
+  },
+  {
+   "id": "cifre-nu-pareri",
+   "lege": "Calitatea se raportează doar ca cifre pe un cântar fix, pe PC-ul lui Maintainer, înainte și după.",
+   "treapta": "proba",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/cifre-versiune.mjs",
+     "scripts/disciplina/praguri-versiune.json",
+     "scripts/disciplina/tablou.mjs"
+    ]
+   }
+  },
+  {
+   "id": "fs-sincron",
+   "lege": "Codul aplicației nu mai adaugă apeluri care țin pe loc (citiri și scrieri de fișiere *Sync, execSync, spawnSync), în niciun fișier. Cele vechi se scot de pe drumul pornirii și al chatului.",
+   "treapta": "test",
+   "plafon": {
+    "model": "\\b(readFile|writeFile|appendFile|copyFile|exists|stat|lstat|fstat|readdir|opendir|mkdir|mkdtemp|rm|rmdir|unlink|rename|realpath|access|open|close|read|write|fsync|truncate|chmod|utimes|symlink|readlink|exec|execFile|spawn)Sync\\(",
+    "cai": [
+     "app/**/*.ts",
+     "app/**/*.tsx",
+     "app/**/*.mjs",
+     "app/**/*.mts",
+     "lib/**/*.ts",
+     "lib/**/*.tsx",
+     "lib/**/*.mjs",
+     "lib/**/*.mts",
+     "components/**/*.ts",
+     "components/**/*.tsx",
+     ":!**/*.test.*"
+    ],
+    "peFisier": "scripts/disciplina/garduri/fs-sincron.json",
+    "maxim": 826
+   }
+  },
+  {
+   "id": "registre-de-mana",
+   "lege": "Un test montat nou nu își scrie registrul de piese de mână; folosește aparatul comun (buildCodevalancheChromiumBundle). Registrele vechi nu se înmulțesc.",
+   "treapta": "test",
+   "plafon": {
+    "model": "(Unexpected [^\"'`]*dependency|unknown dependency)",
+    "cai": [
+     "tests/**/*.mts",
+     "tests/**/*.mjs",
+     "tests/**/*.ts"
+    ],
+    "peFisier": "scripts/disciplina/garduri/registre-de-mana.json",
+    "maxim": 52
+   }
+  },
+  {
+   "id": "comenzi-de-verificare",
+   "lege": "Numărul comenzilor din package.json poate doar să scadă. verifica:schimbarea rulează implicit testele atinse, iar suitele de verificare se aleg explicit prin aceeași comandă.",
+   "treapta": "test",
+   "plafon": {
+    "liste": [
+     {
+      "fisier": "package.json",
+      "cale": "scripts.#"
+     }
+    ],
+    "maxim": 51
+   }
+  },
+  {
+   "id": "o-singura-scriere-sigura",
+   "lege": "Scrierea sigură pe disc folosește scriitorul canonic. Numărul funcțiilor de publicare atomică și lista scrierilor directe moștenite pot doar să scadă.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/scrieri-directe.mjs",
+     "scripts/disciplina/garduri/scrieri-directe.json"
+    ]
+   },
+   "plafon": {
+    "model": "(function|fn|const)\\s+(atomic_?write\\w*|write_?atomic\\w*|atomic_replace\\w*|writeFileAtomic\\w*)",
+    "cai": [
+     "app/**",
+     "lib/**",
+     "components/**",
+     "desktop/**",
+     ":!**/*test*",
+     ":!**/tests/**"
+    ],
+    "maxim": 12
+   }
+  },
+  {
+   "id": "asteptari-fixe-in-teste",
+   "lege": "O așteptare fixă nouă în teste oprește poarta. Așteptarea pe condiție și ceasul fals rămân permise, iar lista apelurilor moștenite poate doar să scadă.",
+   "treapta": "test",
+   "gard": {
+    "istoricPeIntrare": true,
+    "fisiere": [
+     "scripts/disciplina/asteptari-fixe.mjs"
+    ]
+   },
+   "plafon": {
+    "liste": [
+     {
+      "fisier": "scripts/disciplina/garduri/asteptari-fixe.json",
+      "cale": "apeluri.*",
+      "initiala": "5bf437b733a9c4570bb95c257dde3d17c7d14734"
+     }
+    ],
+    "maxim": 1527
+   }
+  },
+  {
+   "id": "compunere-rust-fara-default-nou",
+   "lege": "Structurile noi de compoziție Rust nu derivă Default. Porturile sunt legate explicit, iar lista moștenită poate doar să scadă.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/default-compunere.mjs",
+     "scripts/disciplina/garduri/default-compunere.json"
+    ]
+   }
+  },
+  {
+   "id": "fara-inscrieri-noi-cu-relay-node",
+   "lege": "Registrul de rute vechi nu primește înscrieri noi cu relay implicit spre Node. Lista înscrierilor vechi poate doar să scadă.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/relay-node.mjs",
+     "scripts/disciplina/garduri/relay-node.json"
+    ]
+   }
+  },
+  {
+   "id": "fara-constructori-rust-directi-noi",
+   "lege": "Constructorii Rust Command noi trec prin contained_process; lista constructorilor moșteniți nu crește.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/constructoare-rust.mjs",
+     "scripts/disciplina/garduri/constructoare-rust.json"
+    ]
+   }
+  },
+  {
+   "id": "taskuri-preview-cu-anulare",
+   "lege": "Proprietarii sesiunilor preview nu adaugă lansări directe de taskuri. Descărcările, pornirea Preview în Spațiu și proxy-ul folosesc semnalul de anulare al sesiunii lor.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/taskuri-preview.mjs",
+     "scripts/disciplina/garduri/taskuri-preview.json",
+     "scripts/disciplina/garduri/taskuri-preview-spatiu.json",
+     "scripts/disciplina/garduri/taskuri-preview-proxy.json"
+    ]
+   }
+  },
+  {
+   "id": "porniri-shell-doar-scad",
+   "lege": "Pornirile noi de programe trec prin lansatorul platformei. Plafoanele pe fișier pentru apelurile directe și prin shell Windows pot doar să scadă.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/porniri-shell.mjs",
+     "scripts/disciplina/porniri-shell.json"
+    ]
+   },
+   "plafon": {
+    "liste": [
+     {
+      "fisier": "scripts/disciplina/porniri-shell.json",
+      "cale": "plafon.*.porniri"
+     }
+    ],
+    "maxim": 21
+   }
+  },
+  {
+   "id": "trimite-fara-fereastra-de-gest",
+   "lege": "Admiterea Trimite folosește cheia gestului. Momentul la care a fost scris mesajul nu decide dacă o altă intenție este duplicat.",
+   "treapta": "test",
+   "plafon": {
+    "model": "SEND_GESTURE_WINDOW_MS|Date\\.parse\\(|Math\\.abs\\(",
+    "cai": [
+     "app/studio/_components/containers/agentChatSubmitAdmissionActions.ts"
+    ],
+    "maxim": 0
+   }
+  },
+  {
+   "id": "coada-fara-conversii-care-pot-cadea",
+   "lege": "Câmpurile JSON ale cozii se verifică înainte de a fi folosite. Nicio conversie nu poate opri motorul din cauza unei valori lipsă sau greșite.",
+   "treapta": "test",
+   "plafon": {
+    "model": "\\.as_(array|array_mut|object|object_mut|str|u64|i64|f64|bool)\\([[:space:]]*\\)[[:space:]]*\\.(unwrap|expect)[[:space:]]*\\(",
+    "cai": [
+     "desktop/native/rust/codevalanche-agent-runtime/src/workspace/queue.rs"
+    ],
+    "maxim": 0
+   }
+  },
+  {
+   "id": "stare-calculata-in-ecran",
+   "lege": "Starea unei rulări o ține motorul; ecranul o afișează. Niciun fișier nou al ecranului nu o mai calculează singur din evenimente.",
+   "treapta": "test",
+   "plafon": {
+    "model": "from [\"'][^\"']*codevalancheAgentRunStateReducer(\\.ts)?[\"']",
+    "cai": [
+     "app/**/*.ts",
+     "app/**/*.tsx",
+     "lib/**/*.ts",
+     "lib/**/*.tsx",
+     "components/**/*.ts",
+     "components/**/*.tsx",
+     ":!**/*.test.*"
+    ],
+    "peFisier": "scripts/disciplina/garduri/stare-calculata-in-ecran.json",
+    "maxim": 5
+   }
+  }
+ ]
+}

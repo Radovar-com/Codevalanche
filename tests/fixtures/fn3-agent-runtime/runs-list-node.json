@@ -1,0 +1,866 @@
+{
+  "now": "2026-10-29T09:00:00.000Z",
+  "nowMs": 1793264401000,
+  "sources": {
+    "lib/agent/codevalancheAgentStudioRunHistory.ts": "cd69934611722bb1b3ca25bfe48355b4721ac28caf78feeb335ad788480eec57",
+    "app/api/codevalanche-desktop/agent/runs/_runHistory.ts": "644fc5cc8cd25e0359c141842212e32e734d137fb990bd831a09c54f8fff9acf",
+    "app/api/codevalanche-desktop/agent/runs/route.ts": "896d828f07236f645649d15196873cbe88f59fcc35e4876f510d3835961b63dc",
+    "app/api/codevalanche-desktop/agent/runs/_inputSchemas.ts": "9d6eb6b44bb4d7ef274eda9ba70fa9389b61a3fd0cc06fb347a62ed270074be5",
+    "app/api/codevalanche-desktop/agent/running/route.ts": "5d89a296e2b62b3bd7a73f5ff922f5562403f823c5711f54ceacea05b24169bf",
+    "app/api/codevalanche-desktop/agent/running/_runningWorkAnswer.ts": "0bebca12cf7c208441c52d10696aa41d3f2e4b771c0d1792e1f9324de6a5db0b",
+    "app/api/codevalanche-desktop/agent/running/_runningWorkSnapshotSource.ts": "ec6254ce5d1eba60027d8982e399b1443bc6523362729815e5b644e84d39518d"
+  },
+  "events": [
+    {
+      "v": 1,
+      "runId": "run_old",
+      "seq": 1,
+      "ts": "2026-10-29T08:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "payload": {
+        "correlationId": "correlation_1",
+        "parentRunId": null,
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": "Read the files",
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_old",
+      "seq": 2,
+      "ts": "2026-10-29T08:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+        "reason": "completed"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_external",
+      "seq": 1,
+      "ts": "2026-10-29T09:30:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "payload": {
+        "correlationId": "correlation_1",
+        "parentRunId": null,
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": "Read the files",
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_external",
+      "seq": 2,
+      "ts": "2026-10-29T09:30:00.000Z",
+      "kind": "tool.requested",
+      "payloadV": 1,
+      "payload": {
+        "toolCallId": "tool_fixture",
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "input": {
+          "prompt": "Change a file"
+        },
+        "cancelPolicy": "boundary_only"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_external",
+      "seq": 3,
+      "ts": "2026-10-29T09:30:00.000Z",
+      "kind": "tool.resolved",
+      "payloadV": 1,
+      "payload": {
+        "toolCallId": "tool_fixture",
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "output": {
+          "summary": "done"
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_external",
+      "seq": 4,
+      "ts": "2026-10-29T09:30:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+        "reason": "completed"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_tie_short",
+      "seq": 1,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "payload": {
+        "correlationId": "correlation_1",
+        "parentRunId": null,
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": "Read the files",
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_tie_short",
+      "seq": 2,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+        "reason": "completed"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_tie_long",
+      "seq": 1,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "payload": {
+        "correlationId": "correlation_1",
+        "parentRunId": null,
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": "Read the files",
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_tie_long",
+      "seq": 2,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.cancel.requested",
+      "payloadV": 1,
+      "payload": {
+        "reason": "user_requested"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_tie_long",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.cancelled",
+      "payloadV": 1,
+      "payload": {
+        "reason": "user_requested"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_failed",
+      "seq": 1,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "payload": {
+        "correlationId": "correlation_1",
+        "parentRunId": null,
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": "Read the files",
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_failed",
+      "seq": 2,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.failed",
+      "payloadV": 1,
+      "payload": {
+        "reason": "fixture",
+        "message": "fixture failure"
+      }
+    }
+  ],
+  "lists": [
+    {
+      "query": {},
+      "runs": [
+        {
+          "runId": "run_external",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 4,
+          "lastSeq": 4,
+          "lastTs": "2026-10-29T09:30:00.000Z"
+        },
+        {
+          "runId": "run_tie_long",
+          "status": "cancelled",
+          "summary": "Run was cancelled.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 3,
+          "lastSeq": 3,
+          "lastTs": "2026-10-29T09:00:00.000Z"
+        },
+        {
+          "runId": "run_tie_short",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 2,
+          "lastSeq": 2,
+          "lastTs": "2026-10-29T09:00:00.000Z"
+        },
+        {
+          "runId": "run_failed",
+          "status": "failed",
+          "summary": "Run failed.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "failed",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 1,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 2,
+          "lastSeq": 2,
+          "lastTs": "2026-10-29T09:00:00.000Z"
+        },
+        {
+          "runId": "run_old",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 2,
+          "lastSeq": 2,
+          "lastTs": "2026-10-29T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "query": {
+        "workspaceRoot": "/fixture"
+      },
+      "runs": [
+        {
+          "runId": "run_external",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 4,
+          "lastSeq": 4,
+          "lastTs": "2026-10-29T09:30:00.000Z"
+        },
+        {
+          "runId": "run_tie_long",
+          "status": "cancelled",
+          "summary": "Run was cancelled.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 3,
+          "lastSeq": 3,
+          "lastTs": "2026-10-29T09:00:00.000Z"
+        },
+        {
+          "runId": "run_tie_short",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 2,
+          "lastSeq": 2,
+          "lastTs": "2026-10-29T09:00:00.000Z"
+        },
+        {
+          "runId": "run_failed",
+          "status": "failed",
+          "summary": "Run failed.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "failed",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 1,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 2,
+          "lastSeq": 2,
+          "lastTs": "2026-10-29T09:00:00.000Z"
+        },
+        {
+          "runId": "run_old",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 2,
+          "lastSeq": 2,
+          "lastTs": "2026-10-29T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "query": {
+        "workspaceRoot": "/fixture/"
+      },
+      "runs": [
+        {
+          "runId": "run_external",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 4,
+          "lastSeq": 4,
+          "lastTs": "2026-10-29T09:30:00.000Z"
+        },
+        {
+          "runId": "run_tie_long",
+          "status": "cancelled",
+          "summary": "Run was cancelled.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 3,
+          "lastSeq": 3,
+          "lastTs": "2026-10-29T09:00:00.000Z"
+        },
+        {
+          "runId": "run_tie_short",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 2,
+          "lastSeq": 2,
+          "lastTs": "2026-10-29T09:00:00.000Z"
+        },
+        {
+          "runId": "run_failed",
+          "status": "failed",
+          "summary": "Run failed.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "failed",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 1,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 2,
+          "lastSeq": 2,
+          "lastTs": "2026-10-29T09:00:00.000Z"
+        },
+        {
+          "runId": "run_old",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 2,
+          "lastSeq": 2,
+          "lastTs": "2026-10-29T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "query": {
+        "workspaceRoot": "/other"
+      },
+      "runs": []
+    },
+    {
+      "query": {
+        "capabilityId": "external_agent.run"
+      },
+      "runs": [
+        {
+          "runId": "run_external",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 4,
+          "lastSeq": 4,
+          "lastTs": "2026-10-29T09:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "query": {
+        "capabilityId": "agent.run"
+      },
+      "runs": []
+    },
+    {
+      "query": {
+        "workspaceRoot": "/fixture",
+        "capabilityId": "external_agent.run"
+      },
+      "runs": [
+        {
+          "runId": "run_external",
+          "status": "finished",
+          "summary": "Run finished; proof is incomplete.",
+          "durationMs": 0,
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "workspaceRoot": "/fixture",
+          "workspaceRootRef": "local:/fixture",
+          "engineLabel": null,
+          "proofCardStatus": "partial",
+          "proofVerified": false,
+          "proofClaimCounts": {
+            "verified": 0,
+            "unverified": 1,
+            "unknown": 0,
+            "failed": 0,
+            "waived": 0
+          },
+          "changedPathCount": 0,
+          "diffDecisionResult": null,
+          "eventCount": 4,
+          "lastSeq": 4,
+          "lastTs": "2026-10-29T09:30:00.000Z"
+        }
+      ]
+    }
+  ],
+  "refusals": [
+    {
+      "query": {
+        "workspaceRoot": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "run_history_query_invalid",
+        "issues": [
+          {
+            "code": "too_big",
+            "path": [
+              "workspaceRoot"
+            ],
+            "message": "Too big: expected string to have <=4096 characters"
+          }
+        ]
+      }
+    },
+    {
+      "query": {
+        "capabilityId": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      },
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "run_history_query_invalid",
+        "issues": [
+          {
+            "code": "too_big",
+            "path": [
+              "capabilityId"
+            ],
+            "message": "Too big: expected string to have <=512 characters"
+          }
+        ]
+      }
+    },
+    {
+      "query": {
+        "capabilityId": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "workspaceRoot": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json"
+      },
+      "body": {
+        "ok": false,
+        "error": "run_history_query_invalid",
+        "issues": [
+          {
+            "code": "too_big",
+            "path": [
+              "workspaceRoot"
+            ],
+            "message": "Too big: expected string to have <=4096 characters"
+          },
+          {
+            "code": "too_big",
+            "path": [
+              "capabilityId"
+            ],
+            "message": "Too big: expected string to have <=512 characters"
+          }
+        ]
+      }
+    }
+  ],
+  "answers": [
+    {
+      "payload": {
+        "ok": true,
+        "serverNowMs": 1793264401000,
+        "staleAfterMs": 600000,
+        "runs": [
+          {
+            "runId": "run_rootless",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "remote:fixture",
+            "workspaceRootRef": "remote:fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 2,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      },
+      "etag": "\"cvrw-1aa2f8118622858802a168aeedb80b3a\"",
+      "body": "{\"ok\":true,\"serverNowMs\":1793264401000,\"staleAfterMs\":600000,\"runs\":[{\"runId\":\"run_rootless\",\"origin\":\"conversation\",\"automationId\":null,\"status\":\"running_external_agent\",\"summary\":\"Run is active.\",\"workspaceId\":\"workspace_fixture\",\"workspaceRoot\":\"remote:fixture\",\"workspaceRootRef\":\"remote:fixture\",\"conversationId\":\"conversation_fixture\",\"engineLabel\":null,\"startedAt\":\"2026-10-29T09:00:00.000Z\",\"needsAttention\":null,\"attentionId\":null,\"currentActivity\":null,\"currentStepTitle\":null,\"activeChildCount\":0,\"childCount\":0,\"cancelRequested\":false,\"lastTs\":\"2026-10-29T09:00:00.000Z\",\"lastSeq\":2,\"elapsedMs\":1000,\"lastEventAgeMs\":1000,\"liveness\":\"live\",\"rescuedByWorkerLease\":false}],\"counts\":{\"live\":1,\"stale\":0},\"scanned\":{\"runs\":1,\"replayed\":1}}",
+      "revalidated": 304,
+      "weak": 200
+    },
+    {
+      "payload": {
+        "ok": true,
+        "serverNowMs": 1793264401000,
+        "staleAfterMs": 600000,
+        "runs": [],
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 7,
+          "replayed": 1
+        }
+      },
+      "etag": "\"cvrw-23ec239870f568abfcaa37aa23f408b1\"",
+      "body": "{\"ok\":true,\"serverNowMs\":1793264401000,\"staleAfterMs\":600000,\"runs\":[],\"counts\":{\"live\":0,\"stale\":0},\"scanned\":{\"runs\":7,\"replayed\":1}}",
+      "revalidated": 304,
+      "weak": 200
+    }
+  ]
+}

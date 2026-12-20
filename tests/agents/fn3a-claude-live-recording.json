@@ -1,0 +1,707 @@
+{
+  "stdout": "{\"type\":\"system\",\"subtype\":\"init\",\"cwd\":\"FN3A_TEMP\\\\workspace\",\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"tools\":[\"Task\",\"Bash\",\"CronCreate\",\"CronDelete\",\"CronList\",\"Edit\",\"EnterWorktree\",\"ExitWorktree\",\"Glob\",\"Grep\",\"ListAgents\",\"Monitor\",\"NotebookEdit\",\"Read\",\"RemoteTrigger\",\"ReportFindings\",\"ScheduleWakeup\",\"SendMessage\",\"Skill\",\"TaskStop\",\"ToolSearch\",\"WebFetch\",\"WebSearch\",\"Workflow\",\"Write\"],\"mcp_servers\":[],\"model\":\"claude-haiku-5-5\",\"permissionMode\":\"auto\",\"slash_commands\":[\"deep-research\",\"dataviz\",\"update-config\",\"verify\",\"debug\",\"code-review\",\"simplify\",\"batch\",\"fewer-permission-prompts\",\"doctor\",\"loop\",\"schedule\",\"claude-api\",\"workflow-authoring\",\"run\",\"run-skill-generator\",\"plugin-authoring\",\"agents\",\"auto-mode-setup\",\"autocompact\",\"clear\",\"color\",\"compact\",\"config\",\"output-style\",\"context\",\"effort\",\"fast\",\"focus\",\"heapdump\",\"init\",\"mcp\",\"model\",\"__remote-workflow\",\"workflow-launch-exec\",\"reload-plugins\",\"reload-skills\",\"rename\",\"security-review\",\"usage-credits\",\"extra-usage\",\"usage\",\"insights\",\"recap\",\"goal\",\"list-agents\",\"team-onboarding\"],\"terminal_slash_commands\":[\"doctor\",\"color\",\"focus\",\"reload-plugins\"],\"apiKeySource\":\"none\",\"claude_code_version\":\"2.1.312\",\"output_style\":\"default\",\"agents\":[\"claude\",\"Explore\",\"general-purpose\",\"Plan\",\"statusline-setup\"],\"skills\":[\"deep-research\",\"dataviz\",\"update-config\",\"verify\",\"debug\",\"code-review\",\"simplify\",\"batch\",\"fewer-permission-prompts\",\"doctor\",\"loop\",\"schedule\",\"claude-api\",\"workflow-authoring\",\"run\",\"run-skill-generator\",\"plugin-authoring\"],\"plugins\":[{\"name\":\"cc-plugin-agents-md\",\"path\":\"builtin\",\"source\":\"cc-plugin-agents-md@builtin\"},{\"name\":\"cc-plugin-plugin-authoring\",\"path\":\"builtin\",\"source\":\"cc-plugin-plugin-authoring@builtin\"}],\"capabilities\":[\"interrupt_receipt_v1\",\"interrupt_cancel_queued_v1\",\"interrupt_send_now_v1\",\"interrupt_requeue_taken_v1\",\"msg_lifecycle_v1\",\"request_marker_lists_v1\",\"ask_user_question_unanswered_v1\",\"lifecycle_wakeup_source_v1\",\"sdk_mcp_tools_list_changed\",\"sdk_mcp_manifests\",\"mcp_read_resource_v1\",\"mcp_tool_ui_meta_v1\",\"ui_surface_v1\",\"mcp_call_result_not_for_model_v1\"],\"analytics_disabled\":true,\"product_feedback_disabled\":true,\"uuid\":\"ee66ea04-6abe-446a-a59d-56f66e8330fb\",\"memory_paths\":{\"auto\":\"FN3A_TEMP\\\\profile\\\\projects\\\\FN3A_TEMP_KEY-workspace\\\\memory\\\\\"},\"original_cwd\":\"FN3A_TEMP\\\\workspace\",\"additional_directories\":[],\"messaging_socket_path\":\"\\\\\\\\.\\\\pipe\\\\LOCAL\\\\cc-msg-66ea747766560a5024809a83a6dafc55\",\"fast_mode_state\":\"off\",\"fast_mode_disabled_reason\":\"sdk_opt_in_required\",\"per_turn_effort_active\":true,\"view_mode\":\"default\",\"powershell_path\":\"FN3A_HOME\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\"}\n{\"type\":\"system\",\"subtype\":\"status\",\"status\":\"requesting\",\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"uuid\":\"fdec23ed-0541-44e5-90a2-0f1b57b23040\"}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"message_start\",\"message\":{\"model\":\"claude-haiku-5-5\",\"id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":6206,\"cache_read_input_tokens\":12816,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":6206},\"output_tokens\":8,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"c4e805e1-1dd8-453d-9ed0-fc5dbf6ad388\",\"ttft_ms\":1601,\"thinking_display\":\"updates\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"bff1a3ab-c0ec-4fda-9224-2fc30e9db301\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"FN3A_RUST\"}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"5b7847a8-edb6-4ab9-bd7a-b533788d2b4c\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"_CLAUDE_\"}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"874077b2-bf73-4f0a-ac8a-6d22b52d6319\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"OK\"}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"79c8b54c-7183-4fb9-bb9e-3f4dc2999425\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n{\"type\":\"assistant\",\"message\":{\"model\":\"claude-haiku-5-5\",\"id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"FN3A_RUST_CLAUDE_OK\"}],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":6206,\"cache_read_input_tokens\":12816,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":6206},\"output_tokens\":8,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"parent_tool_use_id\":null,\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"uuid\":\"e3e805cb-867b-41b2-8438-98b766cf9d9d\",\"timestamp\":\"2026-10-28T16:25:45.157Z\",\"request_id\":\"req_011CgUwtZJ7A1CMiCtt6Hafr\"}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_stop\",\"index\":0},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"36eed226-483c-498e-8c1c-c058c4194004\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null,\"safeguard_results\":[{\"type\":\"dangerous_tool_use\",\"status\":{\"type\":\"available\",\"tool_uses\":{}}}]},\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":6206,\"cache_read_input_tokens\":12816,\"output_tokens\":20,\"output_tokens_details\":{\"thinking_tokens\":0}},\"context_management\":{\"applied_edits\":[]}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"d480306f-0c46-48bb-bee3-4adf35d5d01a\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n{\"type\":\"stream_event\",\"event\":{\"type\":\"message_stop\"},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"7694f01e-add6-478c-b609-e0c811d8f127\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"resetsAt\":1793222400,\"rateLimitType\":\"five_hour\",\"overageStatus\":\"rejected\",\"overageDisabledReason\":\"org_level_disabled\",\"isUsingOverage\":false,\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.01,\"resetsAt\":1793222400,\"status\":\"allowed\"},\"seven_day\":{\"utilization\":0.6,\"resetsAt\":1793300400,\"status\":\"allowed\"}}},\"uuid\":\"cf2a5ed7-927d-4c4f-b791-79a0c38ff51c\",\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\"}\n{\"duration_api_ms\":1644,\"stop_reason\":\"end_turn\",\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"total_cost_usd\":0.00137956,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":6206,\"cache_read_input_tokens\":12816,\"output_tokens\":20,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":6206,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[],\"speed\":\"standard\",\"fallback_credit\":null},\"modelUsage\":{\"claude-haiku-5-5\":{\"inputTokens\":2,\"outputTokens\":20,\"cacheReadInputTokens\":12816,\"cacheCreationInputTokens\":6206,\"webSearchRequests\":0,\"costUSD\":0.00137956,\"contextWindow\":1000000,\"maxOutputTokens\":128000,\"thinkingTokens\":0,\"cacheCreationEphemeral5mInputTokens\":0,\"cacheCreationEphemeral1hInputTokens\":6206,\"canonicalModel\":\"claude-haiku-5-5\",\"provider\":\"firstParty\",\"costBasis\":\"list\"}},\"permission_denials\":[],\"terminal_reason\":\"completed\",\"fast_mode_state\":\"off\",\"fast_mode_disabled_reason\":\"sdk_opt_in_required\",\"subagent_stats\":{\"spawned\":0,\"requested\":{\"background\":0,\"foreground\":0,\"unset\":0},\"started_in_background\":0,\"max_depth\":0,\"spawned_by_subagents\":0,\"completed\":0,\"failed\":0,\"killed\":{\"parent\":0,\"user\":0,\"system\":0},\"refused\":{\"depth_limit\":0,\"concurrency_limit\":0,\"budget\":0},\"by_type\":{}},\"safety_stops\":0,\"is_error\":false,\"num_turns\":1,\"subtype\":\"success\",\"api_error_status\":null,\"result\":\"FN3A_RUST_CLAUDE_OK\",\"ttft_ms\":1722,\"type\":\"result\",\"duration_ms\":1730,\"uuid\":\"1de485d3-5940-49ef-bb33-55d52fd59afd\",\"ttft_stream_ms\":1687,\"time_to_request_ms\":86,\"first_content_frame_ms\":1688,\"queued_turn_count\":0,\"result_index\":0,\"model_usage_since_last_result\":{\"claude-haiku-5-5\":{\"inputTokens\":2,\"outputTokens\":20,\"cacheReadInputTokens\":12816,\"cacheCreationInputTokens\":6206,\"webSearchRequests\":0,\"costUSD\":0.00137956,\"contextWindow\":1000000,\"maxOutputTokens\":128000,\"thinkingTokens\":0,\"cacheCreationEphemeral5mInputTokens\":0,\"cacheCreationEphemeral1hInputTokens\":6206,\"canonicalModel\":\"claude-haiku-5-5\",\"provider\":\"firstParty\",\"costBasis\":\"list\"}}}\n",
+  "stderr": "",
+  "projection": {
+    "events": [
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "type": "system",
+          "subtype": "init",
+          "cwd": "[codevalanche-control-plane-redacted]",
+          "session_id": "[codevalanche-control-plane-redacted]",
+          "tools": [
+            "Task",
+            "Bash",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "Edit",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Glob",
+            "Grep",
+            "ListAgents",
+            "Monitor",
+            "NotebookEdit",
+            "Read",
+            "RemoteTrigger",
+            "ReportFindings",
+            "ScheduleWakeup",
+            "SendMessage",
+            "Skill",
+            "TaskStop",
+            "ToolSearch",
+            "WebFetch",
+            "WebSearch",
+            "Workflow",
+            "Write"
+          ],
+          "mcp_servers": [],
+          "model": "claude-haiku-5-5",
+          "permissionMode": "auto",
+          "slash_commands": [
+            "deep-research",
+            "dataviz",
+            "update-config",
+            "verify",
+            "debug",
+            "code-review",
+            "simplify",
+            "batch",
+            "fewer-permission-prompts",
+            "doctor",
+            "loop",
+            "schedule",
+            "claude-api",
+            "workflow-authoring",
+            "run",
+            "run-skill-generator",
+            "plugin-authoring",
+            "agents",
+            "auto-mode-setup",
+            "autocompact",
+            "clear",
+            "color",
+            "compact",
+            "config",
+            "output-style",
+            "context",
+            "effort",
+            "fast",
+            "focus",
+            "heapdump",
+            "init",
+            "mcp",
+            "model",
+            "__remote-workflow",
+            "workflow-launch-exec",
+            "reload-plugins",
+            "reload-skills",
+            "rename",
+            "security-review",
+            "usage-credits",
+            "extra-usage",
+            "usage",
+            "insights",
+            "recap",
+            "goal",
+            "list-agents",
+            "team-onboarding"
+          ],
+          "terminal_slash_commands": [
+            "doctor",
+            "color",
+            "focus",
+            "reload-plugins"
+          ],
+          "apiKeySource": "none",
+          "claude_code_version": "[codevalanche-control-plane-redacted]",
+          "output_style": "default",
+          "agents": [
+            "claude",
+            "Explore",
+            "general-purpose",
+            "Plan",
+            "statusline-setup"
+          ],
+          "skills": [
+            "deep-research",
+            "dataviz",
+            "update-config",
+            "verify",
+            "debug",
+            "code-review",
+            "simplify",
+            "batch",
+            "fewer-permission-prompts",
+            "doctor",
+            "loop",
+            "schedule",
+            "claude-api",
+            "workflow-authoring",
+            "run",
+            "run-skill-generator",
+            "plugin-authoring"
+          ],
+          "plugins": [
+            {
+              "name": "cc-plugin-agents-md",
+              "path": "builtin",
+              "source": "cc-plugin-agents-md@builtin"
+            },
+            {
+              "name": "cc-plugin-plugin-authoring",
+              "path": "builtin",
+              "source": "cc-plugin-plugin-authoring@builtin"
+            }
+          ],
+          "capabilities": [
+            "interrupt_receipt_v1",
+            "interrupt_cancel_queued_v1",
+            "interrupt_send_now_v1",
+            "interrupt_requeue_taken_v1",
+            "msg_lifecycle_v1",
+            "request_marker_lists_v1",
+            "ask_user_question_unanswered_v1",
+            "lifecycle_wakeup_source_v1",
+            "sdk_mcp_tools_list_changed",
+            "sdk_mcp_manifests",
+            "mcp_read_resource_v1",
+            "mcp_tool_ui_meta_v1",
+            "ui_surface_v1",
+            "mcp_call_result_not_for_model_v1"
+          ],
+          "analytics_disabled": true,
+          "product_feedback_disabled": true,
+          "uuid": "[codevalanche-provider-session-redacted]",
+          "memory_paths": {
+            "auto": "FN3A_TEMP\\profile\\projects\\FN3A_TEMP_KEY-workspace\\memory\\"
+          },
+          "original_cwd": "FN3A_TEMP\\workspace",
+          "additional_directories": [],
+          "messaging_socket_path": "\\\\.\\pipe\\LOCAL\\cc-msg-66ea747766560a5024809a83a6dafc55",
+          "fast_mode_state": "off",
+          "fast_mode_disabled_reason": "sdk_opt_in_required",
+          "per_turn_effort_active": true,
+          "view_mode": "default",
+          "powershell_path": "FN3A_HOME\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+          "codevalanche_session_fingerprint": "29785e0eab3c516d8520b30313234b51ef5ec159e5352ae5c75f40bda03ce021"
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "session_id": "[codevalanche-control-plane-redacted]",
+          "uuid": "[codevalanche-provider-session-redacted]"
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "type": "stream_event",
+          "event": {
+            "type": "message_start",
+            "message": {
+              "model": "claude-haiku-5-5",
+              "id": "msg_011CgUwtaN6chJ1xKxL4iKKy",
+              "type": "message",
+              "role": "assistant",
+              "content": [],
+              "container": null,
+              "stop_reason": null,
+              "stop_sequence": null,
+              "stop_details": null,
+              "usage": {
+                "input_tokens": 2,
+                "cache_creation_input_tokens": 6206,
+                "cache_read_input_tokens": 12816,
+                "cache_creation": {
+                  "ephemeral_5m_input_tokens": 0,
+                  "ephemeral_1h_input_tokens": 6206
+                },
+                "output_tokens": 8,
+                "service_tier": "standard",
+                "inference_geo": "global",
+                "speed": "standard"
+              },
+              "input_transformations": [],
+              "diagnostics": null,
+              "context_management": null
+            }
+          },
+          "session_id": "[codevalanche-control-plane-redacted]",
+          "parent_tool_use_id": null,
+          "uuid": "[codevalanche-provider-session-redacted]",
+          "ttft_ms": 1601,
+          "thinking_display": "updates",
+          "api_message_id": "msg_011CgUwtaN6chJ1xKxL4iKKy"
+        }
+      },
+      {
+        "type": "stdout",
+        "content": {
+          "format": "codevalanche.harness_context.v1",
+          "source": "claude_cli",
+          "activeContextTokens": 19024,
+          "effectiveWindowTokens": null
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "type": "stream_event",
+          "event": {
+            "type": "content_block_start",
+            "index": 0,
+            "content_block": {
+              "type": "text",
+              "text": ""
+            }
+          },
+          "session_id": "[codevalanche-control-plane-redacted]",
+          "parent_tool_use_id": null,
+          "uuid": "[codevalanche-provider-session-redacted]",
+          "api_message_id": "msg_011CgUwtaN6chJ1xKxL4iKKy"
+        }
+      },
+      {
+        "type": "stdout",
+        "content": {
+          "format": "codevalanche.assistant_delta.v1",
+          "source": "claude_cli",
+          "itemId": "msg_011CgUwtaN6chJ1xKxL4iKKy",
+          "text": "FN3A_RUST",
+          "done": false
+        }
+      },
+      {
+        "type": "stdout",
+        "content": {
+          "format": "codevalanche.assistant_delta.v1",
+          "source": "claude_cli",
+          "itemId": "msg_011CgUwtaN6chJ1xKxL4iKKy",
+          "text": "_CLAUDE_OK",
+          "done": false
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "type": "assistant",
+          "message": {
+            "model": "claude-haiku-5-5",
+            "id": "msg_011CgUwtaN6chJ1xKxL4iKKy",
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "FN3A_RUST_CLAUDE_OK"
+              }
+            ],
+            "container": null,
+            "stop_reason": null,
+            "stop_sequence": null,
+            "stop_details": null,
+            "usage": {
+              "input_tokens": 2,
+              "cache_creation_input_tokens": 6206,
+              "cache_read_input_tokens": 12816,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 6206
+              },
+              "output_tokens": 8,
+              "service_tier": "standard",
+              "inference_geo": "global",
+              "speed": "standard"
+            },
+            "input_transformations": [],
+            "diagnostics": null,
+            "context_management": null
+          },
+          "parent_tool_use_id": null,
+          "session_id": "[codevalanche-control-plane-redacted]",
+          "uuid": "[codevalanche-provider-session-redacted]",
+          "timestamp": "2026-10-28T16:25:45.157Z",
+          "request_id": "req_011CgUwtZJ7A1CMiCtt6Hafr"
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "type": "stream_event",
+          "event": {
+            "type": "content_block_stop",
+            "index": 0
+          },
+          "session_id": "[codevalanche-control-plane-redacted]",
+          "parent_tool_use_id": null,
+          "uuid": "[codevalanche-provider-session-redacted]",
+          "api_message_id": "msg_011CgUwtaN6chJ1xKxL4iKKy"
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "type": "stream_event",
+          "event": {
+            "type": "message_delta",
+            "delta": {
+              "stop_reason": "end_turn",
+              "stop_sequence": null,
+              "stop_details": null,
+              "container": null,
+              "safeguard_results": [
+                {
+                  "type": "dangerous_tool_use",
+                  "status": {
+                    "type": "available",
+                    "tool_uses": {}
+                  }
+                }
+              ]
+            },
+            "usage": {
+              "input_tokens": 2,
+              "cache_creation_input_tokens": 6206,
+              "cache_read_input_tokens": 12816,
+              "output_tokens": 20,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              }
+            },
+            "context_management": {
+              "applied_edits": []
+            }
+          },
+          "session_id": "[codevalanche-control-plane-redacted]",
+          "parent_tool_use_id": null,
+          "uuid": "[codevalanche-provider-session-redacted]",
+          "api_message_id": "msg_011CgUwtaN6chJ1xKxL4iKKy"
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "type": "stream_event",
+          "event": {
+            "type": "message_stop"
+          },
+          "session_id": "[codevalanche-control-plane-redacted]",
+          "parent_tool_use_id": null,
+          "uuid": "[codevalanche-provider-session-redacted]",
+          "api_message_id": "msg_011CgUwtaN6chJ1xKxL4iKKy"
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "resetsAt": 1793222400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.01,
+                "resetsAt": 1793222400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.6,
+                "resetsAt": 1793300400,
+                "status": "allowed"
+              }
+            }
+          },
+          "uuid": "[codevalanche-provider-session-redacted]",
+          "session_id": "[codevalanche-control-plane-redacted]"
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "artifact",
+        "content": {
+          "format": "codevalanche.claude_cli.rate_limit.v1",
+          "status": "allowed",
+          "rateLimitType": "five_hour",
+          "resetsAt": 1793222400,
+          "isUsingOverage": false,
+          "overageStatus": "rejected"
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "stream_json",
+        "content": {
+          "duration_api_ms": 1644,
+          "stop_reason": "end_turn",
+          "session_id": "[codevalanche-control-plane-redacted]",
+          "total_cost_usd": 0.00137956,
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 6206,
+            "cache_read_input_tokens": 12816,
+            "output_tokens": 20,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 6206,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "modelUsage": {
+            "claude-haiku-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 20,
+              "cacheReadInputTokens": 12816,
+              "cacheCreationInputTokens": 6206,
+              "webSearchRequests": 0,
+              "costUSD": 0.00137956,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 0,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 6206,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          },
+          "permission_denials": [],
+          "terminal_reason": "completed",
+          "fast_mode_state": "off",
+          "fast_mode_disabled_reason": "sdk_opt_in_required",
+          "subagent_stats": {
+            "spawned": 0,
+            "requested": {
+              "background": 0,
+              "foreground": 0,
+              "unset": 0
+            },
+            "started_in_background": 0,
+            "max_depth": 0,
+            "spawned_by_subagents": 0,
+            "completed": 0,
+            "failed": 0,
+            "killed": {
+              "parent": 0,
+              "user": 0,
+              "system": 0
+            },
+            "refused": {
+              "depth_limit": 0,
+              "concurrency_limit": 0,
+              "budget": 0
+            },
+            "by_type": {}
+          },
+          "safety_stops": 0,
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "FN3A_RUST_CLAUDE_OK",
+          "ttft_ms": 1722,
+          "type": "result",
+          "duration_ms": 1730,
+          "uuid": "[codevalanche-provider-session-redacted]",
+          "ttft_stream_ms": 1687,
+          "time_to_request_ms": 86,
+          "first_content_frame_ms": 1688,
+          "queued_turn_count": 0,
+          "result_index": 0,
+          "model_usage_since_last_result": {
+            "claude-haiku-5-5": {
+              "inputTokens": 2,
+              "outputTokens": 20,
+              "cacheReadInputTokens": 12816,
+              "cacheCreationInputTokens": 6206,
+              "webSearchRequests": 0,
+              "costUSD": 0.00137956,
+              "contextWindow": 1000000,
+              "maxOutputTokens": 128000,
+              "thinkingTokens": 0,
+              "cacheCreationEphemeral5mInputTokens": 0,
+              "cacheCreationEphemeral1hInputTokens": 6206,
+              "canonicalModel": "claude-haiku-5-5",
+              "provider": "firstParty",
+              "costBasis": "list"
+            }
+          }
+        }
+      },
+      {
+        "type": "evidence",
+        "kind": "artifact",
+        "content": {
+          "format": "codevalanche.claude_cli.run_telemetry.v1",
+          "sessionPresent": true,
+          "planTier": null,
+          "rateLimit": {
+            "status": "allowed",
+            "rateLimitType": "five_hour",
+            "resetsAt": 1793222400,
+            "isUsingOverage": false,
+            "overageStatus": "rejected"
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 6206,
+            "cache_read_input_tokens": 12816,
+            "output_tokens": 20,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_search_requests": 0,
+              "web_fetch_requests": 0
+            },
+            "service_tier": "standard",
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 6206,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "inference_geo": "global",
+            "iterations": [],
+            "speed": "standard",
+            "fallback_credit": null
+          },
+          "totalCostUsd": 0.00137956,
+          "costBasis": "provider_billing",
+          "codevalancheTiming": {
+            "firstByteMs": null,
+            "firstTokenMs": null,
+            "exitMs": null
+          },
+          "providerTiming": {
+            "durationMs": 1730,
+            "durationApiMs": 1644,
+            "ttftMs": 1722,
+            "ttftStreamMs": 1687,
+            "timeToRequestMs": 86,
+            "timeToRequestFromSpawnMs": null
+          },
+          "providerRun": {
+            "numTurns": 1,
+            "stopReason": "end_turn",
+            "warmSpareClaimed": null
+          }
+        }
+      },
+      {
+        "type": "stdout",
+        "content": {
+          "format": "codevalanche.assistant_delta.v1",
+          "source": "claude_cli",
+          "itemId": "msg_011CgUwtaN6chJ1xKxL4iKKy",
+          "text": "",
+          "done": true
+        }
+      }
+    ],
+    "answer": "FN3A_RUST_CLAUDE_OK",
+    "failure": null,
+    "sessionId": "ae3106b7-df0e-4ef0-9f53-1ea53dc68640",
+    "cliVersion": "2.1.312",
+    "modelId": "claude-haiku-5-5",
+    "usage": {
+      "provenance": "worker_reported",
+      "inputTokens": 2,
+      "outputTokens": 20,
+      "totalTokens": null,
+      "cacheCreationInputTokens": 6206,
+      "cacheReadInputTokens": 12816,
+      "reasoningOutputTokens": 0,
+      "providerRequestId": null,
+      "durationMs": 1730,
+      "durationApiMs": 1644,
+      "ttftMs": 1722,
+      "ttftStreamMs": 1687,
+      "timeToRequestMs": 86,
+      "timeToRequestFromSpawnMs": null,
+      "numTurns": 1,
+      "stopReason": "end_turn",
+      "warmSpareClaimed": null
+    },
+    "rateLimit": {
+      "status": "allowed",
+      "rateLimitType": "five_hour",
+      "resetsAt": 1793222400,
+      "isUsingOverage": false,
+      "overageStatus": "rejected"
+    },
+    "terminal": true,
+    "success": true,
+    "malformed": false,
+    "turnCount": 1,
+    "identityFailure": null,
+    "continuationFailure": null,
+    "context": {
+      "activeContextTokens": 19024,
+      "effectiveWindowTokens": 1000000
+    },
+    "question": null,
+    "pendingTasks": [],
+    "liveTasks": [],
+    "backgroundHoldPending": false,
+    "pendingSubagentTasks": false,
+    "foregroundWatch": null,
+    "backgroundRelease": null
+  },
+  "exitCode": 0,
+  "closureConfirmed": true,
+  "controlFrames": [],
+  "stopped": false,
+  "projectionInput": [
+    {
+      "stdout": "{\"type\":\"system\",\"subtype\":\"init\",\"cwd\":\"FN3A_TEMP\\\\workspace\",\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"tools\":[\"Task\",\"Bash\",\"CronCreate\",\"CronDelete\",\"CronList\",\"Edit\",\"EnterWorktree\",\"ExitWorktree\",\"Glob\",\"Grep\",\"ListAgents\",\"Monitor\",\"NotebookEdit\",\"Read\",\"RemoteTrigger\",\"ReportFindings\",\"ScheduleWakeup\",\"SendMessage\",\"Skill\",\"TaskStop\",\"ToolSearch\",\"WebFetch\",\"WebSearch\",\"Workflow\",\"Write\"],\"mcp_servers\":[],\"model\":\"claude-haiku-5-5\",\"permissionMode\":\"auto\",\"slash_commands\":[\"deep-research\",\"dataviz\",\"update-config\",\"verify\",\"debug\",\"code-review\",\"simplify\",\"batch\",\"fewer-permission-prompts\",\"doctor\",\"loop\",\"schedule\",\"claude-api\",\"workflow-authoring\",\"run\",\"run-skill-generator\",\"plugin-authoring\",\"agents\",\"auto-mode-setup\",\"autocompact\",\"clear\",\"color\",\"compact\",\"config\",\"output-style\",\"context\",\"effort\",\"fast\",\"focus\",\"heapdump\",\"init\",\"mcp\",\"model\",\"__remote-workflow\",\"workflow-launch-exec\",\"reload-plugins\",\"reload-skills\",\"rename\",\"security-review\",\"usage-credits\",\"extra-usage\",\"usage\",\"insights\",\"recap\",\"goal\",\"list-agents\",\"team-onboarding\"],\"terminal_slash_commands\":[\"doctor\",\"color\",\"focus\",\"reload-plugins\"],\"apiKeySource\":\"none\",\"claude_code_version\":\"2.1.312\",\"output_style\":\"default\",\"agents\":[\"claude\",\"Explore\",\"general-purpose\",\"Plan\",\"statusline-setup\"],\"skills\":[\"deep-research\",\"dataviz\",\"update-config\",\"verify\",\"debug\",\"code-review\",\"simplify\",\"batch\",\"fewer-permission-prompts\",\"doctor\",\"loop\",\"schedule\",\"claude-api\",\"workflow-authoring\",\"run\",\"run-skill-generator\",\"plugin-authoring\"],\"plugins\":[{\"name\":\"cc-plugin-agents-md\",\"path\":\"builtin\",\"source\":\"cc-plugin-agents-md@builtin\"},{\"name\":\"cc-plugin-plugin-authoring\",\"path\":\"builtin\",\"source\":\"cc-plugin-plugin-authoring@builtin\"}],\"capabilities\":[\"interrupt_receipt_v1\",\"interrupt_cancel_queued_v1\",\"interrupt_send_now_v1\",\"interrupt_requeue_taken_v1\",\"msg_lifecycle_v1\",\"request_marker_lists_v1\",\"ask_user_question_unanswered_v1\",\"lifecycle_wakeup_source_v1\",\"sdk_mcp_tools_list_changed\",\"sdk_mcp_manifests\",\"mcp_read_resource_v1\",\"mcp_tool_ui_meta_v1\",\"ui_surface_v1\",\"mcp_call_result_not_for_model_v1\"],\"analytics_disabled\":true,\"product_feedback_disabled\":true,\"uuid\":\"ee66ea04-6abe-446a-a59d-56f66e8330fb\",\"memory_paths\":{\"auto\":\"FN3A_TEMP\\\\profile\\\\projects\\\\FN3A_TEMP_KEY-workspace\\\\memory\\\\\"},\"original_cwd\":\"FN3A_TEMP\\\\workspace\",\"additional_directories\":[],\"messaging_socket_path\":\"\\\\\\\\.\\\\pipe\\\\LOCAL\\\\cc-msg-66ea747766560a5024809a83a6dafc55\",\"fast_mode_state\":\"off\",\"fast_mode_disabled_reason\":\"sdk_opt_in_required\",\"per_turn_effort_active\":true,\"view_mode\":\"default\",\"powershell_path\":\"FN3A_HOME\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"system\",\"subtype\":\"status\",\"status\":\"requesting\",\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"uuid\":\"fdec23ed-0541-44e5-90a2-0f1b57b23040\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"stream_event\",\"event\":{\"type\":\"message_start\",\"message\":{\"model\":\"claude-haiku-5-5\",\"id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":6206,\"cache_read_input_tokens\":12816,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":6206},\"output_tokens\":8,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"c4e805e1-1dd8-453d-9ed0-fc5dbf6ad388\",\"ttft_ms\":1601,\"thinking_display\":\"updates\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"bff1a3ab-c0ec-4fda-9224-2fc30e9db301\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"FN3A_RUST\"}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"5b7847a8-edb6-4ab9-bd7a-b533788d2b4c\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"_CLAUDE_\"}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"874077b2-bf73-4f0a-ac8a-6d22b52d6319\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"OK\"}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"79c8b54c-7183-4fb9-bb9e-3f4dc2999425\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"assistant\",\"message\":{\"model\":\"claude-haiku-5-5\",\"id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"FN3A_RUST_CLAUDE_OK\"}],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":6206,\"cache_read_input_tokens\":12816,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":6206},\"output_tokens\":8,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"input_transformations\":[],\"diagnostics\":null,\"context_management\":null},\"parent_tool_use_id\":null,\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"uuid\":\"e3e805cb-867b-41b2-8438-98b766cf9d9d\",\"timestamp\":\"2026-10-28T16:25:45.157Z\",\"request_id\":\"req_011CgUwtZJ7A1CMiCtt6Hafr\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_stop\",\"index\":0},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"36eed226-483c-498e-8c1c-c058c4194004\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"stream_event\",\"event\":{\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null,\"safeguard_results\":[{\"type\":\"dangerous_tool_use\",\"status\":{\"type\":\"available\",\"tool_uses\":{}}}]},\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":6206,\"cache_read_input_tokens\":12816,\"output_tokens\":20,\"output_tokens_details\":{\"thinking_tokens\":0}},\"context_management\":{\"applied_edits\":[]}},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"d480306f-0c46-48bb-bee3-4adf35d5d01a\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"stream_event\",\"event\":{\"type\":\"message_stop\"},\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"parent_tool_use_id\":null,\"uuid\":\"7694f01e-add6-478c-b609-e0c811d8f127\",\"api_message_id\":\"msg_011CgUwtaN6chJ1xKxL4iKKy\"}\n"
+    },
+    {
+      "stdout": "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"resetsAt\":1793222400,\"rateLimitType\":\"five_hour\",\"overageStatus\":\"rejected\",\"overageDisabledReason\":\"org_level_disabled\",\"isUsingOverage\":false,\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.01,\"resetsAt\":1793222400,\"status\":\"allowed\"},\"seven_day\":{\"utilization\":0.6,\"resetsAt\":1793300400,\"status\":\"allowed\"}}},\"uuid\":\"cf2a5ed7-927d-4c4f-b791-79a0c38ff51c\",\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\"}\n"
+    },
+    {
+      "stdout": "{\"duration_api_ms\":1644,\"stop_reason\":\"end_turn\",\"session_id\":\"ae3106b7-df0e-4ef0-9f53-1ea53dc68640\",\"total_cost_usd\":0.00137956,\"usage\":{\"input_tokens\":2,\"cache_creation_input_tokens\":6206,\"cache_read_input_tokens\":12816,\"output_tokens\":20,\"output_tokens_details\":{\"thinking_tokens\":0},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":6206,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"global\",\"iterations\":[],\"speed\":\"standard\",\"fallback_credit\":null},\"modelUsage\":{\"claude-haiku-5-5\":{\"inputTokens\":2,\"outputTokens\":20,\"cacheReadInputTokens\":12816,\"cacheCreationInputTokens\":6206,\"webSearchRequests\":0,\"costUSD\":0.00137956,\"contextWindow\":1000000,\"maxOutputTokens\":128000,\"thinkingTokens\":0,\"cacheCreationEphemeral5mInputTokens\":0,\"cacheCreationEphemeral1hInputTokens\":6206,\"canonicalModel\":\"claude-haiku-5-5\",\"provider\":\"firstParty\",\"costBasis\":\"list\"}},\"permission_denials\":[],\"terminal_reason\":\"completed\",\"fast_mode_state\":\"off\",\"fast_mode_disabled_reason\":\"sdk_opt_in_required\",\"subagent_stats\":{\"spawned\":0,\"requested\":{\"background\":0,\"foreground\":0,\"unset\":0},\"started_in_background\":0,\"max_depth\":0,\"spawned_by_subagents\":0,\"completed\":0,\"failed\":0,\"killed\":{\"parent\":0,\"user\":0,\"system\":0},\"refused\":{\"depth_limit\":0,\"concurrency_limit\":0,\"budget\":0},\"by_type\":{}},\"safety_stops\":0,\"is_error\":false,\"num_turns\":1,\"subtype\":\"success\",\"api_error_status\":null,\"result\":\"FN3A_RUST_CLAUDE_OK\",\"ttft_ms\":1722,\"type\":\"result\",\"duration_ms\":1730,\"uuid\":\"1de485d3-5940-49ef-bb33-55d52fd59afd\",\"ttft_stream_ms\":1687,\"time_to_request_ms\":86,\"first_content_frame_ms\":1688,\"queued_turn_count\":0,\"result_index\":0,\"model_usage_since_last_result\":{\"claude-haiku-5-5\":{\"inputTokens\":2,\"outputTokens\":20,\"cacheReadInputTokens\":12816,\"cacheCreationInputTokens\":6206,\"webSearchRequests\":0,\"costUSD\":0.00137956,\"contextWindow\":1000000,\"maxOutputTokens\":128000,\"thinkingTokens\":0,\"cacheCreationEphemeral5mInputTokens\":0,\"cacheCreationEphemeral1hInputTokens\":6206,\"canonicalModel\":\"claude-haiku-5-5\",\"provider\":\"firstParty\",\"costBasis\":\"list\"}}}\n"
+    },
+    {
+      "timer": true
+    }
+  ]
+}

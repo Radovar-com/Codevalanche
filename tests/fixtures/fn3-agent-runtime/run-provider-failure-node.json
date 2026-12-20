@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "mode": "refused",
+      "ok": true,
+      "status": "failed",
+      "error": null,
+      "events": [
+        {
+          "kind": "run.started",
+          "error": null
+        },
+        {
+          "kind": "tool.requested",
+          "error": null
+        },
+        {
+          "kind": "tool.started",
+          "error": null
+        },
+        {
+          "kind": "tool.failed",
+          "error": {
+            "code": "fixture_provider_refused",
+            "message": "Fixture refused"
+          }
+        },
+        {
+          "kind": "run.failed",
+          "error": null
+        }
+      ]
+    },
+    {
+      "mode": "throw",
+      "ok": true,
+      "status": "failed",
+      "error": null,
+      "events": [
+        {
+          "kind": "run.started",
+          "error": null
+        },
+        {
+          "kind": "tool.requested",
+          "error": null
+        },
+        {
+          "kind": "tool.started",
+          "error": null
+        },
+        {
+          "kind": "tool.failed",
+          "error": {
+            "code": "provider_execution_failed",
+            "message": "Fixture threw"
+          }
+        },
+        {
+          "kind": "run.failed",
+          "error": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "format": "codevalanche-workspace-subscription-quota-readiness/v1",
+  "provider": "anthropic-cli",
+  "modelId": "claude:fixture",
+  "authRoute": "claude_subscription",
+  "subscriptionIdentitySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "status": "ready",
+  "observedAt": "2026-07-15T10:00:01.000Z",
+  "resetAt": "2026-07-15T10:00:00.000Z",
+  "evidence": "provider-free-test:2026-07-15T10:00:01.000Z",
+  "evidenceSha256": "9416a10c47c221d8062d9175115a810bc5f7d4594e3205762272e2356e51f546"
+}

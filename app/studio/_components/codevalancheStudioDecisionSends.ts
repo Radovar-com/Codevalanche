@@ -1,0 +1,82 @@
+import { useSyncExternalStore } from "react"
+
+/**
+ * A DECISIONS click leaves after a short wait, so "Undo" can take it back
+ * (SPEC-DECISIONS §3, Maintainer 14 Nov 2026): the card folds into "✓ <result> · <title>"
+ * with Undo while the answer has not left; once it left, Undo goes. An answer
+ * nothing waited for any more just goes away (answered elsewhere, expired); any
+ * other failure stays as a red line with the real reason.
+ */
+
+const CODEVALANCHE_STUDIO_DECISION_SEND_DELAY_MS = 5_000
+/** How long the folded line stays after the answer left (the card is gone from the source by then). */
+export const CODEVALANCHE_STUDIO_DECISION_SENT_LINGER_MS = 6_000
+
+/**
+ * `closed`: the request closed before the answer arrived and the person is told why, in their words
+ * (n10 U1a 0022: the agent that asked stopped, nothing was approved); the line stays a moment like a
+ * sent one, with nothing to retry.
+ */
+export type DecisionSendResult = { ok: true } | { ok: false; message: string; notNeeded: boolean } | { ok: false; closed: string }
+export type DecisionSend = {
+  key: string
+  /** The localized words of what was chosen ("Allow once"). */
+  result: string
+  title: string
+  conversationId: string
+  denied?: boolean
+  phase: "waiting" | "sending" | "sent" | "closed" | "failed"
+  error: string | null
+}
+type Timers = { set: (run: () => void, ms: number) => unknown; clear: (handle: unknown) => void }
+const WINDOW_TIMERS: Timers = { set: (run, ms) => setTimeout(run, ms), clear: handle => clearTimeout(handle as ReturnType<typeof setTimeout>) }
+
+export function createCodevalancheStudioDecisionSends(timers: Timers = WINDOW_TIMERS, delayMs = CODEVALANCHE_STUDIO_DECISION_SEND_DELAY_MS) {
+  let sends: readonly DecisionSend[] = []
+  const handles = new Map<string, unknown>()
+  const listeners = new Set<() => void>()
+  const emit = () => { for (const listener of listeners) listener() }
+  const patch = (key: string, change: Partial<DecisionSend> | null) => {
+    sends = change === null ? sends.filter(send => send.key !== key) : sends.map(send => send.key === key ? { ...send, ...change } : send)
+    emit()
+  }
+  const linger = (key: string) => handles.set(key, timers.set(() => { handles.delete(key); patch(key, null) }, CODEVALANCHE_STUDIO_DECISION_SENT_LINGER_MS))
+  return {
+    read: () => sends,
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
+    /** Fold the card now; `send` leaves after the wait unless undone. */
+    schedule(entry: Omit<DecisionSend, "phase" | "error">, send: () => Promise<DecisionSendResult>) {
+      if (sends.some(existing => existing.key === entry.key)) return
+      sends = [...sends, { ...entry, phase: "waiting", error: null }]
+      emit()
+      handles.set(entry.key, timers.set(async () => {
+        handles.delete(entry.key)
+        patch(entry.key, { phase: "sending" })
+        let result: DecisionSendResult
+        try { result = await send() } catch (error) { result = { ok: false, notNeeded: false, message: error instanceof Error ? error.message : String(error) } }
+        if (!sends.some(existing => existing.key === entry.key)) return
+        if (result.ok) { patch(entry.key, { phase: "sent" }); linger(entry.key) }
+        else if ("closed" in result) { patch(entry.key, { phase: "closed", error: result.closed }); linger(entry.key) }
+        else if (result.notNeeded) patch(entry.key, null)
+        else patch(entry.key, { phase: "failed", error: result.message })
+      }, delayMs))
+    },
+    /** Only while the answer has not left. */
+    undo(key: string): boolean {
+      const send = sends.find(existing => existing.key === key)
+      if (!send || send.phase !== "waiting") return false
+      timers.clear(handles.get(key)); handles.delete(key)
+      patch(key, null)
+      return true
+    },
+    /** A failed line, put away by the person. */
+    dismiss(key: string) { if (sends.find(existing => existing.key === key)?.phase === "failed") patch(key, null) },
+  }
+}
+
+const shared = createCodevalancheStudioDecisionSends()
+export const codevalancheStudioDecisionSends = shared
+const EMPTY: readonly DecisionSend[] = []
+export function useCodevalancheStudioDecisionSends(): readonly DecisionSend[] {
+  return useSyncExternalStore(shared.subscribe, shared.read, () => EMPTY)
+}

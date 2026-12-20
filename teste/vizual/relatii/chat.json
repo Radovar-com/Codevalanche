@@ -1,0 +1,36 @@
+{
+  "id": "chat",
+  "source": "components/ui/from-box.tsx, event-group.tsx and event-line.tsx as used by CodevalancheStudioFromAgentBox.tsx and CodevalancheStudioAgentReportsGroup.tsx",
+  "ui": [
+    "ChatCard",
+    "FromBox",
+    "EventGroup",
+    "EventLine",
+    "ShowMore"
+  ],
+  "styles": "app/globals.css, app/styles/ui-library.css and lib/ui/conversation-styles.ts",
+  "focus": "Enter expands and collapses the folded group in place; focus stays on its button. Tab advances to the box disclosure.",
+  "unconfirmed": "Matching the card inset to an event icon is not specified; nested events intentionally indent one icon step.",
+  "rules": [
+    {
+      "id": "event-icon-column",
+      "selector": "[data-slot=\"event-line\"] > [aria-hidden]",
+      "kind": "edge",
+      "edge": "left",
+      "count": 3
+    },
+    {
+      "id": "event-gap",
+      "selector": "[data-slot=\"event-line\"]",
+      "kind": "gap",
+      "count": 3
+    },
+    {
+      "id": "project-heading",
+      "selector": "[data-slot=\"chat-card-title\"]",
+      "kind": "full",
+      "count": 1,
+      "text": "From the North European settlements reconciliation and reporting project"
+    }
+  ]
+}

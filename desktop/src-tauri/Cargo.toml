@@ -1,0 +1,232 @@
+[package]
+name = "codevalanche-desktop-shell"
+version = "1.1.87"
+edition = "2021"
+publish = false
+description = "Codevalanche Tauri shell: lifecycle, authenticated loopback proxy, windows, splash and application menu."
+
+# THE shell. The atomic cutover (delete desktop/electron) landed in 34a76e934,
+# so this crate is now the only Codevalanche Desktop shell; there is no Electron
+# to select between. It still builds and tests standalone through cargo.
+
+[lib]
+name = "codevalanche_desktop_shell"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codevalanche-desktop-shell"
+path = "src/main.rs"
+
+[features]
+# A seam the Astra 131 ingress harness uses to make a native route's domain
+# call panic. Never enabled by the shipped build.
+native-route-test-hooks = []
+browser-ingress-queue-fixture = []
+
+[dependencies]
+codevalanche-platform = { path = "../native/rust/codevalanche-platform", features = ["secrets"] }
+codevalanche-browser-runtime = { path = "../native/rust/browser-runtime" }
+codevalanche-contained-fs = { path = "../native/rust/codevalanche-contained-fs" }
+codevalanche-browser-cdp = { path = "../native/rust/browser-cdp" }
+tempfile = { workspace = true }
+png = { workspace = true }
+codevalanche-ai-connections = { path = "../native/rust/codevalanche-ai-connections", default-features = false, features = ["connections", "usage"] }
+codevalanche-store = { path = "../native/rust/codevalanche-store" }
+codevalanche-portable = { path = "../native/rust/codevalanche-portable" }
+codevalanche-native-secret-store = { path = "../native/rust/codevalanche-native-secret-store" }
+codevalanche-static-pages = { path = "../native/rust/codevalanche-static-pages" }
+codevalanche-device-preview = { path = "../native/rust/codevalanche-device-preview" }
+codevalanche-workspace-preview = { path = "../native/rust/codevalanche-workspace-preview" }
+codevalanche-workspace-web = { path = "../native/rust/codevalanche-workspace-web" }
+codevalanche-workspace-web-core = { path = "../native/rust/codevalanche-workspace-web-core" }
+codevalanche-workspace-publishing = { path = "../native/rust/codevalanche-workspace-publishing" }
+codevalanche-preview-node = { path = "../native/rust/codevalanche-preview-node" }
+codevalanche-conversations = { path = "../native/rust/codevalanche-conversations" }
+codevalanche-missions = { path = "../native/rust/codevalanche-missions" }
+codevalanche-projects = { path = "../native/rust/codevalanche-projects" }
+codevalanche-voice = { path = "../native/rust/codevalanche-voice" }
+# The phone bridge, hosted in process (owner, 17 Dec 2026).
+codevalanche-phone-bridge = { path = "../native/rust/codevalanche-phone-bridge" }
+codevalanche-host-load = { path = "../native/rust/codevalanche-host-load" }
+codevalanche-desktop-domain-api = { path = "../domains/api" }
+codevalanche-desktop-host-domain = { path = "../domains/host" }
+codevalanche-agent-runtime = { path = "../native/rust/codevalanche-agent-runtime" }
+codevalanche-deepseek-launcher = { path = "../native/rust/codevalanche-deepseek-launcher" }
+codevalanche-loopback-http = { path = "../native/rust/engine-host/codevalanche-loopback-http" }
+codevalanche-claude-permission-bridge = { path = "../native/rust/codevalanche-claude-permission-bridge" }
+codevalanche-agent-process = { path = "../native/rust/codevalanche-agent-process" }
+codevalanche-own-processes = { path = "../native/rust/codevalanche-own-processes" }
+codevalanche-redaction = { path = "../native/rust/codevalanche-redaction" }
+# FN-3 plan sources: the Codex image-store answer type.
+codevalanche-codex-adapter = { path = "../native/rust/codevalanche-codex-adapter" }
+# The kernel host's handlers for routes the shell answers in-process
+# (native_route_rust_domains). Already in this lockfile through the host domain.
+codevalanche-native-host = { path = "../native/rust/codevalanche-native-host" }
+codevalanche-account-credential-authority = { path = "../native/rust/codevalanche-account-credential-authority" }
+# n10 H3-a: the state-notification watcher is told by the system when a
+# watched tree changes. Already in this lockfile through the conversations crate.
+notify = "8"
+aes-gcm = { workspace = true }
+base64 = { workspace = true }
+bytes = { workspace = true }
+codevalanche-process-supervisor = { path = "../native/rust/process-supervisor" }
+codevalanche-fs-journal = { path = "../native/rust/kernel/codevalanche-fs-journal" }
+# The route domains the proxy answers in-process. Without the ryu-js feature:
+# this lockfile gains no registry crate.
+codevalanche-desktop-route-domains = { path = "../native/rust/codevalanche-desktop-route-domains" }
+dunce = { workspace = true }
+hmac = { workspace = true }
+# FN-8: the system zone release-history dates are shown in, when the shell
+# publishes the live state itself (native_live_state). Already in Cargo.lock
+# through chrono: no new crate enters the build.
+iana-time-zone = { workspace = true }
+http = { workspace = true }
+http-body-util = { workspace = true }
+hyper = { workspace = true, features = ["http1", "server", "client"] }
+hyper-util = { workspace = true, features = ["tokio"] }
+percent-encoding = { workspace = true }
+rand = { workspace = true }
+regex = { workspace = true }
+dom_query = "0.28"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+# FN-7 ID-token signatures (RS256/384/512, ES256/384): the ring the shell
+# already ships through its own native crates (desktop/native/rust).
+ring = "=0.17.14"
+# Lot F — F3 (D-2): no `devtools` feature. A release webview is then built with
+# developer tools OFF (wry's release default); a debug build keeps them.
+# W6-TRAY (item 21): `tray-icon` for the notification-area icon. The
+# `tray-icon` and `muda` crates were already in Cargo.lock (tauri resolves its
+# optional dependencies into the lock), so no new crate enters the build.
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-notification = "2"
+thiserror = { workspace = true }
+time = { workspace = true, features = ["formatting", "parsing"] }
+tokio = { workspace = true, features = [
+  "rt-multi-thread",
+  "net",
+  "io-util",
+  "sync",
+  "time",
+  "macros",
+] }
+url = { workspace = true }
+uuid = { workspace = true, features = ["v4", "serde"] }
+# FN-7 account authority: the governed OIDC door (already locked through the
+# updates domain; no new crate enters the build).
+ureq = { version = "2", default-features = false, features = ["native-tls"] }
+native-tls = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = { workspace = true }
+windows-core = { workspace = true }
+# WinRT speech synthesis for the voice loop (commands/voice_synthesis.rs).
+# Lot E — E5 (Q89): `Win32_System_Com` + `Win32_UI_Shell` for the browser tab's
+# screenshot stream (`SHCreateMemStream`, `IStream`). wry and tao already enable
+# both, so the `windows` crate is built with exactly the features it had.
+# `Win32_Globalization` (N10, S1): the failed-boot page and title read the
+# user's UI languages (window/fatal_page.rs); tao and wry already enable it.
+windows = { workspace = true, features = [
+  "Foundation",
+  "Foundation_Collections",
+  "Media_Core",
+  "Media_SpeechSynthesis",
+  "Storage_Streams",
+  "Win32_Globalization",
+  "Win32_System_Com",
+  "Win32_System_WinRT",
+  "Win32_UI_Shell",
+] }
+windows-sys = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Power",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
+  "Win32_System_JobObjects",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+wry = { workspace = true }
+# The composer's attachment picker runs the Open dialog on a thread the shell
+# owns, so it can centre it on the Studio window (Q69, window/dialog_centring.rs).
+# The same rfd, with the same features, that tauri-plugin-dialog already builds:
+# no new crate enters the build.
+rfd = { workspace = true, features = ["common-controls-v6"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+# The close hides the GTK window itself (window/hide_now.rs). The same gtk that
+# tauri and tao already build on Linux: no new crate enters the build.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+
+[dev-dependencies]
+codevalanche-native-secret-store = { path = "../native/rust/codevalanche-native-secret-store", features = ["test-support"] }
+# The `test` feature carries `MockRuntime` and `get_ipc_response`, which is what
+# lets `tests/live_registration.rs` build a REAL `App` — real capabilities, real
+# permission set, real runtime authority — create the Studio window on the
+# skeleton and only THEN add the runtime capability, which is the whole of the
+# window-first change. A dev-dependency and not a dependency: the feature is
+# unified into the test build only, so the shipped binary never carries it.
+tauri = { version = "2", features = ["test"] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+# Standalone workspace root: keeps the shell out of any parent workspace and
+# lets the gate census attribute its cargo-test runner to this exact directory.
+[workspace]
+
+[workspace.dependencies]
+aes-gcm = "0.10"
+base64 = "0.23.1"
+bytes = "1"
+dunce = "1"
+hmac = "0.12"
+http = "1"
+http-body-util = "0.1"
+hyper = "1"
+hyper-util = "0.1"
+iana-time-zone = "0.1.65"
+libc = "0.2"
+percent-encoding = "2"
+png = "0.17.16"
+rand = "0.8"
+regex = "1"
+rfd = { version = "0.16", default-features = false }
+serde = "1"
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+thiserror = "2"
+time = "0.3"
+tokio = "1"
+url = "2"
+uuid = "1"
+webview2-com = "=0.39.1"
+windows = "0.62"
+windows-core = "=0.62.2"
+windows-sys = "0.61"
+wry = "=0.57.1"
+
+# Build size (owner, 13 Nov 2026: builds were filling C:). Test and dev builds
+# keep file:line in backtraces for our own code and drop the rest of the debug
+# info; release builds are unchanged.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

@@ -1,0 +1,11 @@
+[
+  { "id": "mirror-outside", "command": "robocopy ./source ../sibling /MIR", "refused": true },
+  { "id": "purge-outside", "command": "ROBOCOPY.EXE ./source \"../sibling with spaces\" /purge", "refused": true },
+  { "id": "unresolved-destination", "command": "robocopy ./source %SYNTHETIC_DESTINATION% /MIR", "refused": true },
+  { "id": "mirror-inside", "command": "robocopy ./source ./nested /MIR", "refused": false },
+  { "id": "mirror-workspace-root", "command": "robocopy ./source . /MIR", "refused": false },
+  { "id": "plain-copy-outside", "command": "robocopy ./source ../sibling", "refused": false },
+  { "id": "list-only-outside", "command": "robocopy ./source ../sibling /MIR /L", "refused": false },
+  { "id": "outside-delete-control", "command": "Remove-Item ../sibling/placeholder", "refused": true },
+  { "id": "inside-delete-control", "command": "Remove-Item ./placeholder", "refused": false }
+]

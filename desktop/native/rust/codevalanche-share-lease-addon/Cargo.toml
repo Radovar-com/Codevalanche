@@ -1,0 +1,23 @@
+[package]
+name = "codevalanche-share-lease-addon"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+codevalanche-host-api = { path = "../kernel/codevalanche-host-api" }
+# The offer's birth stamps are read by ONE function on both ends of the borrow.
+codevalanche-process-birth = { path = "../codevalanche-process-birth" }
+codevalanche-sha256 = { path = "../downloader/codevalanche-sha256" }
+napi = { workspace = true, features = ["napi8", "dyn-symbols"] }
+napi-derive = { workspace = true, features = ["strict"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+
+[build-dependencies]
+napi-build = { workspace = true }

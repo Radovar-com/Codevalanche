@@ -1,0 +1,14 @@
+{
+  "format": "codevalanche.generated-contract-manifest@1",
+  "contract": "agent-message",
+  "revision": 2,
+  "source": "desktop/native/rust/codevalanche-agent-runtime/src/http/message_contract.json",
+  "generator": "scripts/contracts/generate-message-contract.mjs",
+  "sourceSha256": "da65880f2ffd1844ddabc2691b5e3b2e9271444e1e2dcdc793bfef12d47661d5",
+  "wireSha256": "fb6794988e7654e7a575459d03878c01570e81dd8503690b3b2124e744a52097",
+  "legacyRevision1WireSha256": "eb9cd056ecd74c1ae3cad17d77dbe335fb1e8e7ed7604e8124db895c580ed59d",
+  "artifacts": {
+    "lib/generated/contracts/agent-message/index.ts": "a6d18a72ec323157f7a667008b13d3d2c1b986523caf29bc85e5f90cbdc77192",
+    "lib/agent/codevalancheAgentMessage.generated.ts": "5a360877173a9e907fcda1b1c76c504e46be3aa9a60e4fd352730d296ea9bfe5"
+  }
+}

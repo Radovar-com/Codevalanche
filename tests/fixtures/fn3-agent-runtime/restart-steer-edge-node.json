@@ -1,0 +1,342 @@
+{
+ "restart": [
+  {
+   "body": {},
+   "answer": {
+    "ok": true,
+    "data": {}
+   }
+  },
+  {
+   "body": {
+    "reason": "update"
+   },
+   "answer": {
+    "ok": true,
+    "data": {
+     "reason": "update"
+    }
+   }
+  },
+  {
+   "body": {
+    "reason": "  service  "
+   },
+   "answer": {
+    "ok": true,
+    "data": {
+     "reason": "service"
+    }
+   }
+  },
+  {
+   "body": {
+    "reason": "rollback"
+   },
+   "answer": {
+    "ok": true,
+    "data": {
+     "reason": "rollback"
+    }
+   }
+  },
+  {
+   "body": {
+    "reason": ""
+   },
+   "answer": {
+    "ok": true,
+    "data": {
+     "reason": ""
+    }
+   }
+  },
+  {
+   "body": {
+    "reason": 7
+   },
+   "answer": {
+    "ok": false,
+    "status": 400,
+    "body": {
+     "ok": false,
+     "error": "restart_intent_reason_invalid",
+     "issues": [
+      {
+       "code": "invalid_type",
+       "path": [
+        "reason"
+       ],
+       "message": "Invalid input: expected string, received number"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "reason": null
+   },
+   "answer": {
+    "ok": false,
+    "status": 400,
+    "body": {
+     "ok": false,
+     "error": "restart_intent_reason_invalid",
+     "issues": [
+      {
+       "code": "invalid_type",
+       "path": [
+        "reason"
+       ],
+       "message": "Invalid input: expected string, received null"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "answer": {
+    "ok": false,
+    "status": 400,
+    "body": {
+     "ok": false,
+     "error": "restart_intent_reason_invalid",
+     "issues": [
+      {
+       "code": "too_big",
+       "path": [
+        "reason"
+       ],
+       "message": "Too big: expected string to have <=64 characters"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "reason": " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx "
+   },
+   "answer": {
+    "ok": true,
+    "data": {
+     "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "body": {
+    "reason": [
+     "update"
+    ]
+   },
+   "answer": {
+    "ok": false,
+    "status": 400,
+    "body": {
+     "ok": false,
+     "error": "restart_intent_reason_invalid",
+     "issues": [
+      {
+       "code": "invalid_type",
+       "path": [
+        "reason"
+       ],
+       "message": "Invalid input: expected string, received array"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "other": 1
+   },
+   "answer": {
+    "ok": true,
+    "data": {}
+   }
+  }
+ ],
+ "steer": [
+  {
+   "body": {},
+   "answer": {
+    "ok": true,
+    "data": {}
+   }
+  },
+  {
+   "body": {
+    "workspaceId": " w ",
+    "conversationId": "c",
+    "rowId": "pqr_1",
+    "promptId": "p",
+    "runId": "r",
+    "deliveryId": "d",
+    "action": "steer"
+   },
+   "answer": {
+    "ok": true,
+    "data": {
+     "workspaceId": "w",
+     "conversationId": "c",
+     "rowId": "pqr_1",
+     "promptId": "p",
+     "runId": "r",
+     "deliveryId": "d",
+     "action": "steer"
+    }
+   }
+  },
+  {
+   "body": {
+    "action": 5
+   },
+   "answer": {
+    "ok": false,
+    "status": 400,
+    "body": {
+     "ok": false,
+     "error": "queued_steer_identity_required",
+     "issues": [
+      {
+       "code": "invalid_type",
+       "path": [
+        "action"
+       ],
+       "message": "Invalid input: expected string, received number"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "rowId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+   },
+   "answer": {
+    "ok": false,
+    "status": 400,
+    "body": {
+     "ok": false,
+     "error": "queued_steer_identity_required",
+     "issues": [
+      {
+       "code": "too_big",
+       "path": [
+        "rowId"
+       ],
+       "message": "Too big: expected string to have <=512 characters"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "runId": null
+   },
+   "answer": {
+    "ok": false,
+    "status": 400,
+    "body": {
+     "ok": false,
+     "error": "queued_steer_identity_required",
+     "issues": [
+      {
+       "code": "invalid_type",
+       "path": [
+        "runId"
+       ],
+       "message": "Invalid input: expected string, received null"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "workspaceId": 1,
+    "action": 2
+   },
+   "answer": {
+    "ok": false,
+    "status": 400,
+    "body": {
+     "ok": false,
+     "error": "queued_steer_identity_required",
+     "issues": [
+      {
+       "code": "invalid_type",
+       "path": [
+        "workspaceId"
+       ],
+       "message": "Invalid input: expected string, received number"
+      },
+      {
+       "code": "invalid_type",
+       "path": [
+        "action"
+       ],
+       "message": "Invalid input: expected string, received number"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "deliveryId": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "answer": {
+    "ok": true,
+    "data": {
+     "deliveryId": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    }
+   }
+  },
+  {
+   "body": {
+    "action": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "answer": {
+    "ok": false,
+    "status": 400,
+    "body": {
+     "ok": false,
+     "error": "queued_steer_identity_required",
+     "issues": [
+      {
+       "code": "too_big",
+       "path": [
+        "action"
+       ],
+       "message": "Too big: expected string to have <=64 characters"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "window": {
+  "recorded": 2,
+  "at0": {
+   "reason": "update",
+   "recordedAtMs": 1000000
+  },
+  "at120000": {
+   "reason": "update",
+   "recordedAtMs": 1000000
+  },
+  "before": null,
+  "afterBefore": null,
+  "other": null,
+  "at120001": null,
+  "afterExpiry": null
+ }
+}

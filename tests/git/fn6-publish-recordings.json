@@ -1,0 +1,1469 @@
+{
+  "static": [
+    {
+      "name": "html",
+      "files": {
+        "index.html": "<h1>Hello</h1>",
+        "package-lock.json": "{}",
+        "script.js.map": "{}"
+      },
+      "site": {
+        "kind": "html",
+        "output": ".",
+        "command": null
+      },
+      "findings": [],
+      "assets": [
+        "index.html"
+      ]
+    },
+    {
+      "name": "secret",
+      "files": {
+        "index.html": "ok",
+        ".env.production": "PASSWORD=veryprivate",
+        "bundle.js": "const apiKey=\"private-value\""
+      },
+      "site": {
+        "kind": "html",
+        "output": ".",
+        "command": null
+      },
+      "findings": [
+        {
+          "file": ".env.production",
+          "line": 1
+        },
+        {
+          "file": "bundle.js",
+          "line": 1
+        }
+      ],
+      "assets": [
+        "bundle.js",
+        "index.html"
+      ]
+    },
+    {
+      "name": "next",
+      "files": {
+        "package.json": "{\"scripts\":{\"build\":\"next build\"},\"dependencies\":{\"next\":\"16\"}}",
+        "next.config.mjs": "export default {output:'export',basePath:'/garden'}"
+      },
+      "site": {
+        "kind": "next",
+        "output": "out",
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "basePath": "/garden"
+      },
+      "findings": [],
+      "assets": [
+        "next.config.mjs"
+      ]
+    },
+    {
+      "name": "overrides",
+      "files": {
+        "package.json": "{\"scripts\":{\"build\":\"vite build\"},\"devDependencies\":{\"vite\":\"8\"},\"dependencies\":{\"vite\":false}}"
+      },
+      "site": null,
+      "findings": [],
+      "assets": []
+    },
+    {
+      "name": "truthy",
+      "files": {
+        "package.json": "{\"scripts\":{\"build\":\"vite build\"},\"dependencies\":{\"vite\":true}}"
+      },
+      "site": {
+        "kind": "vite",
+        "output": "dist",
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ]
+      },
+      "findings": [],
+      "assets": []
+    },
+    {
+      "name": "collation",
+      "files": {
+        "index.html": "ok",
+        "A.txt": "upper",
+        "a-b.txt": "dash",
+        "a_b.txt": "underscore",
+        "ä.txt": "accent",
+        "z.txt": "last"
+      },
+      "site": {
+        "kind": "html",
+        "output": ".",
+        "command": null
+      },
+      "findings": [],
+      "assets": [
+        "a_b.txt",
+        "a-b.txt",
+        "A.txt",
+        "ä.txt",
+        "index.html",
+        "z.txt"
+      ]
+    },
+    {
+      "name": "dynamic",
+      "files": {
+        "package.json": "{\"scripts\":{\"build\":\"next build\"},\"dependencies\":{\"next\":\"16\"}}",
+        "next.config.mjs": "export default {output:process.env.OUTPUT}"
+      },
+      "site": null,
+      "findings": [],
+      "assets": [
+        "next.config.mjs"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "scenario": "success",
+      "calls": [
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "user/repos",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "name": "garden",
+            "private": false,
+            "auto_init": true
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "content": "PGgxPkhlbGxvPC9oMT4=",
+            "encoding": "base64"
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "content": "",
+            "encoding": "base64"
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "content": "<proof-base64>",
+            "encoding": "base64"
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/trees",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "tree": [
+              {
+                "path": "index.html",
+                "mode": "100644",
+                "type": "blob",
+                "sha": "blob1"
+              },
+              {
+                "path": ".nojekyll",
+                "mode": "100644",
+                "type": "blob",
+                "sha": "blob1"
+              },
+              {
+                "path": ".publish-proof.txt",
+                "mode": "100644",
+                "type": "blob",
+                "sha": "blob1"
+              }
+            ]
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/ref/heads/gh-pages",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/commits",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "message": "Publish static site",
+            "tree": "blob1",
+            "parents": [
+              "previous"
+            ]
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/refs/heads/gh-pages",
+            "--method",
+            "PATCH"
+          ],
+          "body": {
+            "sha": "commit1",
+            "force": false
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "PUT"
+          ],
+          "body": {
+            "source": {
+              "branch": "gh-pages",
+              "path": "/"
+            },
+            "build_type": "legacy"
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages/builds",
+            "--method",
+            "POST"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages/builds/latest",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        }
+      ],
+      "transcript": [
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "response": {
+            "code": 0,
+            "data": {}
+          }
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "login": "alice",
+              "plan": {
+                "name": "pro"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 404,
+            "data": {}
+          }
+        },
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "response": {
+            "code": 0,
+            "data": {}
+          }
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "login": "alice",
+              "plan": {
+                "name": "pro"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "user/repos",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "id": 123,
+              "full_name": "alice/garden",
+              "private": false
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/trees",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/ref/heads/gh-pages",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "object": {
+                "sha": "previous"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/commits",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "commit1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/refs/heads/gh-pages",
+            "--method",
+            "PATCH"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "html_url": "https://alice.github.io/garden/",
+              "source": {
+                "branch": "gh-pages",
+                "path": "/"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "PUT"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages/builds",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "id": 123,
+              "full_name": "alice/garden",
+              "private": false
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "html_url": "https://alice.github.io/garden/",
+              "source": {
+                "branch": "gh-pages",
+                "path": "/"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages/builds/latest",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "status": "built",
+              "commit": "commit1"
+            }
+          }
+        }
+      ],
+      "result": {
+        "plan": {
+          "token": "<nonce>",
+          "repo": "alice/garden",
+          "visibility": "public",
+          "site": {
+            "kind": "html",
+            "output": ".",
+            "command": null
+          },
+          "expires": 0,
+          "update": false,
+          "build": null
+        },
+        "published": {
+          "published": true,
+          "repo": "alice/garden",
+          "visibility": "public",
+          "pending": false,
+          "url": "https://alice.github.io/garden/"
+        },
+        "state": {
+          "repo": "alice/garden",
+          "visibility": "public",
+          "repoId": 123,
+          "commit": "commit1",
+          "proof": "<nonce>"
+        }
+      }
+    },
+    {
+      "scenario": "pending",
+      "calls": [
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "user/repos",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "name": "garden",
+            "private": false,
+            "auto_init": true
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "content": "PGgxPkhlbGxvPC9oMT4=",
+            "encoding": "base64"
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "content": "",
+            "encoding": "base64"
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "content": "<proof-base64>",
+            "encoding": "base64"
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/trees",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "tree": [
+              {
+                "path": "index.html",
+                "mode": "100644",
+                "type": "blob",
+                "sha": "blob1"
+              },
+              {
+                "path": ".nojekyll",
+                "mode": "100644",
+                "type": "blob",
+                "sha": "blob1"
+              },
+              {
+                "path": ".publish-proof.txt",
+                "mode": "100644",
+                "type": "blob",
+                "sha": "blob1"
+              }
+            ]
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/ref/heads/gh-pages",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/commits",
+            "--method",
+            "POST"
+          ],
+          "body": {
+            "message": "Publish static site",
+            "tree": "blob1",
+            "parents": [
+              "previous"
+            ]
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/refs/heads/gh-pages",
+            "--method",
+            "PATCH"
+          ],
+          "body": {
+            "sha": "commit1",
+            "force": false
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "PUT"
+          ],
+          "body": {
+            "source": {
+              "branch": "gh-pages",
+              "path": "/"
+            },
+            "build_type": "legacy"
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages/builds",
+            "--method",
+            "POST"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages/builds/latest",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        }
+      ],
+      "transcript": [
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "response": {
+            "code": 0,
+            "data": {}
+          }
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "login": "alice",
+              "plan": {
+                "name": "pro"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 404,
+            "data": {}
+          }
+        },
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "response": {
+            "code": 0,
+            "data": {}
+          }
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "login": "alice",
+              "plan": {
+                "name": "pro"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "user/repos",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "id": 123,
+              "full_name": "alice/garden",
+              "private": false
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/blobs",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/trees",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/ref/heads/gh-pages",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "object": {
+                "sha": "previous"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/commits",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "commit1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/git/refs/heads/gh-pages",
+            "--method",
+            "PATCH"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "html_url": "https://alice.github.io/garden/",
+              "source": {
+                "branch": "gh-pages",
+                "path": "/"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "PUT"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages/builds",
+            "--method",
+            "POST"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "sha": "blob1"
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "id": 123,
+              "full_name": "alice/garden",
+              "private": false
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "html_url": "https://alice.github.io/garden/",
+              "source": {
+                "branch": "gh-pages",
+                "path": "/"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden/pages/builds/latest",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "status": "building",
+              "commit": "commit1"
+            }
+          }
+        }
+      ],
+      "result": {
+        "plan": {
+          "token": "<nonce>",
+          "repo": "alice/garden",
+          "visibility": "public",
+          "site": {
+            "kind": "html",
+            "output": ".",
+            "command": null
+          },
+          "expires": 0,
+          "update": false,
+          "build": null
+        },
+        "published": {
+          "published": true,
+          "repo": "alice/garden",
+          "visibility": "public",
+          "pending": true
+        },
+        "state": {
+          "repo": "alice/garden",
+          "visibility": "public",
+          "repoId": 123,
+          "commit": "commit1",
+          "proof": "<nonce>"
+        }
+      }
+    },
+    {
+      "scenario": "occupied",
+      "calls": [
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        }
+      ],
+      "transcript": [
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "response": {
+            "code": 0,
+            "data": {}
+          }
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "login": "alice",
+              "plan": {
+                "name": "pro"
+              }
+            }
+          }
+        },
+        {
+          "args": [
+            "api",
+            "repos/alice/garden",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {}
+          }
+        }
+      ],
+      "result": {
+        "code": "occupied",
+        "findings": []
+      }
+    },
+    {
+      "scenario": "privatePlan",
+      "calls": [
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "body": null
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "body": null
+        }
+      ],
+      "transcript": [
+        {
+          "args": [
+            "auth",
+            "status",
+            "--hostname",
+            "github.com"
+          ],
+          "response": {
+            "code": 0,
+            "data": {}
+          }
+        },
+        {
+          "args": [
+            "api",
+            "user",
+            "--method",
+            "GET"
+          ],
+          "response": {
+            "code": 0,
+            "data": {
+              "login": "alice",
+              "plan": {
+                "name": "free"
+              }
+            }
+          }
+        }
+      ],
+      "result": {
+        "code": "privatePlan",
+        "findings": []
+      }
+    }
+  ],
+  "logs": [
+    {
+      "input": "Build failed token=vcp_private_test_value /workspace/src/index.ts",
+      "result": "Build failed [redacted] [folder]/src/index.ts"
+    },
+    {
+      "input": "Credentials: {\"password\":\"hide-me\"} API_KEY=sk-example_sensitive_provider_value_123456789",
+      "result": "Credentials: [redacted:assignment]} [redacted]"
+    },
+    {
+      "input": "owner@example.com eyJabcdefghijk.abcdefghijk.abcdefghijk",
+      "result": "[redacted:email] [redacted:jwt]"
+    },
+    {
+      "input": "https://user:secret@example.com/?access_token=private-value",
+      "result": "https://[redacted:url_userinfo]@example.com/?access_[redacted]"
+    },
+    {
+      "input": "Cookie: session=private-value",
+      "result": "Cookie: [redacted:cookie]"
+    },
+    {
+      "input": "normal build output",
+      "result": "normal build output"
+    }
+  ],
+  "urls": [
+    {
+      "input": "https://site-test.vercel.app\n",
+      "environment": "preview",
+      "result": "https://site-test.vercel.app"
+    },
+    {
+      "input": "https://site-test.vercel.app\n",
+      "environment": "production",
+      "result": "https://site-test.vercel.app"
+    },
+    {
+      "input": "Upload failed\nhttps://site-test.vercel.app\n",
+      "environment": "preview",
+      "result": null
+    },
+    {
+      "input": "Upload failed\nhttps://site-test.vercel.app\n",
+      "environment": "production",
+      "result": null
+    },
+    {
+      "input": "http://127.0.0.1",
+      "environment": "preview",
+      "result": null
+    },
+    {
+      "input": "http://127.0.0.1",
+      "environment": "production",
+      "result": null
+    },
+    {
+      "input": "https://site.vercel.app/?token=bad",
+      "environment": "preview",
+      "result": null
+    },
+    {
+      "input": "https://site.vercel.app/?token=bad",
+      "environment": "production",
+      "result": null
+    },
+    {
+      "input": "{\"status\":\"ok\",\"deployment\":{\"readyState\":\"READY\",\"url\":\"https://site-test.vercel.app\",\"target\":\"production\"}}",
+      "environment": "preview",
+      "result": null
+    },
+    {
+      "input": "{\"status\":\"ok\",\"deployment\":{\"readyState\":\"READY\",\"url\":\"https://site-test.vercel.app\",\"target\":\"production\"}}",
+      "environment": "production",
+      "result": "https://site-test.vercel.app"
+    }
+  ],
+  "digests": [
+    {
+      "files": {
+        "index.html": "hello"
+      },
+      "platform": "win32",
+      "digest": "be17ebe43953f997c7045ca9c644852c53203bbfbb0fc9514fdf062795b14c20"
+    },
+    {
+      "files": {
+        "index.html": "hello",
+        "nested/style.css": "body {}"
+      },
+      "platform": "win32",
+      "digest": "4dff777f9cd13187ab3deb99b4bd5f62107ce4a321a4410db8f2cd974124e2e8"
+    }
+  ],
+  "vercelAuthorization": {
+    "routeActions": [
+      "desktop.settings_read",
+      "desktop.settings_write"
+    ],
+    "workspaceLookupArguments": [
+      [
+        "cws_manifest_fixture"
+      ]
+    ],
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "vercelCredentialEnvelope": {
+    "synthetic": true,
+    "actualLegacyCryptographyVerified": false,
+    "raw": "{\"encryptedBase64\":\"djEwAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v\"}",
+    "sealedBase64": "djEwAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
+    "unprotectInputs": [
+      [
+        "djEwAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v"
+      ],
+      [
+        "djEwAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v"
+      ]
+    ],
+    "readback": "vcp_private_test_value"
+  }
+}

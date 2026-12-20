@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T418 sleeping worker",
+      "instructions": "QA_T418_WORKER_1. Wait for the fixture gate."
+    }
+  ],
+  "rules": [
+    { "contains": "QA_T418_WORKER_", "mode": "barrier_worker" },
+    { "contains": "QA_DELEGATE_T418", "mode": "delegate" }
+  ]
+}

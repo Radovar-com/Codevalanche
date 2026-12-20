@@ -1,0 +1,631 @@
+{
+  "configuration": [
+    {
+      "env": {},
+      "file": null,
+      "packaged": true,
+      "expected": {
+        "status": "disabled",
+        "reason": "auth_config_missing",
+        "config": null
+      }
+    },
+    {
+      "env": {
+        "CODEVALANCHE_ACCOUNTS_ENABLED": "0",
+        "CODEVALANCHE_OIDC_ISSUER_URL": "https://accounts.example.test/realm",
+        "CODEVALANCHE_OIDC_CLIENT_ID": "desktop",
+        "CODEVALANCHE_OIDC_SCOPES": "openid email offline_access"
+      },
+      "file": null,
+      "packaged": true,
+      "expected": {
+        "status": "disabled",
+        "reason": "accounts_not_enabled",
+        "config": null
+      }
+    },
+    {
+      "env": {
+        "CODEVALANCHE_ACCOUNTS_ENABLED": "1",
+        "CODEVALANCHE_OIDC_ISSUER_URL": "https://accounts.example.test/realm",
+        "CODEVALANCHE_OIDC_CLIENT_ID": "desktop",
+        "CODEVALANCHE_OIDC_SCOPES": "openid email offline_access"
+      },
+      "file": null,
+      "packaged": true,
+      "expected": {
+        "status": "configured",
+        "reason": "",
+        "config": {
+          "issuerUrl": "https://accounts.example.test/realm",
+          "clientId": "desktop",
+          "scopes": [
+            "openid",
+            "email",
+            "offline_access"
+          ],
+          "registrationPath": null,
+          "idpHints": {},
+          "enabledBrokers": [],
+          "fixedCallbackPort": null
+        }
+      }
+    },
+    {
+      "env": {
+        "CODEVALANCHE_ACCOUNTS_ENABLED": "true",
+        "CODEVALANCHE_OIDC_ISSUER_URL": "https://accounts.example.test/realm",
+        "CODEVALANCHE_OIDC_CLIENT_ID": "desktop",
+        "CODEVALANCHE_OIDC_SCOPES": "openid email offline_access"
+      },
+      "file": null,
+      "packaged": true,
+      "expected": {
+        "status": "configured",
+        "reason": "",
+        "config": {
+          "issuerUrl": "https://accounts.example.test/realm",
+          "clientId": "desktop",
+          "scopes": [
+            "openid",
+            "email",
+            "offline_access"
+          ],
+          "registrationPath": null,
+          "idpHints": {},
+          "enabledBrokers": [],
+          "fixedCallbackPort": null
+        }
+      }
+    },
+    {
+      "env": {
+        "CODEVALANCHE_ACCOUNTS_ENABLED": "false",
+        "CODEVALANCHE_OIDC_ISSUER_URL": "https://accounts.example.test/realm",
+        "CODEVALANCHE_OIDC_CLIENT_ID": "desktop",
+        "CODEVALANCHE_OIDC_SCOPES": "openid email offline_access"
+      },
+      "file": null,
+      "packaged": true,
+      "expected": {
+        "status": "disabled",
+        "reason": "accounts_not_enabled",
+        "config": null
+      }
+    },
+    {
+      "env": {},
+      "file": "not-json",
+      "packaged": true,
+      "expected": {
+        "status": "misconfigured",
+        "reason": "auth_config_invalid",
+        "config": null
+      }
+    },
+    {
+      "env": {},
+      "file": "{}",
+      "packaged": true,
+      "expected": {
+        "status": "disabled",
+        "reason": "accounts_not_enabled",
+        "config": null
+      }
+    },
+    {
+      "env": {},
+      "file": "{\"version\":1,\"enabled\":false}",
+      "packaged": true,
+      "expected": {
+        "status": "disabled",
+        "reason": "accounts_not_enabled",
+        "config": null
+      }
+    },
+    {
+      "env": {},
+      "file": "{\"version\":1,\"enabled\":true,\"oidc\":{\"issuerUrl\":\"https://accounts.example.test/realm\",\"clientId\":\"desktop\",\"scopes\":[\"openid\",\"email\",\"offline_access\"],\"registrationPath\":\"/register\",\"enabledBrokers\":[\"google\"],\"idpHints\":{},\"fixedCallbackPort\":41837}}",
+      "packaged": true,
+      "expected": {
+        "status": "configured",
+        "reason": "",
+        "config": {
+          "issuerUrl": "https://accounts.example.test/realm",
+          "clientId": "desktop",
+          "scopes": [
+            "openid",
+            "email",
+            "offline_access"
+          ],
+          "registrationPath": "/register",
+          "idpHints": {},
+          "enabledBrokers": [
+            "google"
+          ],
+          "fixedCallbackPort": 41837
+        }
+      }
+    },
+    {
+      "env": {},
+      "file": "{\"version\":1,\"enabled\":true,\"oidc\":{\"issuerUrl\":\"https://accounts.example.test/realm\",\"clientId\":\"desktop\",\"scopes\":[\"openid\"],\"registrationPath\":\"/register\",\"enabledBrokers\":[\"google\"],\"idpHints\":{},\"fixedCallbackPort\":41837}}",
+      "packaged": true,
+      "expected": {
+        "status": "misconfigured",
+        "reason": "auth_config_invalid",
+        "config": null
+      }
+    },
+    {
+      "env": {
+        "CODEVALANCHE_ACCOUNTS_ENABLED": "1",
+        "CODEVALANCHE_OIDC_ISSUER_URL": "http://localhost:5000",
+        "CODEVALANCHE_OIDC_CLIENT_ID": "desktop",
+        "CODEVALANCHE_OIDC_SCOPES": "openid email offline_access"
+      },
+      "file": null,
+      "packaged": true,
+      "expected": {
+        "status": "misconfigured",
+        "reason": "auth_config_invalid",
+        "config": null
+      }
+    },
+    {
+      "env": {
+        "CODEVALANCHE_ACCOUNTS_ENABLED": "1",
+        "CODEVALANCHE_OIDC_ISSUER_URL": "https://user:pass@accounts.example.test",
+        "CODEVALANCHE_OIDC_CLIENT_ID": "desktop",
+        "CODEVALANCHE_OIDC_SCOPES": "openid email offline_access"
+      },
+      "file": null,
+      "packaged": true,
+      "expected": {
+        "status": "misconfigured",
+        "reason": "auth_config_invalid",
+        "config": null
+      }
+    },
+    {
+      "env": {
+        "CODEVALANCHE_ACCOUNTS_ENABLED": "1",
+        "CODEVALANCHE_OIDC_ISSUER_URL": "ftp://accounts.example.test",
+        "CODEVALANCHE_OIDC_CLIENT_ID": "desktop",
+        "CODEVALANCHE_OIDC_SCOPES": "openid email offline_access"
+      },
+      "file": null,
+      "packaged": true,
+      "expected": {
+        "status": "misconfigured",
+        "reason": "auth_config_invalid",
+        "config": null
+      }
+    },
+    {
+      "env": {
+        "CODEVALANCHE_ACCOUNTS_ENABLED": "1",
+        "CODEVALANCHE_OIDC_ISSUER_URL": "http://localhost:5000",
+        "CODEVALANCHE_OIDC_CLIENT_ID": "desktop",
+        "CODEVALANCHE_OIDC_SCOPES": "openid email offline_access"
+      },
+      "file": null,
+      "packaged": false,
+      "expected": {
+        "status": "configured",
+        "reason": "",
+        "config": {
+          "issuerUrl": "http://localhost:5000",
+          "clientId": "desktop",
+          "scopes": [
+            "openid",
+            "email",
+            "offline_access"
+          ],
+          "registrationPath": null,
+          "idpHints": {},
+          "enabledBrokers": [],
+          "fixedCallbackPort": null
+        }
+      }
+    }
+  ],
+  "broker": [
+    {
+      "request": {
+        "action": "config"
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "status": "configured",
+          "capabilities": {
+            "signup": true,
+            "enabledBrokers": [
+              "google"
+            ]
+          },
+          "issuerUrl": "https://accounts.example.test/realm",
+          "clientId": "desktop",
+          "fixedCallbackPort": 41837
+        }
+      }
+    },
+    {
+      "request": null,
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "oidc_request_invalid"
+        }
+      }
+    },
+    {
+      "request": [],
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "oidc_request_invalid"
+        }
+      }
+    },
+    {
+      "request": {},
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "oidc_request_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "config",
+        "extra": true
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "oidc_request_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "begin",
+        "mode": "google",
+        "redirectUri": "https://attacker.test/callback"
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "redirect_uri_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "begin",
+        "mode": "signin",
+        "redirectUri": "http://user:pass@localhost/cb"
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "redirect_uri_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "begin",
+        "mode": "signin",
+        "redirectUri": "http://localhost/cb#fragment"
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "redirect_uri_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "begin",
+        "mode": "signin",
+        "redirectUri": " http://localhost/cb"
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "redirect_uri_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "begin",
+        "mode": "signin",
+        "redirectUri": "http://attacker.test/cb"
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "redirect_uri_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "begin",
+        "mode": "twitter",
+        "redirectUri": "http://localhost/cb"
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "oidc_request_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "refresh",
+        "refreshToken": ""
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "oidc_request_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "refresh",
+        "refreshToken": "x",
+        "extra": true
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "oidc_request_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "exchange",
+        "code": "x",
+        "codeVerifier": "v",
+        "redirectUri": "ftp://localhost/cb"
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "redirect_uri_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "endSession",
+        "idToken": ""
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "oidc_request_invalid"
+        }
+      }
+    },
+    {
+      "request": {
+        "action": "refresh",
+        "refreshToken": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "reason": "oidc_request_invalid"
+        }
+      }
+    }
+  ],
+  "dev": [
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://127.0.0.1:3000/auth",
+      "headers": {},
+      "expected": true
+    },
+    {
+      "env": {
+        "NODE_ENV": "production",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://127.0.0.1:3000/auth",
+      "headers": {},
+      "expected": false
+    },
+    {
+      "env": {
+        "NODE_ENV": "",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://127.0.0.1:3000/auth",
+      "headers": {},
+      "expected": false
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "0",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://127.0.0.1:3000/auth",
+      "headers": {},
+      "expected": false
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "0"
+      },
+      "url": "http://127.0.0.1:3000/auth",
+      "headers": {},
+      "expected": false
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1",
+        "CODEVALANCHE_REQUIRE_ENTERPRISE_AUTH": "1"
+      },
+      "url": "http://127.0.0.1:3000/auth",
+      "headers": {},
+      "expected": false
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://localhost:3000/auth",
+      "headers": {},
+      "expected": true
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://[::1]:3000/auth",
+      "headers": {},
+      "expected": true
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://attacker.test/auth",
+      "headers": {},
+      "expected": false
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://localhost:3000/auth",
+      "headers": {
+        "host": "attacker.test"
+      },
+      "expected": false
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://localhost:3000/auth",
+      "headers": {
+        "sec-fetch-site": "cross-site"
+      },
+      "expected": false
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://localhost:3000/auth",
+      "headers": {
+        "origin": "http://foreign.test"
+      },
+      "expected": false
+    },
+    {
+      "env": {
+        "NODE_ENV": "test",
+        "CODEVALANCHE_DEV_SIGNIN": "1",
+        "CODEVALANCHE_ALLOW_LOCAL_DEV": "1"
+      },
+      "url": "http://localhost:3000/auth",
+      "headers": {
+        "host": "LocalHost:3000",
+        "origin": "http://localhost:3000"
+      },
+      "expected": true
+    }
+  ],
+  "redirect": [
+    {
+      "url": "http://localhost:3000/auth",
+      "candidate": null,
+      "expected": "http://localhost:3000/studio"
+    },
+    {
+      "url": "http://localhost:3000/auth",
+      "candidate": "/studio?x=1",
+      "expected": "http://localhost:3000/studio?x=1"
+    },
+    {
+      "url": "http://localhost:3000/auth",
+      "candidate": "//attacker.test",
+      "expected": "http://localhost:3000/studio"
+    },
+    {
+      "url": "http://localhost:3000/auth",
+      "candidate": "/\\attacker.test",
+      "expected": "http://localhost:3000/studio"
+    },
+    {
+      "url": "http://localhost:3000/auth",
+      "candidate": "/account",
+      "expected": "http://localhost:3000/account"
+    },
+    {
+      "url": "http://localhost:3000/auth",
+      "candidate": "https://attacker.test",
+      "expected": "http://localhost:3000/studio"
+    },
+    {
+      "url": "http://localhost:3000/auth",
+      "candidate": "",
+      "expected": "http://localhost:3000/studio"
+    }
+  ]
+}

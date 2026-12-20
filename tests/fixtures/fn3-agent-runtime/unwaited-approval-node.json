@@ -1,0 +1,476 @@
+{
+  "source": "actual Node approve route and interrupted-run hand-off over an in-memory journal",
+  "approval": {
+    "harnessId": "codex",
+    "method": "item/commandExecution/requestApproval",
+    "title": "Run command",
+    "commandPreview": "npm test",
+    "cwd": "/tmp/codevalanche-test-isolated-ZlBWWg/unwaited-approval"
+  },
+  "scenarios": [
+    {
+      "label": "allow-with-the-studio-sentence",
+      "ending": "interrupted",
+      "requests": [
+        {
+          "approvalId": "native_codex_unwaited_1",
+          "scope": "terminal.exec",
+          "grant": "auto",
+          "resumePrompt": "I allowed this request (Terminal command: npm test). Continue where you left off."
+        }
+      ],
+      "answers": [
+        {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "runId": "<old>",
+            "delivered": false,
+            "resumed": true,
+            "nextRunId": "<new>"
+          }
+        }
+      ],
+      "started": [
+        {
+          "acceptedPrompt": "I allowed this request (Terminal command: npm test). Continue where you left off.",
+          "conversationId": "conversation_unwaited"
+        }
+      ],
+      "oldStatus": "cancelled",
+      "handoffRunId": "<new>",
+      "pendingApprovalIds": [],
+      "granted": false,
+      "journaledAfter": 3,
+      "newRuns": 1,
+      "drives": [],
+      "kinds": [
+        "run.started",
+        "tool.requested",
+        "tool.started",
+        "approval.requested",
+        "approval.rejected",
+        "tool.failed",
+        "run.recovery.decision",
+        "run.cancel.requested",
+        "run.cancelled"
+      ]
+    },
+    {
+      "label": "double-click-english-sentence",
+      "ending": "interrupted",
+      "requests": [
+        {
+          "approvalId": "native_codex_unwaited_1",
+          "scope": "terminal.exec",
+          "grant": "auto"
+        },
+        {
+          "approvalId": "native_codex_unwaited_1",
+          "scope": "terminal.exec",
+          "grant": "auto"
+        },
+        {
+          "approvalId": "native_codex_unwaited_1",
+          "scope": "terminal.exec",
+          "grant": "auto"
+        }
+      ],
+      "answers": [
+        {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "runId": "<old>",
+            "delivered": false,
+            "resumed": true,
+            "nextRunId": "<new>"
+          }
+        },
+        {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "runId": "<old>",
+            "delivered": false,
+            "resumed": true,
+            "nextRunId": "<new>"
+          }
+        },
+        {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "runId": "<old>",
+            "delivered": false,
+            "resumed": true,
+            "nextRunId": "<new>"
+          }
+        }
+      ],
+      "started": [
+        {
+          "acceptedPrompt": "I allowed this request (Run command: npm test). Continue where you left off.",
+          "conversationId": "conversation_unwaited"
+        }
+      ],
+      "oldStatus": "cancelled",
+      "handoffRunId": "<new>",
+      "pendingApprovalIds": [],
+      "granted": false,
+      "journaledAfter": 3,
+      "newRuns": 1,
+      "drives": [],
+      "kinds": [
+        "run.started",
+        "tool.requested",
+        "tool.started",
+        "approval.requested",
+        "approval.rejected",
+        "tool.failed",
+        "run.recovery.decision",
+        "run.cancel.requested",
+        "run.cancelled"
+      ]
+    },
+    {
+      "label": "deny-english-sentence",
+      "ending": "interrupted",
+      "requests": [
+        {
+          "approvalId": "native_codex_unwaited_1",
+          "scope": "terminal.exec",
+          "grant": "deny"
+        }
+      ],
+      "answers": [
+        {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "runId": "<old>",
+            "delivered": false,
+            "resumed": true,
+            "nextRunId": "<new>"
+          }
+        }
+      ],
+      "started": [
+        {
+          "acceptedPrompt": "I declined this request (Run command: npm test). Do not do it; continue another way.",
+          "conversationId": "conversation_unwaited"
+        }
+      ],
+      "oldStatus": "cancelled",
+      "handoffRunId": "<new>",
+      "pendingApprovalIds": [],
+      "granted": false,
+      "journaledAfter": 3,
+      "newRuns": 1,
+      "drives": [],
+      "kinds": [
+        "run.started",
+        "tool.requested",
+        "tool.started",
+        "approval.requested",
+        "approval.rejected",
+        "tool.failed",
+        "run.recovery.decision",
+        "run.cancel.requested",
+        "run.cancelled"
+      ]
+    },
+    {
+      "label": "stopped-run-is-not-resumed",
+      "ending": "stopped",
+      "requests": [
+        {
+          "approvalId": "native_codex_unwaited_1",
+          "scope": "terminal.exec",
+          "grant": "auto"
+        }
+      ],
+      "answers": [
+        {
+          "status": 409,
+          "body": {
+            "ok": false,
+            "code": "native_approval_expired",
+            "error": "This request is no longer waiting for an answer: the agent that asked has stopped (for example, after a restart). Nothing was allowed or denied."
+          }
+        }
+      ],
+      "started": [],
+      "oldStatus": "cancelled",
+      "handoffRunId": null,
+      "pendingApprovalIds": [],
+      "granted": false,
+      "journaledAfter": 0,
+      "newRuns": 0,
+      "drives": [],
+      "kinds": [
+        "run.started",
+        "tool.requested",
+        "tool.started",
+        "approval.requested",
+        "run.cancel.requested",
+        "tool.failed",
+        "run.cancelled"
+      ]
+    },
+    {
+      "label": "studio-sentence-with-a-control-character-is-replaced",
+      "ending": "interrupted",
+      "requests": [
+        {
+          "approvalId": "native_codex_unwaited_1",
+          "scope": "terminal.exec",
+          "grant": "auto",
+          "resumePrompt": "bad\u0007 sentence"
+        }
+      ],
+      "answers": [
+        {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "runId": "<old>",
+            "delivered": false,
+            "resumed": true,
+            "nextRunId": "<new>"
+          }
+        }
+      ],
+      "started": [
+        {
+          "acceptedPrompt": "I allowed this request (Run command: npm test). Continue where you left off.",
+          "conversationId": "conversation_unwaited"
+        }
+      ],
+      "oldStatus": "cancelled",
+      "handoffRunId": "<new>",
+      "pendingApprovalIds": [],
+      "granted": false,
+      "journaledAfter": 3,
+      "newRuns": 1,
+      "drives": [],
+      "kinds": [
+        "run.started",
+        "tool.requested",
+        "tool.started",
+        "approval.requested",
+        "approval.rejected",
+        "tool.failed",
+        "run.recovery.decision",
+        "run.cancel.requested",
+        "run.cancelled"
+      ]
+    },
+    {
+      "label": "studio-sentence-over-200-characters-is-replaced",
+      "ending": "interrupted",
+      "requests": [
+        {
+          "approvalId": "native_codex_unwaited_1",
+          "scope": "terminal.exec",
+          "grant": "deny",
+          "resumePrompt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "answers": [
+        {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "runId": "<old>",
+            "delivered": false,
+            "resumed": true,
+            "nextRunId": "<new>"
+          }
+        }
+      ],
+      "started": [
+        {
+          "acceptedPrompt": "I declined this request (Run command: npm test). Do not do it; continue another way.",
+          "conversationId": "conversation_unwaited"
+        }
+      ],
+      "oldStatus": "cancelled",
+      "handoffRunId": "<new>",
+      "pendingApprovalIds": [],
+      "granted": false,
+      "journaledAfter": 3,
+      "newRuns": 1,
+      "drives": [],
+      "kinds": [
+        "run.started",
+        "tool.requested",
+        "tool.started",
+        "approval.requested",
+        "approval.rejected",
+        "tool.failed",
+        "run.recovery.decision",
+        "run.cancel.requested",
+        "run.cancelled"
+      ]
+    }
+  ],
+  "prompts": [
+    {
+      "native": {
+        "title": "Run command",
+        "commandPreview": "npm test",
+        "method": "item/commandExecution/requestApproval"
+      },
+      "decision": "allow",
+      "prompt": "I allowed this request (Run command: npm test). Continue where you left off."
+    },
+    {
+      "native": {
+        "title": "Run command",
+        "commandPreview": "npm test",
+        "method": "item/commandExecution/requestApproval"
+      },
+      "decision": "deny",
+      "prompt": "I declined this request (Run command: npm test). Do not do it; continue another way."
+    },
+    {
+      "native": {
+        "title": "Run command",
+        "method": "item/commandExecution/requestApproval"
+      },
+      "decision": "allow",
+      "prompt": "I allowed this request (Run command). Continue where you left off."
+    },
+    {
+      "native": {
+        "title": "Run command",
+        "method": "item/commandExecution/requestApproval"
+      },
+      "decision": "deny",
+      "prompt": "I declined this request (Run command). Do not do it; continue another way."
+    },
+    {
+      "native": {
+        "commandPreview": "git status",
+        "method": "m"
+      },
+      "decision": "allow",
+      "prompt": "I allowed this request (git status). Continue where you left off."
+    },
+    {
+      "native": {
+        "commandPreview": "git status",
+        "method": "m"
+      },
+      "decision": "deny",
+      "prompt": "I declined this request (git status). Do not do it; continue another way."
+    },
+    {
+      "native": {
+        "method": "item/fileChange/requestApproval"
+      },
+      "decision": "allow",
+      "prompt": "I allowed this request (item/fileChange/requestApproval). Continue where you left off."
+    },
+    {
+      "native": {
+        "method": "item/fileChange/requestApproval"
+      },
+      "decision": "deny",
+      "prompt": "I declined this request (item/fileChange/requestApproval). Do not do it; continue another way."
+    },
+    {
+      "native": {},
+      "decision": "allow",
+      "prompt": "I allowed this request (). Continue where you left off."
+    },
+    {
+      "native": {},
+      "decision": "deny",
+      "prompt": "I declined this request (). Do not do it; continue another way."
+    },
+    {
+      "native": {
+        "title": "Edit",
+        "commandPreview": "line one\n\tline   two\u0007 three"
+      },
+      "decision": "allow",
+      "prompt": "I allowed this request (Edit: line one line two three). Continue where you left off."
+    },
+    {
+      "native": {
+        "title": "Edit",
+        "commandPreview": "line one\n\tline   two\u0007 three"
+      },
+      "decision": "deny",
+      "prompt": "I declined this request (Edit: line one line two three). Do not do it; continue another way."
+    },
+    {
+      "native": {
+        "title": "Run",
+        "commandPreview": "echo $$ and $& and $` and $' and $1 and $"
+      },
+      "decision": "allow",
+      "prompt": "I allowed this request (Run: echo $ and {action} and I allowed this request ( and ). Continue where you left off. and $1 and $). Continue where you left off."
+    },
+    {
+      "native": {
+        "title": "Run",
+        "commandPreview": "echo $$ and $& and $` and $' and $1 and $"
+      },
+      "decision": "deny",
+      "prompt": "I declined this request (Run: echo $ and {action} and I declined this request ( and ). Do not do it; continue another way. and $1 and $). Do not do it; continue another way."
+    },
+    {
+      "native": {
+        "title": "T",
+        "commandPreview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "decision": "allow",
+      "prompt": "I allowed this request (T: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…). Continue where you left off."
+    },
+    {
+      "native": {
+        "title": "T",
+        "commandPreview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "decision": "deny",
+      "prompt": "I declined this request (T: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…). Do not do it; continue another way."
+    },
+    {
+      "native": {
+        "title": "T",
+        "commandPreview": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy😀 tail"
+      },
+      "decision": "allow",
+      "prompt": "I allowed this request (T: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…). Continue where you left off."
+    },
+    {
+      "native": {
+        "title": "T",
+        "commandPreview": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy😀 tail"
+      },
+      "decision": "deny",
+      "prompt": "I declined this request (T: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…). Do not do it; continue another way."
+    },
+    {
+      "native": {
+        "title": 7,
+        "commandPreview": null,
+        "method": "fallback"
+      },
+      "decision": "allow",
+      "prompt": "I allowed this request (fallback). Continue where you left off."
+    },
+    {
+      "native": {
+        "title": 7,
+        "commandPreview": null,
+        "method": "fallback"
+      },
+      "decision": "deny",
+      "prompt": "I declined this request (fallback). Do not do it; continue another way."
+    }
+  ]
+}

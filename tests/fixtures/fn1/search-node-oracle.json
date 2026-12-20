@@ -1,0 +1,278 @@
+{
+  "node": "v24.18.1",
+  "workspace": {
+    "id": "cws_a6349c46-b257-4147-9565-bd6284184d4a",
+    "tenantId": "local-dev",
+    "ownerId": "local-user",
+    "name": "Search oracle",
+    "slug": "search-oracle",
+    "templateId": "general_code_project",
+    "fidelityMode": "close",
+    "brief": null,
+    "intakeCreatedAt": "2026-10-28T15:19:51.249Z",
+    "createdAt": "2026-10-28T15:19:51.249Z",
+    "updatedAt": "2026-10-28T15:19:51.249Z",
+    "rootDir": "C:\\fixtures\\search\\workspaces\\local-dev\\cws_a6349c46-b257-4147-9565-bd6284184d4a",
+    "gitInitialized": false,
+    "gitManagement": "codevalanche",
+    "latestCommitSha": null,
+    "projectContextId": null,
+    "primarySource": "src_prompt",
+    "selectedDemoReference": null,
+    "imageReference": null,
+    "figmaReference": null,
+    "specReference": null,
+    "startRequestId": null,
+    "lifecycle": "ready",
+    "reservedRole": null
+  },
+  "input": {
+    "workspaceId": "cws_a6349c46-b257-4147-9565-bd6284184d4a",
+    "query": "old",
+    "caseSensitive": false,
+    "wholeWord": true,
+    "includePatterns": [
+      "docs/**"
+    ],
+    "excludePatterns": [],
+    "maxMatches": 500,
+    "maxMatchesPerFile": 50
+  },
+  "report": {
+    "workspaceId": "cws_a6349c46-b257-4147-9565-bd6284184d4a",
+    "query": "old",
+    "caseSensitive": false,
+    "wholeWord": true,
+    "includePatterns": [
+      "docs/**"
+    ],
+    "excludePatterns": [],
+    "files": [
+      {
+        "path": "docs/hello.txt",
+        "contentSha256": "e10c525afb35917f6c1659d37d0df21747d4ceda74258a71a7f89f27c28ff4e7",
+        "sizeBytes": 25,
+        "matchCount": 3,
+        "matches": [
+          {
+            "byteStart": 5,
+            "byteEnd": 8,
+            "startOffset": 3,
+            "endOffset": 6,
+            "lineNumber": 1,
+            "columnNumber": 4,
+            "matchText": "old",
+            "matchId": "docs/hello.txt:3",
+            "linePreview": "😀 old",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 6
+          },
+          {
+            "byteStart": 10,
+            "byteEnd": 13,
+            "startOffset": 8,
+            "endOffset": 11,
+            "lineNumber": 2,
+            "columnNumber": 1,
+            "matchText": "Old",
+            "matchId": "docs/hello.txt:8",
+            "linePreview": "Old oldish old",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3
+          },
+          {
+            "byteStart": 21,
+            "byteEnd": 24,
+            "startOffset": 19,
+            "endOffset": 22,
+            "lineNumber": 2,
+            "columnNumber": 12,
+            "matchText": "old",
+            "matchId": "docs/hello.txt:19",
+            "linePreview": "Old oldish old",
+            "previewMatchStart": 11,
+            "previewMatchEnd": 14
+          }
+        ],
+        "truncated": false
+      }
+    ],
+    "fileCount": 1,
+    "matchCount": 3,
+    "scannedFileCount": 1,
+    "truncated": false,
+    "truncationReason": null,
+    "skippedFiles": [],
+    "generatedAt": "2026-10-28T15:19:51.362Z"
+  },
+  "planInput": {
+    "workspaceId": "cws_a6349c46-b257-4147-9565-bd6284184d4a",
+    "query": "old",
+    "replacement": "$1NEW",
+    "selections": [
+      {
+        "path": "docs/hello.txt",
+        "preimageSha256": "e10c525afb35917f6c1659d37d0df21747d4ceda74258a71a7f89f27c28ff4e7",
+        "startOffset": 3,
+        "endOffset": 6,
+        "byteStart": 5,
+        "byteEnd": 8,
+        "matchText": "old"
+      },
+      {
+        "path": "docs/hello.txt",
+        "preimageSha256": "e10c525afb35917f6c1659d37d0df21747d4ceda74258a71a7f89f27c28ff4e7",
+        "startOffset": 8,
+        "endOffset": 11,
+        "byteStart": 10,
+        "byteEnd": 13,
+        "matchText": "Old"
+      },
+      {
+        "path": "docs/hello.txt",
+        "preimageSha256": "e10c525afb35917f6c1659d37d0df21747d4ceda74258a71a7f89f27c28ff4e7",
+        "startOffset": 19,
+        "endOffset": 22,
+        "byteStart": 21,
+        "byteEnd": 24,
+        "matchText": "old"
+      }
+    ],
+    "dirtyPaths": []
+  },
+  "plan": {
+    "workspaceId": "cws_a6349c46-b257-4147-9565-bd6284184d4a",
+    "query": "old",
+    "replacement": "$1NEW",
+    "files": [
+      {
+        "path": "docs/hello.txt",
+        "preimageSha256": "e10c525afb35917f6c1659d37d0df21747d4ceda74258a71a7f89f27c28ff4e7",
+        "postimageSha256": "240f0051a25bce7ad884a4d7fe3a9bbc93c5b5873d7c1338d0d62c82e9ddc978",
+        "matchCount": 3,
+        "previousSizeBytes": 25,
+        "nextSizeBytes": 31,
+        "byteDelta": 6,
+        "hunks": [
+          {
+            "lineNumber": 1,
+            "before": "😀 old",
+            "after": "😀 $1NEW"
+          },
+          {
+            "lineNumber": 2,
+            "before": "Old oldish old",
+            "after": "$1NEW oldish old"
+          },
+          {
+            "lineNumber": 2,
+            "before": "Old oldish old",
+            "after": "Old oldish $1NEW"
+          }
+        ],
+        "hunksTruncated": false
+      }
+    ],
+    "refusals": [],
+    "fileCount": 1,
+    "matchCount": 3,
+    "selectedCount": 3,
+    "totalByteDelta": 6,
+    "planSha256": "f03892bf1a0ad450d5e9c67578fb4411f77a22c45833fa0a12ec6e4e2f9e187d",
+    "generatedAt": "2026-10-28T15:19:51.366Z"
+  },
+  "stale": {
+    "ok": false,
+    "code": "plan_changed",
+    "reason": "The workspace changed since this preview was built; review the new preview before applying.",
+    "plan": {
+      "workspaceId": "cws_a6349c46-b257-4147-9565-bd6284184d4a",
+      "query": "old",
+      "replacement": "$1NEW",
+      "files": [
+        {
+          "path": "docs/hello.txt",
+          "preimageSha256": "e10c525afb35917f6c1659d37d0df21747d4ceda74258a71a7f89f27c28ff4e7",
+          "postimageSha256": "240f0051a25bce7ad884a4d7fe3a9bbc93c5b5873d7c1338d0d62c82e9ddc978",
+          "matchCount": 3,
+          "previousSizeBytes": 25,
+          "nextSizeBytes": 31,
+          "byteDelta": 6,
+          "hunks": [
+            {
+              "lineNumber": 1,
+              "before": "😀 old",
+              "after": "😀 $1NEW"
+            },
+            {
+              "lineNumber": 2,
+              "before": "Old oldish old",
+              "after": "$1NEW oldish old"
+            },
+            {
+              "lineNumber": 2,
+              "before": "Old oldish old",
+              "after": "Old oldish $1NEW"
+            }
+          ],
+          "hunksTruncated": false
+        }
+      ],
+      "refusals": [],
+      "fileCount": 1,
+      "matchCount": 3,
+      "selectedCount": 3,
+      "totalByteDelta": 6,
+      "planSha256": "f03892bf1a0ad450d5e9c67578fb4411f77a22c45833fa0a12ec6e4e2f9e187d",
+      "generatedAt": "2026-10-28T15:19:51.370Z"
+    }
+  },
+  "applied": {
+    "ok": false,
+    "code": "verification_failed",
+    "reason": "The replacement was written but the resulting bytes did not verify; inspect the affected files.",
+    "plan": {
+      "workspaceId": "cws_a6349c46-b257-4147-9565-bd6284184d4a",
+      "query": "old",
+      "replacement": "$1NEW",
+      "files": [
+        {
+          "path": "docs/hello.txt",
+          "preimageSha256": "e10c525afb35917f6c1659d37d0df21747d4ceda74258a71a7f89f27c28ff4e7",
+          "postimageSha256": "240f0051a25bce7ad884a4d7fe3a9bbc93c5b5873d7c1338d0d62c82e9ddc978",
+          "matchCount": 3,
+          "previousSizeBytes": 25,
+          "nextSizeBytes": 31,
+          "byteDelta": 6,
+          "hunks": [
+            {
+              "lineNumber": 1,
+              "before": "😀 old",
+              "after": "😀 $1NEW"
+            },
+            {
+              "lineNumber": 2,
+              "before": "Old oldish old",
+              "after": "$1NEW oldish old"
+            },
+            {
+              "lineNumber": 2,
+              "before": "Old oldish old",
+              "after": "Old oldish $1NEW"
+            }
+          ],
+          "hunksTruncated": false
+        }
+      ],
+      "refusals": [],
+      "fileCount": 1,
+      "matchCount": 3,
+      "selectedCount": 3,
+      "totalByteDelta": 6,
+      "planSha256": "f03892bf1a0ad450d5e9c67578fb4411f77a22c45833fa0a12ec6e4e2f9e187d",
+      "generatedAt": "2026-10-28T15:19:51.374Z"
+    }
+  },
+  "after": "😀 $1NEW\r\n$1NEW oldish $1NEW\r\n",
+  "undo": null
+}

@@ -1,0 +1,572 @@
+{
+  "input": {
+    "workspace": {
+      "id": "cws_projection",
+      "name": "Project & one"
+    },
+    "conversations": [
+      {
+        "id": "done",
+        "workspaceId": "cws_projection",
+        "title": "Title done",
+        "createdAt": "2026-10-28T12:00:00.000Z",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastRunId": "run-done",
+        "lastActivityId": "event-done",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-done",
+        "readAt": null
+      },
+      {
+        "id": "started",
+        "workspaceId": "cws_projection",
+        "title": "Title started",
+        "createdAt": "2026-10-28T12:00:00.000Z",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastRunId": null,
+        "lastActivityId": "event-started",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|0|x",
+        "readAt": null
+      },
+      {
+        "id": "legacy",
+        "workspaceId": "cws_projection",
+        "title": "Title legacy",
+        "createdAt": "2026-10-28T12:00:00.000Z",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastRunId": "run-legacy",
+        "lastActivityId": "event-legacy",
+        "lastActivityOrder": null,
+        "readAt": null
+      },
+      {
+        "id": "read",
+        "workspaceId": "cws_projection",
+        "title": "Title read",
+        "createdAt": "2026-10-28T12:00:00.000Z",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastRunId": null,
+        "lastActivityId": "event-read",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-read",
+        "readAt": "2026-10-28T12:00:00.000Z"
+      },
+      {
+        "id": "archived",
+        "workspaceId": "cws_projection",
+        "title": "Title archived",
+        "createdAt": "2026-10-28T12:00:00.000Z",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "pinned": false,
+        "archived": true,
+        "deletedAt": null,
+        "lastRunId": null,
+        "lastActivityId": "event-archived",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-archived",
+        "readAt": null
+      },
+      {
+        "id": "deleted",
+        "workspaceId": "cws_projection",
+        "title": "Title deleted",
+        "createdAt": "2026-10-28T12:00:00.000Z",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": "2026-10-28T12:00:00.000Z",
+        "lastRunId": null,
+        "lastActivityId": "event-deleted",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-deleted",
+        "readAt": null
+      },
+      {
+        "id": "waiting",
+        "workspaceId": "cws_projection",
+        "title": "Title waiting",
+        "createdAt": "2026-10-28T12:00:00.000Z",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastRunId": null,
+        "lastActivityId": "event-waiting",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-waiting",
+        "readAt": null
+      },
+      {
+        "id": "error",
+        "workspaceId": "cws_projection",
+        "title": "Title error",
+        "createdAt": "2026-10-28T12:00:00.000Z",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastRunId": "run-error",
+        "lastActivityId": "event-error",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-error",
+        "readAt": null
+      },
+      {
+        "id": "voice",
+        "workspaceId": "cws_projection",
+        "title": "Title voice",
+        "createdAt": "2026-10-28T12:00:00.000Z",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "pinned": false,
+        "archived": false,
+        "deletedAt": null,
+        "lastRunId": null,
+        "lastActivityId": "event-voice",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-voice",
+        "readAt": null,
+        "internalVoiceParentConversationId": "parent"
+      }
+    ],
+    "projection": {
+      "workspace": {
+        "id": "cws_projection",
+        "name": "Project & one"
+      },
+      "conversations": [
+        {
+          "id": "done",
+          "workspaceId": "cws_projection",
+          "title": "Title done",
+          "createdAt": "2026-10-28T12:00:00.000Z",
+          "updatedAt": "2026-10-28T12:00:00.000Z",
+          "pinned": false,
+          "archived": false,
+          "deletedAt": null,
+          "lastRunId": "run-done",
+          "lastActivityId": "event-done",
+          "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-done",
+          "readAt": null
+        },
+        {
+          "id": "started",
+          "workspaceId": "cws_projection",
+          "title": "Title started",
+          "createdAt": "2026-10-28T12:00:00.000Z",
+          "updatedAt": "2026-10-28T12:00:00.000Z",
+          "pinned": false,
+          "archived": false,
+          "deletedAt": null,
+          "lastRunId": null,
+          "lastActivityId": "event-started",
+          "lastActivityOrder": "2026-10-28T12:00:00.000Z|0|x",
+          "readAt": null
+        },
+        {
+          "id": "legacy",
+          "workspaceId": "cws_projection",
+          "title": "Title legacy",
+          "createdAt": "2026-10-28T12:00:00.000Z",
+          "updatedAt": "2026-10-28T12:00:00.000Z",
+          "pinned": false,
+          "archived": false,
+          "deletedAt": null,
+          "lastRunId": "run-legacy",
+          "lastActivityId": "event-legacy",
+          "lastActivityOrder": null,
+          "readAt": null
+        },
+        {
+          "id": "read",
+          "workspaceId": "cws_projection",
+          "title": "Title read",
+          "createdAt": "2026-10-28T12:00:00.000Z",
+          "updatedAt": "2026-10-28T12:00:00.000Z",
+          "pinned": false,
+          "archived": false,
+          "deletedAt": null,
+          "lastRunId": null,
+          "lastActivityId": "event-read",
+          "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-read",
+          "readAt": "2026-10-28T12:00:00.000Z"
+        },
+        {
+          "id": "waiting",
+          "workspaceId": "cws_projection",
+          "title": "Title waiting",
+          "createdAt": "2026-10-28T12:00:00.000Z",
+          "updatedAt": "2026-10-28T12:00:00.000Z",
+          "pinned": false,
+          "archived": false,
+          "deletedAt": null,
+          "lastRunId": null,
+          "lastActivityId": "event-waiting",
+          "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-waiting",
+          "readAt": null
+        },
+        {
+          "id": "error",
+          "workspaceId": "cws_projection",
+          "title": "Title error",
+          "createdAt": "2026-10-28T12:00:00.000Z",
+          "updatedAt": "2026-10-28T12:00:00.000Z",
+          "pinned": false,
+          "archived": false,
+          "deletedAt": null,
+          "lastRunId": "run-error",
+          "lastActivityId": "event-error",
+          "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-error",
+          "readAt": null
+        },
+        {
+          "id": "voice",
+          "workspaceId": "cws_projection",
+          "title": "Title voice",
+          "createdAt": "2026-10-28T12:00:00.000Z",
+          "updatedAt": "2026-10-28T12:00:00.000Z",
+          "pinned": false,
+          "archived": false,
+          "deletedAt": null,
+          "lastRunId": null,
+          "lastActivityId": "event-voice",
+          "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-voice",
+          "readAt": null,
+          "internalVoiceParentConversationId": "parent"
+        }
+      ],
+      "activeRuns": [
+        {
+          "driverRunId": "driver-done",
+          "conversationId": "done",
+          "startedAt": "2026-10-28T12:00:00.000Z",
+          "heartbeatAt": "2026-10-28T12:00:00.000Z"
+        }
+      ],
+      "pausedRuns": [
+        {
+          "pausedRunId": "pause-one",
+          "conversationId": "waiting",
+          "createdAt": "2026-10-28T12:00:00.000Z",
+          "state": "waiting_for_answers"
+        }
+      ],
+      "terminalRuns": [
+        {
+          "runId": "run-done",
+          "driverRunId": "driver-done",
+          "conversationId": "done",
+          "status": "completed",
+          "summary": "Finished",
+          "startedAt": "2026-10-28T12:00:00.000Z",
+          "completedAt": "2026-10-28T12:00:00.000Z"
+        },
+        {
+          "runId": "run-error",
+          "driverRunId": null,
+          "conversationId": "error",
+          "status": "failed",
+          "summary": "Failure",
+          "startedAt": "2026-10-28T12:00:00.000Z",
+          "completedAt": "2026-10-28T12:00:00.000Z"
+        }
+      ]
+    }
+  },
+  "unread": [
+    {
+      "workspaceId": "cws_projection",
+      "conversationId": "done",
+      "workspaceName": "Project & one",
+      "title": "Title done",
+      "updatedAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-done",
+      "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-done",
+      "href": "/studio?workspaceId=cws_projection&conversationId=done"
+    },
+    {
+      "workspaceId": "cws_projection",
+      "conversationId": "legacy",
+      "workspaceName": "Project & one",
+      "title": "Title legacy",
+      "updatedAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-legacy",
+      "lastActivityOrder": null,
+      "href": "/studio?workspaceId=cws_projection&conversationId=legacy"
+    },
+    {
+      "workspaceId": "cws_projection",
+      "conversationId": "waiting",
+      "workspaceName": "Project & one",
+      "title": "Title waiting",
+      "updatedAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-waiting",
+      "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-waiting",
+      "href": "/studio?workspaceId=cws_projection&conversationId=waiting"
+    },
+    {
+      "workspaceId": "cws_projection",
+      "conversationId": "error",
+      "workspaceName": "Project & one",
+      "title": "Title error",
+      "updatedAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-error",
+      "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-error",
+      "href": "/studio?workspaceId=cws_projection&conversationId=error"
+    },
+    {
+      "workspaceId": "cws_projection",
+      "conversationId": "voice",
+      "workspaceName": "Project & one",
+      "title": "Title voice",
+      "updatedAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-voice",
+      "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-voice",
+      "href": "/studio?workspaceId=cws_projection&conversationId=voice"
+    }
+  ],
+  "other": [
+    {
+      "id": "codevalanche-activity-inbox:paused:cws_projection:pause-one",
+      "href": "/studio?workspaceId=cws_projection&conversationId=waiting",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "waiting",
+      "conversationTitle": "Title waiting",
+      "runId": "pause-one",
+      "driverRunId": null,
+      "status": "needs_attention",
+      "title": "Task needs attention",
+      "detail": "Waiting for your input",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-waiting",
+      "unread": true
+    },
+    {
+      "id": "codevalanche-activity-inbox:event:cws_projection:event-started",
+      "href": "/studio?workspaceId=cws_projection&conversationId=started",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "started",
+      "conversationTitle": "Title started",
+      "runId": null,
+      "driverRunId": null,
+      "status": "working",
+      "title": "Task is working",
+      "detail": "Agent run in progress",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-started",
+      "unread": false
+    },
+    {
+      "id": "codevalanche-activity-inbox:run:cws_projection:run-error",
+      "href": "/studio?workspaceId=cws_projection&conversationId=error",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "error",
+      "conversationTitle": "Title error",
+      "runId": "run-error",
+      "driverRunId": null,
+      "status": "error",
+      "title": "Task failed",
+      "detail": "Failure",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-error",
+      "unread": true
+    },
+    {
+      "id": "codevalanche-activity-inbox:driver:cws_projection:driver-done",
+      "href": "/studio?workspaceId=cws_projection&conversationId=done",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "done",
+      "conversationTitle": "Title done",
+      "runId": "run-done",
+      "driverRunId": "driver-done",
+      "status": "done",
+      "title": "Task completed",
+      "detail": "Finished",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-done",
+      "unread": true
+    },
+    {
+      "id": "codevalanche-activity-inbox:event:cws_projection:event-legacy",
+      "href": "/studio?workspaceId=cws_projection&conversationId=legacy",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "legacy",
+      "conversationTitle": "Title legacy",
+      "runId": "run-legacy",
+      "driverRunId": null,
+      "status": "done",
+      "title": "New task activity",
+      "detail": "Conversation updated",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-legacy",
+      "unread": true
+    },
+    {
+      "id": "codevalanche-activity-inbox:event:cws_projection:event-voice",
+      "href": "/studio?workspaceId=cws_projection&conversationId=voice",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "voice",
+      "conversationTitle": "Title voice",
+      "runId": null,
+      "driverRunId": null,
+      "status": "done",
+      "title": "New task activity",
+      "detail": "Conversation updated",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-voice",
+      "unread": true
+    },
+    {
+      "id": "codevalanche-activity-inbox:event:cws_projection:event-read",
+      "href": "/studio?workspaceId=cws_projection&conversationId=read",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "read",
+      "conversationTitle": "Title read",
+      "runId": null,
+      "driverRunId": null,
+      "status": "done",
+      "title": "New task activity",
+      "detail": "Conversation updated",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-read",
+      "unread": false
+    }
+  ],
+  "selected": [
+    {
+      "id": "codevalanche-activity-inbox:driver:cws_projection:driver-done",
+      "href": "/studio?workspaceId=cws_projection&conversationId=done",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "done",
+      "conversationTitle": "Title done",
+      "runId": "run-done",
+      "driverRunId": "driver-done",
+      "status": "done",
+      "title": "Task completed",
+      "detail": "Finished",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-done",
+      "unread": true
+    }
+  ],
+  "limited": [
+    {
+      "id": "codevalanche-activity-inbox:paused:cws_projection:pause-one",
+      "href": "/studio?workspaceId=cws_projection&conversationId=waiting",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "waiting",
+      "conversationTitle": "Title waiting",
+      "runId": "pause-one",
+      "driverRunId": null,
+      "status": "needs_attention",
+      "title": "Task needs attention",
+      "detail": "Waiting for your input",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-waiting",
+      "unread": true
+    },
+    {
+      "id": "codevalanche-activity-inbox:event:cws_projection:event-started",
+      "href": "/studio?workspaceId=cws_projection&conversationId=started",
+      "workspaceId": "cws_projection",
+      "workspaceName": "Project & one",
+      "conversationId": "started",
+      "conversationTitle": "Title started",
+      "runId": null,
+      "driverRunId": null,
+      "status": "working",
+      "title": "Task is working",
+      "detail": "Agent run in progress",
+      "occurredAt": "2026-10-28T12:00:00.000Z",
+      "lastActivityId": "event-started",
+      "unread": false
+    }
+  ],
+  "diskUnread": {
+    "items": [
+      {
+        "workspaceId": "$WORKSPACE",
+        "conversationId": "done",
+        "workspaceName": "Notifications",
+        "title": "Title done",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "lastActivityId": "event-done",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-done",
+        "href": "/studio?workspaceId=$WORKSPACE&conversationId=done"
+      },
+      {
+        "workspaceId": "$WORKSPACE",
+        "conversationId": "legacy",
+        "workspaceName": "Notifications",
+        "title": "Title legacy",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "lastActivityId": "event-legacy",
+        "lastActivityOrder": null,
+        "href": "/studio?workspaceId=$WORKSPACE&conversationId=legacy"
+      },
+      {
+        "workspaceId": "$WORKSPACE",
+        "conversationId": "waiting",
+        "workspaceName": "Notifications",
+        "title": "Title waiting",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "lastActivityId": "event-waiting",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-waiting",
+        "href": "/studio?workspaceId=$WORKSPACE&conversationId=waiting"
+      },
+      {
+        "workspaceId": "$WORKSPACE",
+        "conversationId": "error",
+        "workspaceName": "Notifications",
+        "title": "Title error",
+        "updatedAt": "2026-10-28T12:00:00.000Z",
+        "lastActivityId": "event-error",
+        "lastActivityOrder": "2026-10-28T12:00:00.000Z|1|event-error",
+        "href": "/studio?workspaceId=$WORKSPACE&conversationId=error"
+      }
+    ],
+    "unreadCount": 4
+  },
+  "diskInbox": {
+    "items": [
+      {
+        "id": "codevalanche-activity-inbox:event:$WORKSPACE:event-started",
+        "href": "/studio?workspaceId=$WORKSPACE&conversationId=started",
+        "workspaceId": "$WORKSPACE",
+        "workspaceName": "Notifications",
+        "conversationId": "started",
+        "conversationTitle": "Title started",
+        "runId": null,
+        "driverRunId": null,
+        "status": "working",
+        "title": "Task is working",
+        "detail": "Agent run in progress",
+        "occurredAt": "2026-10-28T12:00:00.000Z",
+        "lastActivityId": "event-started",
+        "unread": false
+      }
+    ],
+    "unreadCount": 0,
+    "generatedAt": "2026-10-28T12:00:00.000Z",
+    "truncated": false
+  },
+  "emptyScope": {
+    "items": [],
+    "unreadCount": 0,
+    "generatedAt": "2026-10-28T12:00:00.000Z",
+    "truncated": false
+  }
+}

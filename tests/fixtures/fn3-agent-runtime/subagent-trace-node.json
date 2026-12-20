@@ -1,0 +1,84 @@
+{
+ "relativePath": "logs/run-trace.log",
+ "cases": [
+  {
+   "id": "not-live-stop",
+   "runId": "run_a",
+   "input": {
+    "action": "stop",
+    "childId": "thread-1"
+   },
+   "result": {
+    "ok": false,
+    "error": "run_not_live"
+   },
+   "line": "{\"time\":\"<time>\",\"runId\":\"run_a\",\"step\":\"subagent.control\",\"childId\":\"thread-1\",\"action\":\"stop\",\"error\":\"run_not_live\"}"
+  },
+  {
+   "id": "not-live-message",
+   "runId": "run_a",
+   "input": {
+    "action": "message",
+    "childId": "  thread \"2\" ✓ ",
+    "message": "hi",
+    "messageId": "m1"
+   },
+   "result": {
+    "ok": false,
+    "error": "run_not_live"
+   },
+   "line": "{\"time\":\"<time>\",\"runId\":\"run_a\",\"step\":\"subagent.control\",\"childId\":\"  thread \\\"2\\\" ✓ \",\"action\":\"message\",\"error\":\"run_not_live\"}"
+  },
+  {
+   "id": "applied-message",
+   "runId": "run_b",
+   "input": {
+    "action": "message",
+    "childId": "thread-3",
+    "message": "go on",
+    "messageId": "m2"
+   },
+   "control": {
+    "ok": true
+   },
+   "result": {
+    "ok": true
+   },
+   "line": "{\"time\":\"<time>\",\"runId\":\"run_b\",\"step\":\"subagent.control\",\"childId\":\"thread-3\",\"action\":\"message\"}"
+  },
+  {
+   "id": "refused-stop",
+   "runId": "run_b",
+   "input": {
+    "action": "stop",
+    "childId": "thread-4"
+   },
+   "control": {
+    "ok": false,
+    "error": "child_not_running"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_not_running"
+   },
+   "line": "{\"time\":\"<time>\",\"runId\":\"run_b\",\"step\":\"subagent.control\",\"childId\":\"thread-4\",\"action\":\"stop\",\"error\":\"child_not_running\"}"
+  },
+  {
+   "id": "unknown-child",
+   "runId": "run_b",
+   "input": {
+    "action": "stop",
+    "childId": "thread\n5"
+   },
+   "control": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "result": {
+    "ok": false,
+    "error": "child_unknown"
+   },
+   "line": "{\"time\":\"<time>\",\"runId\":\"run_b\",\"step\":\"subagent.control\",\"childId\":\"thread\\n5\",\"action\":\"stop\",\"error\":\"child_unknown\"}"
+  }
+ ]
+}

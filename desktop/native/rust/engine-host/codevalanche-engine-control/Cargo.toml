@@ -1,0 +1,65 @@
+[package]
+name = "codevalanche-engine-control"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+codevalanche-process-supervisor = { path = "../../process-supervisor" }
+codevalanche-platform = { path = "../../codevalanche-platform" }
+codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+codevalanche-loopback-http = { path = "../codevalanche-loopback-http" }
+## The downloader lane's hashing primitive, linked rather than reimplemented —
+## the same cross-workspace path-dependency idiom codevalanche-engine-host uses.
+codevalanche-sha256 = { path = "../../downloader/codevalanche-sha256" }
+serde_json = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+tiny_http = { workspace = true }
+## TLS terminates in the OPERATING SYSTEM's stack (SChannel on Windows) via
+## native-tls — the BCryptGenRandom argument applied to transport: the OS's
+## crypto is already in the process's trust base, so https costs no
+## third-party crypto code. This is the TLS decision the downloader lane
+## documented as the default-flip prerequisite.
+ureq = { workspace = true, features = ["native-tls"] }
+native-tls = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+## Job-object containment for the supervised engine-host child tree
+## (runtime.rs): CreateJobObjectW + KILL_ON_JOB_CLOSE + AssignProcessToJobObject.
+## windows-sys exposes the native Windows Job Object lifecycle APIs directly;
+## this is process cleanup for the engine host, not an agent execution policy.
+## Integration tests drive the REAL binaries over the REAL loopback surface
+## (tests/live_control_plane.rs), so they need a client and a JSON reader of
+## their own: an integration test links the crate, not the crate's dependency
+## graph. Same two crates the binary already uses, so no new trust is added.
+[dev-dependencies]
+serde_json = { workspace = true }
+ureq = { workspace = true, features = ["native-tls"] }
+## The crate's own tests run with the test runtime pack (see [features]); the
+## same precedent as hardware-contract's `qualification-test-fixtures` above.
+codevalanche-engine-control = { path = ".", features = ["test-runtime-pack"] }
+codevalanche-loopback-http = { path = "../codevalanche-loopback-http" }
+
+## TEST ONLY. Lets a runtime activation attest a substitute payload (a fake
+## llama-server) for the SHIPPED runtime descriptor, so the planner and the
+## independent verifier see the production runtime identity in tests
+## (runtime_pack_lease.rs). Enabled only through dev-dependencies and the local
+## engine test-harness builds. Without it, an activation that carries a test
+## payload is refused: a product build never accepts one.
+[features]
+test-runtime-pack = []
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+  "Win32_System_Pipes",
+  "Win32_System_Memory",
+  "Win32_System_Performance",
+  "Win32_System_SystemInformation",
+  "Win32_System_Registry",
+] }

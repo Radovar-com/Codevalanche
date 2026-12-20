@@ -1,0 +1,96 @@
+{
+  "schema": "codevalanche.fn3b.deepseek-live@1",
+  "date": "2026-10-28",
+  "platform": "win32",
+  "captureBoundary": "Projected HostedHarness events and result; raw stdout frames were not recorded",
+  "upstreamCommit": "99f6f02fecdb7dff40c3fbc9470f5907c29f74ca",
+  "node": "24.18.1",
+  "rust": "1.97.1",
+  "model": {
+    "id": "fn3b-qwen3-0.6b",
+    "source": "ggml-org/Qwen3-0.6B-GGUF",
+    "revision": "13ac06624948e4d8589cb4b6f90100837342fcb8",
+    "file": "Qwen3-0.6B-Q8_0.gguf",
+    "sha256": "361cc68159042c36ebff7715dc5a2e4612153e88f3e9c9c234820849d6dc9e1d"
+  },
+  "prompt": "/no_think\nReply with exactly these two words: FN3B LOCAL_OK. Do not use any tools.",
+  "result": {
+    "ok": true,
+    "output": {
+      "worktreePath": "<temporary-workspace>",
+      "exitCode": 0,
+      "diffArtifact": {
+        "artifactId": "deepseek-harness:fn3b-real-local-turn",
+        "format": "unified_diff",
+        "content": ""
+      },
+      "evidenceCount": 0,
+      "assistantMessage": "FN3B LOCAL_OK.",
+      "capabilityManifest": {
+        "format": "codevalanche.external_agent.capability_manifest.v1",
+        "providerId": "deepseek-harness",
+        "modelId": "fn3b-qwen3-0.6b",
+        "selectedModelId": "creator-local:fn3b-qwen3-0.6b",
+        "executedModelId": "fn3b-qwen3-0.6b"
+      }
+    },
+    "events": [
+      {
+        "kind": "started"
+      },
+      {
+        "kind": "result",
+        "id": 1,
+        "method": "initialize",
+        "result": {
+          "protocolVersion": 1,
+          "agentInfo": {
+            "name": "deepseek-harness-acp",
+            "version": "0.0.1"
+          },
+          "agentCapabilities": {
+            "promptCapabilities": {
+              "image": false,
+              "audio": false,
+              "embeddedContext": false
+            }
+          },
+          "authMethods": []
+        }
+      },
+      {
+        "kind": "result",
+        "id": 2,
+        "method": "session/new",
+        "result": {
+          "sessionId": "010356fc-4363-4316-969a-596c5076f39c"
+        }
+      },
+      {
+        "kind": "stdout",
+        "value": {
+          "format": "codevalanche.assistant_delta.v1",
+          "source": "deepseek_harness",
+          "itemId": "fn3b-real-local-turn",
+          "text": "FN3B LOCAL_OK.",
+          "done": false
+        }
+      },
+      {
+        "kind": "result",
+        "id": 3,
+        "method": "session/prompt",
+        "result": {
+          "stopReason": "end_turn"
+        }
+      },
+      {
+        "kind": "exited",
+        "code": 0
+      }
+    ],
+    "closed": true,
+    "closedBeforeCleanup": false,
+    "answeredAtStop": false
+  }
+}

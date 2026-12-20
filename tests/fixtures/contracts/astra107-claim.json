@@ -1,0 +1,33 @@
+{
+  "protocolVersion": 1,
+  "requestId": "claim-1",
+  "type": "result",
+  "result": {
+    "kind": "delivery_claimed",
+    "lease": {
+      "authorityId": "adv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:atm_daily",
+      "claimId": "0123456789abcdef01234567:7",
+      "leaseOwnerId": "owner-a",
+      "deliveryId": "adelv1_0123456789abcdef01234567_7",
+      "runId": "arun_native_0123456789abcdef01234567_7",
+      "deliveryKind": "scheduled",
+      "identity": {
+        "type": "schedule",
+        "authorityId": "adv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:atm_daily",
+        "scheduledForMs": 1786262400000
+      },
+      "claimedAtMs": 1786262401000,
+      "heartbeatAtMs": 1786262401000,
+      "leaseExpiresAtMs": 1786262461000,
+      "rootOccurrenceId": "sched:adv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:atm_daily:1786262400000",
+      "definitionFingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "retryPolicy": {
+        "strategy": "fixed",
+        "maxAttempts": 3,
+        "baseDelayMs": 1000,
+        "maxDelayMs": 1000,
+        "retryCanceled": false
+      }
+    }
+  }
+}

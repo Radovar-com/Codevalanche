@@ -1,0 +1,206 @@
+import { buildStudioConversationHref } from "./codevalancheStudioConversationData.ts"
+import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
+import { seedCodevalancheStudioFirstRunComposerDraft } from "./codevalancheStudioFirstRunPromptSeed.ts"
+import { writeCodevalancheStudioProjectFolders } from "./codevalancheStudioProjectFolders.ts"
+import { DRAFT_WORKSPACE_CONVERSATION_ID } from "../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
+import { writeCodevalancheStudioProjectIcon, type CodevalancheStudioProjectIcon } from "./codevalancheStudioProjectIcons.ts"
+import type { StudioComposerDraftStorageSubject } from "./containers/studioComposerDraftStorage.ts"
+import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+
+/**
+ * "New" on Missions (Maintainer, 3 Nov 2026): one step makes a project with its own
+ * Coordonator, the way a hub starts. The words under "what do you want to work
+ * on" are the Coordonator's first goal and are sent on arrival; leaving them
+ * empty opens the project's start page instead.
+ */
+type CodevalancheStudioNewHubContext =
+  | { kind: "none" }
+  | { kind: "folder"; path: string }
+  | { kind: "repository"; source: string; destinationParent: string; pickerProof: string }
+
+export type CodevalancheStudioNewHubRequest = {
+  name: string
+  goal: string
+  icon: CodevalancheStudioProjectIcon | null
+  context: CodevalancheStudioNewHubContext
+  resume?: CodevalancheStudioNewHubResume
+  startRequestId?: string
+  reconcileOnly?: boolean
+  /**
+   * The New project window (owner, 9 Nov 2026). Absent means today's Missions
+   * window: always a Coordinator. `false` makes a project without one, which
+   * opens a new conversation instead and ignores the goal.
+   */
+  coordinator?: boolean
+  /** The window's other folders, after the primary one the project lives in. */
+  extraFolderPaths?: readonly string[]
+}
+
+export type CodevalancheStudioNewHubResume = { workspaceId: string; name: string; conversationId?: string; renamePending?: boolean }
+export function createCodevalancheStudioNewHubRequestId() { return `csr_${globalThis.crypto.randomUUID()}` }
+export function isCodevalancheStudioNewHubNameValid(name: string) {
+  const length = Array.from(name.trim()).length
+  return length > 0 && length <= 120
+}
+
+export type CodevalancheStudioNewHubPorts = {
+  fetch: typeof fetch
+  openCoordinator(workspaceId: string, signal?: AbortSignal): Promise<string>
+  subject: StudioComposerDraftStorageSubject | undefined
+  writeIcon?: typeof writeCodevalancheStudioProjectIcon
+  seed?: typeof seedCodevalancheStudioFirstRunComposerDraft
+  saveFolders?: typeof writeCodevalancheStudioProjectFolders
+  requestId?(): string
+  signal?: AbortSignal
+  deadlineMs?: number
+}
+
+export class CodevalancheStudioNewHubError extends Error {
+  readonly step: "project" | "coordinator" | "goal" | "folders" | "name" | "rename" | "icon" | "unconfirmed"
+  readonly detail?: string
+  readonly resume?: CodevalancheStudioNewHubResume
+  constructor(step: CodevalancheStudioNewHubError["step"], detail?: string, resume?: CodevalancheStudioNewHubResume) {
+    super(`new_hub_${step}_failed`)
+    this.name = "CodevalancheStudioNewHubError"
+    this.step = step
+    this.detail = detail
+    this.resume = resume
+  }
+}
+
+const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value)
+const WORKSPACE_BODY = { templateId: "general_code_project", fidelityMode: "close", primarySource: "src_prompt", brief: "" } as const
+
+async function readWorkspace(response: Response) {
+  const payload: unknown = await response.json().catch(() => ({}))
+  const workspace = record(payload) && record(payload.workspace) ? payload.workspace : null
+  if (!response.ok || (record(payload) && payload.ok === false)) {
+    throw new CodevalancheStudioNewHubError("project", record(payload) && typeof payload.error === "string" ? payload.error : undefined)
+  }
+  if (typeof workspace?.id !== "string") throw new CodevalancheStudioNewHubError("unconfirmed")
+  return { id: workspace.id, name: typeof workspace.name === "string" ? workspace.name : "" }
+}
+
+async function createProject(request: CodevalancheStudioNewHubRequest, ports: CodevalancheStudioNewHubPorts) {
+  const name = request.name.trim()
+  const json = { "Content-Type": "application/json" }
+  if (request.reconcileOnly) {
+    try {
+      if (!request.startRequestId) throw new CodevalancheStudioError("missing_attempt_identity")
+      const response = await ports.fetch(`${codevalancheRoutePath("/api/codevalanche/workspaces")}?${new URLSearchParams({ startRequestId: request.startRequestId })}`, { cache: "no-store" })
+      const data: unknown = await response.json()
+      if (!response.ok || !record(data) || data.ok !== true || data.startRequestId !== request.startRequestId || data.status !== "ready"
+        || !record(data.workspace) || typeof data.workspace.id !== "string" || typeof data.workspace.name !== "string") throw new CodevalancheStudioError("unconfirmed")
+      return { id: data.workspace.id, name: data.workspace.name }
+    } catch { throw new CodevalancheStudioNewHubError("unconfirmed") }
+  }
+  if (request.context.kind === "repository") {
+    const created = await readWorkspace(await ports.fetch(codevalancheRoutePath("/api/codevalanche/workspaces/import-github"), {
+      method: "POST", headers: { ...json, "x-codevalanche-desktop-workspace-picker-proof": request.context.pickerProof },
+      body: JSON.stringify({ source: request.context.source, destinationParent: request.context.destinationParent,
+        startRequestId: request.startRequestId ?? ports.requestId?.() ?? createCodevalancheStudioNewHubRequestId() }),
+    }))
+    return created
+  }
+  return await readWorkspace(await ports.fetch(codevalancheRoutePath("/api/codevalanche/workspaces"), {
+    method: "POST", headers: json,
+    body: JSON.stringify({ ...WORKSPACE_BODY, name, startRequestId: request.startRequestId ?? ports.requestId?.() ?? createCodevalancheStudioNewHubRequestId(),
+      ...(request.context.kind === "folder" ? { rootDir: request.context.path } : {}) }),
+  }))
+}
+
+export async function createCodevalancheStudioHub(request: CodevalancheStudioNewHubRequest, ports: CodevalancheStudioNewHubPorts) {
+  if (!request.resume && !isCodevalancheStudioNewHubNameValid(request.name)) throw new CodevalancheStudioNewHubError("name")
+  const lifetime = new AbortController()
+  let resume = request.resume
+  const cancel = () => lifetime.abort()
+  ports.signal?.addEventListener("abort", cancel, { once: true })
+  const timer = setTimeout(cancel, ports.deadlineMs ?? 30_000)
+  let onAbort: () => void = () => {}
+  const stopped = new Promise<never>((_resolve, reject) => {
+    onAbort = () => reject(new CodevalancheStudioNewHubError("unconfirmed", undefined, resume))
+    lifetime.signal.addEventListener("abort", onAbort, { once: true })
+  })
+  if (ports.signal?.aborted) cancel()
+  const scoped: CodevalancheStudioNewHubPorts = { ...ports, fetch: async (url, init) => {
+    lifetime.signal.throwIfAborted()
+    let response: Response
+    try { response = await ports.fetch(url, { ...init, signal: lifetime.signal }) }
+    catch (cause) {
+      if (init?.method === "POST") throw new CodevalancheStudioNewHubError("unconfirmed", undefined, resume)
+      throw cause
+    }
+    lifetime.signal.throwIfAborted()
+    return response
+  } }
+  try {
+    return await Promise.race([stopped, completeHub(request, scoped, lifetime.signal, value => { resume = value })])
+  } finally {
+    clearTimeout(timer)
+    ports.signal?.removeEventListener("abort", cancel)
+    lifetime.signal.removeEventListener("abort", onAbort)
+  }
+}
+
+async function completeHub(request: CodevalancheStudioNewHubRequest, ports: CodevalancheStudioNewHubPorts,
+  signal: AbortSignal, checkpoint: (resume: CodevalancheStudioNewHubResume) => void) {
+  signal.throwIfAborted()
+  let created = request.resume ? { id: request.resume.workspaceId, name: request.resume.name } : await createProject(request, ports)
+  signal.throwIfAborted()
+  const workspaceId = created.id
+  checkpoint({ workspaceId, name: created.name, ...(request.resume?.conversationId ? { conversationId: request.resume.conversationId } : {}) })
+  if ((request.context.kind === "repository" || request.resume?.renamePending) && request.name.trim() !== created.name) {
+    try {
+      const renamed = await readWorkspace(await ports.fetch(codevalancheRoutePath("/api/codevalanche/workspaces/:param", workspaceId),
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: request.name.trim() }) }))
+      if (renamed.id !== workspaceId) throw new CodevalancheStudioError("workspace_identity_mismatch")
+      created = renamed
+    } catch {
+      throw new CodevalancheStudioNewHubError("rename", undefined, { workspaceId, name: created.name, renamePending: true })
+    }
+  }
+  signal.throwIfAborted()
+  checkpoint({ workspaceId, name: created.name, ...(request.resume?.conversationId ? { conversationId: request.resume.conversationId } : {}) })
+  if (request.icon && (ports.writeIcon ?? writeCodevalancheStudioProjectIcon)(workspaceId, request.icon) === false)
+    throw new CodevalancheStudioNewHubError("icon", undefined, { workspaceId, name: created.name, conversationId: request.resume?.conversationId })
+  // The other folders belong to the project: every conversation that chose none gets them, the Coordinator's too.
+  const folders = [...new Set((request.extraFolderPaths ?? []).map(folder => folder.trim()).filter(Boolean))]
+  if (folders.length && !(ports.saveFolders ?? writeCodevalancheStudioProjectFolders)(workspaceId, folders))
+    throw new CodevalancheStudioNewHubError("folders", undefined, { workspaceId, name: created.name, conversationId: request.resume?.conversationId })
+  if (request.coordinator === false) {
+    // A project without a Coordinator opens the way "Open folder" does: a new conversation.
+    const conversationId = DRAFT_WORKSPACE_CONVERSATION_ID
+    return { workspaceId, conversationId, goalSent: false, name: created.name, href: buildStudioConversationHref(workspaceId, conversationId) }
+  }
+  let conversationId: string
+  try { conversationId = request.resume?.conversationId ?? await ports.openCoordinator(workspaceId, signal) }
+  catch { throw new CodevalancheStudioNewHubError("coordinator", undefined, { workspaceId, name: created.name }) }
+  signal.throwIfAborted()
+  checkpoint({ workspaceId, name: created.name, conversationId })
+  const goal = request.goal
+  const goalSent = goal.trim().length > 0 && !!ports.subject
+    && (ports.seed ?? seedCodevalancheStudioFirstRunComposerDraft)({ subject: ports.subject, workspaceId, conversationId, prompt: goal, sendOnOpen: true }).ok
+  if (goal.trim() && !goalSent) throw new CodevalancheStudioNewHubError("goal", undefined,
+    { workspaceId, conversationId, name: created.name })
+  return { workspaceId, conversationId, goalSent, name: created.name, href: buildStudioConversationHref(workspaceId, conversationId) }
+}
+
+
+/**
+ * A mission in a project that already exists (ui-1141). "New" on Missions,
+ * pressed inside "Sample Travel - West", used to make a second project on the
+ * same folder ("Travel West") and put the Coordinator there. Started from a
+ * project, the mission now goes to THAT project's Coordinator, by its id:
+ * nothing is created but the Coordinator, if the project has none yet.
+ */
+export async function startCodevalancheStudioMissionInProject(project: { workspaceId: string; name: string }, goal: string,
+  ports: Pick<CodevalancheStudioNewHubPorts, "openCoordinator" | "subject" | "seed" | "signal">) {
+  let conversationId: string
+  try { conversationId = await ports.openCoordinator(project.workspaceId, ports.signal) }
+  catch { throw new CodevalancheStudioNewHubError("coordinator") }
+  ports.signal?.throwIfAborted()
+  const goalSent = goal.trim().length > 0 && !!ports.subject
+    && (ports.seed ?? seedCodevalancheStudioFirstRunComposerDraft)({ subject: ports.subject, workspaceId: project.workspaceId, conversationId, prompt: goal, sendOnOpen: true }).ok
+  if (goal.trim() && !goalSent) throw new CodevalancheStudioNewHubError("goal", undefined, { workspaceId: project.workspaceId, conversationId, name: project.name })
+  return { workspaceId: project.workspaceId, conversationId, goalSent, name: project.name, href: buildStudioConversationHref(project.workspaceId, conversationId) }
+}

@@ -1,0 +1,63 @@
+{
+  "format": "codevalanche-workspace-subscription-quota-checkpoint/v1",
+  "checkpointId": "csq_8b14f604ef3391b1f19af050b4cbbc440dec9b8d",
+  "workspaceId": "synthetic-workspace",
+  "logicalScopeId": "synthetic-run",
+  "provider": "anthropic-cli",
+  "modelId": "claude:fixture",
+  "authRoute": "claude_subscription",
+  "request": {
+    "path": "objects/bb0c34a02eaffa2cd6bbd681baa8ee16181146ab9fb1825420aa218985afe786.json",
+    "sha256": "bb0c34a02eaffa2cd6bbd681baa8ee16181146ab9fb1825420aa218985afe786",
+    "bytes": 395
+  },
+  "resumePolicy": "redispatch_same_request",
+  "claimGeneration": 1,
+  "attempts": [
+    {
+      "physicalAttemptId": "d626ae06-151e-4bbb-953f-de7fcbed1a78",
+      "observedAt": "2026-07-15T09:00:00.000Z",
+      "providerReceipt": {
+        "path": "objects/2867ded7d298a6bda70fcec978ef34d618b5bf3aebdc79ff933a182730fa6415.json",
+        "sha256": "2867ded7d298a6bda70fcec978ef34d618b5bf3aebdc79ff933a182730fa6415",
+        "bytes": 549
+      },
+      "resetAt": "2026-07-15T10:00:00.000Z",
+      "rateLimitType": "five_hour",
+      "promptAccepted": false,
+      "partialOutput": false,
+      "exactContinuationHandle": null,
+      "continuity": null,
+      "beforeEffects": {
+        "status": "available",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fileCount": 0,
+        "totalBytes": 0
+      },
+      "afterEffects": {
+        "status": "available",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fileCount": 0,
+        "totalBytes": 0
+      }
+    }
+  ],
+  "lifecycle": {
+    "state": "claimed",
+    "claimToken": "ab1e3d9d-0253-4df7-ae7c-330c52a6ea12",
+    "generation": 1,
+    "owner": {
+      "pid": 16637,
+      "processStartFingerprint": "ace6c96680a95037ff216a63aa89651eb2ef3d77471282d7078072dad3c7bb8f"
+    },
+    "claimedAt": "2026-07-15T10:00:01.000Z",
+    "leaseExpiresAt": "2026-07-15T10:00:31.000Z",
+    "readinessReceipt": {
+      "path": "readiness/b0bac475013a8e51fdd0528925549d2c1b252c5301726b6a37f6d50ce8880751.json",
+      "sha256": "b0bac475013a8e51fdd0528925549d2c1b252c5301726b6a37f6d50ce8880751",
+      "bytes": 528
+    }
+  },
+  "createdAt": "2026-07-15T10:00:01.000Z",
+  "updatedAt": "2026-07-15T10:00:01.000Z"
+}

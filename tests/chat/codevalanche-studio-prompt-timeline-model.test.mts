@@ -1,0 +1,110 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+
+import {
+  buildCodevalancheStudioPromptTimelineItems,
+  buildPromptTimelinePreview,
+  PROMPT_TIMELINE_MIN_PROMPTS,
+} from "../../app/studio/_components/codevalancheStudioPromptTimelineModel.ts"
+import type { CodevalancheWorkspaceConversationEntry } from "../../lib/codevalanche/workspace/workspaceSchemas.ts"
+import type { StudioChatLocalEntry } from "../../app/studio/_state/studioReducer.ts"
+
+function buildServerEntry(
+  overrides: Partial<CodevalancheWorkspaceConversationEntry>,
+): CodevalancheWorkspaceConversationEntry {
+  return {
+    id: "message:m-default",
+    kind: "user",
+    title: "Prompt",
+    body: "Prompt body",
+    createdAt: "2026-07-12T10:00:00.000Z",
+    relatedId: null,
+    status: null,
+    ...overrides,
+  } as unknown as CodevalancheWorkspaceConversationEntry
+}
+
+function buildLocalEntry(overrides: Partial<StudioChatLocalEntry>): StudioChatLocalEntry {
+  return {
+    id: "local-default",
+    role: "user",
+    title: "Prompt",
+    body: "Prompt body",
+    createdAt: "2026-07-12T10:00:00.000Z",
+    modelId: "auto",
+    runId: null,
+    status: "done",
+    ...overrides,
+  } as unknown as StudioChatLocalEntry
+}
+
+test("timeline items cover every visible chat turn, both roles, in transcript order", () => {
+  const items = buildCodevalancheStudioPromptTimelineItems({
+    serverEntries: [
+      buildServerEntry({ id: "message:m1", title: "First ask", body: "Build the sidebar", createdAt: "2026-07-12T10:00:00.000Z" }),
+      buildServerEntry({ id: "message:a1", kind: "agent", title: "Answer", body: "Done", createdAt: "2026-07-12T10:01:00.000Z" }),
+      buildServerEntry({ id: "message:m2", title: "Second ask", body: "Now fix the tests", createdAt: "2026-07-12T10:02:00.000Z" }),
+      buildServerEntry({ id: "message:i1", title: "Context compacted", body: "internal", createdAt: "2026-07-12T10:03:00.000Z" }),
+      buildServerEntry({ id: "message:m3", title: "Third ask", body: "Ship it", createdAt: "2026-07-12T10:04:00.000Z" }),
+    ],
+    localEntries: [],
+  })
+
+  // The agent's answer is a destination too: it is exactly the thing a reader
+  // scrolls back to find, and a rail that skipped it indexed half a conversation.
+  assert.deepEqual(items.map((item) => item.id), ["message:m1", "message:a1", "message:m2", "message:m3"])
+  assert.deepEqual(items.map((item) => item.role), ["user", "assistant", "user", "user"])
+  // Ordinals count within a role, because that is what the DOM fallback
+  // resolves against: the Nth `studio-chat-message-<role>` article.
+  assert.deepEqual(items.map((item) => item.roleOrdinal), [0, 0, 1, 2])
+  assert.equal(items[0]?.preview, "Build the sidebar")
+  assert.equal(items[0]?.title, "First ask")
+  // The internal ledger entry is still not a destination.
+  assert.equal(items.some((item) => item.id === "message:i1"), false)
+})
+
+test("an optimistic local prompt gets a tick and merges once the server echoes it", () => {
+  const serverEntries = [
+    buildServerEntry({ id: "message:m1", title: "Server prompt", createdAt: "2026-07-12T10:00:00.000Z" }),
+  ]
+  const pendingOnly = buildCodevalancheStudioPromptTimelineItems({
+    serverEntries,
+    localEntries: [
+      buildLocalEntry({ id: "pending-1", title: "Fresh prompt", body: "Just typed", createdAt: "2026-07-12T10:05:00.000Z" }),
+    ],
+  })
+  assert.deepEqual(pendingOnly.map((item) => item.id), ["message:m1", "pending-1"])
+
+  const echoed = buildCodevalancheStudioPromptTimelineItems({
+    serverEntries,
+    localEntries: [
+      buildLocalEntry({ id: "m1", title: "Server prompt", body: "Prompt body", createdAt: "2026-07-12T10:00:00.000Z" }),
+    ],
+  })
+  assert.deepEqual(echoed.map((item) => item.id), ["message:m1"])
+})
+
+test("assistant turns get ticks; internal local entries still do not", () => {
+  const items = buildCodevalancheStudioPromptTimelineItems({
+    serverEntries: [],
+    localEntries: [
+      buildLocalEntry({ id: "u1", body: "User ask" }),
+      buildLocalEntry({ id: "a1", role: "assistant", body: "Assistant reply" }),
+      buildLocalEntry({ id: "i1", title: "AI usage recorded", body: "internal" }),
+    ],
+  })
+  assert.deepEqual(items.map((item) => item.id), ["u1", "a1"])
+  assert.deepEqual(items.map((item) => item.role), ["user", "assistant"])
+  // Hidden ledger rows are not conversation turns and never become destinations;
+  // that filtering stays where it belongs, in the projection.
+  assert.equal(items.some((item) => item.id === "i1"), false)
+})
+
+test("previews collapse whitespace and truncate with an ellipsis", () => {
+  assert.equal(buildPromptTimelinePreview("  a\n\n  b\tc  ", 180), "a b c")
+  const long = "x".repeat(400)
+  const preview = buildPromptTimelinePreview(long, 180)
+  assert.equal(preview.length, 180)
+  assert.equal(preview.endsWith("…"), true)
+  assert.equal(PROMPT_TIMELINE_MIN_PROMPTS, 2)
+})

@@ -1,0 +1,13 @@
+{
+ "despre": "Reîncercări cu capăt (5 dec 2026). Poarta scripts/disciplina/reincercari.mjs găsește în ecrane fiecare politică de reîncercare (buclă sau reprogramare care numără încercările) și cere un capăt verificat: o limită de încercări, o listă de așteptări care se termină, sau un termen. „fara-capat”: politicile care țin cât trăiește ceva (pagina, un abonat), fiecare cu motivul și cu felul în care se termină totuși. Inventarul complet: node scripts/disciplina/reincercari.mjs --inventar.",
+ "fara-capat": {
+  "app/studio/_components/codevalancheStudioPageHeartbeatModel.ts": {
+   "cate": 1,
+   "motiv": "Semnalul „Studio e gata” către gazda desktop: se repetă cât timp pagina e activă (active()), fiecare încercare are termenul answerMs, iar așteptarea crește până la STUDIO_READY_RETRY_MAX_MS; se oprește la primul răspuns definitiv sau când pagina nu mai e activă."
+  },
+  "app/studio/_components/codevalancheStudioProjectsAttentionStore.ts": {
+   "cate": 1,
+   "motiv": "Fluxul viu de atenție al proiectelor se redeschide după o cădere cât timp cineva îl urmărește (listeners); scara de așteptare urcă până la ultima treaptă din PROJECTS_ATTENTION_RECONNECT_LADDER_MS; se oprește când nu mai e niciun abonat sau când accesul e refuzat (denied)."
+  }
+ }
+}

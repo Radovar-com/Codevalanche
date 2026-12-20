@@ -1,0 +1,10 @@
+import { z } from "zod"
+import { CodevalancheConnectionInstanceIdSchema } from "./codevalancheConnectionsContracts.ts"
+
+/** Describes which source a telemetry read belongs to. It grants no authentication or execution. */
+export const CodevalancheUsageDefaultSourceBindingSchema = z.object({
+  configuredConnectionId: CodevalancheConnectionInstanceIdSchema,
+  legacyConnectionId: z.string().regex(/^[a-f0-9]{32}$/u),
+  authenticationGeneration: z.string().min(1).max(128),
+  storedUsageBound: z.boolean(),
+}).strict()

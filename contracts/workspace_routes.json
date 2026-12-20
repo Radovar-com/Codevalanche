@@ -1,0 +1,941 @@
+{
+  "revision": 1,
+  "source": "scripts/contracts/workspace-routes-gen.mjs: renderer routes declared in Rust, plus selected operations generated directly from Rust",
+  "routes": [
+    {
+      "path": "/api/chat",
+      "params": 0,
+      "rust": "desktop/native/rust/engine-host/codevalanche-engine-control/src/main.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/admissions/receipt",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/chat-attachments",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/live/stream",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/queued-steer",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/restart-intent",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/running",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/approve",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/cancel",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/effort",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/events",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/events/detail",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/events/stream",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/input",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/permission-mode",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/question",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/recover",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/run",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/run/stream",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/steer",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/steps",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/runs/:param/subagents",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/agent/workspace-close",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/archive/conversations",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_archive_conversations.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/archive/conversations/delete",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/archive/sweep-plan",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/archive/workspaces",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/automations",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/automations/:param",
+      "params": 1,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/automations/:param/cancel",
+      "params": 1,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/automations/:param/retry",
+      "params": 1,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/automations/:param/run",
+      "params": 1,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/automations/runs",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/automations/tick",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/browser-reachability",
+      "params": 0,
+      "rust": "desktop/native/rust/browser-runtime/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/browser/consent",
+      "params": 0,
+      "rust": "desktop/native/rust/browser-runtime/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/browser/downloads",
+      "params": 0,
+      "rust": "desktop/native/rust/browser-runtime/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/browser/history",
+      "params": 0,
+      "rust": "desktop/native/rust/browser-runtime/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/browser/screenshot",
+      "params": 0,
+      "rust": "desktop/native/rust/browser-runtime/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/claude/accounts",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/claude/auth",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/codex/accounts",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/codex/auth",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/codex/history-separation",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/codex/windows-sandbox",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/composer-prediction",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/computer-use",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/connected-services",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/connections/auth-observation",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/configured/authentication.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/connections/configuration",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/configured/managed.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/connections/local-generation",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/configured/local_generation.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/connections/login",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/flows/http.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/connections/native-setup",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/flows/http.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/connections/verify",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/configured/verification.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/connectors",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/diagnostic-pack",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_rust_domains.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/diagnostics/boot-timeline",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_rust_domains.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/disk-cleanup",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_disk_cleanup.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/error-reports",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_error_reports.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/feature-flags",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/folders",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/harness-commands",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/image-proxy",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/import/autosync",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/import/chatgpt-export",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/import/conversation",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/import/conversation/sync",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/import/run",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/import/sources",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/import/status",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/local-ai",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/local-ai/browse",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/local-ai/continue",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/local-servers",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/models",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/onboarding",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/page-frame",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/proxy/http_ingress/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/permissions",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/plugins",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/prompt-queue/tick",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/providers/acp/connections",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_extensions/acp_connections.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/providers/acp/registry",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_extensions/acp_registry.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/providers/inventory",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/providers/qualification",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/providers/qualification/sign-in",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/providers/qualification/updates/active",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/providers/qualification/updates/auto-update",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/providers/status",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/release-history",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/proxy/http_ingress/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/runtime-packs",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/session-recovery",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/session-recovery/snapshot",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/settings",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/storage",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_storage.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/storage/space",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_disk_space.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/supabase",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/terminal-command",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/terminal-shells",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_rust_domains.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/third-party-notices",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/proxy/http_ingress/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/update/download",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/update/status",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/usage",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/usage/reset-credits/consume",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-ai-connections/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/vercel",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-workspace-publishing/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/visual-frame",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/proxy/http_ingress/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/voice/activity",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/voice/engine",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/voice/synthesis",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/voice/transcribe",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/web-remote",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_web_remote.rs"
+    },
+    {
+      "path": "/api/codevalanche-desktop/whats-new-online",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_whats_new_online.rs"
+    },
+    {
+      "path": "/api/codevalanche/accounts",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/accounts/adoption",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/accounts/events",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/accounts/feedback",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/activity-inbox",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/auth/dev-signin",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/auth/logout",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/auth/session",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/auth/web/capabilities",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/auth/web/start",
+      "params": 0,
+      "rust": "desktop/domains/api/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/models",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/proxy/http_ingress/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/profile",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/proxy/http_ingress/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/studio-ui-state",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/native_route_rust_domains.rs"
+    },
+    {
+      "path": "/api/codevalanche/unread-notifications",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces",
+      "params": 0,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/activity/computer-use",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/agent-coordination",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/agent-tools/history",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/agent-tools/manifest",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/agent-turns",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/agent-undo",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/ai-review-decisions",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/android-device",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/native_route_android_device.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/artifacts",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/native_route_extensions/artifacts.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/browser-agent",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/chat-attachments",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/chat-attachments/generated",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/chat-attachments/produced",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/claude-settings-trust",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/compare",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/compare/selective-apply",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversation",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param/activity-context",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param/export",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param/fork",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param/goals",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param/handoff",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param/harness-turn",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param/messages",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param/report",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/search",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/transfer/import",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/transfer/preview",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/files",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/files/operation",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/files/status",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/git",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/github-task",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/fn6_native_routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/ios-preview",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/native_route_excluded.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/preview",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-workspace-preview/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/preview/logs",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-workspace-preview/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/projects",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/native_route_extensions/missions.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/projects/approvals",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/native_route_extensions/missions.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/projects/attention",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/native_route_extensions/missions.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/projects/attention/stream",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/native_route_extensions/missions.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/projects/owner-cards",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/native_route_extensions/missions.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/prompt-queue",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/publish",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-workspace-publishing/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/pull-requests",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/fn6_native_routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/pull-requests/:param",
+      "params": 2,
+      "rust": "desktop/src-tauri/src/fn6_native_routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/pull-requests/:param/files",
+      "params": 2,
+      "rust": "desktop/src-tauri/src/fn6_native_routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/pull-requests/:param/watch",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-workspace-github/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/search-replace",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/snapshots",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/snapshots/:param",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/studio-files",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/studio-panels",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/studio-ui-state",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/visual-proof",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-workspace-preview/src/lib.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/import-github",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/fn6_native_routes.rs"
+    },
+    {
+      "path": "/api/health",
+      "params": 0,
+      "rust": "desktop/src-tauri/src/proxy/http_ingress/routes.rs"
+    },
+    {
+      "path": "/api/runtime/:param",
+      "params": 1,
+      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/provider_routes/engine.rs"
+    }
+  ]
+}

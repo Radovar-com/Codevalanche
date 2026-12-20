@@ -1,0 +1,415 @@
+[
+ {
+  "name": "upload",
+  "method": "POST",
+  "query": "",
+  "body": "{\"workspaceRoot\":\"<root>\",\"batchId\":\"batch_fixture\",\"fileName\":\"hello.txt\",\"mimeType\":\"text/plain\",\"contentBase64\":\"aGVsbG8gZml4dHVyZQ==\"}",
+  "result": {
+   "status": 201,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": true,
+    "attachment": {
+     "id": "<attachment>",
+     "batchId": "batch_fixture",
+     "fileName": "hello.txt",
+     "mimeType": "text/plain",
+     "sizeBytes": 13,
+     "kind": "document"
+    }
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "limits",
+  "method": "GET",
+  "query": "",
+  "result": {
+   "status": 200,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": true,
+    "limits": {
+     "maxBytes": 10485760,
+     "maxCount": 12
+    }
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "blank-ids",
+  "method": "GET",
+  "query": "?workspaceId=%20&attachmentId=%20",
+  "result": {
+   "status": 200,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": true,
+    "limits": {
+     "maxBytes": 10485760,
+     "maxCount": 12
+    }
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "only-workspace",
+  "method": "GET",
+  "query": "?workspaceId=<workspace>",
+  "result": {
+   "status": 400,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "workspaceId and attachmentId are required"
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "duplicate-key-first-wins",
+  "method": "GET",
+  "query": "?workspaceId=&workspaceId=<workspace>&attachmentId=<attachment>",
+  "result": {
+   "status": 400,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "workspaceId and attachmentId are required"
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "long-workspace",
+  "method": "GET",
+  "query": "?workspaceId=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&attachmentId=x",
+  "result": {
+   "status": 400,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "workspaceId and attachmentId are required",
+    "issues": [
+     {
+      "code": "too_big",
+      "path": [
+       "workspaceId"
+      ],
+      "message": "Too big: expected string to have <=512 characters"
+     }
+    ]
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "unknown-workspace",
+  "method": "GET",
+  "query": "?workspaceId=ws_missing&attachmentId=att_missing",
+  "result": {
+   "status": 404,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "code": "attachment_not_found",
+    "error": "Chat attachment was not found."
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "unknown-attachment",
+  "method": "GET",
+  "query": "?workspaceId=<workspace>&attachmentId=att_missing",
+  "result": {
+   "status": 404,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "code": "attachment_not_found",
+    "error": "Chat attachment att_missing was not found."
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "read",
+  "method": "GET",
+  "query": "?workspaceId=<workspace>&attachmentId=<attachment>",
+  "result": {
+   "status": 200,
+   "cacheControl": "private, max-age=300",
+   "contentType": "text/plain",
+   "body": null,
+   "text": "hello fixture"
+  }
+ },
+ {
+  "name": "malformed",
+  "method": "POST",
+  "query": "",
+  "body": "{",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "Invalid request body",
+    "issues": [
+     {
+      "code": "invalid_json",
+      "path": [],
+      "message": "Request body is not valid JSON."
+     }
+    ]
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "empty",
+  "method": "POST",
+  "query": "",
+  "body": "",
+  "result": {
+   "status": 400,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "missing_attachment_fields",
+    "issues": [
+     {
+      "code": "invalid_type",
+      "path": [
+       "workspaceRoot"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "batchId"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "fileName"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "mimeType"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     },
+     {
+      "code": "invalid_type",
+      "path": [
+       "contentBase64"
+      ],
+      "message": "Invalid input: expected string, received undefined"
+     }
+    ]
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "array",
+  "method": "POST",
+  "query": "",
+  "body": "[]",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "Invalid request body"
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "null",
+  "method": "POST",
+  "query": "",
+  "body": "null",
+  "result": {
+   "status": 400,
+   "cacheControl": null,
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "Invalid request body"
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "blank-fields",
+  "method": "POST",
+  "query": "",
+  "body": "{\"workspaceRoot\":\"  \",\"batchId\":\"b\",\"fileName\":\"f.txt\",\"mimeType\":\"text/plain\",\"contentBase64\":\"\"}",
+  "result": {
+   "status": 400,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "missing_attachment_fields",
+    "issues": [
+     {
+      "code": "too_small",
+      "path": [
+       "workspaceRoot"
+      ],
+      "message": "Too small: expected string to have >=1 characters"
+     },
+     {
+      "code": "too_small",
+      "path": [
+       "contentBase64"
+      ],
+      "message": "Too small: expected string to have >=1 characters"
+     }
+    ]
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "number-content",
+  "method": "POST",
+  "query": "",
+  "body": "{\"workspaceRoot\":\"<root>\",\"batchId\":\"batch_fixture\",\"fileName\":\"hello.txt\",\"mimeType\":\"text/plain\",\"contentBase64\":7}",
+  "result": {
+   "status": 400,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "missing_attachment_fields",
+    "issues": [
+     {
+      "code": "invalid_type",
+      "path": [
+       "contentBase64"
+      ],
+      "message": "Invalid input: expected string, received number"
+     }
+    ]
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "long-batch",
+  "method": "POST",
+  "query": "",
+  "body": "{\"workspaceRoot\":\"<root>\",\"batchId\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"fileName\":\"hello.txt\",\"mimeType\":\"text/plain\",\"contentBase64\":\"aGVsbG8gZml4dHVyZQ==\"}",
+  "result": {
+   "status": 400,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "missing_attachment_fields",
+    "issues": [
+     {
+      "code": "too_big",
+      "path": [
+       "batchId"
+      ],
+      "message": "Too big: expected string to have <=512 characters"
+     }
+    ]
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "unregistered-root",
+  "method": "POST",
+  "query": "",
+  "body": "{\"workspaceRoot\":\"<unregistered>\",\"batchId\":\"batch_fixture\",\"fileName\":\"hello.txt\",\"mimeType\":\"text/plain\",\"contentBase64\":\"aGVsbG8gZml4dHVyZQ==\"}",
+  "result": {
+   "status": 403,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "workspace_root_not_registered"
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "missing-root",
+  "method": "POST",
+  "query": "",
+  "body": "{\"workspaceRoot\":\"/tmp/fn3-attachment-route-oracle-d0sNJZ/nope\",\"batchId\":\"batch_fixture\",\"fileName\":\"hello.txt\",\"mimeType\":\"text/plain\",\"contentBase64\":\"aGVsbG8gZml4dHVyZQ==\"}",
+  "result": {
+   "status": 403,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "error": "workspace_root_unresolved"
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "invalid-png",
+  "method": "POST",
+  "query": "",
+  "body": "{\"workspaceRoot\":\"<root>\",\"batchId\":\"batch_fixture\",\"fileName\":\"bad.png\",\"mimeType\":\"image/png\",\"contentBase64\":\"bm90IHBuZw==\"}",
+  "result": {
+   "status": 400,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "code": "invalid_attachment",
+    "error": "Attachment \"bad.png\": contents are not a valid image/png file. Upload the original file rather than a renamed copy."
+   },
+   "text": null
+  }
+ },
+ {
+  "name": "mime-mismatch",
+  "method": "POST",
+  "query": "",
+  "body": "{\"workspaceRoot\":\"<root>\",\"batchId\":\"batch_fixture\",\"fileName\":\"bad.txt\",\"mimeType\":\"image/png\",\"contentBase64\":\"iVBORw0KGgo=\"}",
+  "result": {
+   "status": 400,
+   "cacheControl": "no-store, max-age=0",
+   "contentType": "application/json",
+   "body": {
+    "ok": false,
+    "code": "attachment_mime_extension_mismatch",
+    "error": "Attachment \"bad.txt\": extension .txt does not match the declared type image/png. Expected .png."
+   },
+   "text": null
+  }
+ }
+]

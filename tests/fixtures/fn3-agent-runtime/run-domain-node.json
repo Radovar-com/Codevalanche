@@ -1,0 +1,1258 @@
+{
+  "now": "2026-10-28T13:00:00.000Z",
+  "identities": [
+    {
+      "admissionKey": "",
+      "workspace": {
+        "id": "workspace_fixture",
+        "rootRef": "local:/fixture",
+        "conversationId": "conversation_fixture"
+      },
+      "expected": "request_fixture"
+    },
+    {
+      "admissionKey": " send-123 ",
+      "workspace": {
+        "id": "workspace_fixture",
+        "rootRef": "local:/fixture",
+        "conversationId": "conversation_fixture"
+      },
+      "expected": "admission_ced1acd3d0808404e5be1faab3bdb530044d19cf6711439694d8cf6c77bdf956"
+    },
+    {
+      "admissionKey": "usage-limit-continuation-123",
+      "workspace": {
+        "id": "workspace_fixture",
+        "rootRef": "local:/fixture",
+        "conversationId": "conversation_fixture"
+      },
+      "expected": "admission_usage_limit_continuation_admission_467e6652f11f4ea778f2857d72e900cb3d5760c09163fd7f46ffe00c0d685af7"
+    },
+    {
+      "admissionKey": "recovery-123",
+      "workspace": {
+        "id": "workspace_fixture",
+        "rootRef": "local:/fixture",
+        "conversationId": "conversation_fixture"
+      },
+      "expected": "admission_74f3efb971ce41eb7e2a15bb202e1911a98bf6b074c8e70f0e577c8ce425c6d0"
+    }
+  ],
+  "start": {
+    "action": "start_run",
+    "admissionKey": "send-123",
+    "workspace": {
+      "id": "workspace_fixture",
+      "rootRef": "local:/fixture",
+      "conversationId": "conversation_fixture"
+    },
+    "goal": "Do work",
+    "permissionSnapshot": [],
+    "actor": {
+      "id": "fixture-user",
+      "kind": "local_user"
+    }
+  },
+  "first": {
+    "requestId": "request_fixture",
+    "ok": true,
+    "runId": "run_1",
+    "state": {
+      "runId": "run_1",
+      "parentRunId": null,
+      "correlationId": "correlation_2",
+      "status": "running",
+      "startedAt": "2026-10-28T13:00:00.000Z",
+      "actor": {
+        "id": "fixture-user",
+        "kind": "local_user"
+      },
+      "workspace": {
+        "id": "workspace_fixture",
+        "rootRef": "local:/fixture",
+        "conversationId": "conversation_fixture"
+      },
+      "goal": "Do work",
+      "engine": null,
+      "permissionMode": "ask",
+      "permissionSnapshot": [],
+      "fullAccessAuthority": null,
+      "retryOfRunId": null,
+      "effectivePermissions": [],
+      "toolCalls": [],
+      "planProposals": [],
+      "evidence": [],
+      "claimWaivers": [],
+      "budget": {
+        "entries": [],
+        "exhausted": false,
+        "blockingReasons": []
+      },
+      "externalDiffDecisions": [],
+      "pendingUserQuestion": null,
+      "pendingApprovalIds": [],
+      "cancelRequested": false,
+      "finishedAt": null,
+      "failedReason": null,
+      "recovery": null,
+      "degradedEvents": []
+    }
+  },
+  "again": {
+    "requestId": "request_fixture",
+    "ok": true,
+    "runId": "run_1",
+    "state": {
+      "runId": "run_1",
+      "parentRunId": null,
+      "correlationId": "correlation_2",
+      "status": "running",
+      "startedAt": "2026-10-28T13:00:00.000Z",
+      "actor": {
+        "id": "fixture-user",
+        "kind": "local_user"
+      },
+      "workspace": {
+        "id": "workspace_fixture",
+        "rootRef": "local:/fixture",
+        "conversationId": "conversation_fixture"
+      },
+      "goal": "Do work",
+      "engine": null,
+      "permissionMode": "ask",
+      "permissionSnapshot": [],
+      "fullAccessAuthority": null,
+      "retryOfRunId": null,
+      "effectivePermissions": [],
+      "toolCalls": [],
+      "planProposals": [],
+      "evidence": [],
+      "claimWaivers": [],
+      "budget": {
+        "entries": [],
+        "exhausted": false,
+        "blockingReasons": []
+      },
+      "externalDiffDecisions": [],
+      "pendingUserQuestion": null,
+      "pendingApprovalIds": [],
+      "cancelRequested": false,
+      "finishedAt": null,
+      "failedReason": null,
+      "recovery": null,
+      "degradedEvents": []
+    }
+  },
+  "conflict": {
+    "requestId": "request_fixture",
+    "ok": false,
+    "runId": "run_1",
+    "error": "start_request_conflict"
+  },
+  "events": [
+    {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 1,
+      "ts": "2026-10-28T13:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "payload": {
+        "admissionRequestId": "admission_ced1acd3d0808404e5be1faab3bdb530044d19cf6711439694d8cf6c77bdf956",
+        "admissionRequestHash": "97163ab0ceb788ecf09a44ad9d84f7c019db2f58a43819476199d75cee7f2f72",
+        "correlationId": "correlation_2",
+        "parentRunId": null,
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": "Do work",
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 2,
+      "ts": "2026-10-28T13:00:00.000Z",
+      "kind": "tool.requested",
+      "payloadV": 1,
+      "payload": {
+        "toolCallId": "tool_fixture",
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "input": {
+          "prompt": "Do work"
+        },
+        "cancelPolicy": "boundary_only"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-28T13:00:00.000Z",
+      "kind": "run.cancel.requested",
+      "payloadV": 1,
+      "payload": {
+        "reason": "user"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-28T13:00:00.000Z",
+      "kind": "tool.failed",
+      "payloadV": 1,
+      "payload": {
+        "toolCallId": "tool_fixture",
+        "capabilityId": "external_agent.run",
+        "providerId": "external-agent",
+        "error": {
+          "code": "run_cancelled_before_tool_start",
+          "message": "The run was cancelled before this tool started."
+        }
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 5,
+      "ts": "2026-10-28T13:00:00.000Z",
+      "kind": "run.cancelled",
+      "payloadV": 1,
+      "payload": {
+        "reason": "safe_boundary_reached"
+      }
+    }
+  ],
+  "receipts": {
+    "secret": "fixture-only-secret-never-production-123456789",
+    "intent": {
+      "scope": {
+        "tenantId": "tenant_fixture",
+        "userId": "fixture-user",
+        "workspaceId": "workspace_fixture",
+        "conversationId": "conversation_fixture",
+        "runId": "run_fixture",
+        "intentId": "steer-fixture"
+      },
+      "message": "Please check the tests",
+      "materials": []
+    },
+    "claim": {
+      "fresh": true,
+      "receipt": {
+        "format": "codevalanche.steer_receipt.v1",
+        "scope": {
+          "tenantId": "tenant_fixture",
+          "userId": "fixture-user",
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "runId": "run_fixture",
+          "intentId": "steer-fixture"
+        },
+        "key": "68667a8b2dd8eda4abbc8f4982fc44472e13b63b5aaf74b72a6b01ffb5c93c53",
+        "bodySha256": "5b638dc85e82e305e454959a179660c71e32bce047b387bb91b3c844ee94e6e5",
+        "message": "Please check the tests",
+        "materials": [],
+        "attemptId": "f19093ad-8c7e-440b-8d67-4f741c2f3285",
+        "phase": "dispatching",
+        "createdAt": "2026-10-28T13:00:00.000Z",
+        "native": null,
+        "refusal": null,
+        "projection": "pending"
+      }
+    },
+    "accepted": {
+      "format": "codevalanche.steer_receipt.v1",
+      "scope": {
+        "tenantId": "tenant_fixture",
+        "userId": "fixture-user",
+        "workspaceId": "workspace_fixture",
+        "conversationId": "conversation_fixture",
+        "runId": "run_fixture",
+        "intentId": "steer-fixture"
+      },
+      "key": "68667a8b2dd8eda4abbc8f4982fc44472e13b63b5aaf74b72a6b01ffb5c93c53",
+      "bodySha256": "5b638dc85e82e305e454959a179660c71e32bce047b387bb91b3c844ee94e6e5",
+      "message": "Please check the tests",
+      "materials": [],
+      "attemptId": "f19093ad-8c7e-440b-8d67-4f741c2f3285",
+      "phase": "accepted",
+      "createdAt": "2026-10-28T13:00:00.000Z",
+      "native": {
+        "harnessId": "codex-cli",
+        "acceptedAt": "2026-10-28T13:00:00.000Z"
+      },
+      "refusal": null,
+      "projection": "pending"
+    },
+    "complete": {
+      "format": "codevalanche.steer_receipt.v1",
+      "scope": {
+        "tenantId": "tenant_fixture",
+        "userId": "fixture-user",
+        "workspaceId": "workspace_fixture",
+        "conversationId": "conversation_fixture",
+        "runId": "run_fixture",
+        "intentId": "steer-fixture"
+      },
+      "key": "68667a8b2dd8eda4abbc8f4982fc44472e13b63b5aaf74b72a6b01ffb5c93c53",
+      "bodySha256": "5b638dc85e82e305e454959a179660c71e32bce047b387bb91b3c844ee94e6e5",
+      "message": "Please check the tests",
+      "materials": [],
+      "attemptId": "f19093ad-8c7e-440b-8d67-4f741c2f3285",
+      "phase": "accepted",
+      "createdAt": "2026-10-28T13:00:00.000Z",
+      "native": {
+        "harnessId": "codex-cli",
+        "acceptedAt": "2026-10-28T13:00:00.000Z"
+      },
+      "refusal": null,
+      "projection": "complete"
+    },
+    "runKey": "c05738c6b9cfe5238c92ffdecfe1e018dc2f8f18c26a29a6fb4908a68d91d4d7",
+    "filename": "68667a8b2dd8eda4abbc8f4982fc44472e13b63b5aaf74b72a6b01ffb5c93c53.json",
+    "envelope": {
+      "receipt": {
+        "format": "codevalanche.steer_receipt.v1",
+        "scope": {
+          "tenantId": "tenant_fixture",
+          "userId": "fixture-user",
+          "workspaceId": "workspace_fixture",
+          "conversationId": "conversation_fixture",
+          "runId": "run_fixture",
+          "intentId": "steer-fixture"
+        },
+        "key": "68667a8b2dd8eda4abbc8f4982fc44472e13b63b5aaf74b72a6b01ffb5c93c53",
+        "bodySha256": "5b638dc85e82e305e454959a179660c71e32bce047b387bb91b3c844ee94e6e5",
+        "message": "Please check the tests",
+        "materials": [],
+        "attemptId": "f19093ad-8c7e-440b-8d67-4f741c2f3285",
+        "phase": "accepted",
+        "createdAt": "2026-10-28T13:00:00.000Z",
+        "native": {
+          "harnessId": "codex-cli",
+          "acceptedAt": "2026-10-28T13:00:00.000Z"
+        },
+        "refusal": null,
+        "projection": "complete"
+      },
+      "mac": "bb6683ecb2d2dadfa2e711032343e4b90864c8a79c0b6c6af12e357889a6fba2"
+    }
+  },
+  "contract": {
+    "runtimeIdentity": {
+      "ownerId": "fixture-owner",
+      "runtimeInstanceId": "11111111-1111-4111-8111-111111111111"
+    },
+    "events": [
+      {
+        "v": 1,
+        "runId": "run_contract",
+        "seq": 1,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "run.started",
+        "payloadV": 1,
+        "payload": {
+          "correlationId": "correlation_1",
+          "parentRunId": null,
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null,
+          "runtimeContractVersion": 1
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_contract",
+        "seq": 2,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "tool.requested",
+        "payloadV": 1,
+        "payload": {
+          "toolCallId": "tool_contract",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "input": {
+            "prompt": "Do work"
+          },
+          "cancelPolicy": "boundary_only",
+          "operation": {
+            "schemaVersion": 1,
+            "ownerId": "fixture-owner",
+            "runtimeInstanceId": "11111111-1111-4111-8111-111111111111",
+            "generation": "0",
+            "seq": "0",
+            "occurredAt": "2026-10-28T13:00:00.000Z",
+            "payload": {
+              "version": 1,
+              "operationId": "tool_contract",
+              "authority": {
+                "state": "not_required",
+                "grantRef": null
+              },
+              "budget": {
+                "snapshotEventSeq": null,
+                "exhausted": false
+              },
+              "deadlineAt": null,
+              "cancelEpoch": "0",
+              "outcome": "pending"
+            }
+          }
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_contract",
+        "seq": 3,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "run.cancel.requested",
+        "payloadV": 1,
+        "payload": {
+          "reason": "user"
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_contract",
+        "seq": 4,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "tool.failed",
+        "payloadV": 1,
+        "payload": {
+          "toolCallId": "tool_contract",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "error": {
+            "code": "run_cancelled_before_tool_start",
+            "message": "The run was cancelled before this tool started."
+          },
+          "operation": {
+            "schemaVersion": 1,
+            "ownerId": "fixture-owner",
+            "runtimeInstanceId": "11111111-1111-4111-8111-111111111111",
+            "generation": "0",
+            "seq": "1",
+            "occurredAt": "2026-10-28T13:00:00.000Z",
+            "payload": {
+              "version": 1,
+              "operationId": "tool_contract",
+              "authority": {
+                "state": "not_required",
+                "grantRef": null
+              },
+              "budget": {
+                "snapshotEventSeq": null,
+                "exhausted": false
+              },
+              "deadlineAt": null,
+              "cancelEpoch": "1",
+              "outcome": "cancelled"
+            }
+          }
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_contract",
+        "seq": 5,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "run.cancelled",
+        "payloadV": 1,
+        "payload": {
+          "reason": "safe_boundary_reached"
+        }
+      }
+    ]
+  },
+  "recovery": [
+    {
+      "state": {
+        "runId": "run_interrupted",
+        "status": "interrupted",
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "engine": {
+          "selectedModelId": "opaque-model",
+          "modelChoice": {
+            "connectionId": "fixture",
+            "driverId": "opaque",
+            "modelId": "opaque-model",
+            "harnessId": "codex"
+          }
+        },
+        "recovery": {
+          "uncertainToolCallId": "tool_interrupted",
+          "verification": "inconclusive"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "tool_interrupted",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Original prompt",
+              "selectedModelId": "opaque-model"
+            },
+            "stdout": []
+          }
+        ]
+      },
+      "events": [],
+      "choices": [
+        "continue",
+        "verify",
+        "repeat",
+        "stop"
+      ],
+      "mode": "record",
+      "check": {
+        "verification": "confirmed_succeeded",
+        "finding": {
+          "stepTrail": true,
+          "lastStepKind": null,
+          "lastStepTarget": null,
+          "lastStepToolName": null,
+          "lastStepFinished": null
+        }
+      }
+    },
+    {
+      "state": {
+        "runId": "run_interrupted",
+        "status": "interrupted",
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "engine": {
+          "selectedModelId": "opaque-model",
+          "modelChoice": {
+            "connectionId": "fixture",
+            "driverId": "opaque",
+            "modelId": "opaque-model",
+            "harnessId": "claude-code"
+          }
+        },
+        "recovery": {
+          "uncertainToolCallId": "tool_interrupted",
+          "verification": "inconclusive"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "tool_interrupted",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Original prompt",
+              "selectedModelId": "opaque-model"
+            },
+            "stdout": []
+          }
+        ]
+      },
+      "events": [],
+      "choices": [
+        "continue",
+        "verify",
+        "repeat",
+        "stop"
+      ],
+      "mode": "record",
+      "check": {
+        "verification": "confirmed_succeeded",
+        "finding": {
+          "stepTrail": true,
+          "lastStepKind": null,
+          "lastStepTarget": null,
+          "lastStepToolName": null,
+          "lastStepFinished": null
+        }
+      }
+    },
+    {
+      "state": {
+        "runId": "run_interrupted",
+        "status": "interrupted",
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "engine": {
+          "selectedModelId": "opaque-model",
+          "modelChoice": {
+            "connectionId": "fixture",
+            "driverId": "opaque",
+            "modelId": "opaque-model",
+            "harnessId": "other-harness"
+          }
+        },
+        "recovery": {
+          "uncertainToolCallId": "tool_interrupted",
+          "verification": "inconclusive"
+        },
+        "toolCalls": [
+          {
+            "toolCallId": "tool_interrupted",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Original prompt",
+              "selectedModelId": "opaque-model"
+            },
+            "stdout": []
+          }
+        ]
+      },
+      "events": [],
+      "choices": [
+        "continue",
+        "verify",
+        "repeat",
+        "stop"
+      ],
+      "mode": "agent",
+      "check": {
+        "verification": "inconclusive",
+        "finding": {
+          "stepTrail": false,
+          "lastStepKind": null,
+          "lastStepTarget": null,
+          "lastStepToolName": null,
+          "lastStepFinished": null
+        }
+      }
+    }
+  ],
+  "nativeAdmission": {
+    "result": {
+      "requestId": "request_fixture",
+      "ok": true,
+      "runId": "run_native_identity",
+      "state": {
+        "runId": "run_native_identity",
+        "parentRunId": null,
+        "correlationId": "correlation_2",
+        "status": "running",
+        "startedAt": "2026-10-28T13:00:00.000Z",
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "goal": "Do work",
+        "engine": null,
+        "permissionMode": "ask",
+        "permissionSnapshot": [],
+        "fullAccessAuthority": null,
+        "retryOfRunId": null,
+        "effectivePermissions": [],
+        "toolCalls": [],
+        "planProposals": [],
+        "evidence": [],
+        "claimWaivers": [],
+        "budget": {
+          "entries": [],
+          "exhausted": false,
+          "blockingReasons": []
+        },
+        "externalDiffDecisions": [],
+        "pendingUserQuestion": null,
+        "pendingApprovalIds": [],
+        "cancelRequested": false,
+        "finishedAt": null,
+        "failedReason": null,
+        "recovery": null,
+        "degradedEvents": []
+      }
+    },
+    "events": [
+      {
+        "v": 1,
+        "runId": "run_native_identity",
+        "seq": 1,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "run.started",
+        "payloadV": 1,
+        "payload": {
+          "admissionRequestId": "admission_ced1acd3d0808404e5be1faab3bdb530044d19cf6711439694d8cf6c77bdf956",
+          "admissionRequestHash": "97163ab0ceb788ecf09a44ad9d84f7c019db2f58a43819476199d75cee7f2f72",
+          "nativeRunBinding": {
+            "generation": "11111111-1111-4111-8111-111111111111",
+            "operationId": "operation_fixture",
+            "journalLogId": "journal_fixture",
+            "runId": "run_native_identity",
+            "tenantId": "tenant_fixture",
+            "userId": "fixture-user",
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "origin": "studio",
+            "admissionRequestId": "admission_ced1acd3d0808404e5be1faab3bdb530044d19cf6711439694d8cf6c77bdf956",
+            "requestSha256": "97163ab0ceb788ecf09a44ad9d84f7c019db2f58a43819476199d75cee7f2f72"
+          },
+          "correlationId": "correlation_2",
+          "parentRunId": null,
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": "Do work",
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null
+        }
+      }
+    ]
+  },
+  "deferredQuestion": {
+    "events": [
+      {
+        "v": 1,
+        "runId": "run_question",
+        "seq": 1,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "run.started",
+        "payloadV": 1,
+        "payload": {
+          "correlationId": "correlation_1",
+          "parentRunId": null,
+          "actor": {
+            "id": "fixture-user",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "workspace_fixture",
+            "rootRef": "local:/fixture",
+            "conversationId": "conversation_fixture"
+          },
+          "goal": null,
+          "permissionMode": "ask",
+          "permissionSnapshot": [],
+          "fullAccessAuthority": null,
+          "retryOfRunId": null
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_question",
+        "seq": 2,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "tool.requested",
+        "payloadV": 1,
+        "payload": {
+          "toolCallId": "tool_question",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "input": {
+            "prompt": "Original question prompt"
+          },
+          "cancelPolicy": "boundary_only"
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_question",
+        "seq": 3,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "tool.started",
+        "payloadV": 1,
+        "payload": {
+          "toolCallId": "tool_question",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent"
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_question",
+        "seq": 4,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "user_question.requested",
+        "payloadV": 1,
+        "payload": {
+          "requestId": "question_fixture",
+          "toolCallId": "tool_question",
+          "providerId": "external-agent",
+          "expiresAt": "2126-10-04T13:00:00.000Z",
+          "questions": [
+            {
+              "id": "q",
+              "prompt": "Choose",
+              "multiSelect": false,
+              "allowOther": false,
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_question",
+        "seq": 5,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "user_question.answered",
+        "payloadV": 1,
+        "payload": {
+          "requestId": "question_fixture",
+          "toolCallId": "tool_question",
+          "providerId": "external-agent",
+          "answers": {
+            "q": {
+              "selectedOptionIds": [
+                "yes"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_question",
+        "seq": 6,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "user_question.resume_started",
+        "payloadV": 1,
+        "payload": {
+          "requestId": "question_fixture",
+          "toolCallId": "tool_question",
+          "providerId": "external-agent"
+        }
+      },
+      {
+        "v": 1,
+        "runId": "run_question",
+        "seq": 7,
+        "ts": "2026-10-28T13:00:00.000Z",
+        "kind": "tool.resolved",
+        "payloadV": 1,
+        "payload": {
+          "toolCallId": "tool_question",
+          "capabilityId": "external_agent.run",
+          "providerId": "external-agent",
+          "output": {
+            "assistantMessage": "Resumed answer"
+          },
+          "workerBoundary": {
+            "clean": true,
+            "strippedFields": []
+          }
+        }
+      }
+    ],
+    "resumedRequest": {
+      "providerId": "external-agent",
+      "capabilityId": "external_agent.run",
+      "input": {
+        "prompt": "Original question prompt"
+      },
+      "runId": "run_question",
+      "correlationId": "correlation_1",
+      "workspace": {
+        "id": "workspace_fixture",
+        "rootRef": "local:/fixture",
+        "conversationId": "conversation_fixture"
+      },
+      "verifiedPermission": {
+        "verified": true,
+        "capabilityId": "external_agent.run",
+        "scopes": []
+      },
+      "userQuestionResume": {
+        "requestId": "question_fixture",
+        "questions": [
+          {
+            "id": "q",
+            "prompt": "Choose",
+            "multiSelect": false,
+            "allowOther": false,
+            "options": [
+              {
+                "id": "yes",
+                "label": "Yes"
+              }
+            ]
+          }
+        ],
+        "answers": {
+          "q": {
+            "selectedOptionIds": [
+              "yes"
+            ]
+          }
+        }
+      },
+      "policyContext": {
+        "actor": {
+          "id": "fixture-user",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "workspace_fixture",
+          "rootRef": "local:/fixture",
+          "conversationId": "conversation_fixture"
+        },
+        "runId": "run_question",
+        "correlationId": "correlation_1",
+        "parentRunId": null
+      }
+    }
+  },
+  "nativeControls": {
+    "offers": [
+      {
+        "input": null,
+        "expected": null
+      },
+      {
+        "input": [],
+        "expected": null
+      },
+      {
+        "input": [
+          {
+            "type": "addRules",
+            "destination": "session",
+            "behavior": "allow",
+            "rules": [
+              {
+                "toolName": "Bash",
+                "ruleContent": "git status"
+              }
+            ]
+          }
+        ],
+        "expected": {
+          "suggestions": [
+            {
+              "type": "addRules",
+              "destination": "session",
+              "behavior": "allow",
+              "rules": [
+                {
+                  "toolName": "Bash",
+                  "ruleContent": "git status"
+                }
+              ]
+            }
+          ],
+          "scope": "session",
+          "rules": [
+            "Bash(git status)"
+          ]
+        }
+      },
+      {
+        "input": [
+          {
+            "type": "setMode",
+            "destination": "projectSettings",
+            "mode": "acceptEdits"
+          }
+        ],
+        "expected": {
+          "suggestions": [
+            {
+              "type": "setMode",
+              "destination": "projectSettings",
+              "mode": "acceptEdits"
+            }
+          ],
+          "scope": "persistent",
+          "rules": [
+            "mode acceptEdits"
+          ]
+        }
+      },
+      {
+        "input": [
+          {
+            "type": "removeDirectories",
+            "destination": "cliArg",
+            "directories": [
+              "/fixture/a",
+              "/fixture/b"
+            ]
+          }
+        ],
+        "expected": {
+          "suggestions": [
+            {
+              "type": "removeDirectories",
+              "destination": "cliArg",
+              "directories": [
+                "/fixture/a",
+                "/fixture/b"
+              ]
+            }
+          ],
+          "scope": "session",
+          "rules": [
+            "remove /fixture/a",
+            "remove /fixture/b"
+          ]
+        }
+      },
+      {
+        "input": [
+          {
+            "type": "unknown",
+            "destination": "session"
+          }
+        ],
+        "expected": null
+      }
+    ],
+    "answer": {
+      "rawQuestion": {
+        "questions": [
+          {
+            "question": "  Raw question?  ",
+            "options": [
+              {
+                "label": " Raw label "
+              }
+            ]
+          }
+        ]
+      },
+      "questions": [
+        {
+          "id": "q",
+          "prompt": "Raw question?",
+          "multiSelect": false,
+          "allowOther": true,
+          "options": [
+            {
+              "id": "a",
+              "label": "Raw label"
+            }
+          ]
+        }
+      ],
+      "answers": {
+        "q": {
+          "selectedOptionIds": [
+            "a"
+          ],
+          "freeText": " extra "
+        }
+      },
+      "expected": {
+        "  Raw question?  ": " Raw label , extra"
+      }
+    }
+  },
+  "diffs": {
+    "sourceSha256": "23dcdf5792800386190fa477441964d08f5b42bf5da86420b2e89b61edc764d2",
+    "cases": [
+      {
+        "diff": "",
+        "parse": {
+          "ok": true,
+          "paths": []
+        },
+        "decision": {
+          "approvalId": "external_diff_tool_diff",
+          "toolCallId": "tool_diff",
+          "artifactId": "diff_fixture",
+          "decision": "approve",
+          "worktreePath": "/fixture",
+          "changedPaths": [
+            "new-created.txt"
+          ],
+          "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "result": "applied",
+          "applied": true,
+          "disposedSandbox": false
+        }
+      },
+      {
+        "diff": "diff --git a/file.txt b/file.txt\n--- a/file.txt\n+++ b/file.txt\n@@ -1 +1 @@\n-old\n+new\n",
+        "parse": {
+          "ok": true,
+          "paths": [
+            "file.txt"
+          ]
+        },
+        "decision": {
+          "approvalId": "external_diff_tool_diff",
+          "toolCallId": "tool_diff",
+          "artifactId": "diff_fixture",
+          "decision": "approve",
+          "worktreePath": "/fixture",
+          "changedPaths": [
+            "file.txt",
+            "new-created.txt"
+          ],
+          "diffSha256": "36fb24d731395b3aef8678df65decb22b832f959656b7d385fed86326e8451e6",
+          "result": "applied",
+          "applied": true,
+          "disposedSandbox": false
+        }
+      },
+      {
+        "diff": "diff --git a/old name b/new name\nrename from old name\nrename to new name\n",
+        "parse": {
+          "ok": true,
+          "paths": [
+            "old name",
+            "new name"
+          ]
+        },
+        "decision": {
+          "approvalId": "external_diff_tool_diff",
+          "toolCallId": "tool_diff",
+          "artifactId": "diff_fixture",
+          "decision": "approve",
+          "worktreePath": "/fixture",
+          "changedPaths": [
+            "old name",
+            "new name",
+            "new-created.txt"
+          ],
+          "diffSha256": "cc67cbecc2f6e46f79f11bbe4eb00fbea011eb888f5ebcead43575cd98ef57cc",
+          "result": "applied",
+          "applied": true,
+          "disposedSandbox": false
+        }
+      },
+      {
+        "diff": "diff --git \"a/caf\\303\\251.txt\" \"b/caf\\303\\251.txt\"\n",
+        "parse": {
+          "ok": true,
+          "paths": [
+            "café.txt"
+          ]
+        },
+        "decision": {
+          "approvalId": "external_diff_tool_diff",
+          "toolCallId": "tool_diff",
+          "artifactId": "diff_fixture",
+          "decision": "approve",
+          "worktreePath": "/fixture",
+          "changedPaths": [
+            "café.txt",
+            "new-created.txt"
+          ],
+          "diffSha256": "a4612f44def4c753d25d8b99fc82eaae5b8db3b8de3908c69f876f10b29034d3",
+          "result": "applied",
+          "applied": true,
+          "disposedSandbox": false
+        }
+      },
+      {
+        "diff": "--- old/file\n+++ new/file\n@@ -1,2 +1,2 @@\n--- pretend-header\n+++ pretend-header\n keep\n",
+        "parse": {
+          "ok": true,
+          "paths": [
+            "file"
+          ]
+        },
+        "decision": {
+          "approvalId": "external_diff_tool_diff",
+          "toolCallId": "tool_diff",
+          "artifactId": "diff_fixture",
+          "decision": "approve",
+          "worktreePath": "/fixture",
+          "changedPaths": [
+            "file",
+            "new-created.txt"
+          ],
+          "diffSha256": "41f6d988ef8bbd6daf1381b221c46373b61261c8f27249e12fb1ec6e3e7829d2",
+          "result": "applied",
+          "applied": true,
+          "disposedSandbox": false
+        }
+      },
+      {
+        "diff": "--- \"a/bad\\777\"\n+++ b/good\n",
+        "parse": {
+          "ok": false,
+          "paths": [],
+          "error": "invalid_git_path_encoding"
+        },
+        "decision": {
+          "approvalId": "external_diff_tool_diff",
+          "toolCallId": "tool_diff",
+          "artifactId": "diff_fixture",
+          "decision": "approve",
+          "worktreePath": "/fixture",
+          "changedPaths": [
+            "new-created.txt"
+          ],
+          "diffSha256": "a199df4513a43dfcd960d7de06eb0109a1d758343f45b3086ceee34a430dd8c3",
+          "result": "applied",
+          "applied": true,
+          "disposedSandbox": false
+        }
+      },
+      {
+        "diff": "diff --git a/name with space b/name with space\nBinary files differ\n",
+        "parse": {
+          "ok": true,
+          "paths": [
+            "name with space"
+          ]
+        },
+        "decision": {
+          "approvalId": "external_diff_tool_diff",
+          "toolCallId": "tool_diff",
+          "artifactId": "diff_fixture",
+          "decision": "approve",
+          "worktreePath": "/fixture",
+          "changedPaths": [
+            "name with space",
+            "new-created.txt"
+          ],
+          "diffSha256": "6fb8768a2824438cd8047822319ff8e8133f1222011b6a83e7def1413e85dea4",
+          "result": "applied",
+          "applied": true,
+          "disposedSandbox": false
+        }
+      }
+    ]
+  }
+}

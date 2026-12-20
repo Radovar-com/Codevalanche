@@ -1,0 +1,9 @@
+[package]
+name = "fake-engine"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+serde_json = { workspace = true }
+tiny_http = { workspace = true }

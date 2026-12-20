@@ -1,0 +1,4 @@
+#!/bin/sh
+# Codevalanche: stop any commit that adds a key or password.
+# Enabled with: git config core.hooksPath .githooks
+exec node "$(git rev-parse --show-toplevel)/scripts/codevalanche-secret-scan.mjs" --staged

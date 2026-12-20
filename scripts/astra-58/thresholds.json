@@ -1,0 +1,45 @@
+{
+  "heapGrowthBytes": 58720256,
+  "nodeHeapGrowthBytes": 33554432,
+  "nodeRssGrowthBytes": 201326592,
+  "nodeExternalGrowthBytes": 16777216,
+  "nodeArrayBufferGrowthBytes": 16777216,
+  "nativeRssGrowthBytes": 1207959552,
+  "listenerGrowth": 1152,
+  "domNodeGrowth": 170000,
+  "_calibration": {
+    "buildId": "FKvEGfllrgQZQKlV3tUng",
+    "source": "ASTRA-58-before.json",
+    "peakDeltas": {
+      "heapGrowthBytes": 36839876,
+      "nodeHeapGrowthBytes": 23366424,
+      "nodeRssGrowthBytes": 88752128,
+      "nodeExternalGrowthBytes": 133636,
+      "nodeArrayBufferGrowthBytes": 99368,
+      "nativeRssGrowthBytes": 876449792,
+      "listenerGrowth": 787,
+      "domNodeGrowth": 159325
+    },
+    "margins": {
+      "heapGrowthBytes": 16777216,
+      "nodeHeapGrowthBytes": 8388608,
+      "nodeRssGrowthBytes": 100663296,
+      "nodeExternalGrowthBytes": 8388608,
+      "nodeArrayBufferGrowthBytes": 8388608,
+      "nativeRssGrowthBytes": 201326592,
+      "listenerGrowth": 256,
+      "domNodeGrowth": 10000
+    },
+    "rule": "roundUp(peakDelta + margin, step); no calibration on after/short runs",
+    "steps": {
+      "heapGrowthBytes": 8388608,
+      "nodeHeapGrowthBytes": 8388608,
+      "nodeRssGrowthBytes": 67108864,
+      "nodeExternalGrowthBytes": 8388608,
+      "nodeArrayBufferGrowthBytes": 8388608,
+      "nativeRssGrowthBytes": 134217728,
+      "listenerGrowth": 128,
+      "domNodeGrowth": 10000
+    }
+  }
+}

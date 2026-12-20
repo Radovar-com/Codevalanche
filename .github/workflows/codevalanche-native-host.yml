@@ -1,0 +1,80 @@
+name: Codevalanche native host (Rust beachhead)
+
+# MANUAL ONLY, deliberately, as of 2026-08-06.
+#
+# The account reached 100% of its monthly Actions allowance, and this workflow's
+# own paths (`desktop/native/rust/**`) are exactly what the Rust engine-host
+# stack lands under — so leaving the push/pull_request triggers on would bill
+# minutes on every merge of a satellite whose verification is local anyway
+# (`cargo fmt`, `cargo clippy`, `cargo test` and the node conformance suite all
+# run on the developer's machine, and the suite skips EXPLICITLY, never
+# silently, when the binaries are not built).
+#
+# This is a cost gate on an OPT-IN satellite, not on a correctness gate: no
+# `tests/gate/` pin governs this file, unlike codevalanche-ci.yml and
+# codevalanche-canonical-nightly.yml, whose triggers are pinned precisely because
+# disabling those in source WOULD be turning truth off to save money.
+#
+# Restore the `pull_request` and `push` blocks (kept verbatim below) once the
+# allowance resets on 2026-09-01 or a paid budget is set.
+#
+#  pull_request:
+#    paths:
+#      - ".github/workflows/codevalanche-native-host.yml"
+#      - "desktop/native/rust/**"
+#      - "lib/desktop/codevalancheNativeHostClient.ts"
+#      - "tests/adapters/codevalanche-native-host-beachhead.test.mts"
+#  push:
+#    branches:
+#      - main
+#    paths:
+#      - ".github/workflows/codevalanche-native-host.yml"
+#      - "desktop/native/rust/**"
+#      - "lib/desktop/codevalancheNativeHostClient.ts"
+#      - "tests/adapters/codevalanche-native-host-beachhead.test.mts"
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-host:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      # $LASTEXITCODE is checked explicitly because neither pwsh mechanism covers this case:
+      # `$ErrorActionPreference = 'stop'` never applied to native exit codes, and the wrapper's
+      # appended `exit $LASTEXITCODE` only propagates the LAST command. Without the check, a
+      # failed `toolchain install` followed by a `default` that succeeds against whatever
+      # 1.97.1 the image already carries reports success — and every cargo step below then runs
+      # on a toolchain that was never installed with rustfmt and clippy.
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default 1.97.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Format check
+        working-directory: desktop/native/rust
+        run: cargo fmt --check
+
+      - name: Clippy (warnings are errors)
+        working-directory: desktop/native/rust
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Unit tests
+        working-directory: desktop/native/rust
+        run: cargo test --release
+
+      - name: Build host
+        working-directory: desktop/native/rust
+        run: cargo build --release

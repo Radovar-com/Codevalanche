@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "workers": [
+    {
+      "title": "QA T406 question worker",
+      "instructions": "QA_T406_WORKER. Use the declared fixture behavior."
+    }
+  ],
+  "rules": [
+    {
+      "contains": "Codevalanche: a message from the conversation",
+      "mode": "normal"
+    },
+    {
+      "contains": "QA_DELEGATE_T406",
+      "mode": "delegate"
+    },
+    {
+      "contains": "QA_T406_WORKER",
+      "mode": "question"
+    }
+  ]
+}

@@ -1,0 +1,542 @@
+{
+  "format": "codevalanche-ui-guard/v1",
+  "note": "Counts of one-off colors, elevation, layers, motion, primitive imports and off-scale measures per file. They may only go DOWN. New files must be clean. Lower entries with: node scripts/ui-guard.mjs --tighten. Never raise them by hand.",
+  "totals": {
+    "color-literal": 34,
+    "direct-icon-import": 0,
+    "disabled-control": 325,
+    "off-scale-css": 2,
+    "off-scale-size": 6,
+    "off-scale-stroke": 1,
+    "palette-class": 65,
+    "primitive-import": 1,
+    "raw-elevation": 51,
+    "raw-layer": 58,
+    "raw-motion": 32,
+    "raw-ui-svg": 0
+  },
+  "files": {
+    "app/_components/CodevalancheWelcomeView.tsx": {
+      "disabled-control": 6,
+      "palette-class": 2,
+      "raw-layer": 2
+    },
+    "app/_components/GlobalSidebar.tsx": {
+      "palette-class": 1,
+      "raw-elevation": 2,
+      "raw-layer": 3,
+      "raw-motion": 12
+    },
+    "app/_components/SonnerToastHost.tsx": {
+      "primitive-import": 1
+    },
+    "app/browser-remote/_components/BrowserRemoteStudio.tsx": {
+      "raw-layer": 2
+    },
+    "app/browser-remote/browserEntry.tsx": {
+      "palette-class": 1,
+      "raw-layer": 1
+    },
+    "app/internal/design-tokens/page.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio-presentation.css": {
+      "off-scale-css": 2
+    },
+    "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheComputerUseApprovalRow.tsx": {
+      "disabled-control": 3
+    },
+    "app/studio/_components/CodevalancheConversationHoverCard.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheConversationOptionsDialogs.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/_components/CodevalancheConversationOptionsMenu.tsx": {
+      "disabled-control": 6,
+      "raw-elevation": 1,
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheDamagedSettingsNotice.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheFigmaLogo.tsx": {
+      "color-literal": 5
+    },
+    "app/studio/_components/CodevalancheGuestAdoptionDialog.tsx": {
+      "disabled-control": 4
+    },
+    "app/studio/_components/CodevalancheProfileActivityHeatmap.tsx": {
+      "off-scale-size": 1
+    },
+    "app/studio/_components/CodevalancheResponseTimelineBrowserConsentRow.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheResponseTimelineProviderQuestionRow.tsx": {
+      "disabled-control": 4
+    },
+    "app/studio/_components/CodevalancheResponseTimelineRecoveryRows.tsx": {
+      "disabled-control": 4
+    },
+    "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx": {
+      "disabled-control": 6
+    },
+    "app/studio/_components/CodevalancheStudioActivityContextSections.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx": {
+      "disabled-control": 1,
+      "palette-class": 1,
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioAndroidDevicePanel.tsx": {
+      "off-scale-stroke": 1
+    },
+    "app/studio/_components/CodevalancheStudioArtifactsPane.tsx": {
+      "palette-class": 1
+    },
+    "app/studio/_components/CodevalancheStudioAssistantLiveVisual.tsx": {
+      "palette-class": 1
+    },
+    "app/studio/_components/CodevalancheStudioAssistantVideoEmbedCard.tsx": {
+      "palette-class": 4,
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx": {
+      "disabled-control": 1,
+      "palette-class": 19,
+      "raw-elevation": 2,
+      "raw-layer": 2,
+      "raw-motion": 4
+    },
+    "app/studio/_components/CodevalancheStudioBrowserAddressSuggestions.tsx": {
+      "raw-elevation": 1,
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioBrowserAgentMark.tsx": {
+      "color-literal": 1
+    },
+    "app/studio/_components/CodevalancheStudioBrowserLocalServersHome.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioBrowserPanelModel.tsx": {
+      "disabled-control": 3
+    },
+    "app/studio/_components/CodevalancheStudioBrowserPanelOverlays.tsx": {
+      "raw-elevation": 1,
+      "raw-layer": 2
+    },
+    "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx": {
+      "color-literal": 4,
+      "palette-class": 1,
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioChangedFilesCard.tsx": {
+      "disabled-control": 10,
+      "palette-class": 1,
+      "raw-elevation": 2
+    },
+    "app/studio/_components/CodevalancheStudioChangedFilesReviewDecisionButton.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioChatAttachmentPreviewDialog.tsx": {
+      "palette-class": 2,
+      "raw-elevation": 5
+    },
+    "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx": {
+      "disabled-control": 8,
+      "raw-elevation": 2,
+      "raw-layer": 2
+    },
+    "app/studio/_components/CodevalancheStudioChatComposerView.tsx": {
+      "disabled-control": 3,
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx": {
+      "disabled-control": 2,
+      "raw-layer": 2
+    },
+    "app/studio/_components/CodevalancheStudioChatMessageBody.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioChatProjectContextPicker.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/_components/CodevalancheStudioChatRecoveryCards.tsx": {
+      "palette-class": 1,
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioChatTimeline.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioChatTranscriptView.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioCommandPalette.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioCompanionGallery.tsx": {
+      "color-literal": 1,
+      "disabled-control": 1,
+      "raw-motion": 1
+    },
+    "app/studio/_components/CodevalancheStudioCompanionPet.tsx": {
+      "raw-elevation": 4,
+      "raw-layer": 5
+    },
+    "app/studio/_components/CodevalancheStudioCompanionPreview.tsx": {
+      "color-literal": 1
+    },
+    "app/studio/_components/CodevalancheStudioComposerBannerStack.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioComposerEditorRowView.tsx": {
+      "color-literal": 1,
+      "disabled-control": 3,
+      "palette-class": 1
+    },
+    "app/studio/_components/CodevalancheStudioComposerModelControls.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/_components/CodevalancheStudioComposerSurface.tsx": {
+      "raw-elevation": 2,
+      "raw-layer": 2
+    },
+    "app/studio/_components/CodevalancheStudioComposerTextarea.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioContinueAlternateModelOffer.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioConversationSidebar.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioConversationSidebarButtons.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioCoordinatorAttention.tsx": {
+      "disabled-control": 3
+    },
+    "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx": {
+      "disabled-control": 5,
+      "off-scale-size": 1,
+      "palette-class": 1,
+      "raw-elevation": 1,
+      "raw-layer": 2
+    },
+    "app/studio/_components/CodevalancheStudioDiff.tsx": {
+      "disabled-control": 4
+    },
+    "app/studio/_components/CodevalancheStudioEffortPicker.tsx": {
+      "disabled-control": 2,
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioElicitationCard.tsx": {
+      "disabled-control": 7
+    },
+    "app/studio/_components/CodevalancheStudioGitBranchPicker.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioGoalCard.tsx": {
+      "disabled-control": 5
+    },
+    "app/studio/_components/CodevalancheStudioHomeBoards.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioIosDevicePane.tsx": {
+      "palette-class": 1
+    },
+    "app/studio/_components/CodevalancheStudioMidRunMessage.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioMissingWorkspace.tsx": {
+      "disabled-control": 6
+    },
+    "app/studio/_components/CodevalancheStudioModelPicker.tsx": {
+      "disabled-control": 2,
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioModelPickerAutoToggle.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioNativePermissionPicker.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioNewHubDialog.tsx": {
+      "disabled-control": 4
+    },
+    "app/studio/_components/CodevalancheStudioPaneHost.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioPaneWorkspace.tsx": {
+      "raw-layer": 3
+    },
+    "app/studio/_components/CodevalancheStudioPdfPreview.tsx": {
+      "palette-class": 1
+    },
+    "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx": {
+      "raw-layer": 2,
+      "raw-motion": 2
+    },
+    "app/studio/_components/CodevalancheStudioProjectIconDialog.tsx": {
+      "color-literal": 1
+    },
+    "app/studio/_components/CodevalancheStudioProjectSettingsBody.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/CodevalancheStudioPromptTimeline.tsx": {
+      "color-literal": 2,
+      "raw-elevation": 1,
+      "raw-layer": 2,
+      "raw-motion": 7
+    },
+    "app/studio/_components/CodevalancheStudioRunPlanHud.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioSearchReplacePreview.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioSidebarAccountMenu.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioSidebarDropIndicator.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioSidebarOverlays.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/_components/CodevalancheStudioSidebarResizeHandle.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioSidebarRollbackNotice.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx": {
+      "disabled-control": 6,
+      "palette-class": 3,
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheStudioSlashCommandMenu.tsx": {
+      "disabled-control": 1,
+      "raw-elevation": 1,
+      "raw-layer": 1
+    },
+    "app/studio/_components/CodevalancheStudioTurnImages.tsx": {
+      "raw-elevation": 2
+    },
+    "app/studio/_components/CodevalancheStudioUiStatePicker.tsx": {
+      "raw-elevation": 2
+    },
+    "app/studio/_components/CodevalancheStudioUsageLimitBanner.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/_components/CodevalancheSubagentGroupRow.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/_components/CodevalancheSubscriptionRings.tsx": {
+      "off-scale-size": 1,
+      "raw-motion": 1
+    },
+    "app/studio/_components/CodevalancheWindowControls.tsx": {
+      "off-scale-size": 3,
+      "palette-class": 1
+    },
+    "app/studio/_components/CodevalancheWorkingVerb.tsx": {
+      "color-literal": 5
+    },
+    "app/studio/_components/ContextWindowMeter.tsx": {
+      "raw-motion": 1
+    },
+    "app/studio/_components/boot/CodevalancheStudioClientBootstrap.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/boot/CodevalancheStudioRestoreUnavailable.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/_components/onboarding/CodevalancheOnboardingCanvas.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx": {
+      "disabled-control": 11
+    },
+    "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx": {
+      "disabled-control": 3,
+      "palette-class": 3,
+      "raw-layer": 2
+    },
+    "app/studio/_components/CodevalancheComputerUsePipSurface.tsx": {
+      "color-literal": 1,
+      "palette-class": 5
+    },
+    "app/studio/error.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/settings/_components/ApiKeysSection.tsx": {
+      "disabled-control": 3
+    },
+    "app/studio/settings/_components/CodevalancheAppArchiveSection.tsx": {
+      "disabled-control": 8
+    },
+    "app/studio/settings/_components/CodevalancheAppRemovedProjectsSection.tsx": {
+      "disabled-control": 4
+    },
+    "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx": {
+      "disabled-control": 6,
+      "raw-elevation": 2
+    },
+    "app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx": {
+      "raw-elevation": 1
+    },
+    "app/studio/settings/_components/CodevalancheDesktopImportSection.tsx": {
+      "disabled-control": 6
+    },
+    "app/studio/settings/_components/CodevalancheDesktopLocalAiLibraryRow.tsx": {
+      "color-literal": 2
+    },
+    "app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/settings/_components/CodevalancheDesktopLocalAiSettingsRows.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx": {
+      "color-literal": 2,
+      "disabled-control": 5,
+      "palette-class": 2
+    },
+    "app/studio/settings/_components/CodevalancheDesktopPluginIcons.tsx": {
+      "color-literal": 6
+    },
+    "app/studio/settings/_components/CodevalancheDesktopQuickAskSettingsCard.tsx": {
+      "disabled-control": 3
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSafeResetSection.tsx": {
+      "disabled-control": 3,
+      "palette-class": 1
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsArchiveAutomationSection.tsx": {
+      "disabled-control": 6
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsBrowserHistoryPage.tsx": {
+      "disabled-control": 6
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsBrowserSection.tsx": {
+      "disabled-control": 11
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsCompanionSection.tsx": {
+      "disabled-control": 4
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsComposerSection.tsx": {
+      "disabled-control": 4
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx": {
+      "disabled-control": 10
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsLanguageSection.tsx": {
+      "disabled-control": 4
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsLimitsSection.tsx": {
+      "color-literal": 2
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx": {
+      "disabled-control": 1,
+      "raw-layer": 2
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsPluginsAddMcpDialog.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection.tsx": {
+      "disabled-control": 14,
+      "raw-elevation": 1,
+      "raw-layer": 1
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsPowerSection.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsRestoreDefaultsCard.tsx": {
+      "disabled-control": 3
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx": {
+      "disabled-control": 15
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsTerminalSection.tsx": {
+      "disabled-control": 12
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsUpdatesSection.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx": {
+      "disabled-control": 13
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSetupGuideSection.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/settings/_components/CodevalancheDesktopWhatsNewCard.tsx": {
+      "raw-layer": 1
+    },
+    "app/studio/settings/_components/CodevalancheKeyboardShortcutsPanel.tsx": {
+      "disabled-control": 1,
+      "raw-layer": 1
+    },
+    "app/studio/settings/_components/CodevalancheNaturalVoicePanel.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx": {
+      "disabled-control": 6,
+      "palette-class": 9,
+      "raw-elevation": 1
+    },
+    "app/studio/settings/_components/ProviderSubscriptionShared.tsx": {
+      "disabled-control": 5
+    },
+    "app/studio/settings/_components/disk-cleanup/CodevalancheDiskCleanupSection.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/settings/_components/export-logs/CodevalancheExportLogsSection.tsx": {
+      "disabled-control": 1
+    },
+    "app/studio/settings/_components/feedback/CodevalancheProvideFeedbackPanel.tsx": {
+      "disabled-control": 2
+    },
+    "app/studio/vitrina/_components/CodevalancheUiGallery.tsx": {
+      "disabled-control": 2
+    },
+    "components/ui/button.tsx": {
+      "raw-elevation": 1
+    },
+    "components/ui/confirm-dialog.tsx": {
+      "palette-class": 1
+    },
+    "components/ui/dialog.tsx": {
+      "palette-class": 1,
+      "raw-layer": 1
+    },
+    "components/ui/search-field.tsx": {
+      "raw-layer": 1
+    },
+    "components/ui/segmented-control.tsx": {
+      "raw-elevation": 1
+    },
+    "components/ui/select.tsx": {
+      "raw-motion": 2
+    },
+    "components/ui/switch.tsx": {
+      "raw-motion": 2
+    },
+    "components/ui/tooltip.tsx": {
+      "raw-elevation": 1
+    }
+  }
+}

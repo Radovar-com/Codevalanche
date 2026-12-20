@@ -1,0 +1,40 @@
+//! Native canonical Agent runtime.
+pub mod acp_connections;
+pub mod acp_setup;
+pub mod actors;
+pub mod clock;
+pub mod context;
+pub mod error;
+pub mod fn2_adapter;
+pub mod invocation;
+pub mod http;
+pub mod kernel;
+pub mod peers;
+pub mod wakes;
+pub mod ports;
+pub mod provider_routes;
+pub mod sse;
+pub mod steps;
+mod projection;
+mod projection_legacy_strings;
+mod projection_wire;
+pub mod runtime;
+pub mod run_trace;
+pub mod workspace;
+pub mod dedicated;
+pub mod muse;
+pub mod opencode;
+pub mod pi;
+pub mod zcode;
+pub mod journal_compaction;
+pub mod disk_space;
+pub mod store;
+mod store_archive;
+pub use clock::{RealClock, RuntimeClock};
+pub use context::AgentContext;
+pub use error::{AgentError, AgentResult};
+pub use store::{JournalConfig, RuntimeStore};
+#[cfg(test)]
+mod n10_maintainer_rules_tests;
+#[cfg(test)]
+mod n10_reguli_tests;

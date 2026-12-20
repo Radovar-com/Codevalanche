@@ -1,0 +1,10 @@
+[package]
+name = "codevalanche-host-runtime"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+codevalanche-host-api = { path = "../kernel/codevalanche-host-api" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

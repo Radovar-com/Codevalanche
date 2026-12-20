@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "_comment": "Public production identity configuration. Desktop is a PKCE public client; no database or service-role credentials are shipped.",
+  "enabled": true,
+  "oidc": {
+    "issuerUrl": "https://hvevaxsfeyiikjhcsafi.supabase.co/auth/v1",
+    "clientId": "dbc345e9-8821-43a3-b912-93ab74f8b548",
+    "scopes": [
+      "openid",
+      "profile",
+      "email",
+      "offline_access"
+    ],
+    "registrationPath": "/oauth/authorize",
+    "idpHints": {},
+    "callbackPath": "/codevalanche/oidc/callback",
+    "fixedCallbackPort": 43121,
+    "enabledBrokers": []
+  },
+  "supabase": {
+    "url": "https://hvevaxsfeyiikjhcsafi.supabase.co",
+    "publishableKey": "sb_publishable_p8gw6zszkBJZhZp6Zz6TIw_TJpO9as-"
+  },
+  "offline": {
+    "graceDays": 30
+  }
+}

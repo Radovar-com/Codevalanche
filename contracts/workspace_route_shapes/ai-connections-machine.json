@@ -1,0 +1,596 @@
+{
+  "GET /api/codevalanche-desktop/claude/accounts": {
+    "body": {
+      "accounts": [
+        "empty"
+      ],
+      "capacity": {
+        "atLimit": "boolean",
+        "canAdd": "boolean",
+        "connectionCount": "number",
+        "limit": "number"
+      },
+      "ok": "boolean"
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/claude/auth": {
+    "body": {
+      "accountRef": "null",
+      "connectionId": "null",
+      "credentialPresent": "boolean",
+      "executable": "null",
+      "installed": "boolean",
+      "ok": "boolean",
+      "plan": "null",
+      "signedIn": "boolean",
+      "verificationPending": "boolean",
+      "verificationState": "string",
+      "version": "null"
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/codex/accounts": {
+    "body": {
+      "accounts": [
+        "empty"
+      ],
+      "capacity": {
+        "atLimit": "boolean",
+        "canAdd": "boolean",
+        "connectionCount": "number",
+        "limit": "number"
+      },
+      "ok": "boolean"
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/codex/history-separation": {
+    "body": {
+      "ok": "boolean",
+      "ownSignIn": "boolean",
+      "separated": "boolean",
+      "sharedChosen": "boolean"
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/connected-services": {
+    "body": {
+      "actions": [
+        "empty"
+      ],
+      "available": [
+        "empty"
+      ],
+      "ok": "boolean"
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/local-ai": {
+    "body": {
+      "availability": [
+        {
+          "available": "boolean",
+          "checkedAt": "string",
+          "errorInfo": {
+            "area": "string",
+            "code": "string",
+            "messageKey": "string",
+            "retryable": "boolean"
+          },
+          "modelId": "string",
+          "reason": "string",
+          "resumable": "boolean",
+          "sizeBytes": "number"
+        }
+      ],
+      "availabilityPending": "boolean",
+      "browseInstalls": [
+        "empty"
+      ],
+      "compatibility": [
+        "empty"
+      ],
+      "error": "null",
+      "firstRun": {
+        "body": "string",
+        "hardwareReason": "string",
+        "hardwareVerdict": "string",
+        "id": "string",
+        "primaryAction": {
+          "kind": "string",
+          "label": "string",
+          "modelId": "string"
+        },
+        "progress": "null",
+        "satisfied": "boolean",
+        "secondaryAction": {
+          "kind": "string",
+          "label": "string",
+          "modelId": "null"
+        },
+        "starterLaunch": {
+          "modelId": "string",
+          "qualification": "string"
+        },
+        "title": "string"
+      },
+      "hardware": {
+        "agentModels": [
+          "empty"
+        ],
+        "availableRamBytes": "null",
+        "availableVramBytes": "null",
+        "gpuDriverVersion": "null",
+        "gpuName": "null",
+        "gpuProbeStatus": "string",
+        "gpuVramLabel": "null",
+        "gpuVramSource": "null",
+        "gpuVramUnderReportedByWindows": "boolean",
+        "logicalCpuCount": "number",
+        "recommendedModelIds": [
+          "empty"
+        ],
+        "relaxedBudgetBytes": "null",
+        "tier": "string",
+        "totalRamBytes": "null",
+        "totalRamGb": "number",
+        "totalVramBytes": "null"
+      },
+      "importedInstallations": [
+        "empty"
+      ],
+      "inferenceRuntime": {
+        "candidates": [
+          "empty"
+        ],
+        "engineVersion": "null",
+        "entrypointPath": "null",
+        "installable": "boolean",
+        "packId": "string",
+        "reason": "string",
+        "status": "string"
+      },
+      "installedLaunch": [
+        "empty"
+      ],
+      "jobs": [
+        "empty"
+      ],
+      "legacyStores": [
+        "empty"
+      ],
+      "localArtifacts": [
+        {
+          "modelId": "string",
+          "partialBytes": "null",
+          "updateAvailable": "null"
+        }
+      ],
+      "modelContexts": [
+        {
+          "agreesWithRequest": "boolean",
+          "effectiveContextTokens": "null",
+          "modelId": "string",
+          "modelMaximumContextTokens": "null",
+          "source": "string"
+        }
+      ],
+      "modelIndex": "null",
+      "modelRuntimeSettings": [
+        "empty"
+      ],
+      "ok": "boolean",
+      "orphanedModelDirectories": [
+        "empty"
+      ],
+      "registryWriter": {
+        "available": "boolean",
+        "code": "null",
+        "message": "null"
+      },
+      "runtime": {
+        "activeRequests": "number",
+        "contextWindowTokens": "null",
+        "diagnostics": "null",
+        "engineReachable": "boolean",
+        "error": "null",
+        "executionReceipt": "null",
+        "generation": "number",
+        "kvCacheType": "null",
+        "modelLoaded": "boolean",
+        "modelReady": "boolean",
+        "readyAt": "null",
+        "recoveryReason": "null",
+        "startedAt": "null",
+        "status": "string",
+        "statusRead": "string",
+        "tag": "null"
+      },
+      "runtimeSettings": {
+        "customMaxModelBytes": "null",
+        "defaultContextAutomatic": "boolean",
+        "defaultContextTokens": "number",
+        "idleUnloadSeconds": "number",
+        "loadGuardrails": "string"
+      },
+      "status": {
+        "available": "boolean",
+        "catalog": [
+          {
+            "category": "string",
+            "label": "string",
+            "models": [
+              {
+                "approximateSizeLabel": "string",
+                "architecture": "string",
+                "category": "string",
+                "cloudOnly": "boolean",
+                "contextLabel": "string",
+                "declaredContextWindowTokens": "number",
+                "downloadable": "boolean",
+                "emitsReasoningChannel": "boolean",
+                "gguf": {
+                  "file": "string",
+                  "gpuLayerCount": "number",
+                  "kvHeader": {
+                    "blockCount": "number",
+                    "contextLength": "number",
+                    "embeddingLength": "number",
+                    "headCount": "number",
+                    "headCountKv": "number",
+                    "keyLength": "number",
+                    "valueLength": "number"
+                  },
+                  "license": {
+                    "id": "string",
+                    "link": "string",
+                    "sourceRepo": "string"
+                  },
+                  "quant": "string",
+                  "quantProvenance": {
+                    "baseModel": "string",
+                    "producer": "string",
+                    "relationship": "string"
+                  },
+                  "repo": "string",
+                  "sha256": "string",
+                  "sizeBytes": "number",
+                  "sourceRevision": {
+                    "capturedAt": "string",
+                    "commit": "string",
+                    "ref": "string"
+                  }
+                },
+                "hardwareLabel": "string",
+                "id": "string",
+                "installed": "boolean",
+                "label": "string",
+                "modelId": "string",
+                "providerId": "string",
+                "role": "string",
+                "roleLabel": "string",
+                "tag": "string"
+              }
+            ]
+          }
+        ],
+        "defaults": {},
+        "engine": {
+          "available": "boolean",
+          "baseUrl": "string",
+          "bundledInstallerAvailable": "boolean",
+          "compatibilityRuntime": "string",
+          "disclosure": {
+            "dataPath": "string",
+            "externalPrograms": "string",
+            "installPath": "string",
+            "title": "string",
+            "uninstall": "string"
+          },
+          "id": "string",
+          "label": "string",
+          "managedByCodevalanche": "boolean"
+        },
+        "installUrl": "null",
+        "installedModelIds": [
+          "empty"
+        ],
+        "installedModels": [
+          "empty"
+        ],
+        "provider": "string"
+      },
+      "storeUsage": {
+        "exists": "boolean",
+        "importedBlobBytes": "number",
+        "installedArtifactBytes": "number",
+        "metadataBytes": "number",
+        "orphanBytes": "number",
+        "root": "string",
+        "stagingBytes": "number",
+        "totalBytes": "number"
+      }
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/models": {
+    "body": {
+      "catalogGeneration": "string",
+      "catalogModels": [
+        {
+          "defaultReasoningEffort": "string",
+          "harnessAvailability": [
+            {
+              "executable": "boolean",
+              "harnessId": "string",
+              "reason": "string"
+            }
+          ],
+          "id": "string",
+          "isCustom": "boolean",
+          "isDefault": "boolean",
+          "isLocalOfflineCapable": "boolean",
+          "isStaticPlaceholder": "boolean",
+          "label": "string",
+          "modelSource": {
+            "kind": "string",
+            "name": "string"
+          },
+          "provider": "string",
+          "providerStatus": "string",
+          "reasoningEfforts": [
+            "string"
+          ],
+          "source": "string",
+          "tier": "string"
+        }
+      ],
+      "configuredConnectionInventory": {
+        "entries": [
+          "empty"
+        ],
+        "generation": "string",
+        "observedAt": "string",
+        "schemaVersion": "number",
+        "sources": {
+          "accounts": "string",
+          "apiKeys": "string",
+          "local": "string"
+        }
+      },
+      "connections": [
+        {
+          "accountRef": "null",
+          "connectionId": "string",
+          "driverId": "string",
+          "status": {
+            "detail": "string",
+            "kind": "string",
+            "providerId": "string",
+            "source": "string"
+          }
+        }
+      ],
+      "defaultModelId": "string",
+      "defaultModelSubstitution": "null",
+      "degraded": "boolean",
+      "fallbackReason": "string",
+      "localEngineContextWindows": [
+        "empty"
+      ],
+      "models": [
+        "empty"
+      ],
+      "providerCatalogs": [
+        {
+          "error": "null",
+          "modelCount": "number",
+          "probeDurationMs": "number",
+          "probeOutcome": "string",
+          "providerId": "string",
+          "state": "string"
+        }
+      ],
+      "revalidating": "boolean",
+      "selectedModelChoice": "null",
+      "servedFrom": "string",
+      "source": "string",
+      "storedOnlyModels": [
+        "empty"
+      ]
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/providers/inventory": {
+    "body": {
+      "inventory": {
+        "freshness": {
+          "ageMs": "number",
+          "source": "string",
+          "ttlMs": "number"
+        },
+        "observedAt": "string",
+        "providers": [
+          {
+            "catalog": {
+              "apiKeyEnvironmentVariable": "string",
+              "capabilities": [
+                "string"
+              ],
+              "secretRequired": "boolean"
+            },
+            "cli": "null",
+            "connectionMethod": "string",
+            "effectiveReadiness": {
+              "authMode": "null",
+              "connection": {
+                "detail": "string",
+                "kind": "string",
+                "providerId": "string",
+                "source": "string"
+              },
+              "isLocal": "boolean",
+              "label": "string",
+              "message": "string",
+              "providerId": "string",
+              "requiresSecret": "boolean",
+              "status": "string"
+            },
+            "kind": "string",
+            "label": "string",
+            "providerId": "string",
+            "runtime": {
+              "authMode": "null",
+              "capabilities": {
+                "externalAgent": "boolean",
+                "textChat": "boolean"
+              },
+              "connection": {
+                "authMode": "string",
+                "kind": "string",
+                "providerId": "string",
+                "remediation": "string"
+              },
+              "message": "string",
+              "providerId": "string",
+              "status": "string"
+            },
+            "settings": {
+              "activation": "string",
+              "configured": "boolean",
+              "effectiveEnabled": "boolean",
+              "secretConfigured": "boolean"
+            }
+          }
+        ],
+        "schema": "string",
+        "settings": {
+          "authority": {
+            "declared": "boolean",
+            "error": "null",
+            "ready": "boolean",
+            "state": "string"
+          },
+          "source": "string",
+          "state": "string"
+        }
+      },
+      "ok": "boolean"
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/providers/qualification": {
+    "body": {
+      "ok": "boolean",
+      "report": {
+        "checkedAt": "string",
+        "clis": [
+          {
+            "checkedAt": "string",
+            "cliId": "string",
+            "compatibility": {
+              "kind": "string",
+              "reason": "string"
+            },
+            "detectedVersion": "null",
+            "discoverySource": "null",
+            "discoveryTrail": [
+              {
+                "detail": "string",
+                "exists": "boolean",
+                "path": "string",
+                "selectable": "boolean",
+                "source": "string"
+              }
+            ],
+            "error": "null",
+            "executablePath": "null",
+            "executableRole": "string",
+            "installableNewer": "boolean",
+            "label": "string",
+            "qualifiedTarget": "null",
+            "readiness": {
+              "detail": "string",
+              "kind": "string"
+            },
+            "recommendation": {
+              "canActivate": "boolean",
+              "errorCode": "null",
+              "expiresAt": "null",
+              "generatedAt": "null",
+              "minAppVersion": "null",
+              "revision": "null",
+              "source": "string",
+              "status": "string"
+            },
+            "remediation": {
+              "command": "null",
+              "kind": "string",
+              "message": "string"
+            },
+            "runtimeRouteNote": "string",
+            "signInExecutablePath": "null",
+            "state": "string",
+            "updateRoute": {
+              "cliId": "string",
+              "evidence": {
+                "detail": "string",
+                "kind": "string"
+              },
+              "fingerprint": "string",
+              "kind": "string",
+              "reason": "string",
+              "routeId": "string",
+              "schema": "string",
+              "selectedExecutable": {
+                "path": "null",
+                "version": "null"
+              }
+            }
+          }
+        ],
+        "platform": "string",
+        "schema": "string"
+      }
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/providers/status": {
+    "body": {
+      "providers": [
+        {
+          "authMode": "null",
+          "connection": {
+            "detail": "string",
+            "kind": "string",
+            "providerId": "string",
+            "source": "string"
+          },
+          "degraded": "boolean",
+          "enabled": "boolean",
+          "isLocal": "boolean",
+          "label": "string",
+          "message": "string",
+          "modelCount": "number",
+          "providerId": "string",
+          "status": "string"
+        }
+      ]
+    },
+    "status": 200
+  },
+  "GET /api/codevalanche-desktop/usage": {
+    "body": {
+      "codexResetCredits": "null",
+      "connections": {},
+      "defaultSourceBindings": {
+        "anthropic-cli": "null",
+        "codex": "null"
+      },
+      "ok": "boolean",
+      "providers": {}
+    },
+    "status": 200
+  }
+}

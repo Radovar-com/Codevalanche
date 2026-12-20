@@ -1,0 +1,1712 @@
+{
+  "sources": {
+    "app/api/codevalanche-desktop/agent/runs/route.ts": "896d828f07236f645649d15196873cbe88f59fcc35e4876f510d3835961b63dc",
+    "app/api/codevalanche-desktop/agent/runs/_inputSchemas.ts": "9d6eb6b44bb4d7ef274eda9ba70fa9389b61a3fd0cc06fb347a62ed270074be5",
+    "app/api/codevalanche-desktop/agent/_runStartConversation.ts": "4c97c649888ebea4e8aaa79db6b4eeaab4e9a589ce09f8b60e2626e441aa77cc",
+    "app/api/codevalanche-desktop/agent/_directRunAdmission.ts": "c007b2fa6c665c620bece4330d6df1aca260f8cd59f73d62b61ea0440e96ce33",
+    "lib/desktop/codevalancheDesktopAgentWorkspaceAuthorization.ts": "1a82e9552f60327dd39ce679cf660879f96ce235d858941e6b70db365d272fd9",
+    "lib/desktop/codevalancheDesktopRecoveryAttempts.ts": "87bf28335394e2d2b7e25a15754431055e39a0c6d3ca49097b1298a610f00e77",
+    "lib/codevalanche/session/routeRequestJson.ts": "8a5cd2fab18d053e0fc1c94831c56f842b18288c8345e871f69f30ccbc45920f"
+  },
+  "tenant": {
+    "tenantId": "tenant-runs-start",
+    "userId": "runs-start-owner",
+    "roles": [
+      "owner"
+    ]
+  },
+  "journal": [
+    {
+      "v": 1,
+      "runId": "run_root",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_root-1",
+      "payload": {
+        "actor": {
+          "id": "runs-start-owner",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        },
+        "goal": "earlier",
+        "permissionSnapshot": [],
+        "retryOfRunId": null
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_root",
+      "seq": 2,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "id": "run_root-2",
+      "payload": {
+        "reason": "completed"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_prior",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_prior-1",
+      "payload": {
+        "actor": {
+          "id": "runs-start-owner",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        },
+        "goal": "earlier",
+        "permissionSnapshot": [],
+        "retryOfRunId": "run_root"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_prior",
+      "seq": 2,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "id": "run_prior-2",
+      "payload": {
+        "reason": "completed"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_other_scope",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_other_scope-1",
+      "payload": {
+        "actor": {
+          "id": "runs-start-owner",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_elsewhere"
+        },
+        "goal": "earlier",
+        "permissionSnapshot": [],
+        "retryOfRunId": null
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_cycle_a",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_cycle_a-1",
+      "payload": {
+        "actor": {
+          "id": "runs-start-owner",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        },
+        "goal": "earlier",
+        "permissionSnapshot": [],
+        "retryOfRunId": "run_cycle_b"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_cycle_b",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_cycle_b-1",
+      "payload": {
+        "actor": {
+          "id": "runs-start-owner",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        },
+        "goal": "earlier",
+        "permissionSnapshot": [],
+        "retryOfRunId": "run_cycle_a"
+      }
+    },
+    {
+      "v": 1,
+      "runId": "run_bad_parent",
+      "seq": 1,
+      "ts": "2026-10-29T10:00:00.000Z",
+      "kind": "run.started",
+      "payloadV": 1,
+      "id": "run_bad_parent-1",
+      "payload": {
+        "actor": {
+          "id": "runs-start-owner",
+          "kind": "local_user"
+        },
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        },
+        "goal": "earlier",
+        "permissionSnapshot": [],
+        "retryOfRunId": "bad parent!"
+      }
+    }
+  ],
+  "recovery": {
+    "oldRunId": "run_interrupted",
+    "attemptKey": "0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f"
+  },
+  "results": [
+    {
+      "label": "malformed_json",
+      "body": null,
+      "raw": "{\"workspace\":",
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req_a9fd9fa661e1"
+      },
+      "response": {
+        "ok": false,
+        "error": "Invalid request body",
+        "issues": [
+          {
+            "code": "invalid_json",
+            "path": [],
+            "message": "Request body is not valid JSON."
+          }
+        ]
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "array_body",
+      "body": null,
+      "raw": "[]",
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 400,
+      "headers": {
+        "content-type": "application/json",
+        "x-request-id": "req_72b1f4fc0ab1"
+      },
+      "response": {
+        "ok": false,
+        "error": "Invalid request body"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "schema_invalid",
+      "body": {
+        "id": "req_schema",
+        "admissionKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_8d70d7aedb48"
+      },
+      "response": {
+        "ok": false,
+        "error": "Invalid request body",
+        "issues": [
+          {
+            "code": "too_big",
+            "path": [
+              "admissionKey"
+            ],
+            "message": "Too big: expected string to have <=512 characters"
+          }
+        ]
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "schema_invalid_nested",
+      "body": {
+        "id": "req_schema2",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": 5
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 400,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_3fd0eae2fbc0"
+      },
+      "response": {
+        "ok": false,
+        "error": "Invalid request body",
+        "issues": [
+          {
+            "code": "invalid_type",
+            "path": [
+              "workspace",
+              "rootRef"
+            ],
+            "message": "Invalid input: expected string, received number"
+          }
+        ]
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "root_missing",
+      "body": {
+        "id": "req_noroot",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 403,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_7987d26c0097"
+      },
+      "response": {
+        "ok": false,
+        "error": "codevalanche_agent_run_workspace_root_required"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "root_remote",
+      "body": {
+        "id": "req_remote",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "remote:x"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 403,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_290d173c03f9"
+      },
+      "response": {
+        "ok": false,
+        "error": "codevalanche_agent_run_workspace_root_required"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "root_blank",
+      "body": {
+        "id": "req_blank",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:   "
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 403,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_3b5a551ec3ed"
+      },
+      "response": {
+        "ok": false,
+        "error": "codevalanche_agent_run_workspace_root_required"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "root_unregistered",
+      "body": {
+        "id": "req_unreg",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<UNREGISTERED>"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 403,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_7f141cfdc352"
+      },
+      "response": {
+        "ok": false,
+        "error": "workspace_root_not_registered"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "root_missing_folder",
+      "body": {
+        "id": "req_missing",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<MISSING>"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 403,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_dacbe5d56c60"
+      },
+      "response": {
+        "ok": false,
+        "error": "workspace_root_unresolved"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "root_foreign_tenant",
+      "body": {
+        "id": "req_foreign",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<FOREIGN_ROOT>"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 403,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_3880ddce2f12"
+      },
+      "response": {
+        "ok": false,
+        "error": "workspace_root_not_registered"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "named_conversation",
+      "body": {
+        "id": "req_named",
+        "admissionKey": "  key_named  ",
+        "acceptedPrompt": "Visible prompt",
+        "goal": "Model prompt",
+        "workspace": {
+          "id": "cws_stale_hint",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "  conv_named  "
+        },
+        "engine": {
+          "selectedModelId": "codex:gpt-5.6-sol",
+          "source": "manual"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_387ffd9d094d"
+      },
+      "response": {
+        "requestId": "req_named",
+        "ok": true,
+        "runId": "run_started_1",
+        "state": {
+          "runId": "run_started_1",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_named"
+          }
+        }
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_named",
+        "requestId": "req_named",
+        "payload": {
+          "action": "start_run",
+          "admissionKey": "key_named",
+          "acceptedPrompt": "Visible prompt",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_named"
+          },
+          "goal": "Model prompt",
+          "engine": {
+            "selectedModelId": "codex:gpt-5.6-sol",
+            "source": "manual"
+          },
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "admission_5f328b2c5751e9000f2638333b192bc985091157e3bf7d50b567832aaeca314f",
+      "persisted": {
+        "state": {
+          "runId": "run_started_1",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_named"
+          }
+        },
+        "options": {
+          "acceptedPromptOnly": true,
+          "prompt": "Visible prompt"
+        }
+      },
+      "executed": []
+    },
+    {
+      "label": "first_prompt_keyed",
+      "body": {
+        "id": "req_first",
+        "admissionKey": "key_first",
+        "goal": "Hello",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>"
+        },
+        "engine": {
+          "selectedModelId": "codex:gpt-5.6-sol",
+          "source": "manual"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_b133390a6fcf"
+      },
+      "response": {
+        "requestId": "req_first",
+        "ok": true,
+        "runId": "run_started_2",
+        "state": {
+          "runId": "run_started_2",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "cwc_idem_dd7f4336344085a142d7fc5f501ffbcdfd75219c3357f5d6"
+          }
+        }
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "cwc_idem_dd7f4336344085a142d7fc5f501ffbcdfd75219c3357f5d6",
+        "requestId": "req_first",
+        "payload": {
+          "action": "start_run",
+          "admissionKey": "key_first",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "cwc_idem_dd7f4336344085a142d7fc5f501ffbcdfd75219c3357f5d6"
+          },
+          "goal": "Hello",
+          "engine": {
+            "selectedModelId": "codex:gpt-5.6-sol",
+            "source": "manual"
+          },
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "admission_e8f870560c4748f3138d6a0beb2b1d89d30823f4f671d416429eaea508b3b6aa",
+      "persisted": {
+        "state": {
+          "runId": "run_started_2",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "cwc_idem_dd7f4336344085a142d7fc5f501ffbcdfd75219c3357f5d6"
+          }
+        },
+        "options": {
+          "acceptedPromptOnly": true,
+          "prompt": "Hello"
+        }
+      },
+      "executed": []
+    },
+    {
+      "label": "first_prompt_unkeyed",
+      "body": {
+        "goal": "Hello again",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "   "
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_56bb639d8e84"
+      },
+      "response": {
+        "requestId": "req_start_6632bc72-9d9b-41cd-90c6-658e13ac7a67",
+        "ok": true,
+        "runId": "run_started_3",
+        "state": {
+          "runId": "run_started_3",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "cwc_048825d4-fbed-40b3-82fd-9cdd9707407e"
+          }
+        }
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "cwc_048825d4-fbed-40b3-82fd-9cdd9707407e",
+        "requestId": "req_start_6632bc72-9d9b-41cd-90c6-658e13ac7a67",
+        "payload": {
+          "action": "start_run",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "cwc_048825d4-fbed-40b3-82fd-9cdd9707407e"
+          },
+          "goal": "Hello again",
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "req_start_6632bc72-9d9b-41cd-90c6-658e13ac7a67",
+      "persisted": {
+        "state": {
+          "runId": "run_started_3",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "cwc_048825d4-fbed-40b3-82fd-9cdd9707407e"
+          }
+        },
+        "options": {
+          "acceptedPromptOnly": true,
+          "prompt": "Hello again"
+        }
+      },
+      "executed": []
+    },
+    {
+      "label": "goal_only_prompt",
+      "body": {
+        "id": "req_goal",
+        "goal": "  Goal prompt  ",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_goal"
+        },
+        "extra": {
+          "kept": true
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_7280d22bb299"
+      },
+      "response": {
+        "requestId": "req_goal",
+        "ok": true,
+        "runId": "run_started_4",
+        "state": {
+          "runId": "run_started_4",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_goal"
+          }
+        }
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_goal",
+        "requestId": "req_goal",
+        "payload": {
+          "action": "start_run",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_goal"
+          },
+          "goal": "  Goal prompt  ",
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "req_goal",
+      "persisted": {
+        "state": {
+          "runId": "run_started_4",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_goal"
+          }
+        },
+        "options": {
+          "acceptedPromptOnly": true,
+          "prompt": "  Goal prompt  "
+        }
+      },
+      "executed": []
+    },
+    {
+      "label": "no_prompt",
+      "body": {
+        "id": "req_noprompt",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_np"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_3bc4f9c3359f"
+      },
+      "response": {
+        "requestId": "req_noprompt",
+        "ok": true,
+        "runId": "run_started_5",
+        "state": {
+          "runId": "run_started_5",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_np"
+          }
+        }
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_np",
+        "requestId": "req_noprompt",
+        "payload": {
+          "action": "start_run",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_np"
+          },
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "req_noprompt",
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "retry_invalid",
+      "body": {
+        "id": "req_r1",
+        "retryOfRunId": "bad id!",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_afd8bf523f30"
+      },
+      "response": {
+        "ok": false,
+        "error": "codevalanche_native_coordination_retry_lineage_invalid"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "retry_blank",
+      "body": {
+        "id": "req_r2",
+        "retryOfRunId": "   ",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_078ef7ced208"
+      },
+      "response": {
+        "requestId": "req_r2",
+        "ok": true,
+        "runId": "run_started_6",
+        "state": {
+          "runId": "run_started_6",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_retry"
+          }
+        }
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_retry",
+        "requestId": "req_r2",
+        "payload": {
+          "action": "start_run",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_retry"
+          },
+          "goal": "x",
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "req_r2",
+      "persisted": {
+        "state": {
+          "runId": "run_started_6",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_retry"
+          }
+        },
+        "options": {
+          "acceptedPromptOnly": true,
+          "prompt": "x"
+        }
+      },
+      "executed": []
+    },
+    {
+      "label": "retry_missing",
+      "body": {
+        "id": "req_r3",
+        "retryOfRunId": "run_absent",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_8778da4eb969"
+      },
+      "response": {
+        "ok": false,
+        "error": "codevalanche_native_coordination_retry_lineage_missing"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "retry_chain",
+      "body": {
+        "id": "req_r4",
+        "retryOfRunId": " run_prior ",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_efa4b1c3f868"
+      },
+      "response": {
+        "requestId": "req_r4",
+        "ok": true,
+        "runId": "run_started_7",
+        "state": {
+          "runId": "run_started_7",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_retry"
+          }
+        }
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_retry",
+        "requestId": "req_r4",
+        "payload": {
+          "action": "start_run",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_retry"
+          },
+          "goal": "x",
+          "retryOfRunId": "run_root"
+        }
+      },
+      "admissionRequestId": "req_r4",
+      "persisted": {
+        "state": {
+          "runId": "run_started_7",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_retry"
+          }
+        },
+        "options": {
+          "acceptedPromptOnly": true,
+          "prompt": "x"
+        }
+      },
+      "executed": []
+    },
+    {
+      "label": "retry_scope_mismatch",
+      "body": {
+        "id": "req_r5",
+        "retryOfRunId": "run_other_scope",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_2b7a7117907e"
+      },
+      "response": {
+        "ok": false,
+        "error": "codevalanche_native_coordination_retry_lineage_scope_mismatch"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "retry_cycle",
+      "body": {
+        "id": "req_r6",
+        "retryOfRunId": "run_cycle_a",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_51fff0a6fab5"
+      },
+      "response": {
+        "ok": false,
+        "error": "codevalanche_native_coordination_retry_lineage_invalid"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "retry_bad_parent",
+      "body": {
+        "id": "req_r7",
+        "retryOfRunId": "run_bad_parent",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_retry"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_003b53b29c54"
+      },
+      "response": {
+        "ok": false,
+        "error": "codevalanche_native_coordination_retry_lineage_invalid"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "retry_no_conversation",
+      "body": {
+        "id": "req_r8",
+        "retryOfRunId": "run_prior",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_4aa392afa920"
+      },
+      "response": {
+        "ok": false,
+        "error": "codevalanche_native_coordination_retry_lineage_scope_mismatch"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "queue_claim_invalid",
+      "body": {
+        "id": "req_q1",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_q",
+          "queueClaim": {
+            "rowId": "nope"
+          },
+          "queueRequest": {}
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_db8e7a6d9200"
+      },
+      "response": {
+        "ok": false,
+        "error": "workspace_prompt_queue_run_binding_mismatch"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "queue_claim_null",
+      "body": {
+        "id": "req_q2",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_q",
+          "queueClaim": null
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": "unset",
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_9b17926b7fa2"
+      },
+      "response": {
+        "ok": false,
+        "error": "workspace_prompt_queue_run_binding_mismatch"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "admission_queue_claim_active",
+      "body": {
+        "id": "req_a1",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_a"
+        }
+      },
+      "raw": null,
+      "script": {
+        "ok": false,
+        "error": "codevalanche_desktop_conversation_queue_claim_active"
+      },
+      "persist": true,
+      "attempt": "unset",
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_cce3fc7ccc46"
+      },
+      "response": {
+        "requestId": "req_a1",
+        "ok": false,
+        "error": "codevalanche_desktop_conversation_queue_claim_active"
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_a",
+        "requestId": "req_a1",
+        "payload": {
+          "action": "start_run",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_a"
+          },
+          "goal": "x",
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "req_a1",
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "admission_conflict",
+      "body": {
+        "id": "req_a2",
+        "admissionKey": "key_conflict",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_a"
+        }
+      },
+      "raw": null,
+      "script": {
+        "ok": false,
+        "runId": "run_existing",
+        "error": "start_request_conflict"
+      },
+      "persist": true,
+      "attempt": "unset",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_e07d97694c38"
+      },
+      "response": {
+        "requestId": "req_a2",
+        "ok": false,
+        "runId": "run_existing",
+        "error": "start_request_conflict"
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_a",
+        "requestId": "req_a2",
+        "payload": {
+          "action": "start_run",
+          "admissionKey": "key_conflict",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_a"
+          },
+          "goal": "x",
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "admission_4310a22ade2b321cc549035cbfb49cfa88faf7ebf54fc72999080555a3235ba2",
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "admission_refused",
+      "body": {
+        "id": "req_a3",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_a"
+        }
+      },
+      "raw": null,
+      "script": {
+        "ok": false,
+        "runId": null,
+        "error": "native_run_binding_mismatch"
+      },
+      "persist": true,
+      "attempt": "unset",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_b0f551829645"
+      },
+      "response": {
+        "requestId": "req_a3",
+        "ok": false,
+        "runId": null,
+        "error": "native_run_binding_mismatch"
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_a",
+        "requestId": "req_a3",
+        "payload": {
+          "action": "start_run",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_a"
+          },
+          "goal": "x",
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "req_a3",
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "prompt_not_persisted",
+      "body": {
+        "id": "req_p1",
+        "goal": "Persist me",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_p"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": false,
+      "attempt": "unset",
+      "status": 500,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_d67ecb008046"
+      },
+      "response": {
+        "ok": false,
+        "runId": "run_started_11",
+        "error": "codevalanche_desktop_accepted_prompt_not_persisted"
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_p",
+        "requestId": "req_p1",
+        "payload": {
+          "action": "start_run",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_p"
+          },
+          "goal": "Persist me",
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "req_p1",
+      "persisted": {
+        "state": {
+          "runId": "run_started_11",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_p"
+          }
+        },
+        "options": {
+          "acceptedPromptOnly": true,
+          "prompt": "Persist me"
+        }
+      },
+      "executed": [
+        {
+          "runId": "run_started_11",
+          "id": "req_p1:reap",
+          "payload": {
+            "action": "finish_run",
+            "reason": "codevalanche_desktop_accepted_prompt_not_persisted"
+          }
+        }
+      ]
+    },
+    {
+      "label": "recovery_no_attempt",
+      "body": {
+        "id": "req_rec1",
+        "admissionKey": "recovery-continue:run_interrupted:0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_rec"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": null,
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_79cf94b5e200"
+      },
+      "response": {
+        "requestId": "req_rec1",
+        "ok": false,
+        "runId": null,
+        "error": "recovery_attempt_cancelled"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "recovery_attempt_matches",
+      "body": {
+        "id": "req_rec2",
+        "admissionKey": "recovery-continue:run_interrupted:0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_rec"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": {},
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_8e1a973ee721"
+      },
+      "response": {
+        "requestId": "req_rec2",
+        "ok": true,
+        "runId": "run_started_12",
+        "state": {
+          "runId": "run_started_12",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_rec"
+          }
+        }
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": "conv_rec",
+        "requestId": "req_rec2",
+        "payload": {
+          "action": "start_run",
+          "admissionKey": "recovery-continue:run_interrupted:0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_rec"
+          },
+          "goal": "x",
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "admission_322139c9e120b600a816421293c59daeca497ad3924ec0c00b1057d0d1de0627",
+      "persisted": {
+        "state": {
+          "runId": "run_started_12",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>",
+            "conversationId": "conv_rec"
+          }
+        },
+        "options": {
+          "acceptedPromptOnly": true,
+          "prompt": "x"
+        }
+      },
+      "executed": []
+    },
+    {
+      "label": "recovery_attempt_stopped",
+      "body": {
+        "id": "req_rec3",
+        "admissionKey": "recovery-continue:run_interrupted:0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_rec"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": {
+        "stopRequestedAt": "2026-10-29T10:00:00.000Z"
+      },
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_cb023ac1c932"
+      },
+      "response": {
+        "requestId": "req_rec3",
+        "ok": false,
+        "runId": null,
+        "error": "recovery_attempt_cancelled"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "recovery_attempt_other_key",
+      "body": {
+        "id": "req_rec4",
+        "admissionKey": "recovery-continue:run_interrupted:0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>",
+          "conversationId": "conv_rec"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": {
+        "decision": "repeat"
+      },
+      "status": 409,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_2e0f4736d72f"
+      },
+      "response": {
+        "requestId": "req_rec4",
+        "ok": false,
+        "runId": null,
+        "error": "recovery_attempt_cancelled"
+      },
+      "admission": null,
+      "admissionRequestId": null,
+      "persisted": null,
+      "executed": []
+    },
+    {
+      "label": "recovery_no_conversation",
+      "body": {
+        "id": "req_rec5",
+        "admissionKey": "recovery-continue:run_interrupted:0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+        "goal": "x",
+        "workspace": {
+          "id": "<WS>",
+          "rootRef": "local:<ROOT>"
+        }
+      },
+      "raw": null,
+      "script": null,
+      "persist": true,
+      "attempt": {},
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store, max-age=0",
+        "content-type": "application/json",
+        "x-request-id": "req_f24566e3cde0"
+      },
+      "response": {
+        "requestId": "req_rec5",
+        "ok": true,
+        "runId": "run_started_13",
+        "state": {
+          "runId": "run_started_13",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>"
+          }
+        }
+      },
+      "admission": {
+        "workspaceId": "<WS>",
+        "conversationId": null,
+        "requestId": "req_rec5",
+        "payload": {
+          "action": "start_run",
+          "admissionKey": "recovery-continue:run_interrupted:0b6f3d4e-8c1a-4f2b-9d3e-5a6b7c8d9e0f",
+          "actor": {
+            "id": "runs-start-owner",
+            "kind": "local_user"
+          },
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>"
+          },
+          "goal": "x",
+          "retryOfRunId": null
+        }
+      },
+      "admissionRequestId": "admission_f048373fc05d316c8b773b60304f7971d20c0b5f163b1d470d13cd2b78054ae6",
+      "persisted": {
+        "state": {
+          "runId": "run_started_13",
+          "workspace": {
+            "id": "<WS>",
+            "rootRef": "local:<ROOT>"
+          }
+        },
+        "options": {
+          "acceptedPromptOnly": true,
+          "prompt": "x"
+        }
+      },
+      "executed": []
+    }
+  ]
+}

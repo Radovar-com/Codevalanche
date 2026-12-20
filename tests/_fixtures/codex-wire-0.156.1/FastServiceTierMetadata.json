@@ -1,0 +1,14 @@
+{
+  "source": "L0/protocol/bundled-models.json, public model metadata",
+  "modelId": "gpt-6-astra",
+  "additionalSpeedTiers": [
+    "fast"
+  ],
+  "serviceTiers": [
+    {
+      "id": "priority",
+      "name": "Fast",
+      "description": "2x speed, increased usage"
+    }
+  ]
+}

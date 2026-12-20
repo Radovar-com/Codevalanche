@@ -1,0 +1,369 @@
+//! The filesystem primitives of the configured-connection stores, with the
+//! checks Node's stores make: no link, a real directory (its realpath is its
+//! own path), one hard link, and the same file before and after a read.
+use super::ojson::{self, J};
+use std::{
+    fs::{self, File, OpenOptions},
+    io::{Read, Write},
+    path::{Component, Path, PathBuf},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+/// What `lstatSync(path, { bigint: true })` told the stores.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stat {
+    pub dev: u64,
+    pub ino: u64,
+    pub nlink: u64,
+    pub size: u64,
+    pub mtime_ms: i128,
+    pub file: bool,
+    pub dir: bool,
+    pub link: bool,
+}
+
+#[cfg(unix)]
+fn stat_of(metadata: &fs::Metadata) -> Stat {
+    use std::os::unix::fs::MetadataExt;
+    Stat {
+        dev: metadata.dev(),
+        ino: metadata.ino(),
+        nlink: metadata.nlink(),
+        size: metadata.len(),
+        mtime_ms: i128::from(metadata.mtime()) * 1000 + i128::from(metadata.mtime_nsec()) / 1_000_000,
+        file: metadata.is_file(),
+        dir: metadata.is_dir(),
+        link: metadata.file_type().is_symlink(),
+    }
+}
+
+#[cfg(windows)]
+fn handle_info(file: &File) -> std::io::Result<windows_sys::Win32::Storage::FileSystem::BY_HANDLE_FILE_INFORMATION> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION};
+    let mut information = std::mem::MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::uninit();
+    // SAFETY: The File owns a live handle; the call fills one sized record.
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), information.as_mut_ptr()) } == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: The call above succeeded and initialised the record.
+    let information = unsafe { information.assume_init() };
+    Ok(information)
+}
+
+/// A tree walk only needs the kind and link count. Read them from one
+/// no-follow handle, without an extra path lookup for size and timestamps.
+#[cfg(windows)]
+pub(crate) fn single_entry_is_directory(path: &Path) -> std::io::Result<bool> {
+    use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT};
+    let info = handle_info(&open_for_stat(path)?)?;
+    let dir = info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0;
+    if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 || (!dir && info.nNumberOfLinks != 1) {
+        return Err(std::io::ErrorKind::InvalidData.into());
+    }
+    Ok(dir)
+}
+
+#[cfg(unix)]
+pub(crate) fn single_entry_is_directory(path: &Path) -> std::io::Result<bool> {
+    let stat = lstat(path)?;
+    if stat.link || (stat.file && stat.nlink != 1) {
+        return Err(std::io::ErrorKind::InvalidData.into());
+    }
+    Ok(stat.dir)
+}
+
+#[cfg(windows)]
+fn stat_of_handle(file: &File, metadata: &fs::Metadata) -> std::io::Result<Stat> {
+    let information = handle_info(file)?;
+    let modified = metadata
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_millis() as i128);
+    Ok(Stat {
+        dev: u64::from(information.dwVolumeSerialNumber),
+        ino: (u64::from(information.nFileIndexHigh) << 32) | u64::from(information.nFileIndexLow),
+        nlink: u64::from(information.nNumberOfLinks),
+        size: metadata.len(),
+        mtime_ms: modified,
+        file: metadata.is_file(),
+        dir: metadata.is_dir(),
+        link: metadata.file_type().is_symlink() || information.dwFileAttributes & 0x400 != 0,
+    })
+}
+
+#[cfg(windows)]
+fn open_for_stat(path: &Path) -> std::io::Result<File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    OpenOptions::new()
+        .read(true)
+        // FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT
+        .custom_flags(0x0200_0000 | 0x0020_0000)
+        .open(path)
+}
+
+pub fn lstat(path: &Path) -> std::io::Result<Stat> {
+    #[cfg(unix)]
+    {
+        fs::symlink_metadata(path).map(|m| stat_of(&m))
+    }
+    #[cfg(windows)]
+    {
+        let metadata = fs::symlink_metadata(path)?;
+        let file = open_for_stat(path)?;
+        stat_of_handle(&file, &metadata)
+    }
+}
+
+pub fn fstat(file: &File) -> std::io::Result<Stat> {
+    let metadata = file.metadata()?;
+    #[cfg(unix)]
+    {
+        Ok(stat_of(&metadata))
+    }
+    #[cfg(windows)]
+    {
+        stat_of_handle(file, &metadata)
+    }
+}
+
+/// `path.resolve` of an absolute path: no `.`, no `..`, no doubled separators.
+pub fn resolve(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::Prefix(_) | Component::RootDir => out.push(component.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if out.parent().is_some() {
+                    out.pop();
+                }
+            }
+            Component::Normal(name) => out.push(name),
+        }
+    }
+    out
+}
+
+/// `path.join(base, name)`: the normalised path.
+pub fn join(base: &Path, name: &str) -> PathBuf {
+    resolve(&base.join(name))
+}
+
+fn same_path(left: &Path, right: &Path) -> bool {
+    if cfg!(windows) {
+        left.to_string_lossy().to_lowercase() == right.to_string_lossy().to_lowercase()
+    } else {
+        left == right
+    }
+}
+
+pub(crate) fn realpath(path: &Path) -> std::io::Result<PathBuf> {
+    let real = fs::canonicalize(path)?;
+    #[cfg(windows)]
+    {
+        let text = real.to_string_lossy().into_owned();
+        if let Some(rest) = text.strip_prefix(r"\\?\") {
+            if !rest.starts_with("UNC\\") {
+                return Ok(PathBuf::from(rest));
+            }
+        }
+    }
+    Ok(real)
+}
+
+/// A directory that is not a link and whose realpath is its own path.
+pub fn real_directory(directory: &Path) -> bool {
+    let Ok(stat) = lstat(directory) else { return false };
+    stat.dir && !stat.link && realpath(directory).is_ok_and(|real| same_path(&real, &resolve(directory)))
+}
+
+/// `lstat` found nothing at all (`ENOENT`); any other failure is an error.
+pub fn exists(path: &Path) -> Result<bool, ()> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(_) => Err(()),
+    }
+}
+
+pub fn open_nofollow(path: &Path) -> std::io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.custom_flags(0x0020_0000);
+    }
+    options.open(path)
+}
+
+/// The JSON of a single-link regular file no larger than `max` bytes, read from
+/// the descriptor it was opened as and unchanged since it was first looked at.
+pub fn read_json_file(path: &Path, max: u64) -> Result<J, ()> {
+    let before = lstat(path).map_err(|_| ())?;
+    if !before.file || before.link || before.nlink != 1 || before.size > max {
+        return Err(());
+    }
+    let mut file = open_nofollow(path).map_err(|_| ())?;
+    let opened = fstat(&file).map_err(|_| ())?;
+    if opened.dev != before.dev || opened.ino != before.ino || opened.nlink != 1 {
+        return Err(());
+    }
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes).map_err(|_| ())?;
+    let value = ojson::parse_wtf(&String::from_utf8_lossy(&bytes)).ok_or(())?;
+    let after = lstat(path).map_err(|_| ())?;
+    if after.dev != opened.dev || after.ino != opened.ino || after.nlink != 1 {
+        return Err(());
+    }
+    Ok(value)
+}
+
+/// `openSync(path, "wx", 0o600)`.
+pub fn create_exclusive(path: &Path) -> std::io::Result<File> {
+    codevalanche_fs_journal::atomic::create_new_private_handle(path)
+}
+
+/// `writeExclusive`: the bytes, flushed, in a file nobody else created.
+pub fn write_exclusive(path: &Path, bytes: &[u8]) -> Result<(), ()> {
+    let mut file = create_exclusive(path).map_err(|_| ())?;
+    file.write_all(bytes).map_err(|_| ())?;
+    file.sync_all().map_err(|_| ())
+}
+
+/// `ensureCodevalancheDesktopPrivateDirectory`.
+pub fn ensure_private_directory(directory: &Path) -> Result<PathBuf, ()> {
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(directory).map_err(|_| ())?;
+    let before = lstat(directory).map_err(|_| ())?;
+    if !before.dir || before.link {
+        return Err(());
+    }
+    let canonical = realpath(directory).map_err(|_| ())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&canonical, fs::Permissions::from_mode(0o700)).map_err(|_| ())?;
+    }
+    #[cfg(windows)]
+    codevalanche_claude_permission_bridge::harden_private_directory(&canonical).map_err(|_| ())?;
+    let after = lstat(directory).map_err(|_| ())?;
+    if !after.dir || after.link || after.dev != before.dev || after.ino != before.ino {
+        return Err(());
+    }
+    Ok(canonical)
+}
+
+pub fn now_ms() -> i128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i128)
+}
+
+/// `process.kill(pid, 0)` found a process, or failed for a reason other than
+/// "no such process".
+pub fn pid_alive(pid: f64) -> bool {
+    if pid == f64::from(std::process::id()) {
+        return true;
+    }
+    if pid > f64::from(i32::MAX) {
+        return true;
+    }
+    #[cfg(unix)]
+    {
+        // SAFETY: Signal 0 only checks that the process exists.
+        let result = unsafe { libc::kill(pid as libc::pid_t, 0) };
+        result == 0 || std::io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH)
+    }
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::{
+            Foundation::{CloseHandle, GetLastError, ERROR_INVALID_PARAMETER},
+            System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
+        };
+        // SAFETY: Plain handle calls; the handle is closed before returning.
+        unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid as u32);
+            if handle.is_null() {
+                return GetLastError() != ERROR_INVALID_PARAMETER;
+            }
+            let mut code = 0u32;
+            let known = GetExitCodeProcess(handle, &mut code);
+            CloseHandle(handle);
+            known == 0 || code == 259
+        }
+    }
+}
+
+/// An ownerless lock (written before owners were recorded) older than this has no live holder.
+const OWNERLESS_LOCK_ABANDONED_MS: i128 = 30_000;
+
+/// `removeAbandonedLock`: only the exact file judged abandoned.
+fn remove_abandoned_lock(path: &Path) -> bool {
+    let attempt = || -> Option<bool> {
+        let seen = lstat(path).ok()?;
+        if !seen.file || seen.nlink != 1 {
+            return Some(false);
+        }
+        let text = String::from_utf8_lossy(&fs::read(path).ok()?).into_owned();
+        let token = crate::trim_ecma(&text);
+        let pid = crate::wire::number(token.split(':').next().unwrap_or(""));
+        if pid.is_finite() && pid.fract() == 0.0 && pid > 0.0 {
+            // A token that names a live holder keeps its lock.
+            if pid_alive(pid) {
+                return Some(false);
+            }
+        } else if now_ms() - seen.mtime_ms <= OWNERLESS_LOCK_ABANDONED_MS {
+            return Some(false);
+        }
+        let current = lstat(path).ok()?;
+        if current.dev != seen.dev || current.ino != seen.ino {
+            return Some(false);
+        }
+        fs::remove_file(path).ok()?;
+        Some(true)
+    };
+    attempt().unwrap_or(false)
+}
+
+/// `openOwnedLock`: an exclusive create of a lock that names its holder. Only
+/// an abandoned one is taken over, and only once.
+pub fn open_owned_lock(path: &Path) -> Result<File, &'static str> {
+    for attempt in 0.. {
+        match create_exclusive(path) {
+            Ok(mut file) => {
+                let token = format!("{}:{}:{}\n", std::process::id(), now_ms(), uuid::Uuid::new_v4());
+                let _ = file.write_all(token.as_bytes());
+                return Ok(file);
+            }
+            Err(error) => {
+                if attempt > 0 || error.kind() != std::io::ErrorKind::AlreadyExists || !remove_abandoned_lock(path) {
+                    return Err("managed_configuration_pending");
+                }
+            }
+        }
+    }
+    Err("managed_configuration_pending")
+}
+
+/// Drop the lock file only if it is still the one this holder created.
+pub fn remove_if_owned(path: &Path, owned: &Stat) {
+    if let Ok(current) = lstat(path) {
+        if current.dev == owned.dev && current.ino == owned.ino && current.nlink == 1 {
+            let _ = fs::remove_file(path);
+        }
+    }
+}

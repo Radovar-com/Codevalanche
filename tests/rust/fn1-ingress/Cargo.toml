@@ -1,0 +1,22 @@
+[package]
+name = "fn1-ingress-contracts"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+astra129-demand = { path = "../astra129-demand", features = ["native-route-test-hooks"] }
+codevalanche-projects = { path = "../../../desktop/native/rust/codevalanche-projects" }
+http = "1"
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+url = "2"
+
+[lib]
+name = "codevalanche_desktop_shell"
+test = false
+doctest = false
+

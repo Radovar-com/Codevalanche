@@ -1,0 +1,141 @@
+{
+  "enqueue": {
+    "kind": "enqueue",
+    "conversationId": "default",
+    "expectedGeneration": "pqg_0",
+    "expectedSequence": 0,
+    "idempotencyKey": "one",
+    "priority": "back",
+    "payload": {
+      "id": "p",
+      "body": "hello",
+      "createdAt": "2026-10-29T00:00:00.000Z",
+      "attachments": [],
+      "modelId": "model",
+      "reasoningEffort": null,
+      "mode": "write"
+    }
+  },
+  "claim": {
+    "kind": "claim",
+    "conversationId": "default",
+    "expectedGeneration": "pqg_0",
+    "expectedSequence": 1,
+    "idempotencyKey": "claim",
+    "claimantId": "client",
+    "claimId": "claim",
+    "rowId": "pqr_f5416899-a407-485d-8320-4003374991b3"
+  },
+  "afterEnqueue": {
+    "draftTransfer": null,
+    "draftTransferReceipts": [],
+    "materializationOrigin": null,
+    "version": 6,
+    "workspaceId": "cws_97177747-61a5-4a5c-b7a8-b8a72d7e07e7",
+    "conversationId": "default",
+    "queueGeneration": "pqg_0",
+    "sequence": 1,
+    "rows": [
+      {
+        "rowId": "pqr_f5416899-a407-485d-8320-4003374991b3",
+        "revision": 1,
+        "snapshotSha256": "ea8d5b33029963454cf3a687d95824ee78887462c0132db88d9201b95fc9e097",
+        "actor": "local-user",
+        "createdAt": "2026-10-29T04:27:22.093Z",
+        "updatedAt": "2026-10-29T04:27:22.093Z",
+        "idempotencyKey": "one",
+        "delivery": {
+          "state": "pending"
+        },
+        "payload": {
+          "id": "p",
+          "body": "hello",
+          "createdAt": "2026-10-29T00:00:00.000Z",
+          "attachments": [],
+          "modelId": "model",
+          "reasoningEffort": null,
+          "mode": "write"
+        }
+      }
+    ],
+    "dispatchPaused": false,
+    "appliedRequests": [
+      {
+        "idempotencyKey": "one",
+        "requestSha256": "0b8da0191fcabd770c277826c8d384498a5602c55a600ec6f536b5e31e46f742",
+        "intentKind": "enqueue",
+        "sequence": 1,
+        "outcomeSha256": "c854767c07f8a1f5a6395b285a69301d98481146c09b4927dc70668942132a6b",
+        "appliedAt": "2026-10-29T04:27:22.093Z"
+      }
+    ],
+    "migration": null,
+    "pathMigration": null,
+    "legacyConflict": null,
+    "updatedAt": "2026-10-29T04:27:22.093Z"
+  },
+  "afterClaim": {
+    "draftTransfer": null,
+    "draftTransferReceipts": [],
+    "materializationOrigin": null,
+    "version": 6,
+    "workspaceId": "cws_97177747-61a5-4a5c-b7a8-b8a72d7e07e7",
+    "conversationId": "default",
+    "queueGeneration": "pqg_0",
+    "sequence": 2,
+    "rows": [
+      {
+        "rowId": "pqr_f5416899-a407-485d-8320-4003374991b3",
+        "revision": 2,
+        "snapshotSha256": "ea8d5b33029963454cf3a687d95824ee78887462c0132db88d9201b95fc9e097",
+        "actor": "local-user",
+        "createdAt": "2026-10-29T04:27:22.093Z",
+        "updatedAt": "2026-10-29T04:27:22.122Z",
+        "idempotencyKey": "one",
+        "delivery": {
+          "state": "claimed",
+          "claimId": "claim",
+          "claimantId": "client",
+          "claimedAt": "2026-10-29T04:27:22.122Z",
+          "leaseExpiresAt": "2026-10-29T04:28:22.122Z",
+          "startedAt": null,
+          "serverRunId": null,
+          "serverRunKind": null
+        },
+        "payload": {
+          "id": "p",
+          "body": "hello",
+          "createdAt": "2026-10-29T00:00:00.000Z",
+          "attachments": [],
+          "modelId": "model",
+          "reasoningEffort": null,
+          "mode": "write"
+        }
+      }
+    ],
+    "dispatchPaused": false,
+    "appliedRequests": [
+      {
+        "idempotencyKey": "one",
+        "requestSha256": "0b8da0191fcabd770c277826c8d384498a5602c55a600ec6f536b5e31e46f742",
+        "intentKind": "enqueue",
+        "sequence": 1,
+        "outcomeSha256": "c854767c07f8a1f5a6395b285a69301d98481146c09b4927dc70668942132a6b",
+        "appliedAt": "2026-10-29T04:27:22.093Z"
+      },
+      {
+        "idempotencyKey": "claim",
+        "requestSha256": "dae59ba74468f60b64369d0ac0901433256dac60368659d052967afd93b95756",
+        "intentKind": "claim",
+        "rowId": "pqr_f5416899-a407-485d-8320-4003374991b3",
+        "sequence": 2,
+        "outcomeSha256": "9ed04f2d4ddb4abbad1d83b0b2b31bedfe94beef4d5457b3d8e56277d77e0438",
+        "appliedAt": "2026-10-29T04:27:22.122Z"
+      }
+    ],
+    "migration": null,
+    "pathMigration": null,
+    "legacyConflict": null,
+    "updatedAt": "2026-10-29T04:27:22.122Z"
+  }
+}

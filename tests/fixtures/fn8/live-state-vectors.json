@@ -1,0 +1,673 @@
+{
+  "generatedBy": "scripts/fn8/generate-live-state-vectors.mts",
+  "node": "v24.18.1",
+  "localeEnv": {
+    "LC_ALL": null,
+    "LC_MESSAGES": null,
+    "LANG": null,
+    "TZ": null
+  },
+  "packageVersion": "1.1.1",
+  "vectors": [
+    {
+      "name": "native owner, kernel override, profile",
+      "env": {
+        "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH": "<ROOT>/kernel/codevalanche-native-host",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/profile",
+        "CODEVALANCHE_DESKTOP_CURRENT_VERSION": "1.0.1",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<ROOT>/profile/agent-events",
+        "CODEVALANCHE_NATIVE_AGENT_RUNTIME_OWNER": "rust",
+        "CODEVALANCHE_DESKTOP_RUST_AGENT_RUNTIME": "1",
+        "CODEVALANCHE_DESKTOP_RUST_NATIVE_ROUTES": "1"
+      },
+      "files": [
+        "kernel/codevalanche-native-host"
+      ],
+      "cwd": "app",
+      "node": {
+        "journalPreparation": "not_started",
+        "journalOwner": "rust",
+        "phoneCompanionRemoteDisabled": false,
+        "icuProfile": {
+          "protocolVersion": 1,
+          "runtime": {
+            "node": "v24.18.1",
+            "icu": "78.3",
+            "unicode": "17.0",
+            "cldr": "48.0",
+            "tz": "2026b"
+          },
+          "collator": {
+            "locale": "en-US",
+            "usage": "sort",
+            "sensitivity": "variant",
+            "ignorePunctuation": false,
+            "collation": "default",
+            "numeric": false,
+            "caseFirst": "false"
+          },
+          "kernelHostPath": "<ROOT>/kernel/codevalanche-native-host",
+          "releaseHistory": {
+            "cwd": "<ROOT>/app",
+            "currentVersion": "1.0.1",
+            "currentVersionUnits": [
+              49,
+              46,
+              48,
+              46,
+              49
+            ],
+            "userDataDir": "<ROOT>/profile",
+            "datePresentation": {
+              "months": [
+                "January {day}, {year}",
+                "February {day}, {year}",
+                "March {day}, {year}",
+                "April {day}, {year}",
+                "May {day}, {year}",
+                "June {day}, {year}",
+                "July {day}, {year}",
+                "August {day}, {year}",
+                "September {day}, {year}",
+                "October {day}, {year}",
+                "November {day}, {year}",
+                "December {day}, {year}"
+              ],
+              "digits": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ],
+              "timeZone": "UTC"
+            }
+          },
+          "usage": {
+            "ledgerRootPath": "<ROOT>/profile/ai-usage-ledger"
+          }
+        }
+      }
+    },
+    {
+      "name": "node owner journal",
+      "env": {
+        "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH": "<ROOT>/kernel/codevalanche-native-host",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/profile",
+        "CODEVALANCHE_DESKTOP_CURRENT_VERSION": "1.0.1",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<ROOT>/profile/agent-events"
+      },
+      "files": [
+        "kernel/codevalanche-native-host"
+      ],
+      "cwd": "app",
+      "node": {
+        "journalPreparation": "not_started",
+        "journalOwner": "node",
+        "phoneCompanionRemoteDisabled": false,
+        "icuProfile": {
+          "protocolVersion": 1,
+          "runtime": {
+            "node": "v24.18.1",
+            "icu": "78.3",
+            "unicode": "17.0",
+            "cldr": "48.0",
+            "tz": "2026b"
+          },
+          "collator": {
+            "locale": "en-US",
+            "usage": "sort",
+            "sensitivity": "variant",
+            "ignorePunctuation": false,
+            "collation": "default",
+            "numeric": false,
+            "caseFirst": "false"
+          },
+          "kernelHostPath": "<ROOT>/kernel/codevalanche-native-host",
+          "releaseHistory": {
+            "cwd": "<ROOT>/app",
+            "currentVersion": "1.0.1",
+            "currentVersionUnits": [
+              49,
+              46,
+              48,
+              46,
+              49
+            ],
+            "userDataDir": "<ROOT>/profile",
+            "datePresentation": {
+              "months": [
+                "January {day}, {year}",
+                "February {day}, {year}",
+                "March {day}, {year}",
+                "April {day}, {year}",
+                "May {day}, {year}",
+                "June {day}, {year}",
+                "July {day}, {year}",
+                "August {day}, {year}",
+                "September {day}, {year}",
+                "October {day}, {year}",
+                "November {day}, {year}",
+                "December {day}, {year}"
+              ],
+              "digits": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ],
+              "timeZone": "UTC"
+            }
+          },
+          "usage": {
+            "ledgerRootPath": "<ROOT>/profile/ai-usage-ledger"
+          }
+        }
+      }
+    },
+    {
+      "name": "journal root blank",
+      "env": {
+        "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH": "<ROOT>/kernel/codevalanche-native-host",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/profile",
+        "CODEVALANCHE_DESKTOP_CURRENT_VERSION": "1.0.1",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": " \t",
+        "CODEVALANCHE_NATIVE_AGENT_RUNTIME_OWNER": "rust",
+        "CODEVALANCHE_DESKTOP_RUST_AGENT_RUNTIME": "1",
+        "CODEVALANCHE_DESKTOP_RUST_NATIVE_ROUTES": "1"
+      },
+      "files": [
+        "kernel/codevalanche-native-host"
+      ],
+      "cwd": "app",
+      "node": {
+        "journalPreparation": null,
+        "journalOwner": null,
+        "phoneCompanionRemoteDisabled": false,
+        "icuProfile": {
+          "protocolVersion": 1,
+          "runtime": {
+            "node": "v24.18.1",
+            "icu": "78.3",
+            "unicode": "17.0",
+            "cldr": "48.0",
+            "tz": "2026b"
+          },
+          "collator": {
+            "locale": "en-US",
+            "usage": "sort",
+            "sensitivity": "variant",
+            "ignorePunctuation": false,
+            "collation": "default",
+            "numeric": false,
+            "caseFirst": "false"
+          },
+          "kernelHostPath": "<ROOT>/kernel/codevalanche-native-host",
+          "releaseHistory": {
+            "cwd": "<ROOT>/app",
+            "currentVersion": "1.0.1",
+            "currentVersionUnits": [
+              49,
+              46,
+              48,
+              46,
+              49
+            ],
+            "userDataDir": "<ROOT>/profile",
+            "datePresentation": {
+              "months": [
+                "January {day}, {year}",
+                "February {day}, {year}",
+                "March {day}, {year}",
+                "April {day}, {year}",
+                "May {day}, {year}",
+                "June {day}, {year}",
+                "July {day}, {year}",
+                "August {day}, {year}",
+                "September {day}, {year}",
+                "October {day}, {year}",
+                "November {day}, {year}",
+                "December {day}, {year}"
+              ],
+              "digits": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ],
+              "timeZone": "UTC"
+            }
+          },
+          "usage": {
+            "ledgerRootPath": "<ROOT>/profile/ai-usage-ledger"
+          }
+        }
+      }
+    },
+    {
+      "name": "accounts mode",
+      "env": {
+        "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH": "<ROOT>/kernel/codevalanche-native-host",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/profile",
+        "CODEVALANCHE_DESKTOP_CURRENT_VERSION": "1.0.1",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<ROOT>/profile/agent-events",
+        "CODEVALANCHE_NATIVE_AGENT_RUNTIME_OWNER": "rust",
+        "CODEVALANCHE_DESKTOP_RUST_AGENT_RUNTIME": "1",
+        "CODEVALANCHE_DESKTOP_RUST_NATIVE_ROUTES": "1",
+        "CODEVALANCHE_SERVICE_MODE": "accounts"
+      },
+      "files": [
+        "kernel/codevalanche-native-host"
+      ],
+      "cwd": "app",
+      "node": {
+        "journalPreparation": null,
+        "journalOwner": null,
+        "phoneCompanionRemoteDisabled": false,
+        "icuProfile": {
+          "protocolVersion": 1,
+          "runtime": {
+            "node": "v24.18.1",
+            "icu": "78.3",
+            "unicode": "17.0",
+            "cldr": "48.0",
+            "tz": "2026b"
+          },
+          "collator": {
+            "locale": "en-US",
+            "usage": "sort",
+            "sensitivity": "variant",
+            "ignorePunctuation": false,
+            "collation": "default",
+            "numeric": false,
+            "caseFirst": "false"
+          },
+          "kernelHostPath": "<ROOT>/kernel/codevalanche-native-host",
+          "releaseHistory": {
+            "cwd": "<ROOT>/app",
+            "currentVersion": "1.0.1",
+            "currentVersionUnits": [
+              49,
+              46,
+              48,
+              46,
+              49
+            ],
+            "userDataDir": "<ROOT>/profile",
+            "datePresentation": {
+              "months": [
+                "January {day}, {year}",
+                "February {day}, {year}",
+                "March {day}, {year}",
+                "April {day}, {year}",
+                "May {day}, {year}",
+                "June {day}, {year}",
+                "July {day}, {year}",
+                "August {day}, {year}",
+                "September {day}, {year}",
+                "October {day}, {year}",
+                "November {day}, {year}",
+                "December {day}, {year}"
+              ],
+              "digits": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ],
+              "timeZone": "UTC"
+            }
+          },
+          "usage": {
+            "ledgerRootPath": "<ROOT>/profile/ai-usage-ledger"
+          }
+        }
+      }
+    },
+    {
+      "name": "native owner but backend forced to node",
+      "env": {
+        "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH": "<ROOT>/kernel/codevalanche-native-host",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/profile",
+        "CODEVALANCHE_DESKTOP_CURRENT_VERSION": "1.0.1",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<ROOT>/profile/agent-events",
+        "CODEVALANCHE_NATIVE_AGENT_RUNTIME_OWNER": "rust",
+        "CODEVALANCHE_DESKTOP_RUST_AGENT_RUNTIME": "1",
+        "CODEVALANCHE_DESKTOP_RUST_NATIVE_ROUTES": "1",
+        "CODEVALANCHE_DESKTOP_API_BACKEND": "node"
+      },
+      "files": [
+        "kernel/codevalanche-native-host"
+      ],
+      "cwd": "app",
+      "node": {
+        "journalPreparation": "not_started",
+        "journalOwner": "node",
+        "phoneCompanionRemoteDisabled": false,
+        "icuProfile": null
+      }
+    },
+    {
+      "name": "relative ledger root and padded override",
+      "env": {
+        "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH": " <ROOT>/kernel/codevalanche-native-host ",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/profile",
+        "CODEVALANCHE_DESKTOP_CURRENT_VERSION": "1.0.1",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<ROOT>/profile/agent-events",
+        "CODEVALANCHE_NATIVE_AGENT_RUNTIME_OWNER": "rust",
+        "CODEVALANCHE_DESKTOP_RUST_AGENT_RUNTIME": "1",
+        "CODEVALANCHE_DESKTOP_RUST_NATIVE_ROUTES": "1",
+        "AI_USAGE_LEDGER_ROOT": " ledger/../usage "
+      },
+      "files": [
+        "kernel/codevalanche-native-host"
+      ],
+      "cwd": "app/standalone",
+      "node": {
+        "journalPreparation": "not_started",
+        "journalOwner": "rust",
+        "phoneCompanionRemoteDisabled": false,
+        "icuProfile": {
+          "protocolVersion": 1,
+          "runtime": {
+            "node": "v24.18.1",
+            "icu": "78.3",
+            "unicode": "17.0",
+            "cldr": "48.0",
+            "tz": "2026b"
+          },
+          "collator": {
+            "locale": "en-US",
+            "usage": "sort",
+            "sensitivity": "variant",
+            "ignorePunctuation": false,
+            "collation": "default",
+            "numeric": false,
+            "caseFirst": "false"
+          },
+          "kernelHostPath": "<ROOT>/kernel/codevalanche-native-host",
+          "releaseHistory": {
+            "cwd": "<ROOT>/app/standalone",
+            "currentVersion": "1.0.1",
+            "currentVersionUnits": [
+              49,
+              46,
+              48,
+              46,
+              49
+            ],
+            "userDataDir": "<ROOT>/profile",
+            "datePresentation": {
+              "months": [
+                "January {day}, {year}",
+                "February {day}, {year}",
+                "March {day}, {year}",
+                "April {day}, {year}",
+                "May {day}, {year}",
+                "June {day}, {year}",
+                "July {day}, {year}",
+                "August {day}, {year}",
+                "September {day}, {year}",
+                "October {day}, {year}",
+                "November {day}, {year}",
+                "December {day}, {year}"
+              ],
+              "digits": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ],
+              "timeZone": "UTC"
+            }
+          },
+          "usage": {
+            "ledgerRootPath": "<ROOT>/app/standalone/usage"
+          }
+        }
+      }
+    },
+    {
+      "name": "override missing, packaged resources",
+      "env": {
+        "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH": "<ROOT>/missing/codevalanche-native-host",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/profile",
+        "CODEVALANCHE_DESKTOP_CURRENT_VERSION": "1.0.1",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<ROOT>/profile/agent-events",
+        "CODEVALANCHE_NATIVE_AGENT_RUNTIME_OWNER": "rust",
+        "CODEVALANCHE_DESKTOP_RUST_AGENT_RUNTIME": "1",
+        "CODEVALANCHE_DESKTOP_RUST_NATIVE_ROUTES": "1",
+        "CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH": "<ROOT>/resources"
+      },
+      "files": [
+        "resources/runtime/kernel-host/codevalanche-native-host"
+      ],
+      "cwd": "app",
+      "node": {
+        "journalPreparation": "not_started",
+        "journalOwner": "rust",
+        "phoneCompanionRemoteDisabled": false,
+        "icuProfile": {
+          "protocolVersion": 1,
+          "runtime": {
+            "node": "v24.18.1",
+            "icu": "78.3",
+            "unicode": "17.0",
+            "cldr": "48.0",
+            "tz": "2026b"
+          },
+          "collator": {
+            "locale": "en-US",
+            "usage": "sort",
+            "sensitivity": "variant",
+            "ignorePunctuation": false,
+            "collation": "default",
+            "numeric": false,
+            "caseFirst": "false"
+          },
+          "kernelHostPath": "<ROOT>/resources/runtime/kernel-host/codevalanche-native-host",
+          "releaseHistory": {
+            "cwd": "<ROOT>/app",
+            "currentVersion": "1.0.1",
+            "currentVersionUnits": [
+              49,
+              46,
+              48,
+              46,
+              49
+            ],
+            "userDataDir": "<ROOT>/profile",
+            "datePresentation": {
+              "months": [
+                "January {day}, {year}",
+                "February {day}, {year}",
+                "March {day}, {year}",
+                "April {day}, {year}",
+                "May {day}, {year}",
+                "June {day}, {year}",
+                "July {day}, {year}",
+                "August {day}, {year}",
+                "September {day}, {year}",
+                "October {day}, {year}",
+                "November {day}, {year}",
+                "December {day}, {year}"
+              ],
+              "digits": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ],
+              "timeZone": "UTC"
+            }
+          },
+          "usage": {
+            "ledgerRootPath": "<ROOT>/profile/ai-usage-ledger"
+          }
+        }
+      }
+    },
+    {
+      "name": "no kernel host anywhere",
+      "env": {
+        "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH": "<ROOT>/missing/codevalanche-native-host",
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "<ROOT>/profile",
+        "CODEVALANCHE_DESKTOP_CURRENT_VERSION": "1.0.1",
+        "CODEVALANCHE_AGENT_EVENT_LOG_ROOT": "<ROOT>/profile/agent-events",
+        "CODEVALANCHE_NATIVE_AGENT_RUNTIME_OWNER": "rust",
+        "CODEVALANCHE_DESKTOP_RUST_AGENT_RUNTIME": "1",
+        "CODEVALANCHE_DESKTOP_RUST_NATIVE_ROUTES": "1"
+      },
+      "files": [],
+      "cwd": "app",
+      "node": {
+        "journalPreparation": "not_started",
+        "journalOwner": "rust",
+        "phoneCompanionRemoteDisabled": false,
+        "icuProfile": null
+      }
+    },
+    {
+      "name": "no profile directory",
+      "env": {
+        "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH": "<ROOT>/kernel/codevalanche-native-host",
+        "CODEVALANCHE_DESKTOP_CURRENT_VERSION": "2.0.0-beta.1",
+        "CODEVALANCHE_NATIVE_AGENT_RUNTIME_OWNER": "rust",
+        "CODEVALANCHE_DESKTOP_RUST_AGENT_RUNTIME": "1",
+        "CODEVALANCHE_DESKTOP_RUST_NATIVE_ROUTES": "1"
+      },
+      "files": [
+        "kernel/codevalanche-native-host"
+      ],
+      "cwd": "app",
+      "node": {
+        "journalPreparation": null,
+        "journalOwner": null,
+        "phoneCompanionRemoteDisabled": false,
+        "icuProfile": {
+          "protocolVersion": 1,
+          "runtime": {
+            "node": "v24.18.1",
+            "icu": "78.3",
+            "unicode": "17.0",
+            "cldr": "48.0",
+            "tz": "2026b"
+          },
+          "collator": {
+            "locale": "en-US",
+            "usage": "sort",
+            "sensitivity": "variant",
+            "ignorePunctuation": false,
+            "collation": "default",
+            "numeric": false,
+            "caseFirst": "false"
+          },
+          "kernelHostPath": "<ROOT>/kernel/codevalanche-native-host",
+          "releaseHistory": {
+            "cwd": "<ROOT>/app",
+            "currentVersion": "2.0.0-beta.1",
+            "currentVersionUnits": [
+              50,
+              46,
+              48,
+              46,
+              48,
+              45,
+              98,
+              101,
+              116,
+              97,
+              46,
+              49
+            ],
+            "datePresentation": {
+              "months": [
+                "January {day}, {year}",
+                "February {day}, {year}",
+                "March {day}, {year}",
+                "April {day}, {year}",
+                "May {day}, {year}",
+                "June {day}, {year}",
+                "July {day}, {year}",
+                "August {day}, {year}",
+                "September {day}, {year}",
+                "October {day}, {year}",
+                "November {day}, {year}",
+                "December {day}, {year}"
+              ],
+              "digits": [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ],
+              "timeZone": "UTC"
+            }
+          },
+          "usage": {
+            "ledgerRootPath": "<ROOT>/app/.creator/ai-usage-ledger"
+          }
+        }
+      }
+    }
+  ],
+  "interactive": [
+    {
+      "attempt": "first",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": "{\"ok\":true,\"outcome\":\"marked\"}"
+    },
+    {
+      "attempt": "second",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": "{\"ok\":true,\"outcome\":\"already-marked\"}"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+//! Where the bridge listens (Maintainer's rule: local servers on 127.0.0.1; the LAN
+//! only with an identity a phone can pin).
+//!
+//! The shell starts the bridge only while phone access is ON; with access OFF
+//! there is no listener at all. Once started, the address depends on the TLS
+//! identity alone, exactly as host.mjs decides it: without a certificate there
+//! is nothing for a phone to pin, so binding the LAN would publish an
+//! unauthenticated plaintext port; that stays on loopback.
+
+use std::net::{IpAddr, Ipv4Addr};
+
+pub const LOOPBACK_HOST: &str = "127.0.0.1";
+pub const LAN_HOST: &str = "0.0.0.0";
+
+/// The default port (`DEFAULT_BRIDGE_PORT` in host.mjs and the shell).
+pub const DEFAULT_BRIDGE_PORT: u16 = 7788;
+
+/// host.mjs: `host = tlsMaterial ? "0.0.0.0" : "127.0.0.1"`.
+pub fn bind_host_for(has_tls: bool) -> &'static str {
+    if has_tls {
+        LAN_HOST
+    } else {
+        LOOPBACK_HOST
+    }
+}
+
+pub fn bind_address_for(has_tls: bool) -> IpAddr {
+    if has_tls {
+        IpAddr::V4(Ipv4Addr::UNSPECIFIED)
+    } else {
+        IpAddr::V4(Ipv4Addr::LOCALHOST)
+    }
+}
+
+/// `isLoopback` in start.mjs.
+pub fn is_loopback_host(host: &str) -> bool {
+    host.starts_with("127.") || host == "::1" || host == "localhost"
+}
+
+/// The operator launcher's rule (start.mjs, `CODEVALANCHE_BRIDGE_HOST`): an
+/// explicit address is honoured, but without TLS only a loopback one; the
+/// default is the LAN with TLS and loopback without.
+pub fn operator_bind_host(requested: Option<&str>, has_tls: bool) -> Result<String, &'static str> {
+    let host = requested
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| bind_host_for(has_tls).to_owned());
+    if !has_tls && !is_loopback_host(&host) {
+        return Err("bridge_lan_requires_tls");
+    }
+    Ok(host)
+}

@@ -1,0 +1,15 @@
+[package]
+name = "astra117-contained-guardian-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+[dependencies]
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+thiserror = "2"
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+[[test]]
+name = "guardian"
+path = "guardian.rs"

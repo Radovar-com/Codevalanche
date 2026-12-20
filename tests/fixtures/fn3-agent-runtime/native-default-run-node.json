@@ -1,0 +1,2592 @@
+{
+ "root": "/tmp/l5e-default-fixture",
+ "cases": [
+  {
+   "id": "describe",
+   "steps": [
+    {
+     "label": "an exact configured source, no model invented",
+     "fs": [
+      [
+       "account",
+       "claude-code",
+       "acct_0000000a",
+       "cvconn_00000105-0000-4000-8000-000000000105"
+      ],
+      [
+       "account",
+       "claude-code",
+       "acct_0000000b",
+       "cvconn_00000106-0000-4000-8000-000000000106"
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "mkdir",
+       "$ROOT/workspace",
+       493
+      ],
+      [
+       "write",
+       "$ROOT/official-cli-fixture.exe",
+       "fixture runtime, never executed",
+       493
+      ]
+     ],
+     "calls": [
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "codex",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000901-0000-4000-8000-000000000901",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "not-an-id",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "a native slot with no explicit home is not a default",
+     "fs": [
+      [
+       "identity",
+       "claude-primary",
+       "cvconn_00000110-0000-4000-8000-000000000110"
+      ]
+     ],
+     "calls": [
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000110-0000-4000-8000-000000000110",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    }
+   ],
+   "results": [
+    [
+     {
+      "ok": {
+       "kind": "agent_default",
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "driverId": "anthropic-cli",
+       "harnessId": "claude-code"
+      }
+     },
+     {
+      "ok": {
+       "kind": "agent_default",
+       "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+       "driverId": "anthropic-cli",
+       "harnessId": "claude-code"
+      }
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     }
+    ],
+    [
+     {
+      "ok": null
+     }
+    ]
+   ]
+  },
+  {
+   "id": "lease",
+   "steps": [
+    {
+     "label": "capture for each account",
+     "fs": [
+      [
+       "account",
+       "claude-code",
+       "acct_0000000a",
+       "cvconn_00000105-0000-4000-8000-000000000105"
+      ],
+      [
+       "account",
+       "claude-code",
+       "acct_0000000b",
+       "cvconn_00000106-0000-4000-8000-000000000106"
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "mkdir",
+       "$ROOT/workspace",
+       493
+      ],
+      [
+       "write",
+       "$ROOT/official-cli-fixture.exe",
+       "fixture runtime, never executed",
+       493
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "name": "a",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe",
+        "workspaceRoot": "$ROOT/workspace"
+       }
+      },
+      {
+       "call": "capture",
+       "name": "b",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe",
+        "workspaceRoot": "$ROOT/workspace"
+       }
+      },
+      {
+       "call": "assert",
+       "name": "a"
+      },
+      {
+       "call": "assert",
+       "name": "b"
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "options": {
+          "nativeSourceRef": "ns1_x"
+         }
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "harnessConnectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "nativeDefaultRef": "nd1_abc",
+         "configurationRevision": 3
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "a credential refresh keeps the lease usable",
+     "fs": [
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.credentials.json",
+       "refreshed opaque fixture credential",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "assert",
+       "name": "a"
+      },
+      {
+       "call": "assert",
+       "name": "b"
+      }
+     ]
+    },
+    {
+     "label": "a native configuration edit invalidates the admitted run",
+     "fs": [
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/settings.json",
+       "{\"model\":\"native-configured-model\"}",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "assert",
+       "name": "a"
+      },
+      {
+       "call": "assert",
+       "name": "b"
+      },
+      {
+       "call": "capture",
+       "name": "a2",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "assert",
+       "name": "a2"
+      }
+     ]
+    },
+    {
+     "label": "the local settings file too",
+     "fs": [
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/settings.local.json",
+       "{\"model\":\"x\"}",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "a2"
+      }
+     ]
+    },
+    {
+     "label": "an environment name the configuration reads",
+     "calls": [
+      {
+       "call": "capture",
+       "name": "env",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe",
+        "env": {
+         "ANTHROPIC_MODEL": "x"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "results": [
+    [
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_4722752fa157453896c113a29b73b05ad1de3c608e6e30df17c87b1f3bb64876",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_c27abd06cbaf3158a7fb5a6538ffd3db23f282ee008e494d431182d0968fed9f",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000b"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": true
+     },
+     {
+      "ok": true
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_c27abd06cbaf3158a7fb5a6538ffd3db23f282ee008e494d431182d0968fed9f",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000b"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_c27abd06cbaf3158a7fb5a6538ffd3db23f282ee008e494d431182d0968fed9f",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000b"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "options": {
+         "nativeSourceRef": "ns1_x"
+        }
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_4722752fa157453896c113a29b73b05ad1de3c608e6e30df17c87b1f3bb64876",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_4722752fa157453896c113a29b73b05ad1de3c608e6e30df17c87b1f3bb64876",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     }
+    ],
+    [
+     {
+      "ok": {
+       "kind": "agent_default",
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "driverId": "anthropic-cli",
+       "harnessId": "claude-code"
+      }
+     },
+     {
+      "ok": true
+     },
+     {
+      "ok": true
+     }
+    ],
+    [
+     {
+      "ok": {
+       "kind": "agent_default",
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "driverId": "anthropic-cli",
+       "harnessId": "claude-code"
+      }
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "ok": true
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_4722752fa157453896c113a29b73b05ad1de3c608e6e30df17c87b1f3bb64876",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": true
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ],
+    [
+     {
+      "ok": {
+       "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_c27abd06cbaf3158a7fb5a6538ffd3db23f282ee008e494d431182d0968fed9f",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "ANTHROPIC_MODEL": "x",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000b"
+       },
+       "frozen": true
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "workspace",
+   "steps": [
+    {
+     "label": "capture with a workspace",
+     "fs": [
+      [
+       "account",
+       "claude-code",
+       "acct_0000000a",
+       "cvconn_00000105-0000-4000-8000-000000000105"
+      ],
+      [
+       "account",
+       "claude-code",
+       "acct_0000000b",
+       "cvconn_00000106-0000-4000-8000-000000000106"
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "mkdir",
+       "$ROOT/workspace",
+       493
+      ],
+      [
+       "write",
+       "$ROOT/official-cli-fixture.exe",
+       "fixture runtime, never executed",
+       493
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "name": "w",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe",
+        "workspaceRoot": "$ROOT/workspace"
+       }
+      },
+      {
+       "call": "assert",
+       "name": "w"
+      }
+     ]
+    },
+    {
+     "label": "a workspace setting appears",
+     "fs": [
+      [
+       "mkdir",
+       "$ROOT/workspace/.claude",
+       493
+      ],
+      [
+       "write",
+       "$ROOT/workspace/.claude/settings.local.json",
+       "{\"model\":\"workspace-native-model\"}",
+       420
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "w"
+      },
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "name": "w2",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe",
+        "workspaceRoot": "$ROOT/workspace"
+       }
+      },
+      {
+       "call": "assert",
+       "name": "w2"
+      }
+     ]
+    },
+    {
+     "label": "its content changes",
+     "fs": [
+      [
+       "write",
+       "$ROOT/workspace/.claude/settings.local.json",
+       "{\"model\":\"other\"}",
+       420
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "w2"
+      }
+     ]
+    },
+    {
+     "label": "a relative workspace is refused",
+     "calls": [
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe",
+        "workspaceRoot": "relative/workspace"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe",
+        "workspaceRoot": "$ROOT/no-such-workspace"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe",
+        "workspaceRoot": ""
+       }
+      }
+     ]
+    },
+    {
+     "label": "a workspace that goes away",
+     "fs": [
+      [
+       "rm",
+       "$ROOT/workspace"
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "w2"
+      }
+     ]
+    }
+   ],
+   "results": [
+    [
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_b9c97983dfa21a37ead859289decb94c0f184be7511d57f8c8229d5fd5a8529e",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": true
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "ok": {
+       "kind": "agent_default",
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "driverId": "anthropic-cli",
+       "harnessId": "claude-code"
+      }
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_b9c97983dfa21a37ead859289decb94c0f184be7511d57f8c8229d5fd5a8529e",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": true
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "runtime",
+   "steps": [
+    {
+     "label": "capture, then the runtime changes",
+     "fs": [
+      [
+       "account",
+       "claude-code",
+       "acct_0000000a",
+       "cvconn_00000105-0000-4000-8000-000000000105"
+      ],
+      [
+       "account",
+       "claude-code",
+       "acct_0000000b",
+       "cvconn_00000106-0000-4000-8000-000000000106"
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "mkdir",
+       "$ROOT/workspace",
+       493
+      ],
+      [
+       "write",
+       "$ROOT/official-cli-fixture.exe",
+       "fixture runtime, never executed",
+       493
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "name": "r",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "assert",
+       "name": "r"
+      }
+     ]
+    },
+    {
+     "label": "different official runtime bytes",
+     "fs": [
+      [
+       "write",
+       "$ROOT/official-cli-fixture.exe",
+       "different official runtime fixture bytes",
+       493
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "r"
+      },
+      {
+       "call": "capture",
+       "name": "r2",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "the runtime goes away",
+     "fs": [
+      [
+       "rm",
+       "$ROOT/official-cli-fixture.exe"
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "r2"
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "a relative command is refused",
+     "fs": [
+      [
+       "write",
+       "$ROOT/official-cli-fixture.exe",
+       "x",
+       493
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/missing-cli.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/workspace"
+       }
+      }
+     ]
+    },
+    {
+     "label": "the runtime named by the environment",
+     "fs": [],
+     "calls": [
+      {
+       "call": "capture",
+       "name": "e",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "env": {
+         "CODEVALANCHE_CLAUDE_CLI_PATH": "$ROOT/official-cli-fixture.exe"
+        }
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       }
+      }
+     ]
+    }
+   ],
+   "results": [
+    [
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_d2677130a379780064414e88481bc421482e195f22dad084496581f54fca9309",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": true
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_d2677130a379780064414e88481bc421482e195f22dad084496581f54fca9309",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ],
+    [
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_d2677130a379780064414e88481bc421482e195f22dad084496581f54fca9309",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CODEVALANCHE_CLAUDE_CLI_PATH": "$ROOT/official-cli-fixture.exe",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "policy-and-identity",
+   "steps": [
+    {
+     "label": "capture for each",
+     "fs": [
+      [
+       "account",
+       "claude-code",
+       "acct_0000000a",
+       "cvconn_00000105-0000-4000-8000-000000000105"
+      ],
+      [
+       "account",
+       "claude-code",
+       "acct_0000000b",
+       "cvconn_00000106-0000-4000-8000-000000000106"
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "mkdir",
+       "$ROOT/workspace",
+       493
+      ],
+      [
+       "write",
+       "$ROOT/official-cli-fixture.exe",
+       "fixture runtime, never executed",
+       493
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "name": "a",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "name": "b",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "the subject of one changes",
+     "fs": [
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"changed@fixture.invalid\"}}",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "b"
+      },
+      {
+       "call": "assert",
+       "name": "a"
+      },
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "next runs are disabled for the other",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000105-0000-4000-8000-000000000105\",\"sourceKey\":\"profile:claude-code:acct_0000000a\",\"revision\":2,\"label\":null,\"enabledForNewRuns\":false,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "a"
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "enabled again at a newer revision",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000105-0000-4000-8000-000000000105\",\"sourceKey\":\"profile:claude-code:acct_0000000a\",\"revision\":3,\"label\":null,\"enabledForNewRuns\":true,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "a"
+      },
+      {
+       "call": "capture",
+       "name": "a3",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "assert",
+       "name": "a3"
+      }
+     ]
+    },
+    {
+     "label": "detached",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000105-0000-4000-8000-000000000105\",\"sourceKey\":\"profile:claude-code:acct_0000000a\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":true,\"detached\":true}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "assert",
+       "name": "a3"
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "a record bound to another source",
+     "fs": [
+      [
+       "mkdir",
+       "managed-connection-configuration",
+       448
+      ],
+      [
+       "write",
+       "managed-connection-configuration.anchor.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\"}\n",
+       384
+      ],
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{\"schemaVersion\":1,\"storeId\":\"11111111-1111-4111-8111-111111111111\",\"entries\":[{\"connectionId\":\"cvconn_00000105-0000-4000-8000-000000000105\",\"sourceKey\":\"profile:claude-code:acct_0000000b\",\"revision\":1,\"label\":null,\"enabledForNewRuns\":true,\"detached\":false}],\"requests\":[]}\n",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "an invalid store",
+     "fs": [
+      [
+       "write",
+       "managed-connection-configuration/state.json",
+       "{",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "signed out",
+     "fs": [
+      [
+       "rm",
+       "managed-connection-configuration"
+      ],
+      [
+       "rm",
+       "managed-connection-configuration.anchor.json"
+      ],
+      [
+       "rm",
+       "claude-account-profiles/acct_0000000b/.credentials.json"
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "observe",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    },
+    {
+     "label": "no subject",
+     "fs": [
+      [
+       "rm",
+       "claude-account-profiles/acct_0000000b/.claude.json"
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.credentials.json",
+       "x",
+       384
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    }
+   ],
+   "results": [
+    [
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_35936fd01e6071a92f17f3c20055e1c25cb03a7866a732d34b1192fa04ec8789",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_238a8a84abf6cc9c7f9d13facb977ae1f8bb70a830e01a7d43ffdd90c1472f93",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000b"
+       },
+       "frozen": true
+      }
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "ok": true
+     },
+     {
+      "ok": {
+       "kind": "agent_default",
+       "connectionId": "cvconn_00000106-0000-4000-8000-000000000106",
+       "driverId": "anthropic-cli",
+       "harnessId": "claude-code"
+      }
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "ok": {
+       "kind": "agent_default",
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "driverId": "anthropic-cli",
+       "harnessId": "claude-code"
+      }
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code"
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_35936fd01e6071a92f17f3c20055e1c25cb03a7866a732d34b1192fa04ec8789",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "ok": true
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "ok": null
+     }
+    ],
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "choices",
+   "steps": [
+    {
+     "label": "every shape of choice",
+     "fs": [
+      [
+       "account",
+       "claude-code",
+       "acct_0000000a",
+       "cvconn_00000105-0000-4000-8000-000000000105"
+      ],
+      [
+       "account",
+       "claude-code",
+       "acct_0000000b",
+       "cvconn_00000106-0000-4000-8000-000000000106"
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000a/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.credentials.json",
+       "opaque fixture credential; never forwarded",
+       384
+      ],
+      [
+       "write",
+       "claude-account-profiles/acct_0000000b/.claude.json",
+       "{\"oauthAccount\":{\"emailAddress\":\"same-subject@fixture.invalid\"}}",
+       384
+      ],
+      [
+       "mkdir",
+       "$ROOT/workspace",
+       493
+      ],
+      [
+       "write",
+       "$ROOT/official-cli-fixture.exe",
+       "fixture runtime, never executed",
+       493
+      ]
+     ],
+     "calls": [
+      {
+       "call": "capture",
+       "input": {
+        "choice": null,
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": 5,
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": [],
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {},
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "extra": 1
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "modelId": "injected"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "other",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": " cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "nope",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "nope"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "harnessConnectionId": "cvconn_00000001-0000-4000-8000-000000000001"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "nativeDefaultRef": ""
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "nativeDefaultRef": 5
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "configurationRevision": 0
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "configurationRevision": 1.5
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "options": []
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "options": null
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code",
+         "options": {
+          "a": 1,
+          "b": {
+           "c": [
+            1,
+            2
+           ]
+          }
+         }
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "codex",
+         "harnessId": "codex"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "codex"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "zcode"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "raw": "{\"kind\":\"agent_default\",\"connectionId\":\"%A\",\"driverId\":\"anthropic-cli\",\"harnessId\":\"claude-code\",\"options\":{\"__proto__\":{\"polluted\":true},\"k\":\"v\"}}"
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "codex",
+        "harnessId": "codex",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "codex",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000104-0000-4000-8000-000000000104",
+         "driverId": "anthropic-cli",
+         "harnessId": "claude-code"
+        },
+        "connectionId": "cvconn_00000104-0000-4000-8000-000000000104",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    }
+   ],
+   "results": [
+    [
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "options": {
+         "a": 1,
+         "b": {
+          "c": [
+           1,
+           2
+          ]
+         }
+        }
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_9b9f3ab74ae5225f6c57cb35829f0fa20bddb5250da9469028d691c03b75f87f",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "ok": {
+       "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+       "choice": {
+        "kind": "agent_default",
+        "connectionId": "cvconn_00000105-0000-4000-8000-000000000105",
+        "driverId": "anthropic-cli",
+        "harnessId": "claude-code",
+        "options": {
+         "k": "v"
+        }
+       },
+       "legacyConnectionId": "8bd8b12f865289d726a7f5b092e080a7",
+       "sourceReference": "ns1_9b9f3ab74ae5225f6c57cb35829f0fa20bddb5250da9469028d691c03b75f87f",
+       "accountScope": "profile",
+       "env": {
+        "CODEVALANCHE_DESKTOP_USER_DATA_DIR": "$ROOT/user",
+        "CLAUDE_CONFIG_DIR": "$ROOT/user/claude-account-profiles/acct_0000000a"
+       },
+       "frozen": true
+      }
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "codex",
+   "steps": [
+    {
+     "label": "a codex account is a target but has no sign-in here",
+     "fs": [
+      [
+       "account",
+       "codex",
+       "acct_0000000c",
+       "cvconn_00000104-0000-4000-8000-000000000104"
+      ]
+     ],
+     "calls": [
+      {
+       "call": "observe",
+       "input": {
+        "choice": null,
+        "connectionId": "cvconn_00000104-0000-4000-8000-000000000104",
+        "driverId": "codex",
+        "harnessId": "codex",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      },
+      {
+       "call": "capture",
+       "input": {
+        "choice": {
+         "kind": "agent_default",
+         "connectionId": "cvconn_00000104-0000-4000-8000-000000000104",
+         "driverId": "codex",
+         "harnessId": "codex"
+        },
+        "connectionId": "cvconn_00000104-0000-4000-8000-000000000104",
+        "driverId": "codex",
+        "harnessId": "codex",
+        "command": "$ROOT/official-cli-fixture.exe"
+       }
+      }
+     ]
+    }
+   ],
+   "results": [
+    [
+     {
+      "ok": null
+     },
+     {
+      "error": "native_default_configuration_unavailable"
+     }
+    ]
+   ]
+  }
+ ]
+}

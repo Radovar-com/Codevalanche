@@ -1,0 +1,1511 @@
+{
+  "schemaVersion": 1,
+  "baseline": "6237a81bef9009c07efe64bdfc8d3ea77d32d7c2",
+  "policy": "Finite existing occurrences. Remove entries after migration, never add. CI blocks new values and extra occurrences.",
+  "findings": [
+    {
+      "path": "app/_components/CodevalancheLoadingSkeletons.tsx",
+      "line": 268,
+      "rule": "arbitrary",
+      "value": "w-[58%]",
+      "message": "app/_components/CodevalancheLoadingSkeletons.tsx:268: arbitrary \"w-[58%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/_components/CodevalancheLoadingSkeletons.tsx",
+      "line": 268,
+      "rule": "arbitrary",
+      "value": "w-[78%]",
+      "message": "app/_components/CodevalancheLoadingSkeletons.tsx:268: arbitrary \"w-[78%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/_components/SonnerToastHost.tsx",
+      "line": 90,
+      "rule": "inline-style",
+      "value": "{buildStudioToasterStyle(placement) as CSSProperties}",
+      "message": "app/_components/SonnerToastHost.tsx:90: inline-style \"{buildStudioToasterStyle(placement) as CSSProperties}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/_components/SonnerToastHost.tsx",
+      "line": 95,
+      "rule": "arbitrary",
+      "value": "shadow-[0_2px_4px_var(--shadow-color),0_12px_24px_var(--shadow-color)]",
+      "message": "app/_components/SonnerToastHost.tsx:95: arbitrary \"shadow-[0_2px_4px_var(--shadow-color),0_12px_24px_var(--shadow-color)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/browser-remote/_components/BrowserRemoteStudio.tsx",
+      "line": 111,
+      "rule": "inline-style",
+      "value": "{{ height: \"100dvh\", width: \"100vw\" }}",
+      "message": "app/browser-remote/_components/BrowserRemoteStudio.tsx:111: inline-style \"{{ height: \\\"100dvh\\\", width: \\\"100vw\\\" }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/browser-remote/_components/BrowserRemoteStudio.tsx",
+      "line": 118,
+      "rule": "inline-style",
+      "value": "{{ display: connectionHidden ? \"none\" : undefined }}",
+      "message": "app/browser-remote/_components/BrowserRemoteStudio.tsx:118: inline-style \"{{ display: connectionHidden ? \\\"none\\\" : undefined }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+      "line": 409,
+      "rule": "arbitrary",
+      "value": "max-h-[420px]",
+      "message": "app/studio/_components/CodevalancheAgentRunSteps.tsx:409: arbitrary \"max-h-[420px]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+      "line": 499,
+      "rule": "arbitrary",
+      "value": "max-w-[45%]",
+      "message": "app/studio/_components/CodevalancheAgentRunSteps.tsx:499: arbitrary \"max-w-[45%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+      "line": 720,
+      "rule": "arbitrary",
+      "value": "max-w-[86%]",
+      "message": "app/studio/_components/CodevalancheAgentRunSteps.tsx:720: arbitrary \"max-w-[86%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
+      "line": 813,
+      "rule": "arbitrary",
+      "value": "max-w-[min(20rem,40vw)]",
+      "message": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx:813: arbitrary \"max-w-[min(20rem,40vw)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheConversationOptionsMenu.tsx",
+      "line": 680,
+      "rule": "arbitrary",
+      "value": "z-[140]",
+      "message": "app/studio/_components/CodevalancheConversationOptionsMenu.tsx:680: arbitrary \"z-[140]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+      "line": 680,
+      "rule": "arbitrary",
+      "value": "max-h-[85vh]",
+      "message": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx:680: arbitrary \"max-h-[85vh]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+      "line": 680,
+      "rule": "arbitrary",
+      "value": "w-[min(56rem,calc(100vw-2rem))]",
+      "message": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx:680: arbitrary \"w-[min(56rem,calc(100vw-2rem))]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+      "line": 680,
+      "rule": "arbitrary",
+      "value": "max-w-[min(56rem,calc(100vw-2rem))]",
+      "message": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx:680: arbitrary \"max-w-[min(56rem,calc(100vw-2rem))]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
+      "line": 707,
+      "rule": "arbitrary",
+      "value": "max-h-[min(65vh,760px)]",
+      "message": "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx:707: arbitrary \"max-h-[min(65vh,760px)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx",
+      "line": 188,
+      "rule": "arbitrary",
+      "value": "max-h-[70vh]",
+      "message": "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx:188: arbitrary \"max-h-[70vh]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx",
+      "line": 195,
+      "rule": "inline-style",
+      "value": "{\n            itemWindow.window.windowed\n              ? {\n                  paddingTop: itemWindow.window.topPadPx,\n                  paddingBottom: itemWindow.window.bottomPadPx,\n                }\n              : undefined\n          }",
+      "message": "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx:195: inline-style \"{\\n            itemWindow.window.windowed\\n              ? {\\n                  paddingTop: itemWindow.window.topPadPx,\\n                  paddingBottom: itemWindow.window.bottomPadPx,\\n                }\\n              : undefined\\n          }\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx",
+      "line": 235,
+      "rule": "arbitrary",
+      "value": "grid-cols-[1.25rem_minmax(0,1fr)]",
+      "message": "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx:235: arbitrary \"grid-cols-[1.25rem_minmax(0,1fr)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx",
+      "line": 384,
+      "rule": "arbitrary",
+      "value": "grid-cols-[1.25rem_minmax(0,1fr)]",
+      "message": "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx:384: arbitrary \"grid-cols-[1.25rem_minmax(0,1fr)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAssistantLiveVisual.tsx",
+      "line": 174,
+      "rule": "inline-style",
+      "value": "{{ height, minHeight: CODEVALANCHE_LIVE_VISUAL_HEIGHT_BOUNDS.min, maxHeight: CODEVALANCHE_LIVE_VISUAL_HEIGHT_BOUNDS.max }}",
+      "message": "app/studio/_components/CodevalancheStudioAssistantLiveVisual.tsx:174: inline-style \"{{ height, minHeight: CODEVALANCHE_LIVE_VISUAL_HEIGHT_BOUNDS.min, maxHeight: CODEVALANCHE_LIVE_VISUAL_HEIGHT_BOUNDS.max }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAssistantVideoEmbedCard.tsx",
+      "line": 210,
+      "rule": "inline-style",
+      "value": "{embed.layout === \"landscape\" ? { width: DIALOG_LANDSCAPE_WIDTH } : undefined}",
+      "message": "app/studio/_components/CodevalancheStudioAssistantVideoEmbedCard.tsx:210: inline-style \"{embed.layout === \\\"landscape\\\" ? { width: DIALOG_LANDSCAPE_WIDTH } : undefined}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx",
+      "line": 227,
+      "rule": "inline-style",
+      "value": "{fullscreen ? undefined : { aspectRatio: String(aspect ?? 16 / 9), maxHeight: \"min(36rem, 75vh)\" }}",
+      "message": "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx:227: inline-style \"{fullscreen ? undefined : { aspectRatio: String(aspect ?? 16 / 9), maxHeight: \\\"min(36rem, 75vh)\\\" }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx",
+      "line": 512,
+      "rule": "inline-style",
+      "value": "{{ width: `${fraction * 100}%` }}",
+      "message": "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx:512: inline-style \"{{ width: `${fraction * 100}%` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx",
+      "line": 517,
+      "rule": "inline-style",
+      "value": "{{ insetInlineStart: `${fraction * 100}%`, marginInlineStart: \"-0.375rem\" }}",
+      "message": "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx:517: inline-style \"{{ insetInlineStart: `${fraction * 100}%`, marginInlineStart: \\\"-0.375rem\\\" }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioAutomationsDialog.tsx",
+      "line": 85,
+      "rule": "arbitrary",
+      "value": "max-h-[86vh]",
+      "message": "app/studio/_components/CodevalancheStudioAutomationsDialog.tsx:85: arbitrary \"max-h-[86vh]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelOverlays.tsx",
+      "line": 55,
+      "rule": "inline-style",
+      "value": "{{ width: CODEVALANCHE_BROWSER_DRAWER_WIDTH }}",
+      "message": "app/studio/_components/CodevalancheStudioBrowserPanelOverlays.tsx:55: inline-style \"{{ width: CODEVALANCHE_BROWSER_DRAWER_WIDTH }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "line": 402,
+      "rule": "inline-style",
+      "value": "{{ height: suggestionsOverflowHeight }}",
+      "message": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx:402: inline-style \"{{ height: suggestionsOverflowHeight }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "line": 639,
+      "rule": "arbitrary",
+      "value": "max-h-[26rem]",
+      "message": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx:639: arbitrary \"max-h-[26rem]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "line": 758,
+      "rule": "inline-style",
+      "value": "{{\n          height: `${Math.round(viewportSize.height * scale)}px`,\n          width: `${Math.round(viewportSize.width * scale)}px`,\n        }}",
+      "message": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx:758: inline-style \"{{\\n          height: `${Math.round(viewportSize.height * scale)}px`,\\n          width: `${Math.round(viewportSize.width * scale)}px`,\\n        }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "line": 768,
+      "rule": "inline-style",
+      "value": "{{\n            height: `${viewportSize.height}px`,\n            transform: `scale(${scale})`,\n            width: `${viewportSize.width}px`,\n          }}",
+      "message": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx:768: inline-style \"{{\\n            height: `${viewportSize.height}px`,\\n            transform: `scale(${scale})`,\\n            width: `${viewportSize.width}px`,\\n          }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+      "line": 965,
+      "rule": "inline-style",
+      "value": "{input.insetEnd ? { insetInlineEnd: input.insetEnd } : undefined}",
+      "message": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx:965: inline-style \"{input.insetEnd ? { insetInlineEnd: input.insetEnd } : undefined}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChatAttachmentPreviewDialog.tsx",
+      "line": 86,
+      "rule": "inline-style",
+      "value": "{{ transform: `scale(${input.zoom})` }}",
+      "message": "app/studio/_components/CodevalancheStudioChatAttachmentPreviewDialog.tsx:86: inline-style \"{{ transform: `scale(${input.zoom})` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
+      "line": 592,
+      "rule": "arbitrary",
+      "value": "bottom-[calc(100%+0.5rem)]",
+      "message": "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx:592: arbitrary \"bottom-[calc(100%+0.5rem)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx",
+      "line": 376,
+      "rule": "arbitrary",
+      "value": "max-h-[8.75rem]",
+      "message": "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx:376: arbitrary \"max-h-[8.75rem]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx",
+      "line": 533,
+      "rule": "inline-style",
+      "value": "{{\n                        left: menuPosition?.left ?? 0,\n                        top: menuPosition?.top ?? 0,\n                        visibility: menuPosition ? \"visible\" : \"hidden\",\n                      }}",
+      "message": "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx:533: inline-style \"{{\\n                        left: menuPosition?.left ?? 0,\\n                        top: menuPosition?.top ?? 0,\\n                        visibility: menuPosition ? \\\"visible\\\" : \\\"hidden\\\",\\n                      }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioChatProjectContextPicker.tsx",
+      "line": 282,
+      "rule": "inline-style",
+      "value": "{{ maxHeight: `${listOverflow.maxHeight}px` }}",
+      "message": "app/studio/_components/CodevalancheStudioChatProjectContextPicker.tsx:282: inline-style \"{{ maxHeight: `${listOverflow.maxHeight}px` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Protected Projects / AI connections or provider identity; inventory only"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx",
+      "line": 369,
+      "rule": "arbitrary",
+      "value": "min-[1180px]",
+      "message": "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx:369: arbitrary \"min-[1180px]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCommandPalette.tsx",
+      "line": 113,
+      "rule": "arbitrary",
+      "value": "top-[18%]",
+      "message": "app/studio/_components/CodevalancheStudioCommandPalette.tsx:113: arbitrary \"top-[18%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionGallery.tsx",
+      "line": 106,
+      "rule": "hex",
+      "value": "#8892a6",
+      "message": "app/studio/_components/CodevalancheStudioCompanionGallery.tsx:106: hex \"#8892a6\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Existing literal remains pending its zone visual proof"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionGallery.tsx",
+      "line": 132,
+      "rule": "arbitrary",
+      "value": "shadow-[inset_0_0_0_1px_var(--companion-accent,var(--ui-brand-accent))]",
+      "message": "app/studio/_components/CodevalancheStudioCompanionGallery.tsx:132: arbitrary \"shadow-[inset_0_0_0_1px_var(--companion-accent,var(--ui-brand-accent))]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionGallery.tsx",
+      "line": 136,
+      "rule": "inline-style",
+      "value": "{{ \"--companion-accent\": card.accent } as CSSProperties}",
+      "message": "app/studio/_components/CodevalancheStudioCompanionGallery.tsx:136: inline-style \"{{ \\\"--companion-accent\\\": card.accent } as CSSProperties}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
+      "line": 391,
+      "rule": "arbitrary",
+      "value": "z-[60]",
+      "message": "app/studio/_components/CodevalancheStudioCompanionPet.tsx:391: arbitrary \"z-[60]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
+      "line": 411,
+      "rule": "arbitrary",
+      "value": "max-w-[16rem]",
+      "message": "app/studio/_components/CodevalancheStudioCompanionPet.tsx:411: arbitrary \"max-w-[16rem]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
+      "line": 412,
+      "rule": "arbitrary",
+      "value": "max-w-[16rem]",
+      "message": "app/studio/_components/CodevalancheStudioCompanionPet.tsx:412: arbitrary \"max-w-[16rem]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
+      "line": 486,
+      "rule": "arbitrary",
+      "value": "max-w-[calc(100vw-2rem)]",
+      "message": "app/studio/_components/CodevalancheStudioCompanionPet.tsx:486: arbitrary \"max-w-[calc(100vw-2rem)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
+      "line": 608,
+      "rule": "arbitrary",
+      "value": "z-[61]",
+      "message": "app/studio/_components/CodevalancheStudioCompanionPet.tsx:608: arbitrary \"z-[61]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPreview.tsx",
+      "line": 46,
+      "rule": "hex",
+      "value": "#8892a6",
+      "message": "app/studio/_components/CodevalancheStudioCompanionPreview.tsx:46: hex \"#8892a6\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Existing literal remains pending its zone visual proof"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionPreview.tsx",
+      "line": 53,
+      "rule": "inline-style",
+      "value": "{{ \"--companion-accent\": accent } as CSSProperties}",
+      "message": "app/studio/_components/CodevalancheStudioCompanionPreview.tsx:53: inline-style \"{{ \\\"--companion-accent\\\": accent } as CSSProperties}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioCompanionSprite.tsx",
+      "line": 83,
+      "rule": "inline-style",
+      "value": "{{\n          width: props.size,\n          height: props.size,\n          backgroundImage: `url(\"${props.customSprite}\")`,\n          backgroundSize: cell.backgroundSize,\n          backgroundPosition: cell.backgroundPosition,\n          backgroundRepeat: \"no-repeat\",\n          imageRendering: \"pixelated\",\n        }}",
+      "message": "app/studio/_components/CodevalancheStudioCompanionSprite.tsx:83: inline-style \"{{\\n          width: props.size,\\n          height: props.size,\\n          backgroundImage: `url(\\\"${props.customSprite}\\\")`,\\n          backgroundSize: cell.backgroundSize,\\n          backgroundPosition: cell.backgroundPosition,\\n          backgroundRepeat: \\\"no-repeat\\\",\\n          imageRendering: \\\"pixelated\\\",\\n        }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "line": 396,
+      "rule": "inline-style",
+      "value": "{codevalancheStudioDesktopDragStyle}",
+      "message": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx:396: inline-style \"{codevalancheStudioDesktopDragStyle}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "line": 407,
+      "rule": "arbitrary",
+      "value": "w-[4.5rem]",
+      "message": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx:407: arbitrary \"w-[4.5rem]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "line": 492,
+      "rule": "arbitrary",
+      "value": "z-[80]",
+      "message": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx:492: arbitrary \"z-[80]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "line": 503,
+      "rule": "arbitrary",
+      "value": "w-[min(380px,calc(100vw-32px))]",
+      "message": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx:503: arbitrary \"w-[min(380px,calc(100vw-32px))]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "line": 503,
+      "rule": "arbitrary",
+      "value": "shadow-[0_24px_80px_rgba(0,0,0,0.35)]",
+      "message": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx:503: arbitrary \"shadow-[0_24px_80px_rgba(0,0,0,0.35)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "line": 504,
+      "rule": "inline-style",
+      "value": "{codevalancheStudioDesktopNoDragStyle}",
+      "message": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx:504: inline-style \"{codevalancheStudioDesktopNoDragStyle}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "line": 529,
+      "rule": "arbitrary",
+      "value": "min-w-[9rem]",
+      "message": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx:529: arbitrary \"min-w-[9rem]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "line": 561,
+      "rule": "inline-style",
+      "value": "{codevalancheStudioDesktopNoDragStyle}",
+      "message": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx:561: inline-style \"{codevalancheStudioDesktopNoDragStyle}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx",
+      "line": 580,
+      "rule": "inline-style",
+      "value": "{codevalancheStudioDesktopNoDragStyle}",
+      "message": "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx:580: inline-style \"{codevalancheStudioDesktopNoDragStyle}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioEffortPicker.tsx",
+      "line": 285,
+      "rule": "inline-style",
+      "value": "{{ width: trackOffsetExpression(activeRatio) }}",
+      "message": "app/studio/_components/CodevalancheStudioEffortPicker.tsx:285: inline-style \"{{ width: trackOffsetExpression(activeRatio) }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioEffortPicker.tsx",
+      "line": 292,
+      "rule": "inline-style",
+      "value": "{{ left: trackOffsetExpression(index / (input.levels.length - 1)) }}",
+      "message": "app/studio/_components/CodevalancheStudioEffortPicker.tsx:292: inline-style \"{{ left: trackOffsetExpression(index / (input.levels.length - 1)) }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioEffortPicker.tsx",
+      "line": 335,
+      "rule": "inline-style",
+      "value": "{{\n                left: trackOffsetExpression(activeRatio),\n                width: `${EFFORT_THUMB_SIZE_PX}px`,\n                height: `${EFFORT_THUMB_SIZE_PX}px`,\n              }}",
+      "message": "app/studio/_components/CodevalancheStudioEffortPicker.tsx:335: inline-style \"{{\\n                left: trackOffsetExpression(activeRatio),\\n                width: `${EFFORT_THUMB_SIZE_PX}px`,\\n                height: `${EFFORT_THUMB_SIZE_PX}px`,\\n              }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx",
+      "line": 90,
+      "rule": "inline-style",
+      "value": "{{ paddingLeft: 8 + input.depth * 12 }}",
+      "message": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx:90: inline-style \"{{ paddingLeft: 8 + input.depth * 12 }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx",
+      "line": 103,
+      "rule": "inline-style",
+      "value": "{childIndent}",
+      "message": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx:103: inline-style \"{childIndent}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx",
+      "line": 107,
+      "rule": "inline-style",
+      "value": "{childIndent}",
+      "message": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx:107: inline-style \"{childIndent}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx",
+      "line": 121,
+      "rule": "inline-style",
+      "value": "{childIndent}",
+      "message": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx:121: inline-style \"{childIndent}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx",
+      "line": 126,
+      "rule": "inline-style",
+      "value": "{childIndent}",
+      "message": "app/studio/_components/CodevalancheStudioIgnoredTreeFolder.tsx:126: inline-style \"{childIndent}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioModelPickerAutoToggle.tsx",
+      "line": 19,
+      "rule": "inline-style",
+      "value": "{{ position: \"relative\", display: \"block\", width: 36, height: 20 }}",
+      "message": "app/studio/_components/CodevalancheStudioModelPickerAutoToggle.tsx:19: inline-style \"{{ position: \\\"relative\\\", display: \\\"block\\\", width: 36, height: 20 }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioModelPickerAutoToggle.tsx",
+      "line": 25,
+      "rule": "inline-style",
+      "value": "{{\n          position: \"absolute\",\n          display: \"block\",\n          insetInlineStart: 0,\n          top: 2,\n          width: 16,\n          height: 16,\n          transform: `translateX(${signedDistance}px)`,\n        }}",
+      "message": "app/studio/_components/CodevalancheStudioModelPickerAutoToggle.tsx:25: inline-style \"{{\\n          position: \\\"absolute\\\",\\n          display: \\\"block\\\",\\n          insetInlineStart: 0,\\n          top: 2,\\n          width: 16,\\n          height: 16,\\n          transform: `translateX(${signedDistance}px)`,\\n        }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPaneHost.tsx",
+      "line": 92,
+      "rule": "inline-style",
+      "value": "{{ ...frameStyle(divider), touchAction: \"none\" }}",
+      "message": "app/studio/_components/CodevalancheStudioPaneHost.tsx:92: inline-style \"{{ ...frameStyle(divider), touchAction: \\\"none\\\" }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPaneHost.tsx",
+      "line": 192,
+      "rule": "inline-style",
+      "value": "{!frame || hidden ? undefined : maximized ? { inset: 0 } : frameStyle(frame)}",
+      "message": "app/studio/_components/CodevalancheStudioPaneHost.tsx:192: inline-style \"{!frame || hidden ? undefined : maximized ? { inset: 0 } : frameStyle(frame)}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPaneWorkspace.tsx",
+      "line": 75,
+      "rule": "inline-style",
+      "value": "{{ touchAction: \"none\", width: CODEVALANCHE_PANE_LAYOUT_LIMITS.gap, insetInlineStart: -CODEVALANCHE_PANE_LAYOUT_LIMITS.gap }}",
+      "message": "app/studio/_components/CodevalancheStudioPaneWorkspace.tsx:75: inline-style \"{{ touchAction: \\\"none\\\", width: CODEVALANCHE_PANE_LAYOUT_LIMITS.gap, insetInlineStart: -CODEVALANCHE_PANE_LAYOUT_LIMITS.gap }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
+      "line": 439,
+      "rule": "arbitrary",
+      "value": "z-[60]",
+      "message": "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx:439: arbitrary \"z-[60]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPromptTimeline.tsx",
+      "line": 255,
+      "rule": "inline-style",
+      "value": "{{ top: bubbleTop }}",
+      "message": "app/studio/_components/CodevalancheStudioPromptTimeline.tsx:255: inline-style \"{{ top: bubbleTop }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioPtyTerminalSurface.tsx",
+      "line": 772,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: terminalAppearance.theme.background }}",
+      "message": "app/studio/_components/CodevalancheStudioPtyTerminalSurface.tsx:772: inline-style \"{{ backgroundColor: terminalAppearance.theme.background }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx",
+      "line": 233,
+      "rule": "inline-style",
+      "value": "{conversationDetailBlendStyle}",
+      "message": "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx:233: inline-style \"{conversationDetailBlendStyle}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarResizeHandle.tsx",
+      "line": 35,
+      "rule": "inline-style",
+      "value": "{{ touchAction: \"none\" }}",
+      "message": "app/studio/_components/CodevalancheStudioSidebarResizeHandle.tsx:35: inline-style \"{{ touchAction: \\\"none\\\" }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarResizeHandle.tsx",
+      "line": 37,
+      "rule": "arbitrary",
+      "value": "max-[640px]",
+      "message": "app/studio/_components/CodevalancheStudioSidebarResizeHandle.tsx:37: arbitrary \"max-[640px]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing literal remains pending its zone visual proof"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "line": 215,
+      "rule": "inline-style",
+      "value": "{{ color: accentColor }}",
+      "message": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx:215: inline-style \"{{ color: accentColor }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "line": 239,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: accentColor, ...(view.percentKnown ? { width: `${view.percent}%` } : {}) }}",
+      "message": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx:239: inline-style \"{{ backgroundColor: accentColor, ...(view.percentKnown ? { width: `${view.percent}%` } : {}) }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "line": 307,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: accentColor }}",
+      "message": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx:307: inline-style \"{{ backgroundColor: accentColor }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
+      "line": 318,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: accentColor }}",
+      "message": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx:318: inline-style \"{{ backgroundColor: accentColor }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarWindowedRows.tsx",
+      "line": 219,
+      "rule": "inline-style",
+      "value": "{engaged ? { overflowAnchor: \"none\" } : undefined}",
+      "message": "app/studio/_components/CodevalancheStudioSidebarWindowedRows.tsx:219: inline-style \"{engaged ? { overflowAnchor: \\\"none\\\" } : undefined}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioSidebarWindowedRows.tsx",
+      "line": 234,
+      "rule": "inline-style",
+      "value": "{{ height: child.heightPx }}",
+      "message": "app/studio/_components/CodevalancheStudioSidebarWindowedRows.tsx:234: inline-style \"{{ height: child.heightPx }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheStudioUiStatePicker.tsx",
+      "line": 209,
+      "rule": "inline-style",
+      "value": "{positioned ? { left: position.left, top: position.top } : undefined}",
+      "message": "app/studio/_components/CodevalancheStudioUiStatePicker.tsx:209: inline-style \"{positioned ? { left: position.left, top: position.top } : undefined}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
+      "line": 178,
+      "rule": "inline-style",
+      "value": "{{ paddingInlineStart: `${input.depth * 14}px` }}",
+      "message": "app/studio/_components/CodevalancheSubagentGroupRow.tsx:178: inline-style \"{{ paddingInlineStart: `${input.depth * 14}px` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
+      "line": 185,
+      "rule": "arbitrary",
+      "value": "max-w-[30%]",
+      "message": "app/studio/_components/CodevalancheSubagentGroupRow.tsx:185: arbitrary \"max-w-[30%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheSubscriptionRingCard.tsx",
+      "line": 108,
+      "rule": "inline-style",
+      "value": "{{ left: `calc(${row.pace.markPercent}% - 1px)` }}",
+      "message": "app/studio/_components/CodevalancheSubscriptionRingCard.tsx:108: inline-style \"{{ left: `calc(${row.pace.markPercent}% - 1px)` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheSubscriptionRings.tsx",
+      "line": 159,
+      "rule": "inline-style",
+      "value": "{tinted ? { stroke: fill } : undefined}",
+      "message": "app/studio/_components/CodevalancheSubscriptionRings.tsx:159: inline-style \"{tinted ? { stroke: fill } : undefined}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheSubscriptionRings.tsx",
+      "line": 168,
+      "rule": "inline-style",
+      "value": "{{ stroke: fill }}",
+      "message": "app/studio/_components/CodevalancheSubscriptionRings.tsx:168: inline-style \"{{ stroke: fill }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/CodevalancheWindowControls.tsx",
+      "line": 157,
+      "rule": "inline-style",
+      "value": "{{ height: model.stripHeight }}",
+      "message": "app/studio/_components/CodevalancheWindowControls.tsx:157: inline-style \"{{ height: model.stripHeight }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/ContextWindowMeter.tsx",
+      "line": 291,
+      "rule": "inline-style",
+      "value": "{{ width: `${Math.max(0, Math.min(100, input.percent))}%`, background: input.fill }}",
+      "message": "app/studio/_components/ContextWindowMeter.tsx:291: inline-style \"{{ width: `${Math.max(0, Math.min(100, input.percent))}%`, background: input.fill }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/ContextWindowMeter.tsx",
+      "line": 296,
+      "rule": "inline-style",
+      "value": "{{ left: `calc(${Math.max(0, Math.min(100, input.thresholdPercent))}% - 1px)` }}",
+      "message": "app/studio/_components/ContextWindowMeter.tsx:296: inline-style \"{{ left: `calc(${Math.max(0, Math.min(100, input.thresholdPercent))}% - 1px)` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/ProviderIcon.tsx",
+      "line": 105,
+      "rule": "inline-style",
+      "value": "{style}",
+      "message": "app/studio/_components/ProviderIcon.tsx:105: inline-style \"{style}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Protected Projects / AI connections or provider identity; inventory only"
+    },
+    {
+      "path": "app/studio/_components/StudioLayoutChrome.tsx",
+      "line": 403,
+      "rule": "inline-style",
+      "value": "{{\n            height: \"100dvh\",\n            maxHeight: \"100dvh\",\n            width: \"100vw\",\n            maxWidth: \"100vw\",\n          }}",
+      "message": "app/studio/_components/StudioLayoutChrome.tsx:403: inline-style \"{{\\n            height: \\\"100dvh\\\",\\n            maxHeight: \\\"100dvh\\\",\\n            width: \\\"100vw\\\",\\n            maxWidth: \\\"100vw\\\",\\n          }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 19,
+      "rule": "hex",
+      "value": "#F5A044",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:19: hex \"#F5A044\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 19,
+      "rule": "hex",
+      "value": "#DD7A1D",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:19: hex \"#DD7A1D\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 20,
+      "rule": "hex",
+      "value": "#F2C14E",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:20: hex \"#F2C14E\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 20,
+      "rule": "hex",
+      "value": "#D99A2B",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:20: hex \"#D99A2B\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 21,
+      "rule": "hex",
+      "value": "#F26D6D",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:21: hex \"#F26D6D\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 21,
+      "rule": "hex",
+      "value": "#D93B3B",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:21: hex \"#D93B3B\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 22,
+      "rule": "hex",
+      "value": "#F58BB8",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:22: hex \"#F58BB8\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 22,
+      "rule": "hex",
+      "value": "#D9528F",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:22: hex \"#D9528F\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 23,
+      "rule": "hex",
+      "value": "#9D8FFF",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:23: hex \"#9D8FFF\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 23,
+      "rule": "hex",
+      "value": "#6C5CFF",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:23: hex \"#6C5CFF\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 24,
+      "rule": "hex",
+      "value": "#5B9EF5",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:24: hex \"#5B9EF5\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 24,
+      "rule": "hex",
+      "value": "#2F6FD8",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:24: hex \"#2F6FD8\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 25,
+      "rule": "hex",
+      "value": "#4FC8C4",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:25: hex \"#4FC8C4\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 25,
+      "rule": "hex",
+      "value": "#2A9D98",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:25: hex \"#2A9D98\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 26,
+      "rule": "hex",
+      "value": "#5DC98A",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:26: hex \"#5DC98A\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
+      "line": 26,
+      "rule": "hex",
+      "value": "#2F9D62",
+      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:26: hex \"#2F9D62\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheStudioChatPanelShared.ts",
+      "line": 17,
+      "rule": "arbitrary",
+      "value": "w-[calc(100%-2*var(--codevalanche-density-chat-gutter-x))]",
+      "message": "app/studio/_components/codevalancheStudioChatPanelShared.ts:17: arbitrary \"w-[calc(100%-2*var(--codevalanche-density-chat-gutter-x))]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/_components/codevalancheStudioChatPanelShared.ts",
+      "line": 17,
+      "rule": "arbitrary",
+      "value": "max-w-[680px]",
+      "message": "app/studio/_components/codevalancheStudioChatPanelShared.ts:17: arbitrary \"max-w-[680px]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/_components/codevalancheStudioChatPanelShared.ts",
+      "line": 17,
+      "rule": "arbitrary",
+      "value": "w-[calc(100%-2*var(--codevalanche-density-chat-gutter-x-lg))]",
+      "message": "app/studio/_components/codevalancheStudioChatPanelShared.ts:17: arbitrary \"w-[calc(100%-2*var(--codevalanche-density-chat-gutter-x-lg))]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
+      "line": 918,
+      "rule": "arbitrary",
+      "value": "tracking-[0.04em]",
+      "message": "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx:918: arbitrary \"tracking-[0.04em]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx",
+      "line": 796,
+      "rule": "arbitrary",
+      "value": "max-h-[calc(100dvh-2rem)]",
+      "message": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx:796: arbitrary \"max-h-[calc(100dvh-2rem)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx",
+      "line": 796,
+      "rule": "arbitrary",
+      "value": "w-[calc(100vw-2rem)]",
+      "message": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx:796: arbitrary \"w-[calc(100vw-2rem)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx",
+      "line": 820,
+      "rule": "arbitrary",
+      "value": "max-w-[min(100%,42rem)]",
+      "message": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx:820: arbitrary \"max-w-[min(100%,42rem)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx",
+      "line": 836,
+      "rule": "arbitrary",
+      "value": "max-w-[min(100%,42rem)]",
+      "message": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx:836: arbitrary \"max-w-[min(100%,42rem)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 666,
+      "rule": "inline-style",
+      "value": "{{\n        background: input.mode === \"system\"\n          ? `linear-gradient(90deg, ${input.light.surface} 0 50%, ${input.dark.surface} 50% 100%)`\n          : `color-mix(in srgb, ${variants[0]?.surface ?? \"transparent\"} 84%, ${variants[0]?.ink ?? \"transparent\"})`,\n      }}",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:666: inline-style \"{{\\n        background: input.mode === \\\"system\\\"\\n          ? `linear-gradient(90deg, ${input.light.surface} 0 50%, ${input.dark.surface} 50% 100%)`\\n          : `color-mix(in srgb, ${variants[0]?.surface ?? \\\"transparent\\\"} 84%, ${variants[0]?.ink ?? \\\"transparent\\\"})`,\\n      }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 672,
+      "rule": "arbitrary",
+      "value": "inset-x-[7%]",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:672: arbitrary \"inset-x-[7%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 678,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: variant.surface }}",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:678: inline-style \"{{ backgroundColor: variant.surface }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 681,
+      "rule": "arbitrary",
+      "value": "w-[22%]",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:681: arbitrary \"w-[22%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 682,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: `color-mix(in srgb, ${variant.surface} 88%, ${variant.ink})` }}",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:682: inline-style \"{{ backgroundColor: `color-mix(in srgb, ${variant.surface} 88%, ${variant.ink})` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 684,
+      "rule": "arbitrary",
+      "value": "left-[22%]",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:684: arbitrary \"left-[22%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 685,
+      "rule": "arbitrary",
+      "value": "w-[62%]",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:685: arbitrary \"w-[62%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 685,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: variant.ink }}",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:685: inline-style \"{{ backgroundColor: variant.ink }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 686,
+      "rule": "arbitrary",
+      "value": "w-[82%]",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:686: arbitrary \"w-[82%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 686,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: variant.ink }}",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:686: inline-style \"{{ backgroundColor: variant.ink }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 687,
+      "rule": "arbitrary",
+      "value": "w-[48%]",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:687: arbitrary \"w-[48%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 687,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: variant.accent }}",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:687: inline-style \"{{ backgroundColor: variant.accent }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 688,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: `color-mix(in srgb, ${variant.surface} 94%, ${variant.ink})` }}",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:688: inline-style \"{{ backgroundColor: `color-mix(in srgb, ${variant.surface} 94%, ${variant.ink})` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 689,
+      "rule": "arbitrary",
+      "value": "h-[3px]",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:689: arbitrary \"h-[3px]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 689,
+      "rule": "arbitrary",
+      "value": "w-[44%]",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:689: arbitrary \"w-[44%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 689,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: variant.ink }}",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:689: inline-style \"{{ backgroundColor: variant.ink }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx",
+      "line": 929,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: preset.value }}",
+      "message": "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx:929: inline-style \"{{ backgroundColor: preset.value }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx",
+      "line": 522,
+      "rule": "arbitrary",
+      "value": "w-[46%]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx:522: arbitrary \"w-[46%]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx",
+      "line": 551,
+      "rule": "arbitrary",
+      "value": "max-h-[clamp(420px,calc(100vh-320px),600px)]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx:551: arbitrary \"max-h-[clamp(420px,calc(100vh-320px),600px)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx",
+      "line": 627,
+      "rule": "arbitrary",
+      "value": "max-h-[clamp(460px,calc(100vh-280px),640px)]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx:627: arbitrary \"max-h-[clamp(460px,calc(100vh-280px),640px)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx",
+      "line": 710,
+      "rule": "arbitrary",
+      "value": "min-w-[74px]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx:710: arbitrary \"min-w-[74px]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx",
+      "line": 711,
+      "rule": "arbitrary",
+      "value": "min-w-[64px]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx:711: arbitrary \"min-w-[64px]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx",
+      "line": 248,
+      "rule": "hex",
+      "value": "#111111",
+      "message": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx:248: hex \"#111111\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx",
+      "line": 248,
+      "rule": "hex",
+      "value": "#ffffff",
+      "message": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx:248: hex \"#ffffff\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx",
+      "line": 581,
+      "rule": "arbitrary",
+      "value": "tracking-[0.14em]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx:581: arbitrary \"tracking-[0.14em]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx",
+      "line": 584,
+      "rule": "arbitrary",
+      "value": "tracking-[0.22em]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx:584: arbitrary \"tracking-[0.22em]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopPluginIcons.tsx",
+      "line": 35,
+      "rule": "inline-style",
+      "value": "{{ background: input.background }}",
+      "message": "app/studio/settings/_components/CodevalancheDesktopPluginIcons.tsx:35: inline-style \"{{ background: input.background }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopPluginIcons.tsx",
+      "line": 43,
+      "rule": "inline-style",
+      "value": "{{ background: input.tone }}",
+      "message": "app/studio/settings/_components/CodevalancheDesktopPluginIcons.tsx:43: inline-style \"{{ background: input.tone }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx",
+      "line": 472,
+      "rule": "arbitrary",
+      "value": "grid-rows-[minmax(0,40%)_minmax(0,1fr)]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx:472: arbitrary \"grid-rows-[minmax(0,40%)_minmax(0,1fr)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx",
+      "line": 485,
+      "rule": "arbitrary",
+      "value": "max-h-[390px]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx:485: arbitrary \"max-h-[390px]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopWhatsNewCard.tsx",
+      "line": 33,
+      "rule": "arbitrary",
+      "value": "shadow-[0_2px_4px_var(--shadow-color),0_20px_48px_var(--shadow-color)]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopWhatsNewCard.tsx:33: arbitrary \"shadow-[0_2px_4px_var(--shadow-color),0_20px_48px_var(--shadow-color)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheDesktopWhatsNewCard.tsx",
+      "line": 41,
+      "rule": "arbitrary",
+      "value": "shadow-[0_8px_20px_var(--shadow-color)]",
+      "message": "app/studio/settings/_components/CodevalancheDesktopWhatsNewCard.tsx:41: arbitrary \"shadow-[0_8px_20px_var(--shadow-color)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheFavoriteModelMenu.tsx",
+      "line": 55,
+      "rule": "inline-style",
+      "value": "{{ width: 280, maxWidth: \"calc(100vw - 24px)\" }}",
+      "message": "app/studio/settings/_components/CodevalancheFavoriteModelMenu.tsx:55: inline-style \"{{ width: 280, maxWidth: \\\"calc(100vw - 24px)\\\" }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx",
+      "line": 250,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: `color-mix(in srgb, ${avatar.colorVar} 60%, black)` }}",
+      "message": "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx:250: inline-style \"{{ backgroundColor: `color-mix(in srgb, ${avatar.colorVar} 60%, black)` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx",
+      "line": 277,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: `var(${token})` }}",
+      "message": "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx:277: inline-style \"{{ backgroundColor: `var(${token})` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx",
+      "line": 582,
+      "rule": "arbitrary",
+      "value": "h-[58px]",
+      "message": "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx:582: arbitrary \"h-[58px]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx",
+      "line": 781,
+      "rule": "inline-style",
+      "value": "{{ width: `${Math.min(100, Math.max(2, model.percentOfTokens))}%` }}",
+      "message": "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx:781: inline-style \"{{ width: `${Math.min(100, Math.max(2, model.percentOfTokens))}%` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Large component kept intact pending Astra 104/107/108 ownership"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx",
+      "line": 164,
+      "rule": "inline-style",
+      "value": "{{ aspectRatio: `${CODEVALANCHE_PROFILE_SHARE_CARD_WIDTH} / ${CODEVALANCHE_PROFILE_SHARE_CARD_HEIGHT}` }}",
+      "message": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx:164: inline-style \"{{ aspectRatio: `${CODEVALANCHE_PROFILE_SHARE_CARD_WIDTH} / ${CODEVALANCHE_PROFILE_SHARE_CARD_HEIGHT}` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx",
+      "line": 167,
+      "rule": "inline-style",
+      "value": "{{\n                width: CODEVALANCHE_PROFILE_SHARE_CARD_WIDTH,\n                height: CODEVALANCHE_PROFILE_SHARE_CARD_HEIGHT,\n                transform: `scale(${previewScale})`,\n                transformOrigin: \"top left\",\n              }}",
+      "message": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx:167: inline-style \"{{\\n                width: CODEVALANCHE_PROFILE_SHARE_CARD_WIDTH,\\n                height: CODEVALANCHE_PROFILE_SHARE_CARD_HEIGHT,\\n                transform: `scale(${previewScale})`,\\n                transformOrigin: \\\"top left\\\",\\n              }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx",
+      "line": 269,
+      "rule": "inline-style",
+      "value": "{{\n              backgroundColor: `var(${data.identity.avatarColorToken}, ${CODEVALANCHE_PROFILE_SHARE_AVATAR_FALLBACK})`,\n              ...avatarImageStyle,\n            }}",
+      "message": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx:269: inline-style \"{{\\n              backgroundColor: `var(${data.identity.avatarColorToken}, ${CODEVALANCHE_PROFILE_SHARE_AVATAR_FALLBACK})`,\\n              ...avatarImageStyle,\\n            }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx",
+      "line": 287,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: CODEVALANCHE_PROFILE_SHARE_BRAND_PURPLE }}",
+      "message": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx:287: inline-style \"{{ backgroundColor: CODEVALANCHE_PROFILE_SHARE_BRAND_PURPLE }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx",
+      "line": 304,
+      "rule": "inline-style",
+      "value": "{{ backgroundColor: CODEVALANCHE_PROFILE_SHARE_HEATMAP_COLORS[cell.level] }}",
+      "message": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx:304: inline-style \"{{ backgroundColor: CODEVALANCHE_PROFILE_SHARE_HEATMAP_COLORS[cell.level] }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx",
+      "line": 317,
+      "rule": "inline-style",
+      "value": "{{\n                backgroundColor: data.topProvider\n                  ? codevalancheProfileShareProviderBadgeColor(data.topProvider.driverId)\n                  : CODEVALANCHE_PROFILE_SHARE_PROVIDER_EMPTY,\n              }}",
+      "message": "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx:317: inline-style \"{{\\n                backgroundColor: data.topProvider\\n                  ? codevalancheProfileShareProviderBadgeColor(data.topProvider.driverId)\\n                  : CODEVALANCHE_PROFILE_SHARE_PROVIDER_EMPTY,\\n              }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/SettingsNavigationScroll.tsx",
+      "line": 26,
+      "rule": "inline-style",
+      "value": "{{maskImage:`linear-gradient(to bottom,${edges.top?'transparent':'black'} 0,black 28px,black calc(100% - 32px),${edges.bottom?'transparent':'black'} 100%)`}}",
+      "message": "app/studio/settings/_components/SettingsNavigationScroll.tsx:26: inline-style \"{{maskImage:`linear-gradient(to bottom,${edges.top?'transparent':'black'} 0,black 28px,black calc(100% - 32px),${edges.bottom?'transparent':'black'} 100%)`}}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts",
+      "line": 443,
+      "rule": "hex",
+      "value": "#6d28d9",
+      "message": "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts:443: hex \"#6d28d9\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts",
+      "line": 444,
+      "rule": "hex",
+      "value": "#1d4ed8",
+      "message": "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts:444: hex \"#1d4ed8\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts",
+      "line": 445,
+      "rule": "hex",
+      "value": "#0f766e",
+      "message": "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts:445: hex \"#0f766e\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts",
+      "line": 446,
+      "rule": "hex",
+      "value": "#475569",
+      "message": "app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts:446: hex \"#475569\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 36,
+      "rule": "hex",
+      "value": "#6C5CFF",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:36: hex \"#6C5CFF\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 39,
+      "rule": "hex",
+      "value": "#E2E8F0",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:39: hex \"#E2E8F0\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 40,
+      "rule": "hex",
+      "value": "#C1BBFF",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:40: hex \"#C1BBFF\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 41,
+      "rule": "hex",
+      "value": "#9B90FF",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:41: hex \"#9B90FF\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 43,
+      "rule": "hex",
+      "value": "#4F43B9",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:43: hex \"#4F43B9\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 50,
+      "rule": "hex",
+      "value": "#CBD5E1",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:50: hex \"#CBD5E1\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 312,
+      "rule": "hex",
+      "value": "#f97316",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:312: hex \"#f97316\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 314,
+      "rule": "hex",
+      "value": "#2563eb",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:314: hex \"#2563eb\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 315,
+      "rule": "hex",
+      "value": "#0891b2",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:315: hex \"#0891b2\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 316,
+      "rule": "hex",
+      "value": "#059669",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:316: hex \"#059669\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 365,
+      "rule": "hex",
+      "value": "#ffffff",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:365: hex \"#ffffff\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 377,
+      "rule": "hex",
+      "value": "#ffffff",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:377: hex \"#ffffff\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 386,
+      "rule": "hex",
+      "value": "#0f172a",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:386: hex \"#0f172a\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 389,
+      "rule": "hex",
+      "value": "#94a3b8",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:389: hex \"#94a3b8\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 392,
+      "rule": "hex",
+      "value": "#475569",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:392: hex \"#475569\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 430,
+      "rule": "hex",
+      "value": "#0f172a",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:430: hex \"#0f172a\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 433,
+      "rule": "hex",
+      "value": "#94a3b8",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:433: hex \"#94a3b8\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 445,
+      "rule": "hex",
+      "value": "#0f172a",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:445: hex \"#0f172a\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "app/studio/settings/_components/codevalancheProfileShare.ts",
+      "line": 451,
+      "rule": "hex",
+      "value": "#94a3b8",
+      "message": "app/studio/settings/_components/codevalancheProfileShare.ts:451: hex \"#94a3b8\"; înlocuiește culoarea cu un token semantic.",
+      "reason": "Data/export palette or shared constant requires separate consumer proof"
+    },
+    {
+      "path": "components/ui/select.tsx",
+      "line": 154,
+      "rule": "inline-style",
+      "value": "{{\n          maxHeight: `min(${SELECT_CONTENT_MAX_HEIGHT}, var(--radix-select-content-available-height, ${SELECT_CONTENT_MAX_HEIGHT}))`,\n          ...style,\n        }}",
+      "message": "components/ui/select.tsx:154: inline-style \"{{\\n          maxHeight: `min(${SELECT_CONTENT_MAX_HEIGHT}, var(--radix-select-content-available-height, ${SELECT_CONTENT_MAX_HEIGHT}))`,\\n          ...style,\\n        }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "components/ui/skeleton.tsx",
+      "line": 95,
+      "rule": "inline-style",
+      "value": "{width ? { width } : undefined}",
+      "message": "components/ui/skeleton.tsx:95: inline-style \"{width ? { width } : undefined}\"; mută stilul static în CSS sau documentează valoarea calculată.",
+      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
+    },
+    {
+      "path": "components/ui/switch.tsx",
+      "line": 64,
+      "rule": "arbitrary",
+      "value": "shadow-[0_0_0_3px_color-mix(in_srgb,var(--codevalanche-teal)_12%,transparent)]",
+      "message": "components/ui/switch.tsx:64: arbitrary \"shadow-[0_0_0_3px_color-mix(in_srgb,var(--codevalanche-teal)_12%,transparent)]\"; mută măsura într-un token cu nume după rol.",
+      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
+    }
+  ]
+}

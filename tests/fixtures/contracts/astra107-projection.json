@@ -1,0 +1,26 @@
+{
+  "authorityId": "adv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:atm_daily",
+  "automationId": "atm_daily",
+  "workspaceRootDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "revision": 1,
+  "fingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "createdAtMs": 0,
+  "enabled": true,
+  "timeZone": "UTC",
+  "schedule": {
+    "preset": "daily",
+    "hour": 10,
+    "minute": 0,
+    "weekday": null
+  },
+  "misfirePolicy": "run_once",
+  "retryPolicy": {
+    "strategy": "fixed",
+    "maxAttempts": 3,
+    "baseDelayMs": 1000,
+    "maxDelayMs": 1000,
+    "retryCanceled": false
+  },
+  "cooldownUntilMs": null,
+  "definitionFingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+}

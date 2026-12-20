@@ -1,0 +1,9 @@
+[
+  {"name":"main-caret","focus":"main","html":"<!doctype html><style>body{margin:0;font:20px Arial;height:650px}input{font:40px Arial;width:350px;caret-color:rgb(255,0,255)!important}</style><input id=main value=abc><iframe srcdoc=\"<textarea style='caret-color:cyan!important'>iframe</textarea>\"></iframe><div id=shadow></div><script>shadow.attachShadow({mode:'open'}).innerHTML='<div contenteditable style=\"caret-color:lime!important;font:40px Arial\">shadow</div>'</script>"},
+  {"name":"iframe-caret","focus":"iframe","html":"<!doctype html><style>body{margin:0;height:650px}</style><iframe style='width:450px;height:200px' srcdoc=\"<textarea style='font:40px Arial;caret-color:cyan!important'>iframe</textarea>\"></iframe>"},
+  {"name":"shadow-caret","focus":"shadow","html":"<!doctype html><style>body{margin:0;height:650px}</style><div id=shadow></div><script>shadow.attachShadow({mode:'open'}).innerHTML='<div contenteditable style=\"caret-color:lime!important;font:40px Arial\">shadow</div>'</script>"},
+  {"name":"body-margin-overflow","html":"<!doctype html><style>body{margin:17px;width:503px;height:743px}div{width:709px;height:811px;background:#abc}</style><div></div>"},
+  {"name":"rtl-negative-overflow","html":"<!doctype html><html dir=rtl><style>body{margin:0;height:650px}div{width:713px;height:540px;background:#cba}</style><div></div>"},
+  {"name":"contained-layout","html":"<!doctype html><style>html{contain:layout}body{margin:0;width:530px;height:740px;contain:size}div{width:690px;height:910px;background:#ace}</style><div></div>"},
+  {"name":"embedded-svg","html":"<!doctype html><style>body{margin:0;width:501px;height:701px}</style><svg width=730 height=920 xmlns='http://www.w3.org/2000/svg'><rect width=730 height=920 fill='#dca'/></svg>"}
+]

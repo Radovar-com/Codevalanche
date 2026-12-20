@@ -1,0 +1,19 @@
+[package]
+name = "astra126-custody-probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-fs-journal = { path = "../../../../desktop/native/rust/kernel/codevalanche-fs-journal" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+## The custody owner it compiles (src-tauri agent_turn_custody_owner.rs) reads
+## a process's birth time through Win32 on Windows since 794df1dc3.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }

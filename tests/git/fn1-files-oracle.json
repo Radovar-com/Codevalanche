@@ -1,0 +1,479 @@
+{
+  "probes": {
+    "unicode.txt": {
+      "state": "present",
+      "kind": "text",
+      "sizeBytes": 17,
+      "sha256": "e4a19cc5f7a0706bb9c0ba199dc388c1a0552c4aa957bee0fb21777b1342e85f"
+    },
+    "binary.bin": {
+      "state": "present",
+      "kind": "binary",
+      "sizeBytes": 3,
+      "sha256": "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"
+    },
+    "legacy.txt": {
+      "state": "present",
+      "kind": "not_utf8",
+      "sizeBytes": 4,
+      "sha256": "dafd66c0b98965e688be1fc12942c09f0350e6be0685017c3f234e97d0adc92e"
+    },
+    "large.txt": {
+      "state": "present",
+      "kind": "too_large",
+      "sizeBytes": 5242881,
+      "sha256": null
+    },
+    "empty.txt": {
+      "state": "present",
+      "kind": "text",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "missing.txt": {
+      "state": "absent"
+    }
+  },
+  "reads": {
+    "unicode.txt": {
+      "state": "present",
+      "kind": "text",
+      "sizeBytes": 17,
+      "content": "Bună 🌍\r\nline\n"
+    },
+    "binary.bin": {
+      "state": "present",
+      "kind": "binary",
+      "sizeBytes": 3,
+      "content": null
+    },
+    "legacy.txt": {
+      "state": "present",
+      "kind": "not_utf8",
+      "sizeBytes": 4,
+      "content": null
+    },
+    "large.txt": {
+      "state": "present",
+      "kind": "too_large",
+      "sizeBytes": 5242881,
+      "content": null
+    },
+    "empty.txt": {
+      "state": "present",
+      "kind": "text",
+      "sizeBytes": 0,
+      "content": ""
+    }
+  },
+  "tree": {
+    "entries": [
+      {
+        "path": "app",
+        "name": "app",
+        "kind": "directory",
+        "children": [
+          {
+            "path": "app/dist",
+            "name": "dist",
+            "kind": "directory",
+            "children": [
+              {
+                "path": "app/dist/a.ts",
+                "name": "a.ts",
+                "kind": "file",
+                "size": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": ".env.example",
+        "name": ".env.example",
+        "kind": "file",
+        "size": 8
+      },
+      {
+        "path": "binary.bin",
+        "name": "binary.bin",
+        "kind": "file",
+        "size": 3
+      },
+      {
+        "path": "empty.txt",
+        "name": "empty.txt",
+        "kind": "file",
+        "size": 0
+      },
+      {
+        "path": "large.txt",
+        "name": "large.txt",
+        "kind": "file",
+        "size": 5242881
+      },
+      {
+        "path": "legacy.txt",
+        "name": "legacy.txt",
+        "kind": "file",
+        "size": 4
+      },
+      {
+        "path": "unicode.txt",
+        "name": "unicode.txt",
+        "kind": "file",
+        "size": 17
+      }
+    ],
+    "truncated": false
+  },
+  "templates": [
+    {
+      "id": "route_page",
+      "label": "Route page",
+      "description": "Minimal Next.js App Router page with no project-library assumptions.",
+      "defaultPath": "app/new-flow/page.tsx"
+    },
+    {
+      "id": "component",
+      "label": "Reusable component",
+      "description": "Named TSX component designed for developer handoff and reuse.",
+      "defaultPath": "components/generated/FeatureCard.tsx"
+    },
+    {
+      "id": "contract",
+      "label": "Contract module",
+      "description": "Extractable TypeScript contract for state, validation, or webview handoff.",
+      "defaultPath": "lib/contracts/generatedFlow.ts"
+    }
+  ],
+  "templateBodies": {
+    "route_page": "export default function GeneratedRoutePage() {\n  return (\n    <main className=\"page-shell\">\n      <section className=\"hero-card hero-card--narrow\">\n        <p className=\"eyebrow\">Implementation artifact</p>\n        <h1>A &lt; B &amp; C</h1>\n        <p className=\"lede\">\n          This route was created as real Tier 2 source code and can be extended by the agent or a developer.\n        </p>\n      </section>\n    </main>\n  )\n}\n",
+    "component": "import type { ReactNode } from \"react\"\ntype NewFlowComponentProps = {\n  title?: string\n  children?: ReactNode\n}\n\nexport function NewFlowComponent({ title = \"A < B & C\", children }: NewFlowComponentProps) {\n  return (\n    <section className=\"hero-card hero-card--narrow\">\n      <p className=\"eyebrow\">Reusable component</p>\n      <h1>{title}</h1>\n      <p className=\"lede\">\n        This component was created as a reusable implementation artifact for developer handoff.\n      </p>\n      {children ? <div className=\"flow-form\">{children}</div> : null}\n    </section>\n  )\n}\n",
+    "contract": "export const NewFlowStates = {\n  entry: \"entry\",\n  review: \"review\",\n  complete: \"complete\",\n} as const\n\nexport const NewFlowValidationRules = {\n  reference: {\n    rule: \"required\",\n    value: true,\n    message: \"A < B & C requires a reference value.\",\n  },\n} as const\n\nexport type NewFlowState = keyof typeof NewFlowStates\n"
+  },
+  "changes": [
+    {
+      "path": "x",
+      "changeType": "created",
+      "previousLineCount": 0,
+      "nextLineCount": 1,
+      "lineDelta": 1
+    },
+    {
+      "path": "x",
+      "changeType": "updated",
+      "previousLineCount": 1,
+      "nextLineCount": 2,
+      "lineDelta": 1
+    },
+    {
+      "path": "x",
+      "changeType": "deleted",
+      "previousLineCount": 1,
+      "nextLineCount": 0,
+      "lineDelta": -1
+    },
+    {
+      "path": "x",
+      "changeType": "noop",
+      "previousLineCount": 0,
+      "nextLineCount": 0,
+      "lineDelta": 0
+    }
+  ],
+  "emptyUi": {
+    "schemaVersion": 1,
+    "workspaceId": "fixture",
+    "composerDrafts": {},
+    "composerDraftClearedAt": {},
+    "updatedAt": "2026-10-28T00:00:00.000Z"
+  },
+  "draft": {
+    "body": "Hi",
+    "modelId": "",
+    "reasoningEffort": null,
+    "mode": "chat",
+    "references": [],
+    "workspaceRevision": "",
+    "updatedAt": "2026-10-28T00:00:00.000Z"
+  },
+  "validation": {
+    "write-missing": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "path"
+        ],
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "content"
+        ],
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "code": "invalid_union",
+        "errors": [
+          [
+            {
+              "expected": "string",
+              "code": "invalid_type",
+              "path": [],
+              "message": "Invalid input: expected string, received undefined"
+            }
+          ],
+          [
+            {
+              "code": "invalid_value",
+              "values": [
+                "absent"
+              ],
+              "path": [],
+              "message": "Invalid input: expected \"absent\""
+            }
+          ]
+        ],
+        "path": [
+          "expectedPreviousContentSha256"
+        ],
+        "message": "Invalid input"
+      }
+    ],
+    "write-invalid": [
+      {
+        "origin": "string",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "path"
+        ],
+        "message": "Too small: expected string to have >=1 characters"
+      },
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "content"
+        ],
+        "message": "Invalid input: expected string, received number"
+      },
+      {
+        "origin": "string",
+        "code": "invalid_format",
+        "format": "regex",
+        "pattern": "/^[a-f0-9]{64}$/",
+        "path": [
+          "expectedPreviousContentSha256"
+        ],
+        "message": "Invalid string: must match pattern /^[a-f0-9]{64}$/"
+      }
+    ],
+    "create-invalid": [
+      {
+        "origin": "string",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "path"
+        ],
+        "message": "Too small: expected string to have >=1 characters"
+      },
+      {
+        "code": "invalid_value",
+        "values": [
+          "route_page",
+          "component",
+          "contract"
+        ],
+        "path": [
+          "templateId"
+        ],
+        "message": "Invalid option: expected one of \"route_page\"|\"component\"|\"contract\""
+      },
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "title"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ],
+    "operation-invalid": [
+      {
+        "code": "invalid_union",
+        "errors": [],
+        "note": "No matching discriminator",
+        "discriminator": "operation",
+        "options": [
+          "delete",
+          "duplicate",
+          "rename"
+        ],
+        "path": [
+          "operation"
+        ],
+        "message": "Invalid discriminator value. Expected 'delete' | 'duplicate' | 'rename'"
+      }
+    ],
+    "duplicate-missing": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "path"
+        ],
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "targetPath"
+        ],
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ],
+    "draft-missing": [
+      {
+        "code": "custom",
+        "message": "invalid_composer_draft",
+        "path": []
+      }
+    ]
+  },
+  "ignoredTree": {
+    "entries": [
+      {
+        "path": "scratch",
+        "name": "scratch",
+        "kind": "directory",
+        "children": [],
+        "ignored": true
+      },
+      {
+        "path": ".gitignore",
+        "name": ".gitignore",
+        "kind": "file",
+        "size": 9
+      },
+      {
+        "path": "README.md",
+        "name": "README.md",
+        "kind": "file",
+        "size": 6
+      }
+    ],
+    "truncated": false
+  },
+  "ignoredFolder": {
+    "entries": [
+      {
+        "path": "scratch/nested",
+        "name": "nested",
+        "kind": "directory",
+        "children": [],
+        "ignored": true
+      }
+    ],
+    "truncated": false
+  },
+  "sortedTree": {
+    "entries": [
+      {
+        "path": "_under",
+        "name": "_under",
+        "kind": "file",
+        "size": 1
+      },
+      {
+        "path": "-dash",
+        "name": "-dash",
+        "kind": "file",
+        "size": 1
+      },
+      {
+        "path": ".dot",
+        "name": ".dot",
+        "kind": "file",
+        "size": 1
+      },
+      {
+        "path": "a-B",
+        "name": "a-B",
+        "kind": "file",
+        "size": 1
+      },
+      {
+        "path": "alpha",
+        "name": "alpha",
+        "kind": "file",
+        "size": 1
+      },
+      {
+        "path": "Äpfel",
+        "name": "Äpfel",
+        "kind": "file",
+        "size": 1
+      },
+      {
+        "path": "șir",
+        "name": "șir",
+        "kind": "file",
+        "size": 1
+      },
+      {
+        "path": "Zebra",
+        "name": "Zebra",
+        "kind": "file",
+        "size": 1
+      }
+    ],
+    "truncated": false
+  },
+  "conformance": [
+    {
+      "label": "snapshot restore snap-fixture",
+      "allowExistingBlockingIssues": false,
+      "content": "import x from './missing'\nexport const value=1\n",
+      "error": "Conformance hard gate blocked snapshot restore snap-fixture: 1 blocking issue(s). a.ts: Local import cannot be resolved: ./missing."
+    },
+    {
+      "label": "workspace search and replace run-fixture",
+      "allowExistingBlockingIssues": false,
+      "content": "import x from './missing'\nexport const value=1\n",
+      "error": "Conformance hard gate blocked workspace search and replace run-fixture: 1 blocking issue(s). a.ts: Local import cannot be resolved: ./missing."
+    },
+    {
+      "label": "checkpoint restore bundle-fixture",
+      "allowExistingBlockingIssues": true,
+      "content": "import x from './missing'\nexport const value=1\n",
+      "error": null
+    },
+    {
+      "label": "checkpoint restore bundle-fixture",
+      "allowExistingBlockingIssues": true,
+      "content": "import x from './missing'\nimport y from './new-missing'\n",
+      "error": "Conformance hard gate blocked checkpoint restore bundle-fixture: 1 blocking issue(s). a.ts: Local import cannot be resolved: ./new-missing."
+    },
+    {
+      "label": "unicode-boundary fixture",
+      "allowExistingBlockingIssues": false,
+      "content": "ąsk-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "error": "Conformance hard gate blocked unicode-boundary fixture: 1 blocking issue(s). a.ts: A credential-like value is embedded in source. Use runtime secret configuration instead."
+    },
+    {
+      "label": "unicode-boundary fixture",
+      "allowExistingBlockingIssues": false,
+      "content": "ąfrom \"./missing-new\"",
+      "error": "Conformance hard gate blocked unicode-boundary fixture: 1 blocking issue(s). a.ts: Local import cannot be resolved: ./missing-new."
+    }
+  ]
+}

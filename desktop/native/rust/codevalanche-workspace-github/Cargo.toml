@@ -1,0 +1,32 @@
+[package]
+name = "codevalanche-workspace-github"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-workspace-web-core = { path = "../codevalanche-workspace-web-core" }
+codevalanche-projects = { path = "../codevalanche-projects" }
+codevalanche-github = { path = "../codevalanche-github" }
+chrono = { workspace = true, features = ["std", "clock"] }
+sha2.workspace = true
+base64 = "0.22"
+hmac = "0.12"
+uuid = { version = "1", features = ["v4"] }
+regex = "1"
+same-file = "1"
+url = "2"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[[example]]
+name = "fn6-github-probe"
+path = "../../../../tests/git/fn6-github-probe.rs"
+
+[[example]]
+name = "fn6-live-pr-watch"
+path = "../../../../tests/git/fn6-live-pr-watch.rs"
+test = false

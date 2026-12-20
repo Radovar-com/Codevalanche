@@ -1,0 +1,137 @@
+# Optional Docker topology. Native Windows setup is the primary verified path.
+#
+# Codevalanche Accounts and Keycloak intentionally use DIFFERENT PostgreSQL
+# clusters. db/admin/001_roles.sql refuses a shared cluster by design.
+#
+#   docker compose -f infra/docker-compose.codevalanche-accounts-dev.yml up -d
+
+services:
+  accounts-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${CODEVALANCHE_DEV_ACCOUNTS_PG_ADMIN_PASSWORD:?set a local accounts DBA password}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - codevalanche-accounts-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak-db:
+    image: postgres:16
+    environment:
+      # This identity is isolated to the Keycloak-only cluster. Production
+      # should replace it with a managed PostgreSQL least-privilege owner.
+      POSTGRES_USER: ${CODEVALANCHE_DEV_KC_DB_USER:-keycloak}
+      POSTGRES_PASSWORD: ${CODEVALANCHE_DEV_KC_DB_PASSWORD:?set a separate Keycloak DB password}
+      POSTGRES_DB: keycloak
+    volumes:
+      - codevalanche-keycloak-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER} -d keycloak",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.30.0
+    environment:
+      MP_UI_AUTH_FILE: /run/secrets/mailpit_ui_auth
+      MP_UI_TLS_CERT: /run/tls/creator-local.crt.pem
+      MP_UI_TLS_KEY: /run/tls/creator-local.key.pem
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    secrets:
+      - mailpit_ui_auth
+    volumes:
+      - type: bind
+        source: ${CODEVALANCHE_DEV_TLS_CERT_FILE:?set the trusted localhost certificate PEM path}
+        target: /run/tls/creator-local.crt.pem
+        read_only: true
+      - type: bind
+        source: ${CODEVALANCHE_DEV_TLS_KEY_FILE:?set the localhost private-key PEM path}
+        target: /run/tls/creator-local.key.pem
+        read_only: true
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.0
+    command:
+      [
+        "start",
+        "--import-realm",
+        "--cache=local",
+        "--http-enabled=false",
+        "--http-host=127.0.0.1",
+        "--http-management-host=127.0.0.1",
+        "--https-port=8443",
+        "--https-certificate-file=/opt/keycloak/conf/creator-local.crt.pem",
+        "--https-certificate-key-file=/opt/keycloak/conf/creator-local.key.pem",
+        "--hostname=https://localhost:8443",
+      ]
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${CODEVALANCHE_DEV_KC_ADMIN:?set a local Keycloak admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${CODEVALANCHE_DEV_KC_ADMIN_PASSWORD:?set a local Keycloak admin password}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: ${CODEVALANCHE_DEV_KC_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${CODEVALANCHE_DEV_KC_DB_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_APPEND: >-
+        -DCoreEnvironmentBean.socketProcessIdPort=9001
+      CODEVALANCHE_DEV_SMTP_HOST: mailpit
+      CODEVALANCHE_DEV_SMTP_PORT: "1025"
+      CODEVALANCHE_DEV_GOOGLE_IDP_ENABLED: ${CODEVALANCHE_DEV_GOOGLE_IDP_ENABLED:-false}
+      CODEVALANCHE_DEV_GOOGLE_IDP_CLIENT_ID: ${CODEVALANCHE_DEV_GOOGLE_IDP_CLIENT_ID:-}
+      CODEVALANCHE_DEV_GOOGLE_IDP_CLIENT_SECRET: ${CODEVALANCHE_DEV_GOOGLE_IDP_CLIENT_SECRET:-}
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - type: bind
+        source: ./keycloak/codevalanche-realm.json
+        target: /opt/keycloak/data/import/codevalanche-realm.json
+        read_only: true
+      - type: bind
+        source: ${CODEVALANCHE_DEV_TLS_CERT_FILE:?set the trusted localhost certificate PEM path}
+        target: /opt/keycloak/conf/creator-local.crt.pem
+        read_only: true
+      - type: bind
+        source: ${CODEVALANCHE_DEV_TLS_KEY_FILE:?set the localhost private-key PEM path}
+        target: /opt/keycloak/conf/creator-local.key.pem
+        read_only: true
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '\"status\": \"UP\"'",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  codevalanche-accounts-pgdata: {}
+  codevalanche-keycloak-pgdata: {}
+
+secrets:
+  mailpit_ui_auth:
+    file: ${CODEVALANCHE_DEV_MAILPIT_UI_AUTH_FILE:?set an ACL-protected Mailpit htpasswd file}

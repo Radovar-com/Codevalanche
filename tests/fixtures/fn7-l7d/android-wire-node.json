@@ -1,0 +1,1202 @@
+{
+  "proto": "tests/fixtures/fn7-l7d/android-proto-node.json",
+  "cases": [
+    {
+      "name": "unary calls send the framed request with the bearer token and a ten second limit",
+      "connects": [],
+      "steps": [
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "GoHome"
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000a10022206476f486f6d65"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "setPhysicalModel",
+          "request": {
+            "target": 1,
+            "value": {
+              "data": [
+                0,
+                0,
+                90
+              ]
+            },
+            "interpolation": 1
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/setPhysicalModel",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000001208011a0e0a0c00000000000000000000b442"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "setClipboard",
+          "request": {
+            "text": "héllo 😀"
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/setClipboard",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000d0a0b68c3a96c6c6f20f09f9880"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "setVmState",
+          "request": {
+            "state": 5
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/setVmState",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "00000000020805"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a screenshot is a frame",
+      "connects": [],
+      "steps": [
+        {
+          "op": "screenshot",
+          "server": {
+            "messages": [
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522801"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": {
+            "width": 360,
+            "height": 640,
+            "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+            "sequence": 1
+          },
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/getScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "screenshot",
+          "server": {
+            "messages": [
+              "10b80818e012221089504e470d0a1a0a0000000d494844522809"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": {
+            "width": 1080,
+            "height": 2400,
+            "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+            "sequence": 9
+          },
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/getScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "0000000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a screenshot reply that is not a frame is a transport failure",
+      "connects": [],
+      "steps": [
+        {
+          "op": "screenshot",
+          "server": {
+            "messages": [
+              "0a0618e80220800522096e6f74206120706e672801"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/getScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "screenshot",
+          "server": {
+            "messages": [
+              "0a0618a846208005221089504e470d0a1a0a0000000d494844522801"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/getScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "screenshot",
+          "server": {
+            "messages": [
+              "0a0618e8022080052801"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/getScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "screenshot",
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/getScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "screenshot",
+          "server": {
+            "messages": [
+              "0a0618e802208005221089504e470d0a1a0a0000000d49484452"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": {
+            "width": 360,
+            "height": 640,
+            "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+            "sequence": 0
+          },
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/getScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "0000000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "status codes in the trailers",
+      "connects": [],
+      "steps": [
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "16"
+            }
+          },
+          "error": "token",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "14"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": ""
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "trailers": {}
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "replies that are not gRPC",
+      "connects": [],
+      "steps": [
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "status": 500,
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "noTrailers": true
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [
+              "00"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "compressed": true,
+            "raw": "01000000020a00",
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "raw": "0000000003ff0102",
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "raw": "0000000002",
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "raw": "0100000000",
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "raw": "0001000001",
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "trailersOnly": true,
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "trailersOnly": true,
+            "trailers": {
+              "grpc-status": "16"
+            }
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a stream hands over each frame",
+      "connects": [],
+      "steps": [
+        {
+          "op": "stream",
+          "server": {
+            "messages": [
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522801",
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522802",
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522803"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "seen": [
+            {
+              "width": 360,
+              "height": 640,
+              "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+              "sequence": 1
+            },
+            {
+              "width": 360,
+              "height": 640,
+              "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+              "sequence": 2
+            },
+            {
+              "width": 360,
+              "height": 640,
+              "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+              "sequence": 3
+            }
+          ],
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/streamScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "stream",
+          "server": {
+            "messages": [
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522801",
+              "2805",
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522802"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "seen": [
+            {
+              "width": 360,
+              "height": 640,
+              "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+              "sequence": 1
+            },
+            {
+              "width": 360,
+              "height": 640,
+              "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+              "sequence": 2
+            }
+          ],
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/streamScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "stream",
+          "server": {
+            "messages": [
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522801",
+              "0a0618e80220800522096e6f74206120706e672801",
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522803"
+            ],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "error": "transport",
+          "seen": [
+            {
+              "width": 360,
+              "height": 640,
+              "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+              "sequence": 1
+            }
+          ],
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/streamScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "stream",
+          "server": {
+            "messages": [
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522801"
+            ],
+            "trailers": {
+              "grpc-status": "14"
+            }
+          },
+          "error": "transport",
+          "seen": [
+            {
+              "width": 360,
+              "height": 640,
+              "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+              "sequence": 1
+            }
+          ],
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/streamScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "stream",
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "seen": [],
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/streamScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token"
+              },
+              "body": "0000000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a request that does not fit the proto never leaves",
+      "connects": [],
+      "steps": [
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 9
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "expectNoRequest": true,
+          "error": "input",
+          "requests": []
+        },
+        {
+          "op": "call",
+          "method": "nope",
+          "request": {},
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "expectNoRequest": true,
+          "error": "input",
+          "requests": []
+        },
+        {
+          "op": "call",
+          "method": "getScreenshot",
+          "request": {
+            "format": "x"
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "expectNoRequest": true,
+          "error": "input",
+          "requests": []
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an abort ends the call as a transport failure",
+      "connects": [],
+      "steps": [
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "preAbort": true,
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "expectNoRequest": true,
+          "error": "transport",
+          "requests": []
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "abortAfterMs": 150,
+          "server": {
+            "messages": [],
+            "hang": true
+          },
+          "error": "transport",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        },
+        {
+          "op": "stream",
+          "abortAfterMs": 250,
+          "server": {
+            "messages": [
+              "0a0618e802208005221089504e470d0a1a0a0000000d494844522801"
+            ],
+            "hang": true
+          },
+          "error": "transport",
+          "seen": [
+            {
+              "width": 360,
+              "height": 640,
+              "dataBase64": "iVBORw0KGgoAAAANSUhEUg==",
+              "sequence": 1
+            }
+          ],
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/streamScreenshot",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token"
+              },
+              "body": "0000000000"
+            }
+          ]
+        },
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {
+            "messages": [],
+            "trailers": {
+              "grpc-status": "0"
+            }
+          },
+          "ok": "ok",
+          "requests": [
+            {
+              "headers": {
+                ":method": "POST",
+                ":path": "/android.emulation.control.EmulatorController/sendKey",
+                ":scheme": "http",
+                "content-type": "application/grpc",
+                "te": "trailers",
+                "authorization": "Bearer secret-token",
+                "grpc-timeout": "10000m"
+              },
+              "body": "000000000910022205456e746572"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the token and the port are checked before anything connects",
+      "connects": [
+        {
+          "token": "",
+          "port": "server",
+          "error": "token"
+        },
+        {
+          "token": "a\nb",
+          "port": "server",
+          "error": "token"
+        },
+        {
+          "token": "a\rb",
+          "port": "server",
+          "error": "token"
+        },
+        {
+          "token": "ok",
+          "port": 80,
+          "error": "ports"
+        },
+        {
+          "token": "ok",
+          "port": 1023,
+          "error": "ports"
+        },
+        {
+          "token": "ok",
+          "port": 65536,
+          "error": "ports"
+        },
+        {
+          "token": "ok",
+          "port": 1.5,
+          "error": "ports"
+        }
+      ],
+      "steps": []
+    },
+    {
+      "name": "nothing is listening",
+      "connects": [],
+      "steps": [
+        {
+          "op": "call",
+          "method": "sendKey",
+          "request": {
+            "eventType": 2,
+            "key": "Enter"
+          },
+          "server": {},
+          "error": "transport",
+          "requests": []
+        }
+      ]
+    }
+  ]
+}

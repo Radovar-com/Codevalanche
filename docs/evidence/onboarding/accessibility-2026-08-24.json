@@ -1,0 +1,39 @@
+{
+  "capturedAt": "2026-08-24T11:20:00Z",
+  "how": "Measured against the live DOM in the running app: every text node on all nine steps, with the foreground alpha composited over its effective background (walking up and compositing every semi-transparent layer). WCAG 2.1 AA thresholds: 4.5:1 normal text, 3:1 large text (>=24px, or >=18.66px bold).",
+  "whyCompositedRatherThanNaive": "A first pass that compared the raw color token against the raw background found ONE failure. Compositing the foreground alpha - which Codevalanche's text tokens use heavily - found EIGHT. The naive reading is the one that lets a real failure ship.",
+  "before": {
+    "failureCount": 8,
+    "minRatio": 3.93,
+    "findings": [
+      { "token": "--ui-brand-accent with --ui-brand-accent-contrast", "where": "the primary Continue button", "ratio": 2.86, "need": 4.5, "note": "the shared `default` Button variant; fails wherever it is used, not only here" },
+      { "token": "--ui-text-muted", "where": "step ordinal, card body copy, all four disclosure terms", "ratio": "3.93-4.08", "need": 4.5, "note": "rgba(255,255,255,0.42); every use in this flow is 10-11px, where the shortfall bites hardest" }
+    ]
+  },
+  "intermediate": {
+    "failureCount": 2,
+    "minRatio": 4.32,
+    "findings": [
+      { "token": "--ui-danger on its own tinted ground", "where": "the 'Could not check' badge", "ratio": 4.32, "need": 4.5, "note": "the badge a user most needs to read, because it is the one saying something is broken" }
+    ]
+  },
+  "after": {
+    "failureCount": 0,
+    "nodesChecked": 261,
+    "minRatio": 4.59,
+    "fixes": [
+      { "what": ".codevalanche-onboarding-primary", "how": "75% brand accent mixed toward black; white text now measures 4.79:1", "scope": "this feature's primary buttons only" },
+      { "what": "--codevalanche-onboarding-text-muted", "how": "50% of --ui-text-primary mixed toward --ui-bg-surface, so it inverts with the theme; measures 5.79:1 in dark", "scope": "this feature's muted text only" },
+      { "what": "the error badge tone", "how": "--ui-danger mixed 72% toward --ui-text-primary, keeping the hue", "scope": "the onboarding state presentation table" }
+    ],
+    "notFixedHere": "The shared --ui-brand-accent / --ui-text-muted tokens still fail AA wherever else Codevalanche uses them. That is a repo-wide design-system question, not this lane's to decide unilaterally; it is recorded in docs/codevalanche-premium-onboarding-handoff.md."
+  },
+  "otherChecks": {
+    "interactiveElementsWithoutAccessibleName": 0,
+    "focusableElementsPerStep": 18,
+    "progressbarHasValue": true,
+    "currentStepMarkedAriaCurrent": "exactly one",
+    "colourIsNeverTheOnlySignal": "every check state carries a distinct word and a distinct icon; the tick is pinned to the one satisfied state by test",
+    "reducedMotion": "all motion is CSS keyframes, neutralised by the global prefers-reduced-motion guard; no requestAnimationFrame, setInterval or Element.animate in the onboarding tree"
+  }
+}

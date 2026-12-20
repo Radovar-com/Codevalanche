@@ -1,0 +1,473 @@
+import { codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
+
+// 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends
+// (reads 1 min, changes such as an upload or a save 5 min).
+const requestRouteWithin = codevalancheRouteFetchWithin()
+/**
+ * Owns pending chat attachment lifecycle for Codevalanche Studio chat: add/
+ * validate incoming files, optimistic upload of composer attachments,
+ * transient uploads for preview-evidence prompts, removal, and the
+ * attachment feedback message.
+ *
+ * Attachment rules (MIME, size, preparation) live in
+ * studioChatAttachmentModel; this hook owns state and the upload calls.
+ */
+
+import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
+import { useRef, useState } from "react"
+import type { ApplicationErrorInfo } from "../../../../lib/errors/applicationError.ts"
+import type { Dispatch } from "react"
+
+import {
+  STUDIO_CHAT_ATTACHMENT_MAX_COUNT,
+  STUDIO_CHAT_IMAGE_MIME_TYPES,
+  buildStoredChatAttachmentPreviewUrl,
+  isOversizedNonImageStudioChatAttachment,
+  prepareStudioChatAttachment,
+  resolveStudioChatAttachmentCapabilityNotice,
+  resolveStudioChatAttachmentMimeType,
+  type PreparedStudioChatAttachment,
+  type StoredStudioChatAttachmentSummary,
+  type StudioChatAttachmentCapabilityNoticeCode,
+} from "./studioChatAttachmentModel.ts"
+import { localizeStudioChatAttachmentError, resolveStudioChatAttachmentRejectionMessage } from "./studioChatAttachmentRejection.ts"
+import { isStudioContainerError, STUDIO_CONTAINER_ERROR_CODE, StudioContainerError } from "./studioContainerErrors.ts"
+import type {
+  CodevalancheWorkspaceChatAttachmentErrorCode,
+} from "@/lib/codevalanche/workspace/workspaceChatAttachments.ts"
+import type {
+  StudioAction,
+  StudioChatPendingAttachment,
+} from "@/app/studio/_state/studioReducer"
+import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
+
+type CodevalancheChatAttachmentUploadResponse = {
+  ok?: boolean
+  attachment?: Pick<PreparedStudioChatAttachment, "fileName" | "mimeType" | "sizeBytes" | "kind"> & {
+    id: NonNullable<StoredStudioChatAttachmentSummary["id"]>
+    batchId: NonNullable<StoredStudioChatAttachmentSummary["batchId"]>
+  }
+  // The server's own classification, not a second one kept here. A refusal the
+  // boundary does not classify arrives without a code and is shown by message.
+  code?: CodevalancheWorkspaceChatAttachmentErrorCode
+  error?: string
+  errorInfo?: ApplicationErrorInfo
+}
+
+export type StudioChatAttachmentInputs = {
+  pendingChatAttachments: StudioChatPendingAttachment[]
+  attachmentBatchId: string
+  /**
+   * The model this composer would run. Read at attach time so a runtime that
+   * cannot see an image is disclosed BEFORE the turn, instead of the user
+   * discovering it in the answer.
+   */
+  selectedModelId?: string | null
+  /** The selected model reads images (a local model with its vision adapter). */
+  selectedModelSeesImages?: boolean
+}
+
+export type StudioChatAttachmentAddOptions = {
+  /** Called for every file that never becomes a ready attachment, with the visible reason. */
+  onRejected?: (file: File, message: string) => void
+  /** Remove a failed optimistic chip instead of stranding it (the caller recovers the content). */
+  removeFailedUpload?: boolean
+  /** Exact counts for the single generated text file from an intercepted paste/drop. */
+  largePaste?: import("../codevalancheStudioComposerPasteModel.ts").StudioComposerPasteCounts
+}
+
+function newLocalAttachmentId() {
+  return `local_${typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now()}_${Math.random().toString(36).slice(2)}`}`
+}
+
+export function useStudioChatAttachments(input: {
+  conversationKey: string
+  workspaceId: string
+  hasWorkspace: boolean
+  getAttachmentInputs: () => StudioChatAttachmentInputs
+  dispatch: Dispatch<StudioAction>
+  setError: (message: string | null) => void
+  updateActiveComposerDraftAttachments: (
+    update: (attachments: StudioChatPendingAttachment[]) => StudioChatPendingAttachment[],
+    expectedBatchId?: string,
+  ) => void
+}) {
+  const [feedbackByConversation, setFeedbackByConversation] = useState<Record<string, string | null>>({})
+  const [capabilityNoticeByConversation, setCapabilityNoticeByConversation] =
+    useState<Record<string, StudioChatAttachmentCapabilityNoticeCode | null>>({})
+  const removedInBatchRef = useRef<Map<string, {
+    batchId: string
+    attachmentIds: Set<string>
+    localIds: Set<string>
+  }>>(new Map())
+  const attachmentFeedback = feedbackByConversation[input.conversationKey] ?? null
+  const attachmentCapabilityNotice = capabilityNoticeByConversation[input.conversationKey] ?? null
+  function removedInBatch(batchId: string) {
+    let current = removedInBatchRef.current.get(input.conversationKey)
+    if (current?.batchId !== batchId) {
+      current = { batchId, attachmentIds: new Set(), localIds: new Set() }
+      removedInBatchRef.current.set(input.conversationKey, current)
+    }
+    return current
+  }
+  function setAttachmentFeedback(message: string | null) {
+    setFeedbackByConversation((current) => ({ ...current, [input.conversationKey]: message }))
+  }
+  function setAttachmentCapabilityNotice(notice: StudioChatAttachmentCapabilityNoticeCode | null) {
+    setCapabilityNoticeByConversation((current) => ({ ...current, [input.conversationKey]: notice }))
+  }
+
+  async function handleAddChatAttachmentFiles(
+    files: File[] | FileList,
+    options?: StudioChatAttachmentAddOptions,
+  ) {
+    const { pendingChatAttachments, selectedModelId, selectedModelSeesImages } = input.getAttachmentInputs()
+    if (!input.hasWorkspace) {
+      input.setError(studioT("studio.files.projectFirst"))
+      rejectAllChatAttachmentFiles(files, "Create or select a project first.", options)
+      return
+    }
+    // RETIRED HERE (owner, 7 Oct 2026): the refusal while a run is going. A
+    // file added now belongs to the message sent next -- queued with it, or
+    // run with it once this turn ends -- exactly as when nothing is running.
+
+    const incomingFiles = Array.from(files)
+    const unsupportedFiles = incomingFiles.filter((file) => resolveStudioChatAttachmentMimeType(file) === null)
+    const supportedFiles = incomingFiles.filter((file) => resolveStudioChatAttachmentMimeType(file) !== null)
+    const oversizedFiles = supportedFiles.filter((file) => isOversizedNonImageStudioChatAttachment(file))
+    const candidates = supportedFiles.filter((file) => !isOversizedNonImageStudioChatAttachment(file))
+    if (candidates.length === 0) {
+      const message = resolveStudioChatAttachmentRejectionMessage({
+        unsupportedFiles,
+        oversizedFiles,
+        tooMany: false,
+      })
+      setAttachmentFeedback(message)
+      rejectAllChatAttachmentFiles(incomingFiles, message || "Attachment was rejected.", options)
+      return
+    }
+
+    const availableSlots = STUDIO_CHAT_ATTACHMENT_MAX_COUNT - pendingChatAttachments.length
+    if (availableSlots <= 0) {
+      const message = `You can attach up to ${STUDIO_CHAT_ATTACHMENT_MAX_COUNT} files.`
+      setAttachmentFeedback(message)
+      rejectAllChatAttachmentFiles(incomingFiles, message, options)
+      return
+    }
+
+    const selectedFiles = candidates.slice(0, availableSlots)
+    setAttachmentFeedback(resolveStudioChatAttachmentRejectionMessage({
+      unsupportedFiles,
+      oversizedFiles,
+      tooMany: selectedFiles.length < candidates.length,
+    }))
+    for (const file of incomingFiles) {
+      if (!selectedFiles.includes(file)) {
+        options?.onRejected?.(file, "Attachment was rejected before upload.")
+      }
+    }
+
+    // Typed, localizable, and raised for the files that were ACCEPTED: an
+    // image on a text-only local runtime is delivered and announced, but its
+    // pixels are not readable, and the user has to know that before the run.
+    setAttachmentCapabilityNotice(resolveStudioChatAttachmentCapabilityNotice({
+      selectedModelId,
+      selectedModelSeesImages,
+      addedKinds: selectedFiles.flatMap((file) => {
+        const mimeType = resolveStudioChatAttachmentMimeType(file)
+        return mimeType ? [STUDIO_CHAT_IMAGE_MIME_TYPES.has(mimeType) ? "image" as const : "document" as const] : []
+      }),
+    }))
+
+    // 1.1.70 Astra #6: the chip exists (as uploading) from the moment the file
+    // is picked, before it is read, so a send right after waits for it instead
+    // of leaving without it and the file landing in the next message.
+    const { attachmentBatchId } = input.getAttachmentInputs()
+    const placeholders = selectedFiles.map((file) => {
+      const mimeType = resolveStudioChatAttachmentMimeType(file) ?? file.type
+      const attachment: StudioChatPendingAttachment = {
+        localId: newLocalAttachmentId(),
+        id: null,
+        batchId: attachmentBatchId,
+        fileName: file.name || "attachment",
+        mimeType,
+        sizeBytes: file.size,
+        kind: STUDIO_CHAT_IMAGE_MIME_TYPES.has(mimeType) ? "image" : "document",
+        previewUrl: null,
+        previewText: null,
+        status: "uploading",
+        error: null,
+        largePaste: options?.largePaste,
+      }
+      input.dispatch({ type: "chat/addPendingAttachment", attachment })
+      input.updateActiveComposerDraftAttachments((attachments) => [...attachments, attachment])
+      return attachment
+    })
+    const preparedFiles = await Promise.all(selectedFiles.map(async (file, index) => {
+      try {
+        return {
+          file,
+          placeholder: placeholders[index]!,
+          prepared: await prepareStudioChatAttachment(file),
+          error: null,
+        }
+      } catch (error) {
+        return { file, placeholder: placeholders[index]!, prepared: null, error }
+      }
+    }))
+    const uploads: Promise<void>[] = []
+    for (const preparedFile of preparedFiles) {
+      if (!preparedFile.prepared) {
+        const message = isStudioContainerError(preparedFile.error)
+          ? localizeStudioChatAttachmentError(preparedFile.error.code)
+          : preparedFile.error instanceof Error
+            ? localizeStudioChatAttachmentError(preparedFile.error.message)
+            : studioT("studio.attachment.prepareFailed")
+        const { localId } = preparedFile.placeholder
+        input.dispatch({ type: "chat/removePendingAttachment", localId })
+        input.updateActiveComposerDraftAttachments((attachments) =>
+          attachments.filter((attachment) => attachment.localId !== localId),
+        )
+        setAttachmentFeedback(message)
+        options?.onRejected?.(preparedFile.file, message)
+        continue
+      }
+      uploads.push(uploadPreparedChatAttachmentFile(
+        preparedFile.file,
+        preparedFile.prepared,
+        preparedFile.placeholder,
+        options,
+      ))
+    }
+    await Promise.all(uploads)
+  }
+
+  function rejectAllChatAttachmentFiles(
+    files: File[] | FileList,
+    message: string,
+    options?: StudioChatAttachmentAddOptions,
+  ) {
+    if (!options?.onRejected) return
+    for (const file of Array.from(files)) {
+      options.onRejected(file, message)
+    }
+  }
+
+  async function uploadPreparedChatAttachmentFile(
+    file: File,
+    prepared: Awaited<ReturnType<typeof prepareStudioChatAttachment>>,
+    placeholder?: StudioChatPendingAttachment,
+    options?: StudioChatAttachmentAddOptions,
+  ) {
+    const attachmentBatchId = placeholder?.batchId ?? input.getAttachmentInputs().attachmentBatchId
+    const localId = placeholder?.localId ?? `local_${typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}_${Math.random().toString(36).slice(2)}`}`
+
+    const optimisticAttachment: StudioChatPendingAttachment = {
+      localId,
+      id: null,
+      batchId: attachmentBatchId,
+      fileName: prepared.fileName,
+      mimeType: prepared.mimeType,
+      sizeBytes: prepared.sizeBytes,
+      kind: prepared.kind,
+      // A document frame may only navigate to the same-origin attachment route
+      // after the upload has produced an authorized attachment ID.
+      previewUrl: prepared.kind === "document" ? null : prepared.previewUrl,
+      previewText: prepared.previewText,
+      status: "uploading",
+      error: null,
+      largePaste: options?.largePaste,
+    }
+    // The chip picked earlier gets what reading the file produced; one
+    // removed meanwhile stays removed (the ack below sees it).
+    if (placeholder) {
+      input.dispatch({ type: "chat/updatePendingAttachment", localId, patch: optimisticAttachment })
+      input.updateActiveComposerDraftAttachments((attachments) =>
+        attachments.map((attachment) => attachment.localId === localId ? optimisticAttachment : attachment),
+      )
+    } else {
+      input.dispatch({ type: "chat/addPendingAttachment", attachment: optimisticAttachment })
+      input.updateActiveComposerDraftAttachments((attachments) => [...attachments, optimisticAttachment])
+    }
+
+    try {
+      const response = await requestRouteWithin(codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments", input.workspaceId), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          batchId: attachmentBatchId,
+          fileName: prepared.fileName,
+          mimeType: prepared.mimeType,
+          contentBase64: prepared.contentBase64,
+          removedAttachmentIds: [...removedInBatch(attachmentBatchId).attachmentIds],
+        }),
+      })
+      const payload = (await response.json()) as CodevalancheChatAttachmentUploadResponse
+      if (!response.ok || !payload.attachment) {
+        throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.attachmentUploadFailed, localizeStudioChatAttachmentError(payload.error || studioT("studio.attachment.uploadFailed"), payload.errorInfo))
+      }
+      const removals = removedInBatchRef.current.get(input.conversationKey)
+      const removedBeforeAck = removals?.batchId === attachmentBatchId && removals.localIds.delete(localId)
+      if (removedBeforeAck) {
+        removals.attachmentIds.add(payload.attachment.id)
+      }
+      const readyPreviewUrl = prepared.kind === "document" && prepared.previewUrl
+        ? buildStoredChatAttachmentPreviewUrl(input.workspaceId, payload.attachment.id)
+        : prepared.previewUrl
+
+      input.dispatch({
+        type: "chat/updatePendingAttachment",
+        localId,
+        patch: {
+          id: payload.attachment.id,
+          batchId: payload.attachment.batchId,
+          fileName: payload.attachment.fileName,
+          mimeType: payload.attachment.mimeType,
+          sizeBytes: payload.attachment.sizeBytes,
+          kind: payload.attachment.kind,
+          previewUrl: readyPreviewUrl,
+          previewText: prepared.previewText,
+          status: "ready",
+          error: null,
+        },
+      })
+      if (!removedBeforeAck) {
+        const readyAttachment: StudioChatPendingAttachment = {
+          ...optimisticAttachment,
+          id: payload.attachment.id,
+          batchId: payload.attachment.batchId,
+          fileName: payload.attachment.fileName,
+          mimeType: payload.attachment.mimeType,
+          sizeBytes: payload.attachment.sizeBytes,
+          kind: payload.attachment.kind,
+          previewUrl: readyPreviewUrl,
+          previewText: prepared.previewText,
+          status: "ready",
+          error: null,
+        }
+        input.updateActiveComposerDraftAttachments((attachments) => {
+          if (attachments.some((attachment) => attachment.localId === localId)) {
+            return attachments.map((attachment) => attachment.localId === localId ? readyAttachment : attachment)
+          }
+          if (attachments.some((attachment) => attachment.id === readyAttachment.id)) return attachments
+          return [...attachments, readyAttachment]
+        }, attachmentBatchId)
+      }
+      if (prepared.previewUrl && readyPreviewUrl !== prepared.previewUrl) {
+        URL.revokeObjectURL(prepared.previewUrl)
+      }
+    } catch (uploadError) {
+      const message = uploadError instanceof Error ? localizeStudioChatAttachmentError(uploadError.message) : studioT("studio.attachment.uploadFailed")
+      if (prepared.kind === "document" && prepared.previewUrl) {
+        URL.revokeObjectURL(prepared.previewUrl)
+      }
+      if (options?.removeFailedUpload) {
+        // The caller recovers the source content (e.g. a large paste returns
+        // to the composer), so a stranded error chip would duplicate it.
+        if (optimisticAttachment.previewUrl) {
+          URL.revokeObjectURL(optimisticAttachment.previewUrl)
+        }
+        input.dispatch({ type: "chat/removePendingAttachment", localId })
+        input.updateActiveComposerDraftAttachments((attachments) =>
+          attachments.filter((attachment) => attachment.localId !== localId),
+        )
+      } else {
+        input.dispatch({
+          type: "chat/updatePendingAttachment",
+          localId,
+          patch: {
+            status: "error",
+            error: message,
+          },
+        })
+        input.updateActiveComposerDraftAttachments((attachments) =>
+          attachments.map((attachment) =>
+            attachment.localId === localId
+              ? { ...attachment, status: "error", error: message }
+              : attachment,
+          ),
+        )
+      }
+      input.setError(message)
+      options?.onRejected?.(file, message)
+    }
+  }
+
+  async function uploadTransientChatAttachmentFile(file: File, batchId: string) {
+    const localId = `local_${typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}_${Math.random().toString(36).slice(2)}`}`
+    const prepared = await prepareStudioChatAttachment(file)
+
+    try {
+      const response = await requestRouteWithin(codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments", input.workspaceId), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          batchId,
+          fileName: prepared.fileName,
+          mimeType: prepared.mimeType,
+          contentBase64: prepared.contentBase64,
+        }),
+      })
+      const payload = (await response.json()) as CodevalancheChatAttachmentUploadResponse
+      if (!response.ok || !payload.attachment) {
+        throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.attachmentUploadFailed, localizeStudioChatAttachmentError(payload.error || studioT("studio.attachment.uploadFailed"), payload.errorInfo))
+      }
+
+      return {
+        localId,
+        id: payload.attachment.id,
+        batchId: payload.attachment.batchId,
+        fileName: payload.attachment.fileName,
+        mimeType: payload.attachment.mimeType,
+        sizeBytes: payload.attachment.sizeBytes,
+        kind: payload.attachment.kind,
+        previewUrl: prepared.previewUrl,
+        previewText: prepared.previewText,
+        status: "ready",
+        error: null,
+      } satisfies StudioChatPendingAttachment
+    } catch (uploadError) {
+      if (prepared.previewUrl) {
+        URL.revokeObjectURL(prepared.previewUrl)
+      }
+      throw uploadError
+    }
+  }
+
+  function handleRemoveChatAttachment(localId: string) {
+    const { attachmentBatchId, pendingChatAttachments } = input.getAttachmentInputs()
+    const removed = pendingChatAttachments.find((attachment) => attachment.localId === localId)
+    if (removed?.batchId === attachmentBatchId) {
+      const removals = removedInBatch(attachmentBatchId)
+      if (removed.id) removals.attachmentIds.add(removed.id)
+      else removals.localIds.add(localId)
+    }
+    if (removed?.previewUrl) {
+      URL.revokeObjectURL(removed.previewUrl)
+    }
+    input.dispatch({ type: "chat/removePendingAttachment", localId })
+    input.updateActiveComposerDraftAttachments((attachments) =>
+      attachments.filter((attachment) => attachment.localId !== localId),
+    )
+  }
+
+  return {
+    attachmentFeedback,
+    setAttachmentFeedback,
+    attachmentCapabilityNotice,
+    setAttachmentCapabilityNotice,
+    handleAddChatAttachmentFiles,
+    uploadTransientChatAttachmentFile,
+    handleRemoveChatAttachment,
+  }
+}

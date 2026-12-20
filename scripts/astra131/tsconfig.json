@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "incremental": false },
+  "include": ["../../tests/contracts/astra131-*.test.mts", "../../tests/limits/astra131-*.test.mts", "../../tests/shared/astra131-*.test.mts", "./*.mts"],
+  "exclude": []
+}

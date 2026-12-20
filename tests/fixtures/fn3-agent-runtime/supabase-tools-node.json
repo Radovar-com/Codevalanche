@@ -1,0 +1,1931 @@
+{
+ "source": "actual runSupabaseTool + runServiceAction + requestServiceApproval/consumeServiceApproval; leaves scripted per case",
+ "folder": "/work/shop",
+ "operationHash": "bbf8c2a6e0238150a0539736d99538a6d290f1627ffc734cc23e46d5a25b5c5c",
+ "cases": [
+  {
+   "name": "read_ok",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "rows"
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "success"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": [
+      {
+       "tool": "supabase_query",
+       "arguments": {
+        "query": "select 1"
+       },
+       "authority": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5",
+       "expected": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5"
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "list_tables_ok",
+   "tool": "supabase_list_tables",
+   "args": {
+    "schemas": [
+     "public"
+    ]
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "rows"
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "success"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": [
+      {
+       "tool": "supabase_list_tables",
+       "arguments": {
+        "schemas": [
+         "public"
+        ]
+       },
+       "authority": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5",
+       "expected": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5"
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "read_after_dispatch_failure",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {
+    "throwAfterDispatch": "supabase_request_failed"
+   },
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_request_failed: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "failed"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": [
+      {
+       "tool": "supabase_query",
+       "arguments": {
+        "query": "select 1"
+       },
+       "authority": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5",
+       "expected": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5"
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "read_unknown_failure",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {
+    "throwBeforeDispatch": "socket hang up"
+   },
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_request_failed: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "failed"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": [
+      {
+       "tool": "supabase_query",
+       "arguments": {
+        "query": "select 1"
+       }
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "change_allow_once",
+   "tool": "supabase_change",
+   "args": {
+    "query": "update t set a=1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "rows"
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "success"
+      }
+     ],
+     "cards": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "scope": "remote.execute",
+       "nativeRequest": {
+        "harnessId": "codex",
+        "method": "supabase.change",
+        "title": "Supabase",
+        "commandPreview": "update t set a=1",
+        "cwd": "Shop DB"
+       }
+      }
+     ],
+     "waits": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "method": "supabase.change",
+       "scope": "remote.execute",
+       "harnessId": "codex",
+       "runId": "run-1"
+      }
+     ],
+     "executes": [
+      {
+       "tool": "supabase_change",
+       "arguments": {
+        "query": "update t set a=1"
+       },
+       "confirm": true,
+       "authority": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5",
+       "expected": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5"
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [
+    {
+     "id": "native_service_supabase_<id1>",
+     "category": "network_access",
+     "intentId": "service:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "3e621c91fb44b372eb28822bc0275fdafbbb8e47885f2a5de4f2e4b705559595",
+     "state": "consumed",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": "<at>",
+     "consumedAt": "<at>",
+     "pausedRunId": null
+    }
+   ],
+   "revision": 2
+  },
+  {
+   "name": "change_allow_session_then_again",
+   "tool": "supabase_change",
+   "args": {
+    "query": "update t set a=1",
+    "migrationName": "add_a"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_session",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 2,
+   "calls": [
+    {
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "rows"
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "success"
+      }
+     ],
+     "cards": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "scope": "remote.execute",
+       "nativeRequest": {
+        "harnessId": "codex",
+        "method": "supabase.change",
+        "title": "Supabase",
+        "commandPreview": "update t set a=1",
+        "cwd": "Shop DB"
+       }
+      }
+     ],
+     "waits": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "method": "supabase.change",
+       "scope": "remote.execute",
+       "harnessId": "codex",
+       "runId": "run-1"
+      }
+     ],
+     "executes": [
+      {
+       "tool": "supabase_change",
+       "arguments": {
+        "query": "update t set a=1",
+        "migrationName": "add_a"
+       },
+       "confirm": true,
+       "authority": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5",
+       "expected": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5"
+      }
+     ]
+    },
+    {
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "rows"
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id2>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id2>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "success"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": [
+      {
+       "tool": "supabase_change",
+       "arguments": {
+        "query": "update t set a=1",
+        "migrationName": "add_a"
+       },
+       "confirm": true,
+       "authority": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5",
+       "expected": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5"
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [
+    {
+     "id": "native_service_supabase_<id1>",
+     "category": "network_access",
+     "intentId": "service:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "1cc199e1d033eed67406445fbc54d5d2d0e3ca9c26257afa8552d0705b0e8823",
+     "state": "consumed",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": "<at>",
+     "consumedAt": "<at>",
+     "pausedRunId": null
+    },
+    {
+     "id": "native_service_supabase_<id1>:conversation",
+     "category": "network_access",
+     "intentId": "service-conversation:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "fab06880f9b79cc116cc3090e47dfe3b8f14c25fad23ea5c5f396881827380a2",
+     "state": "consumed",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": "<at>",
+     "consumedAt": "<at>",
+     "pausedRunId": null
+    }
+   ],
+   "revision": 2
+  },
+  {
+   "name": "change_deny",
+   "tool": "supabase_change",
+   "args": {
+    "query": "delete from t"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "deny",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "service_change_denied: The user declined this change. Do not execute it."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "denied"
+      }
+     ],
+     "cards": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "scope": "remote.execute",
+       "nativeRequest": {
+        "harnessId": "codex",
+        "method": "supabase.change",
+        "title": "Supabase",
+        "commandPreview": "delete from t",
+        "cwd": "Shop DB"
+       }
+      }
+     ],
+     "waits": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "method": "supabase.change",
+       "scope": "remote.execute",
+       "harnessId": "codex",
+       "runId": "run-1"
+      }
+     ],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [
+    {
+     "id": "native_service_supabase_<id1>",
+     "category": "network_access",
+     "intentId": "service:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "fc23fc15998ac4a5c1f7db5cc6579abc39efa82e211a91d63a6b3dfdafa19fb5",
+     "state": "denied",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": "<at>",
+     "consumedAt": null,
+     "pausedRunId": null
+    }
+   ],
+   "revision": 2
+  },
+  {
+   "name": "change_cancelled",
+   "tool": "supabase_change",
+   "args": {
+    "query": "delete from t"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "cancel",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_request_failed: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "failed"
+      }
+     ],
+     "cards": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "scope": "remote.execute",
+       "nativeRequest": {
+        "harnessId": "codex",
+        "method": "supabase.change",
+        "title": "Supabase",
+        "commandPreview": "delete from t",
+        "cwd": "Shop DB"
+       }
+      }
+     ],
+     "waits": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "method": "supabase.change",
+       "scope": "remote.execute",
+       "harnessId": "codex",
+       "runId": "run-1"
+      }
+     ],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [
+    {
+     "id": "native_service_supabase_<id1>",
+     "category": "network_access",
+     "intentId": "service:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "fc23fc15998ac4a5c1f7db5cc6579abc39efa82e211a91d63a6b3dfdafa19fb5",
+     "state": "pending",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": null,
+     "consumedAt": null,
+     "pausedRunId": null
+    }
+   ],
+   "revision": 1
+  },
+  {
+   "name": "change_disabled",
+   "tool": "supabase_change",
+   "args": {
+    "query": "update t set a=1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": false,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_changes_disabled: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "change_sensitive_query",
+   "tool": "supabase_change",
+   "args": {
+    "query": "update keys set v='sk-abcdefghijklmnopqrstuvwxyz0123'"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_sensitive_confirmation: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "failed"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [
+    {
+     "id": "native_service_supabase_<id1>",
+     "category": "network_access",
+     "intentId": "service:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "1e8de4488cdce997e8ef162873121b9a12454aa431a5e70c74e98344659e15de",
+     "state": "pending",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": null,
+     "consumedAt": null,
+     "pausedRunId": null
+    }
+   ],
+   "revision": 1
+  },
+  {
+   "name": "change_after_dispatch_failure",
+   "tool": "supabase_change",
+   "args": {
+    "query": "update t set a=1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {
+    "throwAfterDispatch": "supabase_request_failed"
+   },
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_request_failed: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      }
+     ],
+     "cards": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "scope": "remote.execute",
+       "nativeRequest": {
+        "harnessId": "codex",
+        "method": "supabase.change",
+        "title": "Supabase",
+        "commandPreview": "update t set a=1",
+        "cwd": "Shop DB"
+       }
+      }
+     ],
+     "waits": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "method": "supabase.change",
+       "scope": "remote.execute",
+       "harnessId": "codex",
+       "runId": "run-1"
+      }
+     ],
+     "executes": [
+      {
+       "tool": "supabase_change",
+       "arguments": {
+        "query": "update t set a=1"
+       },
+       "confirm": true,
+       "authority": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5",
+       "expected": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5"
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [
+    {
+     "id": "native_service_supabase_<id1>",
+     "category": "network_access",
+     "intentId": "service:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "3e621c91fb44b372eb28822bc0275fdafbbb8e47885f2a5de4f2e4b705559595",
+     "state": "consumed",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": "<at>",
+     "consumedAt": "<at>",
+     "pausedRunId": null
+    }
+   ],
+   "revision": 2
+  },
+  {
+   "name": "change_inner_confirm_mismatch",
+   "tool": "supabase_change",
+   "args": {
+    "query": "update t set a=1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {
+    "confirmQuery": "update t set a=2"
+   },
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_change_denied: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "failed"
+      }
+     ],
+     "cards": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "scope": "remote.execute",
+       "nativeRequest": {
+        "harnessId": "codex",
+        "method": "supabase.change",
+        "title": "Supabase",
+        "commandPreview": "update t set a=1",
+        "cwd": "Shop DB"
+       }
+      }
+     ],
+     "waits": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "method": "supabase.change",
+       "scope": "remote.execute",
+       "harnessId": "codex",
+       "runId": "run-1"
+      }
+     ],
+     "executes": [
+      {
+       "tool": "supabase_change",
+       "arguments": {
+        "query": "update t set a=1"
+       },
+       "confirm": false
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [
+    {
+     "id": "native_service_supabase_<id1>",
+     "category": "network_access",
+     "intentId": "service:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "3e621c91fb44b372eb28822bc0275fdafbbb8e47885f2a5de4f2e4b705559595",
+     "state": "consumed",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": "<at>",
+     "consumedAt": "<at>",
+     "pausedRunId": null
+    }
+   ],
+   "revision": 2
+  },
+  {
+   "name": "change_revision_moved",
+   "tool": "supabase_change",
+   "args": {
+    "query": "update t set a=1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-2"
+   },
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_project_changed: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "failed"
+      }
+     ],
+     "cards": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "scope": "remote.execute",
+       "nativeRequest": {
+        "harnessId": "codex",
+        "method": "supabase.change",
+        "title": "Supabase",
+        "commandPreview": "update t set a=1",
+        "cwd": "Shop DB"
+       }
+      }
+     ],
+     "waits": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "method": "supabase.change",
+       "scope": "remote.execute",
+       "harnessId": "codex",
+       "runId": "run-1"
+      }
+     ],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [
+    {
+     "id": "native_service_supabase_<id1>",
+     "category": "network_access",
+     "intentId": "service:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "3e621c91fb44b372eb28822bc0275fdafbbb8e47885f2a5de4f2e4b705559595",
+     "state": "consumed",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": "<at>",
+     "consumedAt": "<at>",
+     "pausedRunId": null
+    }
+   ],
+   "revision": 2
+  },
+  {
+   "name": "no_binding",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": null,
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_choose_project: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "binding_unreadable",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": "unreadable",
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_storage_unavailable: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "scope_unavailable",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "unavailable",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_conversation_unavailable: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "scope_gone_before_dispatch",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "gone_later",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_conversation_unavailable: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "failed"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "sign_in_again",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "needs_sign_in",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_sign_in_again: Supabase sign-in has expired. Ask the user to reconnect in Connected services."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "outcome": "reconnect",
+       "target": "Shop DB",
+       "at": "<at>"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "no_connector_record",
+   "tool": "supabase_change",
+   "args": {
+    "query": "update t set a=1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": null,
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_sign_in_again: Supabase sign-in has expired. Ask the user to reconnect in Connected services."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "outcome": "reconnect",
+       "target": "Shop DB",
+       "at": "<at>"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "connection_changed_before_dispatch",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": [
+    {
+     "state": "connected",
+     "clientId": "client",
+     "connectedAt": "2026-10-01T00:00:00.000Z",
+     "issuer": "https://api.supabase.com",
+     "resourceUrl": "https://mcp.supabase.com/mcp"
+    },
+    {
+     "state": "connected",
+     "clientId": "client",
+     "connectedAt": "2026-10-02T00:00:00.000Z",
+     "issuer": "https://api.supabase.com",
+     "resourceUrl": "https://mcp.supabase.com/mcp"
+    }
+   ],
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_project_changed: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "failed"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "history_running_fails",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": "running",
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "service_history_encryption_unavailable: Supabase did not confirm a successful result. Do not retry a change automatically."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "failed"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": []
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "history_success_fails",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": "success",
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "rows"
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "success"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": [
+      {
+       "tool": "supabase_query",
+       "arguments": {
+        "query": "select 1"
+       },
+       "authority": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5",
+       "expected": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5"
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "execute_sign_in_again",
+   "tool": "supabase_query",
+   "args": {
+    "query": "select 1"
+   },
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {
+    "throwBeforeDispatch": "supabase_sign_in_again"
+   },
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "isError": true,
+      "content": [
+       {
+        "type": "text",
+        "text": "supabase_sign_in_again: Supabase sign-in has expired. Ask the user to reconnect in Connected services."
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "read",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "reconnect"
+      }
+     ],
+     "cards": [],
+     "waits": [],
+     "executes": [
+      {
+       "tool": "supabase_query",
+       "arguments": {
+        "query": "select 1"
+       }
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [],
+   "revision": 0
+  },
+  {
+   "name": "args_not_object_query_missing",
+   "tool": "supabase_change",
+   "args": {},
+   "binding": {
+    "project": {
+     "id": "abcdefghijklmnopqrst",
+     "name": "Shop DB"
+    },
+    "allowChanges": true,
+    "revision": "rev-1"
+   },
+   "connection": {
+    "state": "connected",
+    "clientId": "client",
+    "connectedAt": "2026-10-01T00:00:00.000Z",
+    "issuer": "https://api.supabase.com",
+    "resourceUrl": "https://mcp.supabase.com/mcp"
+   },
+   "connectionAt": null,
+   "bindingAfterConfirm": null,
+   "scope": "ok",
+   "decision": "allow_once",
+   "execute": {},
+   "recordFails": null,
+   "repeat": 1,
+   "calls": [
+    {
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "rows"
+       }
+      ]
+     },
+     "records": [
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "running"
+      },
+      {
+       "id": "<id0>",
+       "service": "supabase",
+       "operation": "change",
+       "target": "Shop DB",
+       "at": "<at>",
+       "link": "https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor",
+       "outcome": "success"
+      }
+     ],
+     "cards": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "scope": "remote.execute",
+       "nativeRequest": {
+        "harnessId": "codex",
+        "method": "supabase.change",
+        "title": "Supabase",
+        "commandPreview": "",
+        "cwd": "Shop DB"
+       }
+      }
+     ],
+     "waits": [
+      {
+       "approvalId": "native_service_supabase_<id1>",
+       "method": "supabase.change",
+       "scope": "remote.execute",
+       "harnessId": "codex",
+       "runId": "run-1"
+      }
+     ],
+     "executes": [
+      {
+       "tool": "supabase_change",
+       "arguments": {},
+       "confirm": true,
+       "authority": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5",
+       "expected": "79b96f53be2ec58d6e6af84d755c545322725d5e8f012a1fa8a3cb7478ff45f5"
+      }
+     ]
+    }
+   ],
+   "approvalRequests": [
+    {
+     "id": "native_service_supabase_<id1>",
+     "category": "network_access",
+     "intentId": "service:99fe289be5f610dd03056c9e00c370127fe928ce9fe25dc1d8828a6c2dd0e938",
+     "requestHash": "57ce451b2490569c39428795a2467b094c5c7b5da52f780591b678a2e74e1af0",
+     "state": "consumed",
+     "createdAt": "<at>",
+     "expiresAt": "<at>",
+     "decidedAt": "<at>",
+     "consumedAt": "<at>",
+     "pausedRunId": null
+    }
+   ],
+   "revision": 2
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+[package]
+name = "codevalanche-claude-permission-bridge"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+rand = { workspace = true }
+tempfile = { workspace = true }
+ureq = { version = "2.12.1", default-features = false, features = ["native-tls"] }
+native-tls = "0.2"
+url = "2"
+codevalanche-process-supervisor = { path = "../process-supervisor" }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
+
+[[test]]
+name = "host"
+path = "../../../../tests/agents/fn3a-permission-host.rs"
+
+[[test]]
+name = "protocol"
+path = "../../../../tests/agents/fn3a-permission-protocol.rs"

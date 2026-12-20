@@ -1,0 +1,776 @@
+@import "./studio-sidebar-cards.css";
+@import "./studio-project-tabs.css";
+@import "./studio-frame.css";
+@import "./studio-artifacts.css";
+@import "./disclosure-chevron.css";
+@import "./studio-home-boards.css";
+
+/* Composer design-review lot 01: retain its reviewed default rhythm while
+   honoring the user's existing typography and density projections. */
+.cv-composer-surface {
+  /* The scale (owner, 16 Nov 2026): 8 px above and below the editor, 12 px before the text, 8 px after Send. The
+     lighter composer of 10 Nov asked for 6; 6 is not a step, and the editor's own line box is now exactly the
+     32 px of Send, so the card is 48 px with one line. The bases live in the density table (globals.css and
+     lib/ui/codevalanche-appearance-density.ts); nothing is overridden here any more. */
+}
+.cv-composer-surface textarea,
+.cv-composer-surface [data-composer-prediction] {
+  font-size: var(--chat-font-size-px, 14px);
+  line-height: calc(var(--chat-font-size-px, 14px) * 22 / 14);
+  /* The editor sits beside Send at every length (owner, 10 Oct 2026, "like
+     Claude"), so a long word -- 300 typed letters, a URL, a path -- breaks
+     inside the editor's own width and never widens it under or past Send:
+     `anywhere` (unlike the UA's `break-word`) also lets the editor's
+     min-content width shrink, and `min-width: 0` lets the flex item be
+     narrower than that word. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Owner, 12 Oct 2026: the run bar sat too far below the composer; 12px -> 6px. On the scale (16 Nov 2026) that
+   is the 8 px step. */
+.cv-composer-context-row {
+  margin-top: var(--cv-space-2);
+  padding-inline: var(--cv-space-1);
+  gap: var(--cv-space-2);
+}
+.cv-composer-context-row button {
+  min-height: var(--cv-control-md);
+}
+
+/* THE MICROPHONE IN THE RUN BAR (owner, 9 Oct 2026): between "+" and the
+   permission chip, no longer beside Send.
+
+   The slot is the microphone and its menu, which never shrink (the explicit
+   `auto` column), and at most a short line beside them -- a dictation refusal
+   or a voice-mode notice -- which truncates first (the implicit
+   `minmax(0, auto)` column, created only when a line is there, so the idle
+   slot carries no stray gap). */
+.cv-composer-voice-slot {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: auto;
+  /* A refusal or notice beside the microphone may truncate to nothing, but never below the refusal's 24 px x and the
+     4 px before it (one scale, 16 Nov 2026): at 0 the x was drawn 11 px over the permission chip on a 390 px panel. */
+  grid-auto-columns: minmax(calc(var(--cv-control-sm) + var(--cv-space-1)), auto);
+  align-items: center;
+  column-gap: var(--cv-space-2);
+}
+/* Dictation keeps two control targets in the microphone slot. Its status
+   gets a separate line so the destination can wrap without covering a target. */
+.cv-composer-context-row:has(.cv-composer-dictation-controls) {
+  position: relative;
+  margin-block-end: calc(var(--cv-control-md) + var(--cv-space-2));
+}
+.cv-composer-context-row .cv-composer-dictation-controls {
+  inline-size: calc(var(--cv-control-sm) * 2 + var(--cv-space-1));
+  padding-inline: 0;
+  gap: var(--cv-space-1);
+  border: 0;
+  background: transparent;
+}
+.cv-composer-context-row .cv-composer-dictation-controls > button {
+  min-inline-size: var(--cv-control-sm);
+  flex: 0 0 var(--cv-control-sm);
+  justify-content: center;
+  margin-inline-start: 0;
+}
+.cv-composer-context-row .cv-composer-dictation-status {
+  position: absolute;
+  inset-block-start: calc(100% + var(--cv-space-1));
+  inset-inline: var(--cv-space-1);
+  min-block-size: var(--cv-control-md);
+  padding-inline: var(--cv-space-2);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--cv-border-subtle);
+  border-radius: var(--cv-radius-control);
+  background: var(--cv-surface-raised);
+}
+
+/* THE VOICE SPHERE (owner-approved interface, 23 Oct 2026). Deep blue at the
+   top to pale blue-white at the bottom, three blurred white clouds drifting
+   inside. Its size follows the real level through `--cv-voice-sphere-scale`,
+   which the dock writes once a frame (the microphone while listening, the
+   reply's own audio while speaking); the moods below are the rest. */
+.cv-voice-sphere {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 12%, #2347d9 0%, #2f5be6 38%, #5b84f5 68%, #a9c1ff 88%, #e6edff 100%);
+  box-shadow: 0 10px 30px rgba(58, 98, 245, 0.38), inset 0 -6px 14px rgba(255, 255, 255, 0.25);
+  transform: scale(var(--cv-voice-sphere-scale, 1));
+  transition: opacity 0.3s, filter 0.3s;
+}
+.cv-voice-sphere--row { width: 30px; height: 30px; box-shadow: none; }
+.cv-voice-sphere-cloud { position: absolute; border-radius: 9999px; pointer-events: none; }
+.cv-voice-sphere-cloud--1 {
+  width: 130%; height: 80%; left: -15%; bottom: -34%;
+  background: radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.98), rgba(240, 245, 255, 0.7) 38%, rgba(255, 255, 255, 0) 70%);
+  filter: blur(5px);
+  animation: cv-voice-cloud-drift 5.5s ease-in-out infinite alternate;
+}
+.cv-voice-sphere-cloud--2 {
+  width: 90%; height: 60%; left: -20%; bottom: -18%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 68%);
+  filter: blur(7px);
+  animation: cv-voice-cloud-drift-2 7.5s ease-in-out infinite alternate;
+}
+.cv-voice-sphere-cloud--3 {
+  width: 70%; height: 45%; right: -18%; bottom: -6%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(225, 234, 255, 0.8), rgba(255, 255, 255, 0) 70%);
+  filter: blur(6px);
+  animation: cv-voice-cloud-drift 9s ease-in-out infinite alternate-reverse;
+}
+/* The agent works: a slow breath, the clouds faster. */
+.cv-voice-sphere[data-mood="thinking"] { animation: cv-voice-sphere-breathe 2.8s ease-in-out infinite; }
+.cv-voice-sphere[data-mood="thinking"] .cv-voice-sphere-cloud { animation-duration: 2.1s; }
+/* Speaking through a speaker that cannot report its level: a gentle pulse, only then. */
+.cv-voice-sphere[data-mood="speaking"][data-level-source="none"] { animation: cv-voice-sphere-pulse 1.05s ease-in-out infinite; }
+/* The person talks over the reply: the sphere steps back with the voice. */
+.cv-voice-sphere[data-mood="ducked"] { transform: scale(0.8); opacity: 0.5; transition: transform 0.15s, opacity 0.15s; }
+.cv-voice-sphere[data-mood="paused"] { filter: grayscale(1); opacity: 0.55; }
+.cv-voice-sphere[data-mood="paused"] .cv-voice-sphere-cloud,
+.cv-voice-sphere[data-mood="still"] .cv-voice-sphere-cloud { animation-play-state: paused; }
+.cv-voice-sphere--row .cv-voice-sphere-cloud { display: none; }
+
+/* The words forming in the chat: a caret while the person speaks, three dots
+   before any word is known. */
+.cv-voice-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -2px;
+  background: var(--codevalanche-brand-primary);
+  animation: cv-voice-caret-blink 1s steps(1) infinite;
+}
+.cv-voice-dots { display: inline-flex; gap: 4px; align-items: center; height: 1.25rem; }
+.cv-voice-dots > i {
+  width: 6px; height: 6px; border-radius: 9999px;
+  background: var(--ui-text-muted);
+  animation: cv-voice-dot 1.2s ease-in-out infinite;
+}
+.cv-voice-dots > i:nth-child(2) { animation-delay: 0.15s; }
+.cv-voice-dots > i:nth-child(3) { animation-delay: 0.3s; }
+/* Narrow screen, voice dock up: the pet's speech goes ABOVE the pet instead of
+   beside it, so it never covers the dock's hint line next to the pet. */
+@media (max-width: 767.98px) {
+  [data-codevalanche-composer-voice-dock-slot]:not(:empty) + form [data-companion-placement="composer-edge"] > [data-testid="codevalanche-companion-speech"] {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    width: max-content;
+    max-width: min(12rem, calc(100vw - 2rem));
+    margin-bottom: 4px;
+  }
+}
+/* The reply's spoken summary: what has not been said yet is muted, and lights as the voice reaches it. */
+::highlight(cv-voice-upcoming) { color: var(--ui-text-muted); }
+
+@keyframes cv-voice-cloud-drift { 0% { transform: translate(-10%, 6%) rotate(-8deg); } 100% { transform: translate(12%, -10%) rotate(9deg); } }
+@keyframes cv-voice-cloud-drift-2 { 0% { transform: translate(18%, 4%) scale(1); } 100% { transform: translate(-6%, -14%) scale(1.15); } }
+@keyframes cv-voice-sphere-breathe { 0%, 100% { transform: scale(0.97); } 50% { transform: scale(1.02); } }
+@keyframes cv-voice-sphere-pulse { 0% { transform: scale(1); } 14% { transform: scale(1.1); } 28% { transform: scale(1.03); } 44% { transform: scale(1.12); } 58% { transform: scale(1.02); } 76% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes cv-voice-caret-blink { 50% { opacity: 0; } }
+@keyframes cv-voice-dot { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .cv-voice-sphere, .cv-voice-sphere-cloud, .cv-voice-caret, .cv-voice-dots > i { animation: none !important; }
+  .cv-voice-sphere { transform: none; }
+}
+
+/* Follow-up list frame (#158, owner 12 Oct 2026): always slightly narrower
+   than the composer, at every window width, chat width and density. Its
+   wrapper IS the composer's own column (`CODEVALANCHE_STUDIO_CHAT_CONTENT_COLUMN_CLASS`),
+   so the frame needs no width and no breakpoint of its own -- only this inset.
+   It used to recompute the composer's width from the VIEWPORT (640/720px
+   breakpoints over a 680px rail), which drew it wider than the composer
+   whenever the chat column was narrower than the window (a side panel open)
+   or the density moved the gutter. */
+.cv-studio-queued-follow-up-frame {
+  --codevalanche-composer-queue-frame-inset: 8px;
+  margin-inline: var(--codevalanche-composer-queue-frame-inset);
+}
+
+/* Design-review lot 02: common panel chrome, without changing track geometry,
+   drag responsiveness or the existing 220 ms presence contract. */
+.cv-studio-panel-chrome { gap: 0.5rem; }
+.cv-studio-panel-chrome-button,
+.cv-studio-panel-close {
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  min-height: 2rem;
+  border-radius: var(--ui-radius-sm);
+}
+.cv-studio-panel-header,
+div:has(> .cv-studio-panel-chrome) {
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding-inline: 0.75rem;
+}
+.cv-studio-sidebar-action {
+  min-height: 2rem;
+  gap: 0.5rem;
+}
+
+/* Settings hierarchy (owner, 12 Oct 2026) lives in lib/ui/settings-layout-styles.ts; the
+   lot-03 cv-settings-* overrides that sized General and Browser differently are retired. */
+
+/* ANSWERS READ LIKE THE CLAUDE AND CODEX APPS (owner, 13 Oct 2026): calm,
+   neutral, gray hairlines, colour only where it carries meaning. Every value
+   below holds in light and dark; wide content (code, tables, formulas,
+   diagrams) scrolls inside its own box, never the page. */
+.cv-agent-response,
+.cv-agent-table-dialog,
+.cv-diff {
+  --cv-link: #2B5A9E;
+  --cv-code-text: #283033;
+  --cv-code-keyword: #B4246B;
+  --cv-code-type: #6F42C1;
+  --cv-code-property: #8A5A00;
+  --cv-code-string: #136C33;
+  --cv-code-number: #A34400;
+  --cv-code-comment: #59666C;
+  --cv-code-sign: #555C5E;
+  --cv-ansi-black: #283033;
+  --cv-ansi-red: #B42318;
+  --cv-ansi-green: #136C33;
+  --cv-ansi-yellow: #8A5A00;
+  --cv-ansi-blue: #1D5FB4;
+  --cv-ansi-magenta: #8F3FB0;
+  --cv-ansi-cyan: #0E6E7C;
+  --cv-ansi-white: #59666C;
+  --cv-alert-important: #6F42C1;
+  --cv-quote-bar: color-mix(in srgb, var(--ui-text-muted) 32%, transparent);
+}
+.dark .cv-agent-response,
+.dark .cv-agent-table-dialog,
+.dark .cv-diff {
+  --cv-link: #8DB6F2;
+  --cv-code-text: #D2D8D9;
+  --cv-code-keyword: #F28AB8;
+  --cv-code-type: #C3A6FF;
+  --cv-code-property: #E6C27A;
+  --cv-code-string: #8FD6A0;
+  --cv-code-number: #F5A66B;
+  --cv-code-comment: #8B979D;
+  --cv-code-sign: #A6ABAC;
+  --cv-ansi-black: #8B979D;
+  --cv-ansi-red: #FF9D84;
+  --cv-ansi-green: #8FD6A0;
+  --cv-ansi-yellow: #E6C27A;
+  --cv-ansi-blue: #8DB6F2;
+  --cv-ansi-magenta: #C3A6FF;
+  --cv-ansi-cyan: #7FD3DD;
+  --cv-ansi-white: #C7D1D5;
+  --cv-alert-important: #C3A6FF;
+}
+
+/* Animate emphasis within the current palette. A theme change moves the
+   foreground and the surface to the new palette in the same frame. */
+@property --cv-response-mode-emphasis {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --cv-response-mode-hover {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+.cv-response-mode-segments > [data-segment].ui-hover-surface {
+  background-color: color-mix(in oklab, var(--cv-surface-hover) var(--cv-response-mode-hover, 0%), transparent);
+}
+
+
+.cv-response-mode-segments > [data-segment] {
+  color: color-mix(in oklab, var(--cv-fg) var(--cv-response-mode-emphasis, 0%), var(--cv-fg-muted));
+}
+
+.cv-response-mode-segments > [data-indicator-active] {
+  --cv-response-mode-emphasis: 100%;
+}
+
+@media (hover: hover) {
+  .cv-response-mode-segments > [data-segment].ui-hover-surface:hover:not(:disabled) {
+    --cv-response-mode-emphasis: 100%;
+    --cv-response-mode-hover: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cv-response-mode-segments > [data-segment] {
+    transition-property: --cv-response-mode-emphasis, --cv-response-mode-hover, border-color, opacity, scale;
+  }
+}
+
+
+/* Headings: one calm step per level, never louder than the answer needs. */
+.cv-agent-response :is(h1, h2, h3, h4, h5, h6) {
+  margin: var(--cv-space-6) 0 var(--cv-space-2);
+  font-weight: 600;
+  color: var(--ui-text-primary);
+  scroll-margin-top: 1rem;
+}
+.cv-agent-response :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+/* 16 Nov 2026, the type scale: 18/26, 16/24, then the text's own 14/22.
+   A heading is never smaller than the words under it; the third level is the
+   text in semibold, the levels under it in medium, so four written levels
+   stay four different voices with three sizes. */
+.cv-agent-response h1 { font-size: var(--type-h3, 18px); line-height: calc(var(--cv-u) * 26); }
+.cv-agent-response h2 { font-size: var(--type-body-lg, 16px); line-height: calc(var(--cv-u) * 24); }
+.cv-agent-response :is(h3, h4, h5, h6) { font-size: var(--type-body, 14px); line-height: calc(var(--cv-u) * 22); }
+.cv-agent-response :is(h4, h5, h6) { font-weight: 500; }
+.cv-agent-response :is(h5, h6) { color: var(--ui-text-secondary); }
+.cv-chat-flow[data-chat-context="coordinator"] .cv-agent-response :is(h1, h2, h3, h4, h5, h6),
+[data-slot="from-box"][data-density="compact"] .cv-agent-response :is(h1, h2, h3, h4, h5, h6) {
+  font-size: var(--type-body, 14px);
+  line-height: calc(var(--cv-u) * 22);
+}
+.cv-agent-response :is(h1, h2, h3, h4, h5, h6, li):focus { outline: none; }
+
+/* Links: a calm blue in the sentence, regular weight; the glyph is quiet.
+   A thin, faint underline at rest tells a link from its sentence without
+   colour (WCAG 1.4.1; the blue is only ~2:1 against body text), and it
+   firms up on hover. */
+.cv-agent-response .cv-agent-link {
+  color: var(--cv-link);
+  font-weight: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, var(--cv-link) 45%, transparent);
+}
+.cv-agent-response .cv-agent-link:hover { text-decoration-color: currentColor; }
+.cv-agent-link-badge {
+  display: inline;
+  margin-inline-end: var(--cv-space-1);
+  padding: 0 var(--cv-space-1);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--cv-radius-control);
+  background: var(--ui-bg-surface-2);
+  color: var(--ui-text-secondary);
+  font-family: var(--codevalanche-code-font-family, var(--font-mono));
+  font-size: var(--type-caption, 12px);
+  font-weight: 600;
+  line-height: calc(var(--cv-u) * 18);
+}
+.cv-agent-link-badge::before { content: attr(data-badge); }
+.cv-agent-link-line { margin-inline-start: var(--cv-space-1); color: var(--ui-text-muted); font-weight: 400; }
+.cv-agent-link-favicon { border-radius: 0.2em; object-fit: contain; }
+
+/* Footnotes: a small neutral number in the text; the notes are a quiet list. */
+.cv-agent-response :is(sup, sub) { line-height: 0; }
+.cv-agent-response .cv-agent-footnote-ref {
+  padding-inline: 0.1em;
+  color: var(--ui-text-muted);
+  font-size: var(--type-caption, 12px);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.cv-agent-response .cv-agent-footnote-ref:hover { color: var(--ui-text-primary); text-decoration: underline; }
+.cv-agent-response section[data-footnotes] {
+  margin-top: var(--cv-space-4);
+  padding-top: var(--cv-space-3);
+  border-top: 1px solid var(--ui-border-subtle);
+  color: var(--ui-text-muted);
+  font-size: var(--type-meta, 12px);
+}
+.cv-agent-response section[data-footnotes] ol { margin-bottom: 0; }
+.cv-agent-response section[data-footnotes] li::marker { color: var(--ui-text-muted); font-weight: 400; }
+.cv-agent-response .cv-agent-footnote-backref {
+  margin-inline-start: 0.25em;
+  color: var(--ui-text-muted);
+  text-decoration: none;
+}
+.cv-agent-response .cv-agent-footnote-backref:hover { color: var(--ui-text-primary); }
+
+/* Quotes: a thin rounded gray bar; a nested quote draws its own. */
+.cv-agent-response blockquote {
+  position: relative;
+  margin: var(--cv-space-3) 0;
+  padding: 0 0 0 var(--cv-space-4);
+  color: inherit;
+}
+.cv-agent-response blockquote:not([data-cv-alert])::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--cv-space-1);
+  border-radius: var(--cv-radius-pill);
+  background: var(--cv-quote-bar);
+}
+.cv-agent-response blockquote:first-child { margin-top: 0; }
+.cv-agent-response blockquote:last-child { margin-bottom: 0; }
+
+/* GitHub alerts: a calm card, with the type's colour on its icon. */
+.cv-agent-response blockquote[data-cv-alert] {
+  padding: var(--cv-space-3) var(--cv-space-4);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--cv-chat-radius);
+  background: var(--cv-chat-surface);
+  overflow: hidden;
+}
+.cv-agent-response blockquote[data-cv-alert="note"] { --cv-alert: var(--cv-alert-note); }
+.cv-agent-response blockquote[data-cv-alert="tip"] { --cv-alert: var(--cv-alert-tip); }
+.cv-agent-response blockquote[data-cv-alert="important"] { --cv-alert: var(--cv-alert-important); }
+.cv-agent-response blockquote[data-cv-alert="warning"] { --cv-alert: var(--cv-alert-warning); }
+.cv-agent-response blockquote[data-cv-alert="caution"] { --cv-alert: var(--cv-alert-caution); }
+.cv-agent-alert-title {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-space-2);
+  margin-bottom: var(--cv-space-1);
+  color: var(--ui-text-primary);
+  font-weight: 600;
+}
+.cv-agent-alert-title > svg { width: var(--cv-icon); height: var(--cv-icon); flex: none; color: var(--cv-alert); }
+
+/* A rule: calm space either side, one hairline. */
+.cv-agent-response hr {
+  margin: var(--cv-space-4) 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+/* The inline HTML an answer may use. */
+.cv-agent-response kbd {
+  display: inline-block;
+  padding: 0 var(--cv-space-1);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--cv-radius-control);
+  background: var(--ui-bg-surface);
+  color: var(--ui-text-primary);
+  font-family: var(--codevalanche-code-font-family, var(--font-mono));
+  font-size: var(--type-caption, 12px);
+  line-height: calc(var(--cv-u) * 18);
+}
+.cv-agent-response details {
+  margin: var(--cv-space-3) 0;
+  padding: var(--cv-space-2) var(--cv-space-3);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--cv-chat-radius);
+}
+.cv-agent-response details > summary { cursor: pointer; font-weight: 500; color: var(--ui-text-primary); }
+.cv-agent-response details[open] > summary { margin-bottom: var(--cv-space-2); }
+.cv-agent-response details > summary:focus-visible { outline: 1px solid var(--ui-border-strong); outline-offset: 2px; border-radius: var(--cv-radius-control); }
+
+/* Math: display formulas centred with room around them, scrolling sideways
+   inside their own line when they are wider than the answer. */
+.cv-agent-response .katex { font-size: 1.08em; }
+.cv-agent-response .katex-display {
+  margin: var(--cv-space-4) 0;
+  padding: var(--cv-space-1) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+.cv-agent-response .katex-display > .katex { font-size: 1.15em; }
+
+/* CODE BLOCKS: a rounded surface with a header -- `</>` and the language on
+   the left, wrap and copy on the right, always visible. A long block folds to
+   twenty lines under a soft fade. */
+.cv-agent-code-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin-block: var(--cv-space-3);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--cv-chat-radius);
+  background: var(--cv-chat-surface);
+  overflow: hidden;
+}
+.cv-agent-code-block:first-child { margin-top: 0; }
+.cv-agent-code-block:last-child { margin-bottom: 0; }
+.cv-agent-visual .cv-agent-code-block { margin: 0; border: 0; border-radius: 0; }
+.cv-agent-code-label,
+.cv-agent-visual-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cv-space-2);
+  min-width: 0;
+  color: var(--ui-text-muted);
+  font-size: var(--type-caption, 12px);
+  font-weight: 500;
+  line-height: calc(var(--cv-u) * 18);
+}
+.cv-agent-code-label { grid-column: 1; grid-row: 1; padding: var(--cv-space-2) var(--cv-chat-card-pad-x) 0; }
+.cv-agent-code-label-icon { width: var(--cv-icon); height: var(--cv-icon); flex: none; }
+.cv-agent-code-tools {
+  grid-column: 2;
+  grid-row: 1;
+  display: inline-flex;
+  gap: var(--cv-space-1);
+  /* The tools' 24 px boxes stand 8 px from the corner; their 16 px icons, 12 px, on the card's own inset minus 4. */
+  padding: var(--cv-space-2) var(--cv-space-2) 0;
+}
+.cv-agent-code-tool,
+.cv-agent-table-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cv-control-sm);
+  height: var(--cv-control-sm);
+  border-radius: var(--cv-radius-control);
+  color: var(--ui-text-muted);
+  background: transparent;
+  transition: color var(--motion-state, 150ms), background-color var(--motion-state, 150ms);
+}
+.cv-agent-code-tool:hover,
+.cv-agent-table-action:hover { background: var(--ui-bg-surface-hover); color: var(--ui-text-primary); }
+.cv-agent-code-tool[aria-pressed="true"] { background: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); color: var(--ui-text-primary); }
+.cv-agent-code-tool[data-copied="true"],
+.cv-agent-table-actions[data-copied="true"] .cv-agent-table-action:first-child { color: var(--ui-text-primary); }
+.cv-agent-code-tool:focus-visible,
+.cv-agent-table-action:focus-visible,
+.cv-agent-code-fold:focus-visible { outline: 1px solid var(--ui-border-strong); outline-offset: 0; }
+.cv-agent-code-block > .cv-agent-code {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+  padding: var(--cv-space-2) var(--cv-chat-card-pad-x) var(--cv-chat-card-pad-y);
+  background: transparent;
+  color: var(--cv-code-text);
+  font-size: var(--type-label, 13px);
+  line-height: calc(var(--cv-u) * 20);
+  tab-size: 2;
+}
+.cv-agent-code:focus-visible,
+.cv-agent-table:focus-visible { outline: 1px solid var(--ui-border-strong); outline-offset: -1px; }
+/* No language label: no header row. The code starts at the card's own inset and the
+   tools stand beside its first line (their 24 px box centred on the 20 px line). */
+.cv-agent-code-block:not(:has(> .cv-agent-code-label)) > .cv-agent-code { grid-column: 1; grid-row: 1; padding-top: var(--cv-chat-card-pad-y); padding-inline-end: 0; }
+.cv-agent-code-block:not(:has(> .cv-agent-code-label)) > .cv-agent-code-tools { align-self: start; align-items: center; height: calc(var(--cv-chat-card-pad-y) * 2 + var(--cv-u) * 20); padding-top: 0; }
+.cv-agent-code-block[data-wrapped="true"] > .cv-agent-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cv-agent-code-block[data-folded="true"] > .cv-agent-code {
+  max-height: calc(20lh + var(--cv-space-2));
+  overflow-y: hidden;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3.5rem), transparent);
+}
+.cv-agent-code-fold {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-self: center;
+  /* The conversation's one "show more" look (components/ui/show-more.tsx): the words, no pill. */
+  justify-self: start;
+  margin: calc(var(--cv-space-1) * -1) var(--cv-chat-card-pad-x) var(--cv-space-2);
+  padding: 0;
+  height: var(--cv-control-sm);
+  border-radius: var(--cv-radius-control);
+  color: var(--ui-text-muted);
+  font-size: var(--type-caption, 12px);
+  font-weight: 500;
+  line-height: calc(var(--cv-u) * 18);
+}
+.cv-agent-code-fold:hover { color: var(--ui-text-primary); }
+
+/* The palette: keywords pink, types and functions purple, properties yellow,
+   strings green, numbers orange, comments muted -- each at least 4.5:1 on the
+   code surface, in both themes. */
+.cv-agent-code :is(.sh__token--identifier, .sh__token--jsxliterals) { color: var(--cv-code-text); }
+.cv-agent-code :is(.sh__token--keyword, .sh__token--entity) { color: var(--cv-code-keyword); }
+.cv-agent-code :is(.sh__token--type, .sh__token--function, .sh__token--class) { color: var(--cv-code-type); }
+.cv-agent-code :is(.sh__token--property, .sh__token--variable) { color: var(--cv-code-property); }
+.cv-agent-code .sh__token--string { color: var(--cv-code-string); }
+.cv-agent-code :is(.sh__token--number, .sh__token--constant) { color: var(--cv-code-number); }
+.cv-agent-code .sh__token--comment { color: var(--cv-code-comment); }
+.cv-agent-code .sh__token--sign { color: var(--cv-code-sign); }
+
+/* A diff colours whole lines: added green, removed red, hunks muted. */
+.cv-agent-code :is(.sh__line--diff-add, .sh__line--diff-remove, .sh__line--diff-hunk) {
+  /* The colour runs from one edge of the card to the other; the text stays on the card's inset. */
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: calc(100% + var(--cv-chat-card-pad-x) * 2);
+  margin-inline: calc(var(--cv-chat-card-pad-x) * -1);
+  padding-inline: var(--cv-chat-card-pad-x);
+}
+.cv-agent-code .sh__line--diff-add { color: var(--cv-code-string); background: color-mix(in srgb, var(--cv-code-string) 11%, transparent); }
+.cv-agent-code .sh__line--diff-remove { color: var(--cv-ansi-red); background: color-mix(in srgb, var(--cv-ansi-red) 9%, transparent); }
+.cv-agent-code .sh__line--diff-hunk { color: var(--cv-code-comment); background: color-mix(in srgb, var(--cv-code-comment) 9%, transparent); }
+.cv-agent-code .sh__line--diff-meta { color: var(--cv-code-comment); font-weight: 600; }
+
+/* Terminal output: SGR colours in the same calm palette. */
+.cv-agent-code .cv-ansi-black { color: var(--cv-ansi-black); }
+.cv-agent-code .cv-ansi-red { color: var(--cv-ansi-red); }
+.cv-agent-code .cv-ansi-green { color: var(--cv-ansi-green); }
+.cv-agent-code .cv-ansi-yellow { color: var(--cv-ansi-yellow); }
+.cv-agent-code .cv-ansi-blue { color: var(--cv-ansi-blue); }
+.cv-agent-code .cv-ansi-magenta { color: var(--cv-ansi-magenta); }
+.cv-agent-code .cv-ansi-cyan { color: var(--cv-ansi-cyan); }
+.cv-agent-code .cv-ansi-white { color: var(--cv-ansi-white); }
+.cv-agent-code .cv-ansi-bold { font-weight: 600; }
+.cv-agent-code .cv-ansi-dim { color: var(--cv-code-comment); }
+.cv-agent-code .cv-ansi-italic { font-style: italic; }
+.cv-agent-code .cv-ansi-underline { text-decoration: underline; }
+
+/* A drawn visual (html, svg, a diagram): the same rounded surface, its kind
+   and the Preview / Code switch in the header. */
+.cv-agent-visual {
+  margin-block: var(--cv-space-3);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--cv-chat-radius);
+  background: var(--ui-bg-surface-2);
+  overflow: hidden;
+}
+.cv-agent-visual:first-child { margin-top: 0; }
+.cv-agent-visual:last-child { margin-bottom: 0; }
+.cv-agent-visual-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-space-2);
+  min-height: calc(var(--cv-control-md) + var(--cv-space-2));
+  padding: var(--cv-space-1) var(--cv-space-1) var(--cv-space-1) var(--cv-chat-card-pad-x);
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+.cv-agent-visual-note { padding: var(--cv-space-2) var(--cv-chat-card-pad-x) 0; color: var(--ui-text-muted); font-size: var(--type-meta, 12px); }
+
+/* TABLES: scroll sideways inside their box; Copy and Expand over the header
+   row on hover or focus, always on touch. */
+/* A list item that holds a block (code, a quote, a table) stands a block's distance from the next item, not a row's. */
+.cv-agent-list > li:has(> :is(.cv-response-block, blockquote, .cv-agent-table-frame, pre)):not(:last-child) { margin-block-end: var(--cv-space-3); }
+
+/* The list reserves marker space on its start side. An item with a
+   different writing direction needs the same space on its own start side. */
+.cv-agent-list:is(.list-disc, .list-decimal):dir(ltr) > li:dir(rtl),
+.cv-agent-list:is(.list-disc, .list-decimal):dir(rtl) > li:dir(ltr) {
+  margin-inline-start: var(--cv-space-6);
+}
+.cv-agent-table-frame { position: relative; margin-block: var(--cv-space-3); }
+.cv-agent-table-frame:first-child { margin-top: 0; }
+.cv-agent-table-frame:last-child { margin-bottom: 0; }
+.cv-agent-table {
+  overflow-x: auto;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--cv-chat-radius);
+}
+.cv-agent-table-grid { min-width: 100%; border-collapse: collapse; font-size: var(--type-label, 13px); line-height: calc(var(--cv-u) * 20); }
+.cv-agent-table-actions {
+  position: absolute;
+  top: var(--cv-space-1);
+  inset-inline-end: var(--cv-space-1);
+  z-index: 1;
+  display: inline-flex;
+  gap: 0;
+  padding: 0;
+  border-radius: var(--cv-radius-control);
+  background: color-mix(in srgb, var(--ui-bg-surface-2) 94%, transparent);
+  box-shadow: 0 0 0 1px var(--ui-border-subtle);
+  opacity: 0;
+  transition: opacity var(--motion-state, 150ms);
+}
+.cv-agent-table-frame:is(:hover, :focus-within) > .cv-agent-table-actions,
+.cv-agent-table-actions[data-copied="true"] { opacity: 1; }
+@media (pointer: coarse) { .cv-agent-table-actions { opacity: 1; } }
+.cv-agent-table-action { width: var(--cv-control-sm); height: var(--cv-control-sm); }
+.cv-agent-table-dialog-scroll { min-height: 0; flex: 1 1 auto; overflow: auto; }
+
+/* Lot 05: shared menu finish; preserve row dimensions and existing motion. */
+.cv-menu-surface {
+  background-color: var(--cv-surface);
+  box-shadow: var(--cv-elevation-floating);
+}
+.cv-menu-row:focus-visible:not([data-disabled]):not([data-variant="destructive"]) {
+  outline: 1px solid color-mix(in srgb, var(--codevalanche-teal) 45%, var(--ui-border-subtle));
+  outline-offset: -1px;
+}
+.cv-menu-row[data-highlighted]:not([data-disabled]):not([data-variant="destructive"]) > svg:not([class*="text-"]) {
+  color: inherit;
+}
+.cv-menu-row[data-state="checked"]:not([data-disabled]):not([data-highlighted]) {
+  background-color: color-mix(in srgb, var(--codevalanche-teal) 5%, var(--ui-bg-surface));
+}
+
+/* Lot 06: compact searches and segments keep their native geometry and input
+   contracts. Only decorative state feedback changes; explicit icon colors win.
+   A focused search only darkens its icon to the secondary text gray: no brand
+   color on search focus (owner, 10 Oct 2026; see SEARCH_FIELD_FOCUS_CLASS). */
+[data-slot="search-field"]:has(> input:focus-visible:not(:disabled):not([readonly]):not([aria-invalid="true"])) > .cv-search-icon {
+  color: var(--ui-text-secondary);
+}
+[data-slot="search-field"]:has(> input[aria-invalid="true"]:not(:disabled)) > .cv-search-icon {
+  color: var(--destructive);
+}
+.cv-segments { --cv-segment-selected-bg: var(--ui-bg-surface); }
+.dark .cv-segments {
+  --cv-segment-selected-bg: color-mix(in srgb, var(--codevalanche-teal) 5%, var(--ui-bg-surface));
+}
+.cv-segment-item:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]):not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--cv-segment-selected-bg);
+  --tw-shadow: inset 0 0 0 1px color-mix(in srgb, var(--codevalanche-teal) 20%, var(--ui-border-subtle)), var(--shadow-sm);
+}
+.cv-segment-item:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]):not(:disabled):not([aria-disabled="true"]) > svg:not([class*="text-"]) {
+  color: var(--codevalanche-teal);
+}
+
+/* Production class discovery is intentionally source-allowlisted. Historical
+   wiki/docs/snapshots must never generate CSS or influence Codevalanche runtime UI. */
+@source "../app";
+@source "../components";
+@source "../data";
+@source "../hooks";
+@source "../lib";
+@source "../src";
+
+/* The canonical toast host keeps semantic status colors on its real icons. */
+[data-sonner-toast][data-type="success"] .cv-toast-icon { color: var(--ui-success); }
+[data-sonner-toast][data-type="error"] .cv-toast-icon { color: var(--ui-danger); }
+
+@custom-variant dark (&:is(.dark *));
+
+/* The Appearance code-font choice is projected by codevalancheAppearanceRuntime.
+   Tailwind's `font-mono` utility is used throughout Studio, so this bridge
+   makes that one persisted choice visible in every code, diff and log surface
+   while retaining Tailwind's own stack until the runtime hydrates. */
+.font-mono {
+  font-family: var(--codevalanche-code-font-family, var(--font-mono));
+}
+
+
+/* Shared diff presentation: every row is one line of a fixed grid, so the window math stays exact. A row is 20
+   units of the text size (20 px at the default size). The viewport carries that height as its line height; the
+   renderer reads it, snaps it to whole pixels and writes it back as --cv-diff-row for the rows and the math. */
+.cv-diff { min-width: 0; color: var(--ui-text-primary); background: var(--ui-bg-surface); font-size: var(--type-caption, 12px); }
+.cv-diff-toolbar { display: flex; flex-wrap: wrap; gap: var(--cv-space-1); align-items: center; padding: var(--cv-space-1) var(--cv-space-2); border-bottom: 1px solid var(--ui-border-subtle); }
+.cv-diff-toolbar button, .cv-diff-fold button { padding: 0 var(--cv-space-2); border-radius: var(--cv-radius-control); font: inherit; color: inherit; }
+.cv-diff-toolbar button { min-height: var(--cv-control-sm); }
+.cv-diff-toolbar button:hover, .cv-diff-toolbar button[aria-pressed="true"], .cv-diff-fold button:hover { background: var(--ui-bg-surface-2); }
+.cv-diff button:disabled { opacity: .45; cursor: default; }
+.cv-diff button:focus-visible, .cv-diff-viewport:focus-visible { outline: 2px solid var(--ui-border-strong); outline-offset: -2px; }
+.cv-diff-viewport { overflow: auto; max-height: min(60vh, 640px); min-height: var(--cv-diff-row, calc(var(--cv-u) * 20)); line-height: calc(var(--cv-u) * 20); overscroll-behavior: contain; }
+.cv-diff-content { min-width: 100%; width: max-content; font-family: var(--codevalanche-code-font-family, var(--font-mono, monospace)); }
+.cv-diff-row { display: flex; height: var(--cv-diff-row, calc(var(--cv-u) * 20)); margin: 0; white-space: pre; font-family: var(--codevalanche-code-font-family, var(--font-mono, monospace)); font-size: var(--type-caption, 12px); font-style: normal; font-weight: 400; line-height: var(--cv-diff-row, calc(var(--cv-u) * 20)); }
+.cv-diff-row > code, .cv-diff-cell > code { padding: 0 var(--cv-space-2) 0 0; font: inherit; white-space: pre; unicode-bidi: isolate; }
+.cv-diff-number { display: inline-block; flex-shrink: 0; width: var(--cv-diff-gutter); min-width: var(--cv-diff-gutter); padding: 0 var(--cv-space-2); text-align: right; color: var(--ui-text-muted); border-right: 1px solid var(--ui-border-subtle); user-select: none; }
+.cv-diff-sign { display: inline-block; width: 3ch; text-align: center; flex-shrink: 0; user-select: none; }
+.cv-diff-cell { display: flex; min-width: 0; flex: 1 0 0; overflow: hidden; }
+.cv-diff-cell + .cv-diff-cell { border-left: 1px solid var(--ui-border-strong); }
+.cv-diff-viewport[data-mode="split"] .cv-diff-content { width: max-content; min-width: 100%; }
+.cv-diff-viewport[data-mode="split"] .cv-diff-row { min-width: 100%; }
+.cv-diff-add { background: color-mix(in srgb, var(--ui-success) 12%, var(--ui-bg-surface)); }
+.cv-diff-remove { background: color-mix(in srgb, var(--ui-danger) 12%, var(--ui-bg-surface)); }
+.cv-diff-add .cv-diff-sign { color: var(--ui-success); }
+.cv-diff-remove .cv-diff-sign { color: var(--ui-danger); }
+.cv-diff mark { color: inherit; background: color-mix(in srgb, var(--ui-warning) 35%, transparent); }
+@media (forced-colors: active) { .cv-diff mark { background: transparent; outline: 1px solid currentColor; outline-offset: -1px; text-decoration: underline; } }
+.cv-diff-hunk, .cv-diff-fold { background: var(--ui-bg-surface-2); color: var(--ui-text-secondary); padding: 0 var(--cv-space-2); }
+.cv-diff-meta, .cv-diff-note { padding: 0 var(--cv-space-2); color: var(--ui-text-muted); }
+
+/* VOICE MODE IN THE COMPOSER (owner-approved redesign, 9 Nov 2026). The light
+   (components/ui VoiceGlow) is drawn by the voice controls in the run bar and
+   placed against the composer form: behind the composer card (which stacks
+   above it), rising from the run bar into the chat. The card's edge takes the
+   speaker's colour while voice mode runs. */
+.cv-composer-voice-glow { z-index: 0; }
+form:has(.cv-composer-voice-glow[data-mood="listening"]) .cv-composer-surface {
+  border-color: color-mix(in srgb, var(--cv-voice-user) 45%, var(--ui-border-subtle));
+}
+form:has(.cv-composer-voice-glow[data-mood="speaking"]) .cv-composer-surface {
+  border-color: color-mix(in srgb, var(--cv-voice-agent) 45%, var(--ui-border-subtle));
+}
+form:has(.cv-composer-voice-glow[data-mood]) .cv-composer-surface { transition: border-color 0.6s var(--cv-ease-standard); }

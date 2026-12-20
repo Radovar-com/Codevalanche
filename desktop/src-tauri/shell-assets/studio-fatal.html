@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'">
+<title>Codevalanche</title>
+<style>
+/* ==================================================================
+   THE LAST FRAME OF A BOOT THAT FAILED.
+
+   WHY THIS FILE EXISTS.
+
+   Item 14 removed the infinite splash: a late boot failure now kills
+   the children, says what happened and exits on a bound. It said so
+   ON THE SPLASH, which was correct while the splash was the only
+   thing on screen for the whole boot.
+
+   Window-first moved the Studio window in front of the runtime. The
+   splash is gone at first paint -- around 400 ms -- and every late
+   failure after that would otherwise leave `studio-skeleton.html`
+   breathing over a process that is already tearing itself down. A
+   skeleton that keeps animating reads as an application still
+   loading, which is the exact lie item 14 existed to remove; it just
+   moved to a different document.
+
+   So the fatal teardown navigates the window HERE instead. Same
+   window, same bound, same four seconds -- and what is on screen for
+   those four seconds says what happened.
+
+   WHAT IT MAY NOT DO.
+
+   Everything the skeleton may not do, and for the same reasons. It
+   carries no capability that can reach a DesktopHost command (the
+   runtime capability is bound to the proxy origin, and every command
+   re-checks that origin). It runs no script, fetches nothing, and
+   loads no font: a document shown while the process is dying may not
+   depend on anything that could fail or hang, and by the time it is
+   on screen the sidecar and the proxy are already gone.
+
+   THE FAILURE CODE IS NOT IN HERE. Rendering it would need either a
+   script reading `location`, or one document per code. It goes into
+   the WINDOW TITLE (`window::show_fatal_document`) and into
+   `logs/main.log` as `boot.main.fatal`, which is where an incident is
+   reconstructed from anyway.
+
+   THE WORDS ARE THE READER'S. The shell answers this file with each
+   sentence below swapped for the reader's language
+   (`window/fatal_page.rs`), so every sentence stays on one line,
+   spelled exactly as that module spells it.
+
+   Colours are the skeleton's, so the swap does not change the ground
+   underneath it.
+   ================================================================== */
+
+:root {
+  --fatal-bg: #0b0d10;
+  --fatal-ink: rgba(226, 240, 244, 0.92);
+  --fatal-ink-dim: rgba(226, 240, 244, 0.58);
+  --fatal-rule: rgba(226, 240, 244, 0.12);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --fatal-bg: #f7f8fc;
+    --fatal-ink: rgba(16, 20, 36, 0.92);
+    --fatal-ink-dim: rgba(16, 20, 36, 0.58);
+    --fatal-rule: rgba(16, 20, 36, 0.14);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--fatal-bg);
+  color: var(--fatal-ink);
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.frame {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.card {
+  max-width: 520px;
+  text-align: left;
+}
+
+h1 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0 0 14px;
+}
+
+p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 10px;
+  color: var(--fatal-ink-dim);
+}
+
+.rule {
+  height: 1px;
+  background: var(--fatal-rule);
+  margin: 20px 0 16px;
+}
+
+.where {
+  font-size: 13px;
+  color: var(--fatal-ink-dim);
+}
+
+.where b { font-weight: 600; color: var(--fatal-ink); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="card">
+    <h1>Codevalanche could not finish starting</h1>
+    <p>The local runtime did not come up, so the workspace cannot open. Everything this launch started has been stopped, and this window closes on its own in a few seconds.</p>
+    <p>Starting Codevalanche again is the next step. If it keeps happening, the details of this failure are in the log.</p>
+    <div class="rule"></div>
+    <div class="where">The failure code is in the window title and in <b>logs/main.log</b>, in your Codevalanche profile directory.</div>
+  </div>
+</div>
+</body>
+</html>

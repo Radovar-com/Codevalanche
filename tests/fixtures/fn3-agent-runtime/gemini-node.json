@@ -1,0 +1,2959 @@
+{
+  "source": "actual Gemini Node collector/argv/error-wire helpers",
+  "cases": [
+    {
+      "input": {
+        "name": "native mixed stream",
+        "chunks": [
+          "{\"type\":\"init\",\"session_id\":\"11111111-1111-4111-8111-111111111111\",\"model\":\"future-model\"}\n{\"type\":\"message\",\"role\":\"user\",\"content\":\"not assistant\"}\n{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"hel\",\"delta\":true}\n",
+          "{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"lo €\",\"delta\":true}\n{\"type\":\"tool_use\",\"tool_id\":\"tool\",\"tool_name\":\"custom\"}\n",
+          "{\"type\":\"tool_result\",\"tool_id\":\"tool\",\"status\":\"success\"}\n{\"type\":\"result\",\"status\":\"success\",\"stats\":{\"total_tokens\":9,\"input_tokens\":6,\"output_tokens\":3,\"cached\":2,\"duration_ms\":42,\"tool_calls\":1,\"models\":{\"opaque\":{\"total_tokens\":9,\"input_tokens\":6,\"output_tokens\":3}}}}\n"
+        ]
+      },
+      "snapshot": {
+        "sessionId": "11111111-1111-4111-8111-111111111111",
+        "executedModel": "future-model",
+        "assistantMessageTruncated": false,
+        "toolActivity": [
+          {
+            "toolId": "tool",
+            "toolName": "custom",
+            "status": "success"
+          }
+        ],
+        "toolActivityTruncated": false,
+        "errors": [],
+        "warnings": [],
+        "resultStatus": "success",
+        "resultError": null,
+        "usage": {
+          "totalTokens": 9,
+          "inputTokens": 6,
+          "outputTokens": 3,
+          "cachedTokens": 2,
+          "durationMs": 42,
+          "toolCalls": 1,
+          "perModel": [
+            {
+              "modelId": "opaque",
+              "totalTokens": 9,
+              "inputTokens": 6,
+              "outputTokens": 3,
+              "cachedTokens": 0
+            }
+          ]
+        },
+        "eventCount": 7,
+        "unparsedLines": 0,
+        "assistantMessageSha256": "a5cdf67f6fce29df42ea203bc8c4088073c8b4c84fe37eff5ebc902cfdf64c57",
+        "assistantMessageUtf16Length": 7
+      },
+      "deltasSha256": "a5cdf67f6fce29df42ea203bc8c4088073c8b4c84fe37eff5ebc902cfdf64c57"
+    },
+    {
+      "input": {
+        "name": "replace and unknown",
+        "chunks": [
+          "{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"discard\",\"delta\":true}\n{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"replacement\"}\nbanner\n[]\n{\"type\":\"future\",\"extension\":1}\n",
+          "{\"type\":\"tool_result\",\"tool_id\":\"orphan\",\"status\":\"error\"}\n{\"type\":\"tool_use\",\"tool_id\":\"orphan\",\"tool_name\":\"later\"}\n{\"type\":\"result\",\"status\":\"error\",\"error\":{\"type\":\"native\",\"message\":\"error message\"}}\n"
+        ]
+      },
+      "snapshot": {
+        "sessionId": null,
+        "executedModel": null,
+        "assistantMessageTruncated": false,
+        "toolActivity": [
+          {
+            "toolId": "orphan",
+            "toolName": "",
+            "status": "error"
+          }
+        ],
+        "toolActivityTruncated": false,
+        "errors": [],
+        "warnings": [],
+        "resultStatus": "error",
+        "resultError": {
+          "type": "native",
+          "message": "error message"
+        },
+        "usage": null,
+        "eventCount": 5,
+        "unparsedLines": 3,
+        "assistantMessageSha256": "95713e9cbdd1dfcb2d4080c2537f418d43ca0da25f0d7d6631f4f7c97b89dc47",
+        "assistantMessageUtf16Length": 11
+      },
+      "deltasSha256": "109fa9f54c849bb7c2e983911b0d3d75bd7e947c157dee7c012ea29648058191"
+    },
+    {
+      "input": {
+        "name": "partial lines and eof",
+        "chunks": [
+          "{\"type\":\"init\",\"session_",
+          "id\":\"11111111-1111-4111-8111-111111111111\",\"model\":\"future\"}\n{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"尾😀€\",\"delta\":true}",
+          "\n{\"type\":\"result\",\"status\":\"success\"}"
+        ]
+      },
+      "snapshot": {
+        "sessionId": "11111111-1111-4111-8111-111111111111",
+        "executedModel": "future",
+        "assistantMessageTruncated": false,
+        "toolActivity": [],
+        "toolActivityTruncated": false,
+        "errors": [],
+        "warnings": [],
+        "resultStatus": "success",
+        "resultError": null,
+        "usage": null,
+        "eventCount": 3,
+        "unparsedLines": 0,
+        "assistantMessageSha256": "eafcdffcbbd65d822c3c06196cf41238d10a16bc0e4cb8fd25814a3a87ad5560",
+        "assistantMessageUtf16Length": 4
+      },
+      "deltasSha256": "eafcdffcbbd65d822c3c06196cf41238d10a16bc0e4cb8fd25814a3a87ad5560"
+    },
+    {
+      "input": {
+        "name": "bad usage preserved last valid",
+        "chunks": [
+          "{\"type\":\"result\",\"status\":\"success\",\"stats\":{\"total_tokens\":1,\"input_tokens\":0,\"output_tokens\":1}}\n",
+          "{\"type\":\"result\",\"status\":\"error\",\"stats\":{\"total_tokens\":\"4\",\"input_tokens\":2,\"output_tokens\":2}}\n"
+        ]
+      },
+      "snapshot": {
+        "sessionId": null,
+        "executedModel": null,
+        "assistantMessageTruncated": false,
+        "toolActivity": [],
+        "toolActivityTruncated": false,
+        "errors": [],
+        "warnings": [],
+        "resultStatus": "error",
+        "resultError": null,
+        "usage": {
+          "totalTokens": 1,
+          "inputTokens": 0,
+          "outputTokens": 1,
+          "cachedTokens": 0,
+          "durationMs": null,
+          "toolCalls": null,
+          "perModel": []
+        },
+        "eventCount": 2,
+        "unparsedLines": 0,
+        "assistantMessageSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "assistantMessageUtf16Length": 0
+      },
+      "deltasSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "input": {
+        "name": "diagnostics only",
+        "diagnosticOnly": true,
+        "chunks": [
+          "{\"type\":\"init\",\"session_id\":\"11111111-1111-4111-8111-111111111111\",\"model\":\"future\"}\n{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"not diagnostic\"}\n{\"type\":\"error\",\"severity\":\"warning\",\"message\":\"warn\"}\n{\"type\":\"error\",\"severity\":\"fatal\",\"message\":\"fatal\"}\n{\"type\":\"result\",\"status\":\"error\",\"error\":{\"message\":\"terminal\"}}\n"
+        ]
+      },
+      "snapshot": {
+        "sessionId": null,
+        "executedModel": null,
+        "assistantMessageTruncated": false,
+        "toolActivity": [],
+        "toolActivityTruncated": false,
+        "errors": [
+          "fatal"
+        ],
+        "warnings": [
+          "warn"
+        ],
+        "resultStatus": "error",
+        "resultError": {
+          "type": "error",
+          "message": "terminal"
+        },
+        "usage": null,
+        "eventCount": 3,
+        "unparsedLines": 0,
+        "assistantMessageSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "assistantMessageUtf16Length": 0
+      },
+      "deltasSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "input": {
+        "name": "tool ledger cap",
+        "toolCount": 514
+      },
+      "snapshot": {
+        "sessionId": null,
+        "executedModel": null,
+        "assistantMessageTruncated": false,
+        "toolActivity": [
+          {
+            "toolId": "tool-0",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-1",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-2",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-3",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-4",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-5",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-6",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-7",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-8",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-9",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-10",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-11",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-12",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-13",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-14",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-15",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-16",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-17",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-18",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-19",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-20",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-21",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-22",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-23",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-24",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-25",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-26",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-27",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-28",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-29",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-30",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-31",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-32",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-33",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-34",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-35",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-36",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-37",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-38",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-39",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-40",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-41",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-42",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-43",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-44",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-45",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-46",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-47",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-48",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-49",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-50",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-51",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-52",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-53",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-54",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-55",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-56",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-57",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-58",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-59",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-60",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-61",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-62",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-63",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-64",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-65",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-66",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-67",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-68",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-69",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-70",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-71",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-72",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-73",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-74",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-75",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-76",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-77",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-78",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-79",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-80",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-81",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-82",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-83",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-84",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-85",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-86",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-87",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-88",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-89",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-90",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-91",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-92",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-93",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-94",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-95",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-96",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-97",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-98",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-99",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-100",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-101",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-102",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-103",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-104",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-105",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-106",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-107",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-108",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-109",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-110",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-111",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-112",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-113",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-114",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-115",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-116",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-117",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-118",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-119",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-120",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-121",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-122",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-123",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-124",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-125",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-126",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-127",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-128",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-129",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-130",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-131",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-132",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-133",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-134",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-135",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-136",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-137",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-138",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-139",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-140",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-141",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-142",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-143",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-144",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-145",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-146",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-147",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-148",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-149",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-150",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-151",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-152",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-153",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-154",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-155",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-156",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-157",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-158",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-159",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-160",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-161",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-162",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-163",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-164",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-165",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-166",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-167",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-168",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-169",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-170",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-171",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-172",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-173",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-174",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-175",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-176",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-177",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-178",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-179",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-180",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-181",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-182",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-183",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-184",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-185",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-186",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-187",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-188",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-189",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-190",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-191",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-192",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-193",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-194",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-195",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-196",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-197",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-198",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-199",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-200",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-201",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-202",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-203",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-204",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-205",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-206",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-207",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-208",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-209",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-210",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-211",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-212",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-213",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-214",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-215",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-216",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-217",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-218",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-219",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-220",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-221",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-222",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-223",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-224",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-225",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-226",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-227",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-228",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-229",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-230",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-231",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-232",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-233",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-234",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-235",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-236",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-237",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-238",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-239",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-240",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-241",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-242",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-243",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-244",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-245",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-246",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-247",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-248",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-249",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-250",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-251",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-252",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-253",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-254",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-255",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-256",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-257",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-258",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-259",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-260",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-261",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-262",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-263",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-264",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-265",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-266",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-267",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-268",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-269",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-270",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-271",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-272",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-273",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-274",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-275",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-276",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-277",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-278",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-279",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-280",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-281",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-282",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-283",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-284",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-285",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-286",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-287",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-288",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-289",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-290",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-291",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-292",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-293",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-294",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-295",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-296",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-297",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-298",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-299",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-300",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-301",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-302",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-303",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-304",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-305",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-306",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-307",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-308",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-309",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-310",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-311",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-312",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-313",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-314",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-315",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-316",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-317",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-318",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-319",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-320",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-321",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-322",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-323",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-324",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-325",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-326",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-327",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-328",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-329",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-330",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-331",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-332",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-333",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-334",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-335",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-336",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-337",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-338",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-339",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-340",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-341",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-342",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-343",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-344",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-345",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-346",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-347",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-348",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-349",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-350",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-351",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-352",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-353",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-354",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-355",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-356",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-357",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-358",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-359",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-360",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-361",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-362",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-363",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-364",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-365",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-366",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-367",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-368",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-369",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-370",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-371",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-372",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-373",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-374",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-375",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-376",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-377",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-378",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-379",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-380",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-381",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-382",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-383",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-384",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-385",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-386",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-387",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-388",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-389",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-390",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-391",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-392",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-393",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-394",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-395",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-396",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-397",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-398",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-399",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-400",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-401",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-402",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-403",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-404",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-405",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-406",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-407",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-408",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-409",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-410",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-411",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-412",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-413",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-414",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-415",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-416",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-417",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-418",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-419",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-420",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-421",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-422",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-423",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-424",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-425",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-426",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-427",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-428",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-429",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-430",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-431",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-432",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-433",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-434",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-435",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-436",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-437",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-438",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-439",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-440",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-441",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-442",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-443",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-444",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-445",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-446",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-447",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-448",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-449",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-450",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-451",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-452",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-453",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-454",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-455",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-456",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-457",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-458",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-459",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-460",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-461",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-462",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-463",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-464",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-465",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-466",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-467",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-468",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-469",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-470",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-471",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-472",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-473",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-474",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-475",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-476",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-477",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-478",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-479",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-480",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-481",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-482",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-483",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-484",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-485",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-486",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-487",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-488",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-489",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-490",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-491",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-492",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-493",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-494",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-495",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-496",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-497",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-498",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-499",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-500",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-501",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-502",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-503",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-504",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-505",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-506",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-507",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-508",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-509",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-510",
+            "toolName": "test",
+            "status": null
+          },
+          {
+            "toolId": "tool-511",
+            "toolName": "test",
+            "status": null
+          }
+        ],
+        "toolActivityTruncated": true,
+        "errors": [],
+        "warnings": [],
+        "resultStatus": null,
+        "resultError": null,
+        "usage": null,
+        "eventCount": 514,
+        "unparsedLines": 0,
+        "assistantMessageSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "assistantMessageUtf16Length": 0
+      },
+      "deltasSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "input": {
+        "name": "answer cap",
+        "messageRepeat": {
+          "character": "x",
+          "count": 1048576,
+          "frames": 5
+        }
+      },
+      "snapshot": {
+        "sessionId": null,
+        "executedModel": null,
+        "assistantMessageTruncated": true,
+        "toolActivity": [],
+        "toolActivityTruncated": false,
+        "errors": [],
+        "warnings": [],
+        "resultStatus": null,
+        "resultError": null,
+        "usage": null,
+        "eventCount": 5,
+        "unparsedLines": 0,
+        "assistantMessageSha256": "baa7a6d36ffa957552df230235c2d51d735f28d49c58a5f3438a3a973a25a37d",
+        "assistantMessageUtf16Length": 4194304
+      },
+      "deltasSha256": "baa7a6d36ffa957552df230235c2d51d735f28d49c58a5f3438a3a973a25a37d"
+    },
+    {
+      "input": {
+        "name": "oversized unterminated line",
+        "oversized": 2097153
+      },
+      "snapshot": {
+        "sessionId": null,
+        "executedModel": null,
+        "assistantMessageTruncated": false,
+        "toolActivity": [],
+        "toolActivityTruncated": false,
+        "errors": [],
+        "warnings": [],
+        "resultStatus": "success",
+        "resultError": null,
+        "usage": null,
+        "eventCount": 1,
+        "unparsedLines": 1,
+        "assistantMessageSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "assistantMessageUtf16Length": 0
+      },
+      "deltasSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "args": [
+    {
+      "input": {
+        "model": "future-model",
+        "prompt": "--my prompt",
+        "promptViaStdin": true
+      },
+      "output": [
+        "--output-format",
+        "stream-json",
+        "--model",
+        "future-model"
+      ]
+    },
+    {
+      "input": {
+        "model": "gemini:codevalanche-harness-default",
+        "prompt": "hello",
+        "promptViaStdin": true
+      },
+      "output": [
+        "--output-format",
+        "stream-json"
+      ]
+    },
+    {
+      "input": {
+        "model": "future-model",
+        "prompt": "hello",
+        "resumeSessionId": "11111111-1111-4111-8111-111111111111",
+        "approvalMode": "future_mode",
+        "includeDirectories": [
+          "/folder with spaces",
+          "/folder-two"
+        ],
+        "promptViaStdin": true
+      },
+      "output": [
+        "--output-format",
+        "stream-json",
+        "--model",
+        "future-model",
+        "--approval-mode",
+        "future_mode",
+        "--resume",
+        "11111111-1111-4111-8111-111111111111",
+        "--include-directories",
+        "/folder with spaces",
+        "--include-directories",
+        "/folder-two"
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "chunks": [
+        "{\"type\":\"error\",\"message\":\"API_KEY=abc-secret-value\"}\n"
+      ],
+      "output": "{\"type\":\"error\",\"message\":\"API_KEY=[REDACTED]\"}\n"
+    },
+    {
+      "chunks": [
+        "{\"type\":\"tool_result\",\"error\":{\"message\":\"token=abc-secret\"},\"tool_id\":\"x\"}\n"
+      ],
+      "output": "{\"type\":\"tool_result\",\"error\":{\"message\":\"token=[REDACTED]\"},\"tool_id\":\"x\"}\n"
+    },
+    {
+      "chunks": [
+        "{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"literal variable = token\"}\n"
+      ],
+      "output": "{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"literal variable = token\"}\n"
+    }
+  ],
+  "usages": [
+    {
+      "input": {
+        "total_tokens": 1,
+        "input_tokens": 0,
+        "output_tokens": 1
+      },
+      "output": {
+        "totalTokens": 1,
+        "inputTokens": 0,
+        "outputTokens": 1,
+        "cachedTokens": 0,
+        "durationMs": null,
+        "toolCalls": null,
+        "perModel": []
+      }
+    },
+    {
+      "input": {
+        "total_tokens": 1.5,
+        "input_tokens": 1,
+        "output_tokens": 1
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "total_tokens": 9007199254740991,
+        "input_tokens": 0,
+        "output_tokens": 1,
+        "cached": "9",
+        "models": {
+          "a": {
+            "total_tokens": 3,
+            "input_tokens": 2,
+            "output_tokens": 1
+          },
+          "bad": {
+            "total_tokens": 3
+          }
+        }
+      },
+      "output": {
+        "totalTokens": 9007199254740991,
+        "inputTokens": 0,
+        "outputTokens": 1,
+        "cachedTokens": 0,
+        "durationMs": null,
+        "toolCalls": null,
+        "perModel": [
+          {
+            "modelId": "a",
+            "totalTokens": 3,
+            "inputTokens": 2,
+            "outputTokens": 1,
+            "cachedTokens": 0
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "total_tokens": -1,
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "output": null
+    }
+  ]
+}

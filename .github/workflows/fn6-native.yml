@@ -1,0 +1,56 @@
+name: FN6 native libraries
+on:
+  push:
+    branches: [astra/fn6-github-previzualizare-in-rust]
+  pull_request:
+    paths:
+      - 'desktop/native/rust/codevalanche-workspace-*/**'
+      - 'desktop/native/rust/codevalanche-github/**'
+      - 'desktop/native/rust/Cargo.*'
+      - 'tests/git/fn6-*'
+      - 'desktop/src-tauri/src/fn6_native_routes.rs'
+      - 'desktop/src-tauri/src/native_route_extensions.rs'
+      - 'desktop/src-tauri/src/proxy/**'
+      - 'tests/rust/astra129-demand/Cargo.*'
+      - 'tests/rust/astra131-ingress/Cargo.*'
+      - '.github/workflows/fn6-native.yml'
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CARGO_NET_OFFLINE: 'false'
+      FN6_TEST_ROOT: ${{ github.workspace }}/.fn6-tools/tmp
+      TEMP: ${{ github.workspace }}/.fn6-tools/tmp
+      TMP: ${{ github.workspace }}/.fn6-tools/tmp
+      TMPDIR: ${{ github.workspace }}/.fn6-tools/tmp
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 24.18.1
+      - name: Prepare isolated tool and fixture inputs
+        shell: bash
+        run: |
+          mkdir -p .fn6-tools/tmp .fn6-tools/vite-fixture
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/fn6-cargo-target" >> "$GITHUB_ENV"
+          rustup toolchain install 1.97.1 --profile minimal
+          npm ci --ignore-scripts
+          # The real-Vite contract copies package.json, index.html and node_modules from this fixture
+          # and expects the served page to contain "FN6 real Vite".
+          printf '{"private":true,"type":"module","scripts":{"dev":"vite"},"devDependencies":{"vite":"8.0.0"}}\n' > .fn6-tools/vite-fixture/package.json
+          printf '<!doctype html>\n<html><head><meta charset="utf-8"><title>FN6 real Vite</title></head><body><h1>FN6 real Vite</h1></body></html>\n' > .fn6-tools/vite-fixture/index.html
+          npm install --prefix .fn6-tools/vite-fixture --ignore-scripts --no-audit --no-fund --package-lock=false --engine-strict
+          echo "FN6_NODE_EXECUTABLE=$(command -v node)" >> "$GITHUB_ENV"
+          echo "FN6_PREVIEW_NODE=$(command -v node)" >> "$GITHUB_ENV"
+          echo "FN6_PREVIEW_VITE_FIXTURE=$GITHUB_WORKSPACE/.fn6-tools/vite-fixture" >> "$GITHUB_ENV"
+      - name: Build native fixtures
+        run: cargo +1.97.1 build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core --example fn6-process-fixture -p codevalanche-workspace-web --example fn6-web-probe -p codevalanche-workspace-github --example fn6-github-probe
+      - name: Run native Linux domain and boundary tests
+        run: cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core -p codevalanche-workspace-github -p codevalanche-workspace-preview -p codevalanche-workspace-publishing -p codevalanche-workspace-web --all-features --tests
+      - name: Run production ingress HTTP ownership and body tests
+        run: cargo +1.97.1 test --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml --test fn6-ingress-http

@@ -1,0 +1,110 @@
+{
+  "captured": true,
+  "html": "<!doctype html><input id=password type=password><input id=autocomplete autocomplete=\"section-signup new-password\"><input id=readonly readonly><button id=button type=button>Button</button><input id=name value=seed><input id=date type=date><div id=editable contenteditable=true>seed</div>",
+  "cases": [
+    {
+      "input": {
+        "name": "raw UTF16 fill",
+        "selector": "#name",
+        "clear": true,
+        "textJson": "\"x\\ud800y\""
+      },
+      "expectedJson": "{\"value\":\"x�y\",\"trace\":[{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"x�y\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\"x�y\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "raw UTF16 focused",
+        "selector": "#name",
+        "focused": true,
+        "clear": true,
+        "textJson": "\"x\\udc00y\""
+      },
+      "expectedJson": "{\"value\":\"x�y\",\"trace\":[{\"type\":\"click\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"Control\",\"code\":\"ControlLeft\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":true,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"A\",\"code\":\"KeyA\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":true,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"A\",\"code\":\"KeyA\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":true,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"Control\",\"code\":\"ControlLeft\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"Backspace\",\"code\":\"Backspace\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"Backspace\",\"code\":\"Backspace\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"x�y\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\"x�y\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "password fill",
+        "selector": "#password",
+        "clear": true,
+        "textJson": "\"synthetic-preview-value\""
+      },
+      "expectedJson": "{\"value\":\"synthetic-preview-value\",\"trace\":[{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"synthetic-preview-value\",\"trusted\":true,\"target\":\"password\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\"synthetic-preview-value\",\"trusted\":true,\"target\":\"password\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "autocomplete fill",
+        "selector": "#autocomplete",
+        "clear": true,
+        "textJson": "\"synthetic-preview-value\""
+      },
+      "expectedJson": "{\"value\":\"synthetic-preview-value\",\"trace\":[{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"synthetic-preview-value\",\"trusted\":true,\"target\":\"autocomplete\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\"synthetic-preview-value\",\"trusted\":true,\"target\":\"autocomplete\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "readonly sequence and submit",
+        "selector": "#readonly",
+        "clear": false,
+        "submit": true,
+        "textJson": "\"x\""
+      },
+      "expectedJson": "{\"value\":\"\",\"trace\":[{\"type\":\"click\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"x\",\"code\":\"KeyX\",\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keypress\",\"key\":\"x\",\"code\":\"KeyX\",\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"x\",\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"x\",\"code\":\"KeyX\",\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"Enter\",\"code\":\"Enter\",\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keypress\",\"key\":\"Enter\",\"code\":\"Enter\",\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"Enter\",\"code\":\"Enter\",\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "focusable sequence and submit",
+        "selector": "#button",
+        "clear": false,
+        "submit": true,
+        "textJson": "\"y\""
+      },
+      "expectedJson": "{\"value\":\"\",\"trace\":[{\"type\":\"click\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"button\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"y\",\"code\":\"KeyY\",\"data\":null,\"trusted\":true,\"target\":\"button\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keypress\",\"key\":\"y\",\"code\":\"KeyY\",\"data\":null,\"trusted\":true,\"target\":\"button\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"y\",\"code\":\"KeyY\",\"data\":null,\"trusted\":true,\"target\":\"button\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"Enter\",\"code\":\"Enter\",\"data\":null,\"trusted\":true,\"target\":\"button\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keypress\",\"key\":\"Enter\",\"code\":\"Enter\",\"data\":null,\"trusted\":true,\"target\":\"button\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"click\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"button\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"Enter\",\"code\":\"Enter\",\"data\":null,\"trusted\":true,\"target\":\"button\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "unicode sequential",
+        "selector": "#name",
+        "clear": false,
+        "textJson": "\" Aé😀\\\\\""
+      },
+      "expectedJson": "{\"value\":\"seed Aé😀\\\\\",\"trace\":[{\"type\":\"click\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\" \",\"code\":\"Space\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keypress\",\"key\":\" \",\"code\":\"Space\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\" \",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\" \",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\" \",\"code\":\"Space\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"A\",\"code\":\"KeyA\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keypress\",\"key\":\"A\",\"code\":\"KeyA\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"A\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\"A\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"A\",\"code\":\"KeyA\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"é\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\"é\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"😀\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\"😀\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"\\\\\",\"code\":\"Backslash\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keypress\",\"key\":\"\\\\\",\"code\":\"Backslash\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"\\\\\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\"\\\\\",\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"\\\\\",\"code\":\"Backslash\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "empty fill",
+        "selector": "#name",
+        "clear": true,
+        "textJson": "\"\""
+      },
+      "expectedJson": "{\"value\":\"\",\"trace\":[{\"type\":\"keydown\",\"key\":\"Delete\",\"code\":\"Delete\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"Delete\",\"code\":\"Delete\",\"data\":null,\"trusted\":true,\"target\":\"name\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "date fill",
+        "selector": "#date",
+        "clear": true,
+        "textJson": "\"2026-10-28\""
+      },
+      "expectedJson": "{\"value\":\"2026-10-28\",\"trace\":[{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":false,\"target\":\"date\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "contenteditable fill",
+        "selector": "#editable",
+        "clear": true,
+        "textJson": "\"Țară 😀\""
+      },
+      "expectedJson": "{\"value\":\"Țară 😀\",\"trace\":[{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"Țară 😀\",\"trusted\":true,\"target\":\"editable\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"input\",\"key\":null,\"code\":null,\"data\":\"Țară 😀\",\"trusted\":true,\"target\":\"editable\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    },
+    {
+      "input": {
+        "name": "focused readonly",
+        "selector": "#readonly",
+        "focused": true,
+        "clear": false,
+        "submit": true,
+        "textJson": "\"ignored\""
+      },
+      "expectedJson": "{\"value\":\"\",\"trace\":[{\"type\":\"click\",\"key\":null,\"code\":null,\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"beforeinput\",\"key\":null,\"code\":null,\"data\":\"ignored\",\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keydown\",\"key\":\"Enter\",\"code\":\"Enter\",\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keypress\",\"key\":\"Enter\",\"code\":\"Enter\",\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false},{\"type\":\"keyup\",\"key\":\"Enter\",\"code\":\"Enter\",\"data\":null,\"trusted\":true,\"target\":\"readonly\",\"ctrl\":false,\"meta\":false,\"shift\":false}]}"
+    }
+  ]
+}

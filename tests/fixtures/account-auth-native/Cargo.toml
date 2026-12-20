@@ -1,0 +1,26 @@
+[package]
+name = "account-auth-native-regressions"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
+serde_json = "1"
+sha2 = "0.10"
+time = { version = "0.3", features = ["parsing", "formatting"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+hmac = "0.12"
+http = "1"
+percent-encoding = "2"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lib]
+path = "lib.rs"

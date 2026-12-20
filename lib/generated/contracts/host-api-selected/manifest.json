@@ -1,0 +1,346 @@
+{
+  "artifacts": {
+    "selected-operations.schema.json": "6d3aa4c88e54f5b740e1ff189384b9e2ed55153bfb20177926ff9207ea4c508d",
+    "selected-operations.ts": "9ac27185bb4d3f4c61f0d0085fed763f96303c433640be187cc951d29128de0d",
+    "selected-operations.validators.d.ts": "93b2978a54016d2b18eedbb39d2b83045bb8f4c2a4f0d96cf3187ab6b87c9734",
+    "selected-operations.validators.js": "266bc5834effcb415869a73d0626fec73f4da6610c0c4df4acfcca1f6748ec22"
+  },
+  "channelProfile": {
+    "integerBounds": [
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiAtomicStagedResponse/properties/bytes"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiAtomicWrittenResponse/properties/bytes"
+      },
+      {
+        "format": "uint32",
+        "maximum": 4294967295,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiBorrowAcceptedResponse/properties/pid"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiFileMatchesResponse/properties/totalMatches"
+      },
+      {
+        "format": "int64",
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "pointer": "/definitions/HostApiFsLockHeartbeatRequest/properties/nowMs"
+      },
+      {
+        "format": "int64",
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "pointer": "/definitions/HostApiFsLockTryAcquireRequest/properties/nowMs"
+      },
+      {
+        "format": "uint64",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiFsLockTryAcquireRequest/properties/staleMs"
+      },
+      {
+        "format": "int64",
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "pointer": "/definitions/HostApiFsSweepAtomicTempsRequest/properties/staleBeforeMs"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiIndexGrepRequest/properties/maxMatches"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiIndexGrepRequest/properties/maxMatchesPerFile"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiTextSearchBatchRequest/properties/maxMatches"
+      },
+      {
+        "format": "int64",
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "pointer": "/definitions/HostApiWorkspaceRecoverRequest/properties/nowMs"
+      },
+      {
+        "format": "uint32",
+        "maximum": 4294967295,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiWorkspaceTurnRequest/properties/deadOwnerPids/items"
+      },
+      {
+        "format": "int64",
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "pointer": "/definitions/HostApiWorkspaceTurnRequest/properties/nowMs"
+      },
+      {
+        "format": "uint32",
+        "maximum": 4294967295,
+        "minimum": 0,
+        "pointer": "/definitions/HostApiWorkspaceTurnRequest/properties/ownerPid"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/column"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/end"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/line"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/start"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/utf16Column"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/utf16End"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireMatch/properties/utf16Start"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireTextEdit/properties/end"
+      },
+      {
+        "format": "uint",
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "pointer": "/definitions/WireTextEdit/properties/start"
+      }
+    ],
+    "rule": "integers are finite, whole and within +/-Number.MAX_SAFE_INTEGER on the JS channel; annotations (description, default, title) are not enforced, so nothing is defaulted; no coercion; unknown fields follow Serde (accepted unless deny_unknown_fields)"
+  },
+  "contract": "host-api/selected-operations",
+  "format": "codevalanche.generated-contract-manifest@1",
+  "generator": {
+    "ajv": "8.20.0",
+    "script": "scripts/contracts/generate-host-api-contracts.mjs",
+    "typeEmitter": "scripts/contracts/generate-host-api-contracts.mjs (pilot subset; anything else is refused)",
+    "validatorFormatting": "standard Ajv standalone compact emission (code.lines=false)"
+  },
+  "owner": {
+    "crate": "desktop/native/rust/kernel/codevalanche-host-api",
+    "exporter": "desktop/native/rust/kernel/codevalanche-host-api/tests/contract_schema_export.rs",
+    "feature": "contract-schema",
+    "schemaGenerator": "schemars 0.8.22 (draft-07, default settings)",
+    "types": [
+      "HostResponse::AtomicStaged",
+      "HostResponse::AtomicTempsSwept",
+      "HostResponse::AtomicWritten",
+      "HostResponse::BorrowAccepted",
+      "HostResponse::FileMatches",
+      "HostRequest::FsBorrowCommit",
+      "HostRequest::FsLockHeartbeat",
+      "HostRequest::FsLockRelease",
+      "HostRequest::FsLockTryAcquire",
+      "HostRequest::FsSweepAtomicTemps",
+      "HostRequest::FsWriteAtomic",
+      "HostRequest::IndexGrep",
+      "HostResponse::LockAcquired",
+      "HostResponse::LockBusy",
+      "HostResponse::LockHeartbeat",
+      "HostResponse::LockReleased",
+      "HostRequest::TextApplyEdits",
+      "HostRequest::TextSearchBatch",
+      "HostRequest::WorkspaceRecover",
+      "HostRequest::WorkspaceTurn"
+    ]
+  },
+  "receptionPolicy": {
+    "HostApiAtomicStagedResponse": "reader available; no new reply enforcement without a supported historical host corpus",
+    "HostApiAtomicTempsSweptResponse": "reader available; no new reply enforcement without a supported historical host corpus",
+    "HostApiAtomicWrittenResponse": "reader available; no new reply enforcement without a supported historical host corpus",
+    "HostApiBorrowAcceptedResponse": "reader available; no new reply enforcement without a supported historical host corpus",
+    "HostApiFileMatchesResponse": "reader available; no new reply enforcement without a supported historical host corpus",
+    "HostApiFsBorrowCommitRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiFsLockHeartbeatRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiFsLockReleaseRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiFsLockTryAcquireRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiFsSweepAtomicTempsRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiFsWriteAtomicRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiIndexGrepRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiLockAcquiredResponse": "reader available; no new reply enforcement without a supported historical host corpus",
+    "HostApiLockBusyResponse": "reader available; no new reply enforcement without a supported historical host corpus",
+    "HostApiLockHeartbeatResponse": "reader available; no new reply enforcement without a supported historical host corpus",
+    "HostApiLockReleasedResponse": "reader available; no new reply enforcement without a supported historical host corpus",
+    "HostApiTextApplyEditsRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiTextSearchBatchRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiWorkspaceRecoverRequest": "enforce: refused before an id is allocated, after the capability check",
+    "HostApiWorkspaceTurnRequest": "enforce: refused before an id is allocated, after the capability check"
+  },
+  "roots": {
+    "HostApiAtomicStagedResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::AtomicStaged",
+      "tag": "result",
+      "value": "atomicStaged"
+    },
+    "HostApiAtomicTempsSweptResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::AtomicTempsSwept",
+      "tag": "result",
+      "value": "atomicTempsSwept"
+    },
+    "HostApiAtomicWrittenResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::AtomicWritten",
+      "tag": "result",
+      "value": "atomicWritten"
+    },
+    "HostApiBorrowAcceptedResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::BorrowAccepted",
+      "tag": "result",
+      "value": "borrowAccepted"
+    },
+    "HostApiFileMatchesResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::FileMatches",
+      "tag": "result",
+      "value": "fileMatches"
+    },
+    "HostApiFsBorrowCommitRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::FsBorrowCommit",
+      "tag": "type",
+      "value": "fsBorrowCommit"
+    },
+    "HostApiFsLockHeartbeatRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::FsLockHeartbeat",
+      "tag": "type",
+      "value": "fsLockHeartbeat"
+    },
+    "HostApiFsLockReleaseRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::FsLockRelease",
+      "tag": "type",
+      "value": "fsLockRelease"
+    },
+    "HostApiFsLockTryAcquireRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::FsLockTryAcquire",
+      "tag": "type",
+      "value": "fsLockTryAcquire"
+    },
+    "HostApiFsSweepAtomicTempsRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::FsSweepAtomicTemps",
+      "tag": "type",
+      "value": "fsSweepAtomicTemps"
+    },
+    "HostApiFsWriteAtomicRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::FsWriteAtomic",
+      "tag": "type",
+      "value": "fsWriteAtomic"
+    },
+    "HostApiIndexGrepRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::IndexGrep",
+      "tag": "type",
+      "value": "indexGrep"
+    },
+    "HostApiLockAcquiredResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::LockAcquired",
+      "tag": "result",
+      "value": "lockAcquired"
+    },
+    "HostApiLockBusyResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::LockBusy",
+      "tag": "result",
+      "value": "lockBusy"
+    },
+    "HostApiLockHeartbeatResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::LockHeartbeat",
+      "tag": "result",
+      "value": "lockHeartbeat"
+    },
+    "HostApiLockReleasedResponse": {
+      "direction": "serialize",
+      "source": "HostResponse::LockReleased",
+      "tag": "result",
+      "value": "lockReleased"
+    },
+    "HostApiTextApplyEditsRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::TextApplyEdits",
+      "tag": "type",
+      "value": "textApplyEdits"
+    },
+    "HostApiTextSearchBatchRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::TextSearchBatch",
+      "tag": "type",
+      "value": "textSearchBatch"
+    },
+    "HostApiWorkspaceRecoverRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::WorkspaceRecover",
+      "tag": "type",
+      "value": "workspaceRecover"
+    },
+    "HostApiWorkspaceTurnRequest": {
+      "direction": "deserialize",
+      "source": "HostRequest::WorkspaceTurn",
+      "tag": "type",
+      "value": "workspaceTurn"
+    }
+  },
+  "validatorClosure": {
+    "globals": [
+      "Array",
+      "isFinite",
+      "isNaN",
+      "undefined"
+    ],
+    "imports": []
+  }
+}

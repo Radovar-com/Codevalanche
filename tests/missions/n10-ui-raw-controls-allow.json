@@ -1,0 +1,140 @@
+{
+  "_": "n10_guard_ui_imports exceptions (MANDAT-FINAL T0.8). Raw <button|input|select|textarea> per .tsx file under components/ and app/ outside components/ui, counted on base 87376c610. May only shrink; a new row or a higher count needs the integrator's aprob in the gate report.",
+  "files": {
+    "app/studio/_components/CodevalancheGuestAdoptionDialog.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioCommandPalette.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioCompanionGallery.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioCompanionGames.tsx": {
+      "count": 4,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioCompanionPet.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioEffortPicker.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioModelPicker.tsx": {
+      "count": 6,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioPromptTimeline.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioSlashCommandMenu.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheStudioUiStatePicker.tsx": {
+      "count": 4,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/CodevalancheWindowControls.tsx": {
+      "count": 2,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/codevalancheStudioAutomationForm.tsx": {
+      "count": 2,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx": {
+      "count": 2,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/CodevalancheAppArchiveSection.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx": {
+      "count": 4,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSafeResetSection.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsBrowserHistoryPage.tsx": {
+      "count": 2,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsGeneralSection.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsLanguageSection.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx": {
+      "count": 3,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx": {
+      "count": 2,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/ProviderSubscriptionShared.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/settings/_components/feedback/CodevalancheProvideFeedbackPanel.tsx": {
+      "count": 1,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    },
+    "app/studio/vitrina/_components/CodevalancheUiGallery.tsx": {
+      "count": 2,
+      "motiv": "raw HTML control on base 87376c610, before the guard",
+      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
+    }
+  }
+}

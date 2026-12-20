@@ -1,0 +1,21 @@
+{
+  "artifacts": {
+    "capabilities.json": "b54339bf86a4be7232423648d9920c72bc91b4e2b14b803bf01520be7e757002",
+    "capabilities.ts": "78ed407ab7c96b6b3ece389e639d192e6f515f6d029592a0fea9c1009c9a838c"
+  },
+  "contract": "host-api/capabilities",
+  "format": "codevalanche.generated-contract-manifest@1",
+  "generator": {
+    "script": "scripts/contracts/generate-host-api-contracts.mjs"
+  },
+  "owner": {
+    "crate": "desktop/native/rust/kernel/codevalanche-host-api",
+    "exporter": "desktop/native/rust/kernel/codevalanche-host-api/tests/contract_schema_export/capabilities.rs",
+    "feature": "contract-schema",
+    "types": [
+      "capability::required_capability",
+      "capability::KernelCapability",
+      "HOST_API_VERSION"
+    ]
+  }
+}

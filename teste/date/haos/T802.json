@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "rules": [
+    { "contains": "QA_T802_RECOVER", "mode": "normal" },
+    { "contains": "QA_T802_CRASH", "mode": "crash_mid_turn" }
+  ]
+}

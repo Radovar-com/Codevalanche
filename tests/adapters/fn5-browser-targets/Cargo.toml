@@ -1,0 +1,11 @@
+[package]
+name = "fn5-browser-targets-contracts"
+version = "0.1.0"
+edition = "2021"
+[workspace]
+[dependencies]
+codevalanche-browser-cdp = { path = "../../../desktop/native/rust/browser-cdp" }
+serde_json = "1"
+[[bin]]
+name = "fn5-targets-probe"
+path = "probe.rs"

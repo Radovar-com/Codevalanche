@@ -1,0 +1,1160 @@
+{
+  "cases": [
+    {
+      "name": "a defined entry stays, a stale one goes",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_gone",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": [
+            "atm_1"
+          ]
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [
+          "adv1:#alpha:atm_gone"
+        ],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [
+            "adv1:#alpha:atm_1"
+          ],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": [
+        {
+          "authorityId": "adv1:#alpha:atm_gone",
+          "fingerprint": "fp_atm_gone"
+        }
+      ]
+    },
+    {
+      "name": "no registration names the folder",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "beta"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": [
+            "atm_1"
+          ]
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [
+            "adv1:#beta:atm_1"
+          ],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": []
+    },
+    {
+      "name": "a registration whose definitions cannot be read",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": "corrupt"
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": null
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [
+            "adv1:#alpha:atm_1"
+          ],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": []
+    },
+    {
+      "name": "a definition without an id",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": "badid"
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": null
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [
+            "adv1:#alpha:atm_1"
+          ],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": []
+    },
+    {
+      "name": "a registration with no manifest",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": false,
+          "defs": [
+            "atm_1"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": null
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [
+            "adv1:#alpha:atm_1"
+          ],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": []
+    },
+    {
+      "name": "a folder that could not be determined blocks every retirement",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ]
+        },
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_b",
+          "pointer": "corrupt",
+          "manifest": true,
+          "defs": []
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_gone",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": [
+            "atm_1"
+          ]
+        },
+        "registrations": 2,
+        "undetermined": 1
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": [
+            "adv1:#alpha:atm_gone"
+          ]
+        },
+        "registrations": 2,
+        "undeterminedRegistrations": 1
+      },
+      "calls": []
+    },
+    {
+      "name": "a relative pointer is undetermined",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "relative",
+          "manifest": true,
+          "defs": []
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_gone",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {},
+        "registrations": 1,
+        "undetermined": 1
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": [
+            "adv1:#alpha:atm_gone"
+          ]
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 1
+      },
+      "calls": []
+    },
+    {
+      "name": "a deleted project's registration is not read",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ],
+          "removed": true
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {},
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [
+            "adv1:#alpha:atm_1"
+          ],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": []
+    },
+    {
+      "name": "two registrations of one folder",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ]
+        },
+        {
+          "at": "tenant",
+          "tenant": "t2",
+          "name": "cws_b",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_2"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_2",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_3",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": [
+            "atm_1",
+            "atm_2"
+          ]
+        },
+        "registrations": 2,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [
+          "adv1:#alpha:atm_3"
+        ],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [
+            "adv1:#alpha:atm_1",
+            "adv1:#alpha:atm_2"
+          ],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 2,
+        "undeterminedRegistrations": 0
+      },
+      "calls": [
+        {
+          "authorityId": "adv1:#alpha:atm_3",
+          "fingerprint": "fp_atm_3"
+        }
+      ]
+    },
+    {
+      "name": "two registrations, one unreadable",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ]
+        },
+        {
+          "at": "tenant",
+          "tenant": "t2",
+          "name": "cws_b",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": "corrupt"
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_3",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": null
+        },
+        "registrations": 2,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [
+            "adv1:#alpha:atm_1",
+            "adv1:#alpha:atm_3"
+          ],
+          "census_incomplete": []
+        },
+        "registrations": 2,
+        "undeterminedRegistrations": 0
+      },
+      "calls": []
+    },
+    {
+      "name": "no definitions file is an empty project",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": []
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [
+          "adv1:#alpha:atm_1"
+        ],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": [
+        {
+          "authorityId": "adv1:#alpha:atm_1",
+          "fingerprint": "fp_atm_1"
+        }
+      ]
+    },
+    {
+      "name": "an adopted project keeps its metadata in its own folder",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": false,
+          "adopted": {
+            "defs": [
+              "atm_1"
+            ]
+          }
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_gone",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": [
+            "atm_1"
+          ]
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [
+          "adv1:#alpha:atm_gone"
+        ],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [
+            "adv1:#alpha:atm_1"
+          ],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": [
+        {
+          "authorityId": "adv1:#alpha:atm_gone",
+          "fingerprint": "fp_atm_gone"
+        }
+      ]
+    },
+    {
+      "name": "an adopted project whose definitions cannot be read",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": false,
+          "adopted": {
+            "defs": "corrupt"
+          }
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": null
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [
+            "adv1:#alpha:atm_1"
+          ],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": []
+    },
+    {
+      "name": "a registration with no pointer is its own folder",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "$SELF:t1/cws_a"
+        },
+        {
+          "automationId": "atm_2",
+          "folder": "$SELF:t1/cws_a"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#$SELF:t1/cws_a": [
+            "atm_1"
+          ]
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [
+          "adv1:#$SELF:t1/cws_a:atm_2"
+        ],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [
+            "adv1:#$SELF:t1/cws_a:atm_1"
+          ],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": [
+        {
+          "authorityId": "adv1:#$SELF:t1/cws_a:atm_2",
+          "fingerprint": "fp_atm_2"
+        }
+      ]
+    },
+    {
+      "name": "every layout of the registry",
+      "registrations": [
+        {
+          "at": "root",
+          "name": "cws_r",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ]
+        },
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_t",
+          "pointer": "beta",
+          "manifest": true,
+          "defs": [
+            "atm_2"
+          ]
+        },
+        {
+          "at": "nested",
+          "tenant": "t2",
+          "name": "cws_n",
+          "pointer": "gamma",
+          "manifest": true,
+          "defs": [
+            "atm_3"
+          ]
+        },
+        {
+          "at": "tenant",
+          "tenant": "t3",
+          "name": "not_a_registration",
+          "pointer": "delta",
+          "manifest": true,
+          "defs": [
+            "atm_4"
+          ]
+        },
+        {
+          "at": "tenant",
+          "tenant": "t3",
+          "name": "cws_bad..",
+          "pointer": "delta",
+          "manifest": true,
+          "defs": [
+            "atm_4"
+          ]
+        },
+        {
+          "at": "tenant",
+          "tenant": "t3",
+          "name": "cws_ok.v2",
+          "pointer": "epsilon",
+          "manifest": true,
+          "defs": [
+            "atm_5"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_2",
+          "folder": "beta"
+        },
+        {
+          "automationId": "atm_3",
+          "folder": "gamma"
+        },
+        {
+          "automationId": "atm_4",
+          "folder": "delta"
+        },
+        {
+          "automationId": "atm_5",
+          "folder": "epsilon"
+        },
+        {
+          "automationId": "atm_x",
+          "folder": "epsilon"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": [
+            "atm_1"
+          ],
+          "#beta": [
+            "atm_2"
+          ],
+          "#gamma": [
+            "atm_3"
+          ],
+          "#epsilon": [
+            "atm_5"
+          ]
+        },
+        "registrations": 4,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [
+          "adv1:#epsilon:atm_x"
+        ],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [
+            "adv1:#alpha:atm_1",
+            "adv1:#beta:atm_2",
+            "adv1:#gamma:atm_3",
+            "adv1:#epsilon:atm_5"
+          ],
+          "unknown_owner": [
+            "adv1:#delta:atm_4"
+          ],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 4,
+        "undeterminedRegistrations": 0
+      },
+      "calls": [
+        {
+          "authorityId": "adv1:#epsilon:atm_x",
+          "fingerprint": "fp_atm_x"
+        }
+      ]
+    },
+    {
+      "name": "two registry roots",
+      "stores": 2,
+      "registrations": [
+        {
+          "at": "tenant",
+          "store": 0,
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ]
+        },
+        {
+          "at": "tenant",
+          "store": 1,
+          "tenant": "t1",
+          "name": "cws_b",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_2"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_2",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_3",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": [
+            "atm_1",
+            "atm_2"
+          ]
+        },
+        "registrations": 2,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [
+          "adv1:#alpha:atm_3"
+        ],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [
+            "adv1:#alpha:atm_1",
+            "adv1:#alpha:atm_2"
+          ],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 2,
+        "undeterminedRegistrations": 0
+      },
+      "calls": [
+        {
+          "authorityId": "adv1:#alpha:atm_3",
+          "fingerprint": "fp_atm_3"
+        }
+      ]
+    },
+    {
+      "name": "a linked registration is undetermined",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": [
+            "atm_1"
+          ]
+        },
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_link",
+          "link": true
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_gone",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": [
+            "atm_1"
+          ]
+        },
+        "registrations": 1,
+        "undetermined": 1
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": [
+            "adv1:#alpha:atm_gone"
+          ]
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 1
+      },
+      "calls": []
+    },
+    {
+      "name": "the host refuses some",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": []
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_2",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_3",
+          "folder": "alpha"
+        }
+      ],
+      "failing": {
+        "atm_1": "authority_not_found",
+        "atm_2": "active_lease_exists",
+        "atm_3": "projection_fingerprint_mismatch"
+      },
+      "census": {
+        "definitions": {
+          "#alpha": []
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [
+          "adv1:#alpha:atm_1"
+        ],
+        "disabled": [],
+        "failed": [
+          "adv1:#alpha:atm_2",
+          "adv1:#alpha:atm_3"
+        ],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": [
+        {
+          "authorityId": "adv1:#alpha:atm_1",
+          "fingerprint": "fp_atm_1"
+        },
+        {
+          "authorityId": "adv1:#alpha:atm_2",
+          "fingerprint": "fp_atm_2"
+        },
+        {
+          "authorityId": "adv1:#alpha:atm_3",
+          "fingerprint": "fp_atm_3"
+        }
+      ]
+    },
+    {
+      "name": "no entries",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": []
+        }
+      ],
+      "records": [],
+      "census": {
+        "definitions": {
+          "#alpha": []
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 0,
+        "undeterminedRegistrations": 0
+      },
+      "calls": []
+    },
+    {
+      "name": "damaged records are skipped",
+      "registrations": [
+        {
+          "at": "tenant",
+          "tenant": "t1",
+          "name": "cws_a",
+          "pointer": "alpha",
+          "manifest": true,
+          "defs": []
+        }
+      ],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        },
+        {
+          "automationId": "atm_broken",
+          "folder": "alpha",
+          "broken": true
+        }
+      ],
+      "census": {
+        "definitions": {
+          "#alpha": []
+        },
+        "registrations": 1,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [
+          "adv1:#alpha:atm_1"
+        ],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 1,
+        "undeterminedRegistrations": 0
+      },
+      "calls": [
+        {
+          "authorityId": "adv1:#alpha:atm_1",
+          "fingerprint": "fp_atm_1"
+        }
+      ]
+    },
+    {
+      "name": "an empty registry",
+      "registrations": [],
+      "records": [
+        {
+          "automationId": "atm_1",
+          "folder": "alpha"
+        }
+      ],
+      "census": {
+        "definitions": {},
+        "registrations": 0,
+        "undetermined": 0
+      },
+      "report": {
+        "retired": [],
+        "disabled": [],
+        "failed": [],
+        "kept": {
+          "defined": [],
+          "unknown_owner": [
+            "adv1:#alpha:atm_1"
+          ],
+          "unreadable_owner": [],
+          "census_incomplete": []
+        },
+        "registrations": 0,
+        "undeterminedRegistrations": 0
+      },
+      "calls": []
+    }
+  ]
+}

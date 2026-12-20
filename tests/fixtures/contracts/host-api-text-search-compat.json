@@ -1,0 +1,296 @@
+{
+  "format": "codevalanche.contract-compat-fixtures@1",
+  "contract": "host-api/text-search",
+  "note": "One case list, two graders. desktop/native/rust/kernel/codevalanche-host-api/tests/text_search_wire.rs asserts every `serde` verdict against the real Serde types; tests/adapters/codevalanche-host-api-contracts.test.mts asserts every `channel` verdict against the generated validator. A case where the two differ must name a `channelOnlyReason` from the closed set the JS test enforces.",
+  "cases": [
+    {
+      "id": "request.literal-minimal",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" } },
+      "serde": "accept",
+      "channel": "accept",
+      "expect": { "maxMatches": null, "wholeWord": false, "caseInsensitive": false }
+    },
+    {
+      "id": "request.whole-word-omitted-by-an-older-client",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a", "caseInsensitive": false } },
+      "serde": "accept",
+      "channel": "accept",
+      "expect": { "maxMatches": null, "wholeWord": false, "caseInsensitive": false }
+    },
+    {
+      "id": "request.max-matches-null-means-no-cap",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" }, "maxMatches": null },
+      "serde": "accept",
+      "channel": "accept",
+      "expect": { "maxMatches": null, "wholeWord": false, "caseInsensitive": false }
+    },
+    {
+      "id": "request.max-matches-zero",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" }, "maxMatches": 0, "wholeWord": true },
+      "serde": "accept",
+      "channel": "accept",
+      "expect": { "maxMatches": 0, "wholeWord": true, "caseInsensitive": false }
+    },
+    {
+      "id": "request.max-matches-largest-safe-integer",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a", "caseInsensitive": true }, "maxMatches": 9007199254740991 },
+      "serde": "accept",
+      "channel": "accept",
+      "expect": { "maxMatches": 9007199254740991, "wholeWord": false, "caseInsensitive": true }
+    },
+    {
+      "id": "request.max-matches-above-the-js-channel",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" }, "maxMatches": 9007199254740992 },
+      "serde": "accept",
+      "channel": "reject",
+      "channelOnlyReason": "js-safe-integer"
+    },
+    {
+      "id": "request.max-matches-negative",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" }, "maxMatches": -1 },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.max-matches-fraction",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" }, "maxMatches": 1.5 },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.max-matches-string-is-not-coerced",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" }, "maxMatches": "5" },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.whole-word-null",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" }, "wholeWord": null },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.literal-case-insensitive-null",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a", "caseInsensitive": null } },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.unknown-top-level-field-is-ignored-as-serde-ignores-it",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" }, "futureField": true },
+      "serde": "accept",
+      "channel": "accept",
+      "expect": { "maxMatches": null, "wholeWord": false, "caseInsensitive": false }
+    },
+    {
+      "id": "request.unknown-needle-field-is-ignored-as-serde-ignores-it",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "literal", "text": "a", "futureField": 1 } },
+      "serde": "accept",
+      "channel": "accept",
+      "expect": { "maxMatches": null, "wholeWord": false, "caseInsensitive": false }
+    },
+    {
+      "id": "request.regex-flags-are-required",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "regex", "pattern": "a" } },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.regex-multi-line-is-required",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "regex", "pattern": "a", "caseInsensitive": false } },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.regex-complete",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "regex", "pattern": "a+", "caseInsensitive": true, "multiLine": false } },
+      "serde": "accept",
+      "channel": "accept",
+      "expect": { "maxMatches": null, "wholeWord": false, "caseInsensitive": true }
+    },
+    {
+      "id": "request.unknown-needle-kind",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "abc", "needle": { "kind": "glob", "text": "a" } },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.missing-subject",
+      "direction": "request",
+      "json": { "type": "textSearch", "needle": { "kind": "literal", "text": "a" } },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.tag-is-case-sensitive",
+      "direction": "request",
+      "json": { "type": "textsearch", "subject": "abc", "needle": { "kind": "literal", "text": "a" } },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "request.unicode-subject-and-needle",
+      "direction": "request",
+      "json": { "type": "textSearch", "subject": "😀 Știință\r\nß", "needle": { "kind": "literal", "text": "ș", "caseInsensitive": true }, "maxMatches": 3 },
+      "serde": "accept",
+      "channel": "accept",
+      "expect": { "maxMatches": 3, "wholeWord": false, "caseInsensitive": true }
+    },
+    {
+      "id": "response.empty",
+      "direction": "response",
+      "json": { "id": 1, "status": "ok", "result": "matches", "matches": [], "truncated": false, "steps": 0 },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "response.astral-coordinates-differ-per-unit",
+      "direction": "response",
+      "json": {
+        "id": 2,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          { "start": 5, "end": 7, "line": 1, "column": 3, "utf16Start": 3, "utf16End": 4, "utf16Column": 4, "text": "Ș" }
+        ],
+        "truncated": false,
+        "steps": 8
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "response.unknown-fields-are-ignored-as-serde-ignores-them",
+      "direction": "response",
+      "json": {
+        "id": 3,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          { "start": 0, "end": 1, "line": 1, "column": 1, "utf16Start": 0, "utf16End": 1, "utf16Column": 1, "text": "a", "futureField": "x" }
+        ],
+        "truncated": true,
+        "steps": 1,
+        "futureField": [1, 2]
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "response.match-text-over-400-bytes-is-not-a-schema-limit",
+      "direction": "response",
+      "json": {
+        "id": 4,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          { "start": 0, "end": 900, "line": 1, "column": 1, "utf16Start": 0, "utf16End": 450, "utf16Column": 1, "text": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé..." }
+        ],
+        "truncated": false,
+        "steps": 2
+      },
+      "serde": "accept",
+      "channel": "accept"
+    },
+    {
+      "id": "response.pre-utf16-host-shape",
+      "direction": "response",
+      "note": "WireMatch as API1 hosts emitted it before 3db4b7eda (2026-08-15). Those hosts predate ab912326f, so the current client already refuses them at the handshake; the reply is refused here as well because the consumer cannot place a match without utf16 offsets.",
+      "json": {
+        "id": 5,
+        "status": "ok",
+        "result": "matches",
+        "matches": [{ "start": 0, "end": 1, "line": 1, "text": "a" }],
+        "truncated": false,
+        "steps": 1
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "response.missing-steps",
+      "direction": "response",
+      "json": { "id": 6, "status": "ok", "result": "matches", "matches": [], "truncated": false },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "response.truncated-null",
+      "direction": "response",
+      "json": { "id": 7, "status": "ok", "result": "matches", "matches": [], "truncated": null, "steps": 0 },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "response.steps-above-the-js-channel",
+      "direction": "response",
+      "json": { "id": 8, "status": "ok", "result": "matches", "matches": [], "truncated": false, "steps": 9007199254740992 },
+      "serde": "accept",
+      "channel": "reject",
+      "channelOnlyReason": "js-safe-integer"
+    },
+    {
+      "id": "response.negative-offset",
+      "direction": "response",
+      "json": {
+        "id": 9,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          { "start": -1, "end": 1, "line": 1, "column": 1, "utf16Start": 0, "utf16End": 1, "utf16Column": 1, "text": "a" }
+        ],
+        "truncated": false,
+        "steps": 1
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "response.fractional-line",
+      "direction": "response",
+      "json": {
+        "id": 10,
+        "status": "ok",
+        "result": "matches",
+        "matches": [
+          { "start": 0, "end": 1, "line": 1.5, "column": 1, "utf16Start": 0, "utf16End": 1, "utf16Column": 1, "text": "a" }
+        ],
+        "truncated": false,
+        "steps": 1
+      },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "response.another-result",
+      "direction": "response",
+      "json": { "id": 11, "status": "ok", "result": "replaced", "text": "a", "replaced": 0, "truncated": false, "previews": [] },
+      "serde": "reject",
+      "channel": "reject"
+    },
+    {
+      "id": "response.matches-not-an-array",
+      "direction": "response",
+      "json": { "id": 12, "status": "ok", "result": "matches", "matches": {}, "truncated": false, "steps": 0 },
+      "serde": "reject",
+      "channel": "reject"
+    }
+  ]
+}

@@ -1,0 +1,606 @@
+{
+  "revision": 2,
+  "runStatuses": ["idle","running","waiting_approval","waiting_user_input","interrupted","cancel_requested","cancelled","finished","failed"],
+  "projectionStatuses": ["idle","running","waiting_remote_approval","waiting_user_input","running_external_agent","interrupted","external_diff_ready","external_diff_decided","finished","cancel_requested","cancelled","failed"],
+  "operations": {
+    "admissions.receipt": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/admissions/receipt",
+      "action": "agent.run",
+      "request": {
+        "type": "object",
+        "properties": {
+          "admissionKey": {"type": "string","pattern": "^[A-Za-z0-9_-]{1,128}$"},
+          "workspaceRoot": {"type": "string","maxLength": 1024,"pattern": "\\S"},
+          "workspaceId": {"anyOf": [{"type": "string","pattern": "^[A-Za-z0-9_.-]{1,128}$"},{"type": "null"}]},
+          "conversationId": {"anyOf": [{"type": "string","pattern": "^[A-Za-z0-9:_./-]{1,256}$"},{"type": "null"}]}
+        },
+        "required": ["admissionKey","workspaceRoot","conversationId"]
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {"const": true},
+          "admissionKey": {"type": "string"},
+          "workspaceRoot": {"type": "string"},
+          "conversationId": {"anyOf": [{"type": "string"},{"type": "null"}]},
+          "incidentId": {"type": "string"},
+          "workspaceId": {"type": "string"},
+          "received": {"type": "boolean"},
+          "toolCallId": {"type": "string"},
+          "scheduledSeq": {"type": ["integer","null"],"minimum": 1},
+          "claimSeq": {"type": ["integer","null"],"minimum": 1},
+          "deliveredSeq": {"type": ["integer","null"],"minimum": 1},
+          "terminalSeq": {"type": ["integer","null"],"minimum": 1},
+          "stopRequestedSeq": {"type": ["integer","null"],"minimum": 1},
+          "stopConfirmedSeq": {"type": ["integer","null"],"minimum": 1},
+          "status": {"enum": ["accepted","pending","not_found"]},
+          "runId": {"anyOf": [{"type": "string"},{"type": "null"}]}
+        },
+        "required": ["ok","admissionKey","workspaceRoot","conversationId","status","runId"]
+      }
+    },
+    "runs.list": {
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs",
+      "action": "agent.run",
+      "nativeSchema": "RunHistoryQuerySchema",
+      "querySchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "workspaceRoot": {"type": "string","maxLength": 4096},
+          "capabilityId": {"type": "string","maxLength": 512}
+        },
+        "additionalProperties": {}
+      },
+      "browser": {
+        "params": {"workspaceRoot": "?workspaceRoot","capabilityId": "?id"},
+        "payload": null,
+        "requiredPayload": [],
+        "query": ["workspaceRoot","capabilityId"],
+        "kind": "http"
+      }
+    },
+    "runs.start": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs",
+      "action": "agent.run",
+      "nativeSchema": "StartRunBodySchema",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "timestamp": {"anyOf": [{"type": "string","maxLength": 128},{"type": "null"}]},
+          "admissionKey": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "incidentId": {"type": "string","maxLength": 128,"pattern": "^[A-Za-z0-9_-]{1,128}$"},
+          "send": {
+            "type": "object",
+            "properties": {
+              "voiceTurn": {"type": "boolean"},
+              "capabilityId": {"enum": ["external_agent.run"]},
+              "providerId": {"enum": ["external-agent"]},
+              "toolInput": {
+                "type": "object",
+                "properties": {
+                  "workspaceRoot": {"type": "string"},
+                  "prompt": {"type": "string"},
+                  "displayPrompt": {"type": "string"},
+                  "selectedModelId": {"type": "string"},
+                  "modelChoice": {"type": "object"},
+                  "reasoningEffort": {"type": "string"},
+                  "mode": {"enum": ["chat","write","evaluate","plan"]},
+                  "nativePermission": {"type": ["object","null"]},
+                  "nativeParameter": {"type": ["object","null"]},
+                  "executionContext": {"type": ["object","null"]},
+                  "submittedAt": {"type": "string"},
+                  "attachmentBatchId": {"type": "string"},
+                  "attachmentIds": {"type": "array","items": {"type": "string"}}
+                },
+                "required": ["workspaceRoot","prompt"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["voiceTurn","capabilityId","providerId","toolInput"],
+            "additionalProperties": false
+          },
+          "retryOfRunId": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "workspace": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+                  "rootRef": {"anyOf": [{"type": "string","maxLength": 4096},{"type": "null"}]},
+                  "conversationId": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]}
+                },
+                "additionalProperties": {}
+              },
+              {"type": "null"}
+            ]
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "selectedModelId": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+                  "reasoningEffort": {"anyOf": [{"type": "string","maxLength": 64},{"type": "null"}]}
+                },
+                "additionalProperties": {}
+              },
+              {"type": "null"}
+            ]
+          }
+        },
+        "additionalProperties": {}
+      },
+      "studio": {
+        "fields": {
+          "acceptedPrompt": {"type": "string"},
+          "nativePermission": {},
+          "nativeParameter": {},
+          "executionContext": {},
+          "goal": {}
+        },
+        "workspaceFields": {"queueClaim": {},"queueRequest": {}},
+        "required": ["id","acceptedPrompt","workspace"]
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "incidentId": {"type": "string"},
+          "stateSeq": {"type": "integer","minimum": 1},
+          "receipt": {
+            "type": "object",
+            "properties": {
+              "admissionKey": {"type": "string"},
+              "incidentId": {"type": "string"},
+              "workspaceId": {"type": "string"},
+              "workspaceRoot": {"type": "string"},
+              "conversationId": {"type": "string"},
+              "runId": {"type": "string"},
+              "received": {"const": true},
+              "toolCallId": {"type": "string"},
+              "scheduledSeq": {"type": ["integer","null"],"minimum": 1},
+              "claimSeq": {"type": ["integer","null"],"minimum": 1},
+              "deliveredSeq": {"type": ["integer","null"],"minimum": 1},
+              "terminalSeq": {"type": ["integer","null"],"minimum": 1},
+              "stopRequestedSeq": {"type": ["integer","null"],"minimum": 1},
+              "stopConfirmedSeq": {"type": ["integer","null"],"minimum": 1}
+            },
+            "required": ["admissionKey","incidentId","workspaceId","workspaceRoot","conversationId","runId","received","toolCallId","scheduledSeq","claimSeq","deliveredSeq","terminalSeq","stopRequestedSeq","stopConfirmedSeq"]
+          }
+        },
+        "base": {"$type": "CodevalancheAgentApiResponse"}
+      },
+      "sse": {
+        "send_receipt": {
+          "$ref": "#/operations/runs.start/response",
+          "properties": {
+            "ok": {"const": true},
+            "requestId": {"type": "string"},
+            "runId": {"type": "string"},
+            "decisionVersion": {"const": 1},
+            "state": {"type": "object","$type": "NonNullable<CodevalancheAgentApiResponse[\"state\"]>"}
+          },
+          "required": ["ok","requestId","runId","incidentId","state","receipt"]
+        },
+        "agent_event": {"$type": "CodevalancheAgentEvent"},
+        "run_decisions": {
+          "type": "object",
+          "properties": {
+            "runId": {"type": "string"},
+            "stateSeq": {"type": "integer","minimum": 1},
+            "decisions": {
+              "anyOf": [
+                {"type": "null"},
+                {
+                  "type": "object",
+                  "properties": {
+                    "status": {"$type": "CodevalancheAgentRunStatus"},
+                    "cancelRequested": {"type": "boolean"},
+                    "pendingApprovalIds": {"type": "array","items": {"type": "string"}},
+                    "requestedApprovalToolIds": {"type": "array","items": {"type": "string"}},
+                    "question": {"$type": "Pick<NonNullable<NonNullable<CodevalancheAgentApiResponse[\"state\"]>[\"pendingUserQuestion\"]>, \"requestId\" | \"toolCallId\" | \"providerId\" | \"status\"> | null"},
+                    "planId": {"type": ["string","null"]},
+                    "runningExternalToolCallId": {"type": ["string","null"]},
+                    "activeTool": {"$type": "Pick<NonNullable<CodevalancheAgentApiResponse[\"state\"]>[\"toolCalls\"][number], \"capabilityId\" | \"cancelPolicy\"> | null"}
+                  },
+                  "required": ["status","cancelRequested","pendingApprovalIds","requestedApprovalToolIds","question","planId","runningExternalToolCallId","activeTool"]
+                }
+              ]
+            }
+          },
+          "required": ["runId","stateSeq","decisions"]
+        },
+        "run_state": {
+          "type": "object",
+          "properties": {
+            "runId": {"type": "string"},
+            "stateSeq": {"type": "integer","minimum": 1},
+            "partial": {"type": "boolean"},
+            "state": {"$type": "Pick<NonNullable<CodevalancheAgentApiResponse[\"state\"]>, \"status\" | \"cancelRequested\" | \"stopBoundary\">"},
+            "status": {"$type": "CodevalancheAgentRunStatus"},
+            "cancelRequested": {"type": "boolean"},
+            "pendingApprovalIds": {"anyOf": [{"type": "null"},{"type": "array","items": {"type": "string"}}]},
+            "pendingUserQuestion": {"$type": "NonNullable<CodevalancheAgentApiResponse[\"state\"]>[\"pendingUserQuestion\"]"},
+            "recovery": {"$type": "NonNullable<CodevalancheAgentApiResponse[\"state\"]>[\"recovery\"]"}
+          },
+          "required": ["runId","stateSeq","partial","status","cancelRequested","pendingApprovalIds","pendingUserQuestion","recovery"]
+        },
+        "projects_action": {"$type": "CodevalancheProjectsActionChange"},
+        "heartbeat": {"$type": "CodevalancheAgentRunStreamHeartbeat"},
+        "lagged": {"$type": "CodevalancheAgentLagged"},
+        "error": {"type": "object","properties": {"message": {"type": "string"}},"required": ["message"]},
+        "final_response": {
+          "base": {"$type": "CodevalancheAgentApiResponse"},
+          "type": "object",
+          "properties": {
+            "runId": {"type": "string"},
+            "headSeq": {"type": "integer","minimum": 0},
+            "nativeTerminalOutcome": {"enum": ["succeeded","failed","stopped"]},
+            "assistantBodySha256": {"type": "string","pattern": "^[0-9a-f]{64}$"},
+            "usageRateLimit": {
+              "type": "object",
+              "properties": {
+                "providerId": {"type": "string"},
+                "fiveHourStatus": {"type": ["string","null"]},
+                "fiveHourResetsAt": {"type": ["number","null"]},
+                "rateLimitType": {"type": ["string","null"]},
+                "rateLimitObservedAt": {"type": ["number","null"]}
+              },
+              "required": ["providerId"]
+            }
+          },
+          "required": ["runId","headSeq"]
+        }
+      },
+      "browser": {
+        "params": {},
+        "payload": {
+          "id": "json",
+          "timestamp": "json",
+          "admissionKey": "json",
+          "incidentId": "boundedText:128",
+          "retryOfRunId": "json",
+          "acceptedPrompt": "json",
+          "workspace": "json",
+          "goal": "json",
+          "engine": "json",
+          "nativePermission": "json",
+          "nativeParameter": "json",
+          "executionContext": "json"
+        },
+        "requiredPayload": [],
+        "query": [],
+        "kind": "http",
+        "validation": "CompanionRunStartBody then rebuilt protocol DTO; no arbitrary workspace/engine passthrough"
+      }
+    },
+    "runs.cancel": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/cancel",
+      "action": "agent.run",
+      "nativeSchema": "CancelBodySchema",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "timestamp": {"anyOf": [{"type": "string","maxLength": 128},{"type": "null"}]},
+          "pressedAt": {"anyOf": [{"type": "string","maxLength": 128},{"type": "null"}]},
+          "viewEpoch": {"type": "string","minLength": 1,"maxLength": 128},
+          "viewSeq": {"type": "integer","minimum": 1,"maximum": 9007199254740991},
+          "reason": {"anyOf": [{"type": "string","maxLength": 4096},{"type": "null"}]},
+          "autoCancelIfSafe": {"type": ["boolean","null"]}
+        },
+        "additionalProperties": {}
+      },
+      "studio": {"required": ["id","reason","autoCancelIfSafe"]},
+      "response": {
+        "type": "object",
+        "properties": {
+          "queuePause": {
+            "type": "object",
+            "properties": {
+              "attempted": {"type": "boolean"},
+              "paused": {"type": "boolean"},
+              "error": {"anyOf": [{"type": "string"},{"type": "null"}]}
+            },
+            "required": ["attempted","paused","error"]
+          },
+          "answerKept": {"const": true},
+          "stoppedRunId": {"type": "string"},
+          "successorKept": {"type": "string"}
+        },
+        "base": {"$type": "CodevalancheAgentApiResponse"}
+      },
+      "browser": {
+        "params": {"runId": "id"},
+        "payload": {"id": "id","timestamp": "string","pressedAt": "string","viewEpoch": "boundedText:128","viewSeq": "integer","reason": "string","autoCancelIfSafe": "boolean"},
+        "requiredPayload": [],
+        "query": [],
+        "kind": "http"
+      }
+    },
+    "runs.events": {
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/events",
+      "action": "agent.run",
+      "response": {
+        "base": {"$type": "CodevalancheAgentApiResponse"},
+        "type": "object",
+        "properties": {"nativeTerminalOutcome": {"$type": "CodevalancheAgentNativeTerminalOutcome"}}
+      },
+      "browser": {
+        "params": {
+          "runId": "id",
+          "pageVersion": "?enum:1",
+          "afterSeq": "?integer",
+          "pageSize": "?integer",
+          "projection": "?enum:control"
+        },
+        "payload": null,
+        "requiredPayload": [],
+        "query": ["pageVersion","afterSeq","pageSize","projection"],
+        "kind": "http"
+      }
+    },
+    "runs.observe": {
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/events/stream",
+      "action": "agent.run",
+      "querySchema": {"type": "object","properties": {"afterSeq": {"type": "integer","minimum": 0}}},
+      "sse": {
+        "agent_event": {"$type": "CodevalancheAgentEvent"},
+        "projects_action": {"$type": "CodevalancheProjectsActionChange"},
+        "heartbeat": {"$type": "CodevalancheAgentRunStreamHeartbeat"},
+        "lagged": {"$type": "CodevalancheAgentLagged"},
+        "error": {"type": "object","properties": {"message": {"type": "string"}},"required": ["message"]},
+        "observe_end": {
+          "type": "object",
+          "properties": {
+            "runId": {"type": "string"},
+            "reason": {"enum": ["settled","renew"]},
+            "lastObservedSeq": {"type": "integer"}
+          },
+          "required": ["runId","reason","lastObservedSeq"]
+        }
+      }
+    },
+    "runs.input": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/input",
+      "action": "agent.run",
+      "nativeSchema": "ToolInputBodySchema",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "timestamp": {"anyOf": [{"type": "string","maxLength": 128},{"type": "null"}]},
+          "capabilityId": {"type": "string","const": "external_agent.run"},
+          "providerId": {"type": "string","const": "external-agent"},
+          "toolCallId": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "toolInput": {
+            "anyOf": [
+              {"type": "object","propertyNames": {"type": "string"},"additionalProperties": {}},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["capabilityId","providerId"],
+        "additionalProperties": {}
+      },
+      "studio": {
+        "fields": {
+          "capabilityId": {"type": "string"},
+          "providerId": {"type": "string"},
+          "toolInput": {},
+          "deadlineAt": {"anyOf": [{"type": "string"},{"type": "null"}]}
+        },
+        "required": ["id","capabilityId","providerId","toolCallId","toolInput"]
+      },
+      "response": {"$type": "CodevalancheAgentApiResponse"},
+      "browser": {
+        "params": {"runId": "id"},
+        "payload": {
+          "id": "json",
+          "timestamp": "json",
+          "capabilityId": "json",
+          "providerId": "json",
+          "toolCallId": "json",
+          "toolInput": "json",
+          "deadlineAt": "json"
+        },
+        "requiredPayload": [],
+        "query": [],
+        "kind": "http"
+      }
+    },
+    "runs.recover": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/recover",
+      "action": "agent.run",
+      "nativeSchema": "RecoverBodySchema",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "timestamp": {"anyOf": [{"type": "string","maxLength": 128},{"type": "null"}]},
+          "decision": {},
+          "displayPrompt": {}
+        },
+        "additionalProperties": {}
+      },
+      "studio": {
+        "fields": {
+          "decision": {"enum": ["continue","verify","repeat","stop"]},
+          "displayPrompt": {"type": "string"}
+        },
+        "required": ["id","decision"]
+      },
+      "response": {
+        "type": "object",
+        "properties": {"nextRunId": {"anyOf": [{"type": "string"},{"type": "null"}]}},
+        "base": {"$type": "CodevalancheAgentApiResponse"}
+      },
+      "browser": {
+        "params": {"runId": "id"},
+        "payload": {
+          "decision": "enum:continue,verify,repeat,stop",
+          "displayPrompt": "string",
+          "id": "id",
+          "timestamp": "string"
+        },
+        "requiredPayload": ["decision"],
+        "query": [],
+        "kind": "http"
+      }
+    },
+    "runs.recoveryState": {
+      "method": "GET",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/recover",
+      "action": "agent.run",
+      "response": {
+        "type": "object",
+        "properties": {"ok": {"type": "boolean"},"outcomeUnknown": {"type": "boolean"},"choices": {"type": "array","items": {"enum": ["continue","verify","repeat","stop"]}},"error": {"type": "string"}},
+        "required": ["ok"]
+      },
+      "browser": {"params": {"runId": "id"},"payload": null,"requiredPayload": [],"query": [],"kind": "http"}
+    },
+    "runs.execute": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/run",
+      "action": "agent.run",
+      "nativeSchema": "RunBodySchema",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "timestamp": {"anyOf": [{"type": "string","maxLength": 128},{"type": "null"}]},
+          "action": {"anyOf": [{"type": "string","maxLength": 64},{"type": "null"}]},
+          "reason": {"anyOf": [{"type": "string","maxLength": 4096},{"type": "null"}]}
+        },
+        "additionalProperties": {}
+      },
+      "studio": {},
+      "response": {"$type": "CodevalancheAgentApiResponse"},
+      "browser": {
+        "params": {"runId": "id"},
+        "payload": {"id": "json","timestamp": "json","action": "json","reason": "json","result": "json"},
+        "requiredPayload": [],
+        "query": [],
+        "kind": "http"
+      }
+    },
+    "runs.execute.stream": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/run/stream",
+      "action": "agent.run",
+      "nativeSchema": "RunStreamBodySchema",
+      "request": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "timestamp": {"anyOf": [{"type": "string","maxLength": 128},{"type": "null"}]}
+        },
+        "additionalProperties": {}
+      },
+      "studio": {},
+      "sse": {
+        "agent_event": {"$type": "CodevalancheAgentEvent"},
+        "projects_action": {"$type": "CodevalancheProjectsActionChange"},
+        "heartbeat": {"$type": "CodevalancheAgentRunStreamHeartbeat"},
+        "lagged": {"$type": "CodevalancheAgentLagged"},
+        "error": {"type": "object","properties": {"message": {"type": "string"}},"required": ["message"]},
+        "final_response": {"$type": "CodevalancheAgentApiResponse"}
+      }
+    },
+    "runs.approve": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/approve",
+      "action": "agent.run",
+      "request": {
+        "type": "object",
+        "properties": {
+          "approvalId": {"type": "string"},
+          "scope": {"type": "string"},
+          "grant": {"enum": ["auto","batch","deny"]},
+          "batched": {"type": "boolean"},
+          "reason": {"type": "string"},
+          "resumePrompt": {"type": "string"},
+          "expectedRequestEventRef": {"type": "string"},
+          "expectedRequestRevision": {"type": "integer"}
+        },
+        "additionalProperties": {}
+      },
+      "studio": {"required": ["approvalId","scope","grant"]},
+      "response": {"type": "object","properties": {"delivered": {"type": "boolean"},"resumed": {"type": "boolean"},"nextRunId": {"type": "string"}},"base": {"$type": "CodevalancheAgentApiResponse"}}
+    },
+    "runs.question": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/question",
+      "action": "agent.run",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},
+          "requestId": {"type": "string"},
+          "answers": {"type": "object"},
+          "elicitation": {"type": "object"},
+          "resumePrompt": {"type": "string"},
+          "expectedRequestEventRef": {"type": "string"},
+          "expectedRequestRevision": {"type": "integer"}
+        },
+        "additionalProperties": {}
+      },
+      "studio": {"required": ["id","requestId"]},
+      "response": {"type": "object","properties": {"details": {"type": "object","properties": {"field": {},"rule": {}}},"delivered": {"type": "boolean"},"resumed": {"type": "boolean"},"nextRunId": {"type": "string"}},"base": {"$type": "CodevalancheAgentApiResponse"}}
+    },
+    "runs.effort": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/effort",
+      "action": "agent.run",
+      "nativeSchema": "EffortBodySchema",
+      "request": {"$schema": "https://json-schema.org/draft/2020-12/schema","type": "object","properties": {"effort": {"anyOf": [{"type": "string","maxLength": 64},{"type": "null"}]},"modelChoice": {"anyOf": [{"type": "object","propertyNames": {"type": "string"},"additionalProperties": {}},{"type": "null"}]}},"additionalProperties": {}},
+      "studio": {"required": ["effort","modelChoice"]},
+      "response": {"type": "object","properties": {"ok": {"type": "boolean"},"runId": {"type": "string"},"applied": {"enum": ["live","next_turn"]},"reason": {"type": "string"},"error": {"type": "string"}},"required": ["ok","runId"]}
+    },
+    "runs.permissionMode": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/permission-mode",
+      "action": "agent.run",
+      "nativeSchema": "PermissionModeBodySchema",
+      "request": {"$schema": "https://json-schema.org/draft/2020-12/schema","type": "object","properties": {"permission": {"anyOf": [{"anyOf": [{"type": "string","maxLength": 256},{"type": "object","propertyNames": {"type": "string"},"additionalProperties": {}}]},{"type": "null"}]}},"additionalProperties": {}},
+      "studio": {"required": ["permission"]},
+      "response": {"type": "object","properties": {"ok": {"type": "boolean"},"runId": {"type": "string"},"applied": {"enum": ["live","next_turn"]},"reason": {"type": "string"},"error": {"type": "string"}},"required": ["ok","runId"]}
+    },
+    "runs.steer": {
+      "method": "POST",
+      "path": "/api/codevalanche-desktop/agent/runs/{runId}/steer",
+      "action": "agent.run",
+      "nativeSchema": "SteerBodySchema",
+      "request": {"$schema": "https://json-schema.org/draft/2020-12/schema","type": "object","properties": {"message": {"type": "string","maxLength": 4000000},"workspaceId": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},"conversationId": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},"modelId": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},"messageId": {"type": "string","maxLength": 512},"materials": {"type": "array","items": {"not": {}}},"action": {"type": "string","enum": ["deliver","reconcile"]}},"additionalProperties": {}},
+      "studio": {"fields": {"materials": {"type": "array","items": {}},"mode": {"const": "now"}},"required": ["message","messageId","action","materials"]},
+      "response": {"type": "object","properties": {"ok": {"type": "boolean"},"runId": {"type": "string"},"error": {"type": "string"},"messageId": {"type": "string"},"createdAt": {"type": "string"},"receipt": {"type": "object"}},"required": ["ok","runId"]}
+    },
+    "runs.running": {"method": "GET","path": "/api/codevalanche-desktop/agent/running","action": "agent.run","response": {"type": "object","properties": {"ok": {"type": "boolean"},"runs": {"type": "array","items": {}},"error": {"type": "string"}},"required": ["ok","runs"]}},
+    "runs.read": {"method": "GET","path": "/api/codevalanche-desktop/agent/runs/{runId}","action": "agent.run","response": {"type": "object","properties": {"ok": {"type": "boolean"},"runId": {"type": "string"},"state": {},"error": {"type": "string"}},"required": ["ok"]}},
+    "runs.request": {"method": "POST","path": "/api/codevalanche-desktop/agent/runs/{runId}","action": "agent.run","nativeSchema": "RunRequestBodySchema","request": {"$schema": "https://json-schema.org/draft/2020-12/schema","type": "object","properties": {"id": {"anyOf": [{"type": "string","maxLength": 512},{"type": "null"}]},"timestamp": {"anyOf": [{"type": "string","maxLength": 128},{"type": "null"}]},"payload": {"type": "object","propertyNames": {"type": "string"},"additionalProperties": {}}},"additionalProperties": {}}},
+    "runs.queuedSteer": {"method": "POST","path": "/api/codevalanche-desktop/agent/queued-steer","action": "agent.run","request": {"type": "object","properties": {"workspaceId": {"type": "string","maxLength": 512},"conversationId": {"type": "string","maxLength": 512},"rowId": {"type": "string","maxLength": 512},"promptId": {"type": "string","maxLength": 512},"runId": {"type": "string","maxLength": 512},"deliveryId": {"type": "string","maxLength": 512},"action": {"enum": ["steer","reconcile","resend","discard"]}},"additionalProperties": {}},"studio": {"required": ["action","workspaceId","conversationId","rowId","runId"]}},
+    "runs.restartIntent": {"method": "POST","path": "/api/codevalanche-desktop/agent/restart-intent","action": "agent.run","request": {"type": "object","properties": {"reason": {"enum": ["update","service"]}},"additionalProperties": {}},"studio": {"required": ["reason"]},"response": {"type": "object","properties": {"ok": {"type": "boolean"},"runs": {"type": "array","items": {}},"error": {"type": "string"}},"required": ["ok"]}},
+    "runs.restartIntent.withdraw": {"method": "DELETE","path": "/api/codevalanche-desktop/agent/restart-intent","action": "agent.run","response": {"type": "object","properties": {"ok": {"type": "boolean"},"error": {"type": "string"}},"required": ["ok"]}},
+    "workspaces.close": {"method": "POST","path": "/api/codevalanche-desktop/agent/workspace-close","action": "workspace.edit","request": {"type": "object","properties": {"workspaceId": {"type": "string"}},"required": ["workspaceId"],"additionalProperties": false},"studio": {},"response": {"type": "object","properties": {"ok": {"type": "boolean"},"error": {"type": "string"}},"required": ["ok"]}},
+    "chatAttachments.upload": {"method": "POST","path": "/api/codevalanche-desktop/agent/chat-attachments","action": "agent.run"},
+    "chatAttachments.read": {"method": "GET","path": "/api/codevalanche-desktop/agent/chat-attachments","action": "agent.run"},
+    "promptQueue.tick": {"method": "POST","path": "/api/codevalanche-desktop/prompt-queue/tick","action": "agent.run"},
+    "promptQueue.read": {"method": "GET","path": "/api/codevalanche/workspaces/{workspaceId}/prompt-queue","action": "workspace.read","querySchema": {"type": "object","properties": {"conversationId": {"type": "string"},"observedGeneration": {"type": "string","pattern": "^pqg_[a-f0-9-]{1,92}$"},"enqueueReceiptKey": {"type": "string","pattern": "^pqi_enqueue_[a-f0-9]{9,16}$"}}},"response": {"type": "object","properties": {"ok": {"type": "boolean"},"snapshot": {},"enqueueReceipt": {"anyOf": [{"type": "object", "properties": {"sequence": {"type": "integer", "minimum": 1}}, "required": ["sequence"]}, {"type": "null"}]},"error": {"type": "string"}},"required": ["ok"]}},
+    "promptQueue.intent": {"method": "POST","path": "/api/codevalanche/workspaces/{workspaceId}/prompt-queue","action": "workspace.edit","request": {"type": "object","properties": {"kind": {"enum": ["pause","clear","resume","enqueue","edit","begin_edit","save_edit","cancel_edit","remove","promote","retry","move","claim","renew_claim","start_claim","release_claim","complete_claim","rebind_claim","cancel_conversation","import_legacy"]},"conversationId": {"type": "string"},"expectedGeneration": {"type": "string"},"idempotencyKey": {"type": "string"},"onlyIfPausedFor": {"type": "string"},"rowId": {"type": "string"},"claimantId": {"type": "string"},"claimId": {"type": "string"},"serverRunId": {"type": "string"},"serverRunKind": {"type": "string"},"pausedRunId": {"type": "string"},"resumeAttemptId": {"type": "string"},"previousServerRunId": {"type": "string"},"expectedSequence": {"type": "integer"},"targetIndex": {"type": "integer"},"expectedRowRevision": {"type": "integer"},"priority": {},"payload": {},"rows": {"type": "array","items": {}}},"additionalProperties": false},"studio": {"required": ["kind","conversationId","expectedGeneration","idempotencyKey"]}}
+  }
+}

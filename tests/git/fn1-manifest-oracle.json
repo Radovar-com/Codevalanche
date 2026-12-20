@@ -1,0 +1,2187 @@
+[
+  {
+    "name": "current",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "legacy-defaults-and-absence",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "close",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "template-legacy-stack",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "old_next_template",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "template-number",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": 42,
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "template-null",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": null,
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "template-object",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": {
+        "legacy": true
+      },
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "template-array",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": [],
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "legacy-creator-management",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "creator",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "external-management",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "external_read_only",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "external_read_only",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "reference-trims-and-null",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "﻿  Name ﻿",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": "src_figma",
+      "selectedDemoReference": "  demo  ",
+      "imageReference": null,
+      "figmaReference": "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 f                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ",
+      "specReference": " spec ",
+      "startRequestId": " csr_valid_token123 ",
+      "reservedRole": "projectless_task",
+      "lifecycle": "creating",
+      "unknownMetadata": {
+        "kept": false
+      }
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Name",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": "src_figma",
+      "selectedDemoReference": "demo",
+      "imageReference": null,
+      "figmaReference": "f",
+      "specReference": "spec",
+      "startRequestId": "csr_valid_token123",
+      "lifecycle": "creating",
+      "reservedRole": "projectless_task"
+    }
+  },
+  {
+    "name": "nullable-optional-fields",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": null,
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "reservedRole": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": null,
+      "selectedDemoReference": null,
+      "imageReference": null,
+      "figmaReference": null,
+      "specReference": null,
+      "startRequestId": null,
+      "reservedRole": null
+    }
+  },
+  {
+    "name": "references-at-utf16-limit",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍",
+      "figmaReference": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍"
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍",
+      "figmaReference": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍"
+    }
+  },
+  {
+    "name": "reference-at-actual-codepoint-limit",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍"
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍"
+    }
+  },
+  {
+    "name": "name-at-actual-codepoint-limit",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "name-js-trim-preserves-nel",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Name",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": "image"
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Name",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": "image"
+    }
+  },
+  {
+    "name": "brief-nullable-string",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": "preserve plain text",
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": "preserve plain text",
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    }
+  },
+  {
+    "name": "reference-over-actual-codepoint-limit",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍"
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_big",
+        "maximum": 1000,
+        "inclusive": true,
+        "path": [
+          "imageReference"
+        ],
+        "message": "Too big: expected string to have <=1000 characters"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-id",
+    "raw": {
+      "id": 42,
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "id"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-tenantId",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": 42,
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "tenantId"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-ownerId",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": 42,
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "ownerId"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-name",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": 42,
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "name"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-slug",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": 42,
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "slug"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-brief",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": 42,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "brief"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-rootDir",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": 42,
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "rootDir"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-projectContextId",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": 42
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "projectContextId"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-latestCommitSha",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": 42,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "latestCommitSha"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-primarySource",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": 42
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "src_prompt",
+          "src_template",
+          "src_demo",
+          "src_image",
+          "src_figma",
+          "src_github"
+        ],
+        "path": [
+          "primarySource"
+        ],
+        "message": "Invalid option: expected one of \"src_prompt\"|\"src_template\"|\"src_demo\"|\"src_image\"|\"src_figma\"|\"src_github\""
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-reservedRole",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "reservedRole": 42
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "tasks_home",
+          "projectless_task"
+        ],
+        "path": [
+          "reservedRole"
+        ],
+        "message": "Invalid option: expected one of \"tasks_home\"|\"projectless_task\""
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-lifecycle",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "lifecycle": 42
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "creating",
+          "ready"
+        ],
+        "path": [
+          "lifecycle"
+        ],
+        "message": "Invalid option: expected one of \"creating\"|\"ready\""
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-selectedDemoReference",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "selectedDemoReference": 42
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "selectedDemoReference"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-imageReference",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": 42
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "imageReference"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-figmaReference",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "figmaReference": 42
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "figmaReference"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-specReference",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "specReference": 42
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "specReference"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-startRequestId",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "startRequestId": 42
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "startRequestId"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-intakeCreatedAt",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": 42,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "intakeCreatedAt"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-createdAt",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": 42,
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "createdAt"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-updatedAt",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": 42,
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "updatedAt"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-gitInitialized",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": "false",
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "boolean",
+        "code": "invalid_type",
+        "path": [
+          "gitInitialized"
+        ],
+        "message": "Invalid input: expected boolean, received string"
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-gitManagement",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": 42,
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "codevalanche",
+          "external_read_only"
+        ],
+        "path": [
+          "gitManagement"
+        ],
+        "message": "Invalid option: expected one of \"codevalanche\"|\"external_read_only\""
+      }
+    ]
+  },
+  {
+    "name": "wrong-type-fidelityMode",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": 42,
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "exact",
+          "close",
+          "inspired"
+        ],
+        "path": [
+          "fidelityMode"
+        ],
+        "message": "Invalid option: expected one of \"exact\"|\"close\"|\"inspired\""
+      }
+    ]
+  },
+  {
+    "name": "invalid-ownerId-40",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": null,
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "ownerId"
+        ],
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "invalid-ownerId-41",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "ownerId"
+        ],
+        "message": "Too small: expected string to have >=1 characters"
+      }
+    ]
+  },
+  {
+    "name": "invalid-primarySource-42",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "primarySource": "src_invented"
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "src_prompt",
+          "src_template",
+          "src_demo",
+          "src_image",
+          "src_figma",
+          "src_github"
+        ],
+        "path": [
+          "primarySource"
+        ],
+        "message": "Invalid option: expected one of \"src_prompt\"|\"src_template\"|\"src_demo\"|\"src_image\"|\"src_figma\"|\"src_github\""
+      }
+    ]
+  },
+  {
+    "name": "invalid-reservedRole-43",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "reservedRole": "invented_role"
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "tasks_home",
+          "projectless_task"
+        ],
+        "path": [
+          "reservedRole"
+        ],
+        "message": "Invalid option: expected one of \"tasks_home\"|\"projectless_task\""
+      }
+    ]
+  },
+  {
+    "name": "invalid-lifecycle-44",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "lifecycle": null
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "creating",
+          "ready"
+        ],
+        "path": [
+          "lifecycle"
+        ],
+        "message": "Invalid option: expected one of \"creating\"|\"ready\""
+      }
+    ]
+  },
+  {
+    "name": "invalid-gitManagement-45",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": null,
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "codevalanche",
+          "external_read_only"
+        ],
+        "path": [
+          "gitManagement"
+        ],
+        "message": "Invalid option: expected one of \"codevalanche\"|\"external_read_only\""
+      }
+    ]
+  },
+  {
+    "name": "invalid-gitManagement-46",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "external",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "codevalanche",
+          "external_read_only"
+        ],
+        "path": [
+          "gitManagement"
+        ],
+        "message": "Invalid option: expected one of \"codevalanche\"|\"external_read_only\""
+      }
+    ]
+  },
+  {
+    "name": "invalid-fidelityMode-47",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "unknown",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "exact",
+          "close",
+          "inspired"
+        ],
+        "path": [
+          "fidelityMode"
+        ],
+        "message": "Invalid option: expected one of \"exact\"|\"close\"|\"inspired\""
+      }
+    ]
+  },
+  {
+    "name": "invalid-fidelityMode-48",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": null,
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "exact",
+          "close",
+          "inspired"
+        ],
+        "path": [
+          "fidelityMode"
+        ],
+        "message": "Invalid option: expected one of \"exact\"|\"close\"|\"inspired\""
+      }
+    ]
+  },
+  {
+    "name": "invalid-brief-49",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": {},
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "brief"
+        ],
+        "message": "Invalid input: expected string, received object"
+      }
+    ]
+  },
+  {
+    "name": "invalid-latestCommitSha-50",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": "short",
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_small",
+        "minimum": 7,
+        "inclusive": true,
+        "path": [
+          "latestCommitSha"
+        ],
+        "message": "Too small: expected string to have >=7 characters"
+      }
+    ]
+  },
+  {
+    "name": "invalid-projectContextId-51",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": ""
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "projectContextId"
+        ],
+        "message": "Too small: expected string to have >=1 characters"
+      }
+    ]
+  },
+  {
+    "name": "invalid-name-52",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": " ﻿ ",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "name"
+        ],
+        "message": "Too small: expected string to have >=1 characters"
+      }
+    ]
+  },
+  {
+    "name": "invalid-startRequestId-53",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "startRequestId": "not-an-attempt"
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "invalid_format",
+        "format": "regex",
+        "pattern": "/^csr_[A-Za-z0-9_-]{8,64}$/",
+        "path": [
+          "startRequestId"
+        ],
+        "message": "Start request IDs look like csr_<token>."
+      }
+    ]
+  },
+  {
+    "name": "invalid-createdAt-54",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00+00:00",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "invalid_format",
+        "format": "datetime",
+        "pattern": "/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$/",
+        "path": [
+          "createdAt"
+        ],
+        "message": "Invalid ISO datetime"
+      }
+    ]
+  },
+  {
+    "name": "invalid-intakeCreatedAt-55",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": "bad",
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "invalid_format",
+        "format": "datetime",
+        "pattern": "/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$/",
+        "path": [
+          "intakeCreatedAt"
+        ],
+        "message": "Invalid ISO datetime"
+      }
+    ]
+  },
+  {
+    "name": "invalid-updatedAt-56",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:60Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "invalid_format",
+        "format": "datetime",
+        "pattern": "/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$/",
+        "path": [
+          "updatedAt"
+        ],
+        "message": "Invalid ISO datetime"
+      }
+    ]
+  },
+  {
+    "name": "invalid-imageReference-57",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍"
+    },
+    "normalized": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "imageReference": "🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍🌍"
+    }
+  },
+  {
+    "name": "invalid-selectedDemoReference-58",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "selectedDemoReference": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_big",
+        "maximum": 1000,
+        "inclusive": true,
+        "path": [
+          "selectedDemoReference"
+        ],
+        "message": "Too big: expected string to have <=1000 characters"
+      }
+    ]
+  },
+  {
+    "name": "invalid-figmaReference-59",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "figmaReference": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_big",
+        "maximum": 2000,
+        "inclusive": true,
+        "path": [
+          "figmaReference"
+        ],
+        "message": "Too big: expected string to have <=2000 characters"
+      }
+    ]
+  },
+  {
+    "name": "invalid-specReference-60",
+    "raw": {
+      "id": "cws_manifest_fixture",
+      "tenantId": "local-dev",
+      "ownerId": "local-user",
+      "name": "Manifest fixture",
+      "slug": "manifest-fixture",
+      "templateId": "general_code_project",
+      "brief": null,
+      "fidelityMode": "exact",
+      "intakeCreatedAt": null,
+      "createdAt": "2026-10-28T00:00:00.000Z",
+      "updatedAt": "2026-10-28T00:00:00.000Z",
+      "rootDir": "$ROOT",
+      "gitInitialized": false,
+      "gitManagement": "codevalanche",
+      "latestCommitSha": null,
+      "projectContextId": null,
+      "specReference": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_big",
+        "maximum": 1000,
+        "inclusive": true,
+        "path": [
+          "specReference"
+        ],
+        "message": "Too big: expected string to have <=1000 characters"
+      }
+    ]
+  },
+  {
+    "name": "nonobject-61",
+    "raw": null,
+    "issues": [
+      {
+        "expected": "object",
+        "code": "invalid_type",
+        "path": [],
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "nonobject-62",
+    "raw": [],
+    "issues": [
+      {
+        "expected": "object",
+        "code": "invalid_type",
+        "path": [],
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "nonobject-63",
+    "raw": 42,
+    "issues": [
+      {
+        "expected": "object",
+        "code": "invalid_type",
+        "path": [],
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  }
+]

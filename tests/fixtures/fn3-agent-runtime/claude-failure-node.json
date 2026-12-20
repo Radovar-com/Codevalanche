@@ -1,0 +1,5165 @@
+{
+ "classify": [
+  {
+   "message": "",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited without a successful terminal result.",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited without a successful terminal result.",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited without a successful terminal result.",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited without a successful terminal result.",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited without a successful terminal result.",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited without a successful terminal result.",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited without a successful terminal result.",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited without a successful terminal result.",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_aborted",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_aborted",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_aborted",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_aborted",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_aborted",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_aborted",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_aborted",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_aborted",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_timeout_after_120000ms",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_timeout_after_120000ms",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_timeout_after_120000ms",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_timeout_after_120000ms",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_timeout_after_120000ms",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_timeout_after_120000ms",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_timeout_after_120000ms",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_timeout_after_120000ms",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "The person aborted nothing here",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "The person aborted nothing here",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "The person aborted nothing here",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "The person aborted nothing here",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "The person aborted nothing here",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "The person aborted nothing here",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "The person aborted nothing here",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "The person aborted nothing here",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "OAuth token has expired. Please obtain a new token or refresh your existing token.",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "OAuth token has expired. Please obtain a new token or refresh your existing token.",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "OAuth token has expired. Please obtain a new token or refresh your existing token.",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "OAuth token has expired. Please obtain a new token or refresh your existing token.",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "OAuth token has expired. Please obtain a new token or refresh your existing token.",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "OAuth token has expired. Please obtain a new token or refresh your existing token.",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "OAuth token has expired. Please obtain a new token or refresh your existing token.",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "OAuth token has expired. Please obtain a new token or refresh your existing token.",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "oauth token is expired",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "oauth token is expired",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "oauth token is expired",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "oauth token is expired",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "oauth token is expired",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "oauth token is expired",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "oauth token is expired",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "oauth token is expired",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "authentication_error",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "authentication_error",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "authentication_error",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "authentication_error",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "authentication_error",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "authentication_error",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "authentication_error",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "authentication_error",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Invalid API key · Please run /login",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Invalid API key · Please run /login",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Invalid API key · Please run /login",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Invalid API key · Please run /login",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Invalid API key · Please run /login",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Invalid API key · Please run /login",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "Invalid API key · Please run /login",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "Invalid API key · Please run /login",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Not logged in · Please run /login",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Not logged in · Please run /login",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Not logged in · Please run /login",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Not logged in · Please run /login",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Not logged in · Please run /login",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Not logged in · Please run /login",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "Not logged in · Please run /login",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "Not logged in · Please run /login",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "not authenticated",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "not authenticated",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "not authenticated",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "not authenticated",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "not authenticated",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "not authenticated",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "not authenticated",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "not authenticated",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "login required",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "login required",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "login required",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "login required",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "login required",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "login required",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "login required",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "login required",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "authentication_failed",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "authentication_failed",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "authentication_failed",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "authentication_failed",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "authentication_failed",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "authentication_failed",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "authentication_failed",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "authentication_failed",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "invalid authentication credentials",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "invalid authentication credentials",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "invalid authentication credentials",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "invalid authentication credentials",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "invalid authentication credentials",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "invalid authentication credentials",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "invalid authentication credentials",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "invalid authentication credentials",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "API Error: 401 {\"type\":\"error\"}",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "API Error: 401 {\"type\":\"error\"}",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 401 {\"type\":\"error\"}",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "API Error: 401 {\"type\":\"error\"}",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 401 {\"type\":\"error\"}",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "API Error: 401 {\"type\":\"error\"}",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "API Error: 401 {\"type\":\"error\"}",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "API Error: 401 {\"type\":\"error\"}",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "API error 401",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "API error 401",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API error 401",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "API error 401",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API error 401",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "API error 401",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "API error 401",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "API error 401",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "HTTP 401",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "HTTP 401",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "HTTP 401",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "HTTP 401",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "HTTP 401",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "HTTP 401",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "HTTP 401",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "HTTP 401",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "prompt is 14012 tokens",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14012 tokens",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "prompt is 14012 tokens",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14012 tokens",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "prompt is 14012 tokens",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14012 tokens",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14012 tokens",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14012 tokens",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nmcp server: 401 Unauthorized",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nmcp server: 401 Unauthorized",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nmcp server: 401 Unauthorized",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nmcp server: 401 Unauthorized",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nmcp server: 401 Unauthorized",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nmcp server: 401 Unauthorized",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nmcp server: 401 Unauthorized",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nmcp server: 401 Unauthorized",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nsee /login for help",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nsee /login for help",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nsee /login for help",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nsee /login for help",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nsee /login for help",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nsee /login for help",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nsee /login for help",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nsee /login for help",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nPlease run /login",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nPlease run /login",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nPlease run /login",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nPlease run /login",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nPlease run /login",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nPlease run /login",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nPlease run /login",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nPlease run /login",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Unauthorized",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Unauthorized",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Unauthorized",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Unauthorized",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Unauthorized",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Unauthorized",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "Unauthorized",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "Unauthorized",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh. This is usually transient; retry in a minute",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh. This is usually transient; retry in a minute",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh. This is usually transient; retry in a minute",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh. This is usually transient; retry in a minute",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh. This is usually transient; retry in a minute",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh. This is usually transient; retry in a minute",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh. This is usually transient; retry in a minute",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh. This is usually transient; retry in a minute",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "Failed to refresh OAuth token: unauthorized",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "Failed to refresh OAuth token: unauthorized",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Failed to refresh OAuth token: unauthorized",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "Failed to refresh OAuth token: unauthorized",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Failed to refresh OAuth token: unauthorized",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "Failed to refresh OAuth token: unauthorized",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "Failed to refresh OAuth token: unauthorized",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "Failed to refresh OAuth token: unauthorized",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "message": "API Error: 429 {\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "API Error: 429 {\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 429 {\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "API Error: 429 {\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 429 {\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "API Error: 429 {\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "API Error: 429 {\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "API Error: 429 {\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "HTTP 429",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "HTTP 429",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "HTTP 429",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "HTTP 429",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "HTTP 429",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "HTTP 429",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "HTTP 429",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "HTTP 429",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "status code: 429",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "status code: 429",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "status code: 429",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "status code: 429",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "status code: 429",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "status code: 429",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "status code: 429",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "status code: 429",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "error_status: 429",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "error_status: 429",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "error_status: 429",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "error_status: 429",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "error_status: 429",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "error_status: 429",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "error_status: 429",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "error_status: 429",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "\"status_code\": 429",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "\"status_code\": 429",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "\"status_code\": 429",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "\"status_code\": 429",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "\"status_code\": 429",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "\"status_code\": 429",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "\"status_code\": 429",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "\"status_code\": 429",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "rate_limit_error",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "rate_limit_error",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "rate_limit_error",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "rate_limit_error",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "rate_limit_error",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "rate_limit_error",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "rate_limit_error",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "rate_limit_error",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "Too Many Requests",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "Too Many Requests",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Too Many Requests",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "Too Many Requests",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Too Many Requests",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "Too Many Requests",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "Too Many Requests",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "Too Many Requests",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "prompt is 14290 tokens",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14290 tokens",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "prompt is 14290 tokens",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14290 tokens",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "prompt is 14290 tokens",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14290 tokens",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14290 tokens",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "prompt is 14290 tokens",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "spawn claude ENOENT",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude ENOENT",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "spawn claude ENOENT",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude ENOENT",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "spawn claude ENOENT",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude ENOENT",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude ENOENT",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude ENOENT",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn /usr/local/bin/claude EACCES",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn /usr/local/bin/claude EACCES",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "spawn /usr/local/bin/claude EACCES",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn /usr/local/bin/claude EACCES",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "spawn /usr/local/bin/claude EACCES",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn /usr/local/bin/claude EACCES",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn /usr/local/bin/claude EACCES",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn /usr/local/bin/claude EACCES",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "Error: spawn C:\\Program Files\\claude.exe EPERM",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "Error: spawn C:\\Program Files\\claude.exe EPERM",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Error: spawn C:\\Program Files\\claude.exe EPERM",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "Error: spawn C:\\Program Files\\claude.exe EPERM",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Error: spawn C:\\Program Files\\claude.exe EPERM",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "Error: spawn C:\\Program Files\\claude.exe EPERM",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "Error: spawn C:\\Program Files\\claude.exe EPERM",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "Error: spawn C:\\Program Files\\claude.exe EPERM",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude EINVAL",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude EINVAL",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "spawn claude EINVAL",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude EINVAL",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "spawn claude EINVAL",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude EINVAL",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude EINVAL",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "spawn claude EINVAL",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "ENOENT: no such file or directory, lstat '/tmp/git-runtime'",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "ENOENT: no such file or directory, lstat '/tmp/git-runtime'",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "ENOENT: no such file or directory, lstat '/tmp/git-runtime'",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "ENOENT: no such file or directory, lstat '/tmp/git-runtime'",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "ENOENT: no such file or directory, lstat '/tmp/git-runtime'",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "ENOENT: no such file or directory, lstat '/tmp/git-runtime'",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "ENOENT: no such file or directory, lstat '/tmp/git-runtime'",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "ENOENT: no such file or directory, lstat '/tmp/git-runtime'",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude: command not found",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "claude: command not found",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude: command not found",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "claude: command not found",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude: command not found",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "claude: command not found",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "claude: command not found",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "claude: command not found",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "'claude' is not recognized as an internal or external command",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "'claude' is not recognized as an internal or external command",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "'claude' is not recognized as an internal or external command",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "'claude' is not recognized as an internal or external command",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "'claude' is not recognized as an internal or external command",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "'claude' is not recognized as an internal or external command",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "'claude' is not recognized as an internal or external command",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "'claude' is not recognized as an internal or external command",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_installed"
+  },
+  {
+   "message": "model not found: fixture",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "model not found: fixture",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "model not found: fixture",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "model not found: fixture",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "model not found: fixture",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "model not found: fixture",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "model not found: fixture",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "model not found: fixture",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_too_old_for_model"
+  },
+  {
+   "message": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_too_old_for_model"
+  },
+  {
+   "message": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_too_old_for_model"
+  },
+  {
+   "message": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_too_old_for_model"
+  },
+  {
+   "message": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_too_old_for_model"
+  },
+  {
+   "message": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_too_old_for_model"
+  },
+  {
+   "message": "does not support this model",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "does not support this model",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "does not support this model",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "does not support this model",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "does not support this model",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "does not support this model",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "does not support this model",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "does not support this model",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "connect ECONNREFUSED 127.0.0.1:11434",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "connect ECONNREFUSED 127.0.0.1:11434",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "connect ECONNREFUSED 127.0.0.1:11434",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "connect ECONNREFUSED 127.0.0.1:11434",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "connect ECONNREFUSED 127.0.0.1:11434",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "connect ECONNREFUSED 127.0.0.1:11434",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "connect ECONNREFUSED 127.0.0.1:11434",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "connect ECONNREFUSED 127.0.0.1:11434",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "read ECONNRESET",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "read ECONNRESET",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "read ECONNRESET",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "read ECONNRESET",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "read ECONNRESET",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "read ECONNRESET",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "read ECONNRESET",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "read ECONNRESET",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "socket hang up",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "socket hang up",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "socket hang up",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "socket hang up",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "socket hang up",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "socket hang up",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "socket hang up",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "socket hang up",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "fetch failed",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "fetch failed",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "fetch failed",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "fetch failed",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "fetch failed",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "fetch failed",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "fetch failed",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "fetch failed",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Network error",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Network error",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Network error",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Network error",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Network error",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Network error",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "Network error",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "Network error",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "upstream_error",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "upstream_error",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "upstream_error",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "upstream_error",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "upstream_error",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "upstream_error",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "upstream_error",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "upstream_error",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 502 Bad Gateway",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 502 Bad Gateway",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 502 Bad Gateway",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 502 Bad Gateway",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 502 Bad Gateway",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 502 Bad Gateway",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "API Error: 502 Bad Gateway",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "API Error: 502 Bad Gateway",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 503",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 503",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 503",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 503",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 503",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 503",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "API Error: 503",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "API Error: 503",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "took 5024 ms",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "took 5024 ms",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "took 5024 ms",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "took 5024 ms",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "took 5024 ms",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "took 5024 ms",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "took 5024 ms",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "took 5024 ms",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model not found: qwen3:8b\"}}",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model not found: qwen3:8b\"}}",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model not found: qwen3:8b\"}}",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model not found: qwen3:8b\"}}",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model not found: qwen3:8b\"}}",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model not found: qwen3:8b\"}}",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "unknown_local_model"
+  },
+  {
+   "message": "API Error: 404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model not found: qwen3:8b\"}}",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model not found: qwen3:8b\"}}",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "404 model_not_found",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "404 model_not_found",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "404 model_not_found",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "404 model_not_found",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "404 model_not_found",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "404 model_not_found",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "unknown_local_model"
+  },
+  {
+   "message": "404 model_not_found",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "404 model_not_found",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "There's an issue with the selected model (qwen3:8b). It may not exist or you may not have access to it.",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "There's an issue with the selected model (qwen3:8b). It may not exist or you may not have access to it.",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "There's an issue with the selected model (qwen3:8b). It may not exist or you may not have access to it.",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "There's an issue with the selected model (qwen3:8b). It may not exist or you may not have access to it.",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "There's an issue with the selected model (qwen3:8b). It may not exist or you may not have access to it.",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "There's an issue with the selected model (qwen3:8b). It may not exist or you may not have access to it.",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "unknown_local_model"
+  },
+  {
+   "message": "There's an issue with the selected model (qwen3:8b). It may not exist or you may not have access to it.",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "There's an issue with the selected model (qwen3:8b). It may not exist or you may not have access to it.",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nAPI Error: 404 model not found",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nAPI Error: 404 model not found",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nAPI Error: 404 model not found",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nAPI Error: 404 model not found",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nAPI Error: 404 model not found",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nAPI Error: 404 model not found",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nAPI Error: 404 model not found",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude exited with code 1.\n\nstderr tail:\nAPI Error: 404 model not found",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed: could not confirm",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed: could not confirm",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed: could not confirm",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed: could not confirm",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed: could not confirm",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed: could not confirm",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed: could not confirm",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed: could not confirm",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "claude_cli_process_tree_termination_failed",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Some Unexpected Failure",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Some Unexpected Failure",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Some Unexpected Failure",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Some Unexpected Failure",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Some Unexpected Failure",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Some Unexpected Failure",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Some Unexpected Failure",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "Some Unexpected Failure",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 400 prompt is too long: 210000 tokens > 200000 maximum",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 400 prompt is too long: 210000 tokens > 200000 maximum",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 400 prompt is too long: 210000 tokens > 200000 maximum",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 400 prompt is too long: 210000 tokens > 200000 maximum",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "API Error: 400 prompt is too long: 210000 tokens > 200000 maximum",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 400 prompt is too long: 210000 tokens > 200000 maximum",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 400 prompt is too long: 210000 tokens > 200000 maximum",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "API Error: 400 prompt is too long: 210000 tokens > 200000 maximum",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_external_agent_failed"
+  },
+  {
+   "message": "connection refused while 401 unauthorized",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "connection refused while 401 unauthorized",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "connection refused while 401 unauthorized",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "connection refused while 401 unauthorized",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "connection refused while 401 unauthorized",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "connection refused while 401 unauthorized",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "connection refused while 401 unauthorized",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "connection refused while 401 unauthorized",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "ECONNREFUSED but also rate limit",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "ECONNREFUSED but also rate limit",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "ECONNREFUSED but also rate limit",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "ECONNREFUSED but also rate limit",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "ECONNREFUSED but also rate limit",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "ECONNREFUSED but also rate limit",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "ECONNREFUSED but also rate limit",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "ECONNREFUSED but also rate limit",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_rate_limited"
+  },
+  {
+   "message": "rate limit then Failed to authenticate",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "rate limit then Failed to authenticate",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "rate limit then Failed to authenticate",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "rate limit then Failed to authenticate",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "rate limit then Failed to authenticate",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "rate limit then Failed to authenticate",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "rate limit then Failed to authenticate",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "rate limit then Failed to authenticate",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Failed To Authenticate",
+   "route": null,
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Failed To Authenticate",
+   "route": null,
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Failed To Authenticate",
+   "route": "subscription",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Failed To Authenticate",
+   "route": "subscription",
+   "aborted": true,
+   "code": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "message": "Failed To Authenticate",
+   "route": "anthropic_api_key",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  },
+  {
+   "message": "Failed To Authenticate",
+   "route": "local_engine",
+   "aborted": false,
+   "code": "local_engine_unavailable"
+  },
+  {
+   "message": "Failed To Authenticate",
+   "route": "local_server",
+   "aborted": false,
+   "code": "claude_cli_local_server_unavailable"
+  },
+  {
+   "message": "Failed To Authenticate",
+   "route": "vendor_api_gateway",
+   "aborted": false,
+   "code": "claude_cli_not_signed_in"
+  }
+ ],
+ "coldStart": [
+  {
+   "name": "first-refusal-excused-once",
+   "uptimeMs": 9000,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    },
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "claude_cli_still_starting",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": false
+    },
+    {
+     "code": "claude_cli_not_signed_in",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": true
+    }
+   ]
+  },
+  {
+   "name": "window-closed",
+   "uptimeMs": 1800000,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "claude_cli_not_signed_in",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": true
+    }
+   ]
+  },
+  {
+   "name": "window-just-open",
+   "uptimeMs": 1799999,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "claude_cli_still_starting",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": false
+    }
+   ]
+  },
+  {
+   "name": "after-a-turn-ran",
+   "uptimeMs": 1000,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "ran"
+    },
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    null,
+    {
+     "code": "claude_cli_not_signed_in",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": true
+    }
+   ]
+  },
+  {
+   "name": "unverified-account",
+   "uptimeMs": 1000,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": false
+    },
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "claude_cli_not_signed_in",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": true
+    },
+    {
+     "code": "claude_cli_still_starting",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": false
+    }
+   ]
+  },
+  {
+   "name": "api-key-route-never-excused",
+   "uptimeMs": 1000,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "anthropic_api_key",
+     "accountVerified": true
+    },
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "claude_cli_not_signed_in",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": false
+    },
+    {
+     "code": "claude_cli_still_starting",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": false
+    }
+   ]
+  },
+  {
+   "name": "other-failures-keep-the-excuse",
+   "uptimeMs": 1000,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "API Error: 429",
+     "route": "subscription",
+     "accountVerified": true
+    },
+    {
+     "kind": "fail",
+     "message": "Failed to refresh OAuth token: busy",
+     "route": "subscription",
+     "accountVerified": true
+    },
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    },
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "claude_cli_rate_limited",
+     "message": "API Error: 429",
+     "subscriptionSignInRefused": false
+    },
+    {
+     "code": "claude_cli_oauth_refresh_busy",
+     "message": "Failed to refresh OAuth token: busy",
+     "subscriptionSignInRefused": false
+    },
+    {
+     "code": "claude_cli_still_starting",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": false
+    },
+    {
+     "code": "claude_cli_not_signed_in",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": true
+    }
+   ]
+  },
+  {
+   "name": "no-tracker",
+   "uptimeMs": 1000,
+   "signIn": false,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "claude_cli_not_signed_in",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": true
+    }
+   ]
+  },
+  {
+   "name": "aborted-is-cancelled",
+   "uptimeMs": 1000,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true,
+     "aborted": true
+    },
+    {
+     "kind": "fail",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "claude_cli_turn_cancelled_or_timed_out",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": false
+    },
+    {
+     "code": "claude_cli_still_starting",
+     "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+     "subscriptionSignInRefused": false
+    }
+   ]
+  },
+  {
+   "name": "tree-termination",
+   "uptimeMs": 1000,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "claude_cli_process_tree_termination_failed; Failed to authenticate",
+     "route": "subscription",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "claude_cli_process_tree_termination_failed",
+     "message": "claude_cli_process_tree_termination_failed; Failed to authenticate",
+     "subscriptionSignInRefused": false
+    }
+   ]
+  },
+  {
+   "name": "local-engine-message",
+   "uptimeMs": 1000,
+   "signIn": true,
+   "steps": [
+    {
+     "kind": "fail",
+     "message": "connect ECONNREFUSED 127.0.0.1:8080",
+     "route": "local_engine",
+     "accountVerified": true
+    }
+   ],
+   "results": [
+    {
+     "code": "local_engine_unavailable",
+     "message": "The Codevalanche Local AI Engine stopped answering while this run was executing, so Claude Code could not continue. Engine reason: connect ECONNREFUSED 127.0.0.1:8080",
+     "subscriptionSignInRefused": false
+    }
+   ]
+  }
+ ],
+ "fileCode": [
+  {
+   "code": "claude_cli_external_agent_failed",
+   "inCliWords": false,
+   "filed": "claude_cli_external_agent_failed"
+  },
+  {
+   "code": "claude_cli_external_agent_failed",
+   "inCliWords": true,
+   "filed": "claude_cli_error_result"
+  },
+  {
+   "code": "claude_cli_rate_limited",
+   "inCliWords": false,
+   "filed": "claude_cli_rate_limited"
+  },
+  {
+   "code": "claude_cli_rate_limited",
+   "inCliWords": true,
+   "filed": "claude_cli_error_result"
+  },
+  {
+   "code": "claude_cli_too_old_for_model",
+   "inCliWords": false,
+   "filed": "claude_cli_too_old_for_model"
+  },
+  {
+   "code": "claude_cli_too_old_for_model",
+   "inCliWords": true,
+   "filed": "claude_cli_error_result"
+  },
+  {
+   "code": "claude_cli_not_installed",
+   "inCliWords": false,
+   "filed": "claude_cli_not_installed"
+  },
+  {
+   "code": "claude_cli_not_installed",
+   "inCliWords": true,
+   "filed": "claude_cli_error_result"
+  },
+  {
+   "code": "claude_cli_not_signed_in",
+   "inCliWords": false,
+   "filed": "claude_cli_not_signed_in"
+  },
+  {
+   "code": "claude_cli_not_signed_in",
+   "inCliWords": true,
+   "filed": "claude_cli_not_signed_in"
+  },
+  {
+   "code": "claude_cli_oauth_refresh_busy",
+   "inCliWords": false,
+   "filed": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "code": "claude_cli_oauth_refresh_busy",
+   "inCliWords": true,
+   "filed": "claude_cli_oauth_refresh_busy"
+  },
+  {
+   "code": "claude_cli_turn_cancelled_or_timed_out",
+   "inCliWords": false,
+   "filed": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "code": "claude_cli_turn_cancelled_or_timed_out",
+   "inCliWords": true,
+   "filed": "claude_cli_turn_cancelled_or_timed_out"
+  },
+  {
+   "code": "local_engine_unavailable",
+   "inCliWords": false,
+   "filed": "local_engine_unavailable"
+  },
+  {
+   "code": "local_engine_unavailable",
+   "inCliWords": true,
+   "filed": "local_engine_unavailable"
+  },
+  {
+   "code": "unknown_local_model",
+   "inCliWords": false,
+   "filed": "unknown_local_model"
+  },
+  {
+   "code": "unknown_local_model",
+   "inCliWords": true,
+   "filed": "unknown_local_model"
+  },
+  {
+   "code": "claude_cli_local_server_unavailable",
+   "inCliWords": false,
+   "filed": "claude_cli_local_server_unavailable"
+  },
+  {
+   "code": "claude_cli_local_server_unavailable",
+   "inCliWords": true,
+   "filed": "claude_cli_local_server_unavailable"
+  },
+  {
+   "code": "claude_cli_still_starting",
+   "inCliWords": false,
+   "filed": "claude_cli_still_starting"
+  },
+  {
+   "code": "claude_cli_still_starting",
+   "inCliWords": true,
+   "filed": "claude_cli_still_starting"
+  },
+  {
+   "code": "claude_cli_process_tree_termination_failed",
+   "inCliWords": false,
+   "filed": "claude_cli_process_tree_termination_failed"
+  },
+  {
+   "code": "claude_cli_process_tree_termination_failed",
+   "inCliWords": true,
+   "filed": "claude_cli_process_tree_termination_failed"
+  }
+ ],
+ "sessionGone": [
+  {
+   "input": {
+    "identityFailure": null,
+    "resumed": true,
+    "exitCode": 1,
+    "streamBound": false,
+    "stderrTail": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111"
+   },
+   "filed": null
+  },
+  {
+   "input": {
+    "identityFailure": {
+     "code": "claude_cli_stream_identity_required",
+     "message": "Claude did not bind its native model and session before completing."
+    },
+    "resumed": true,
+    "exitCode": 1,
+    "streamBound": false,
+    "stderrTail": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111"
+   },
+   "filed": {
+    "code": "claude_cli_session_not_found",
+    "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111"
+   }
+  },
+  {
+   "input": {
+    "identityFailure": {
+     "code": "claude_cli_stream_identity_required",
+     "message": "Claude did not bind its native model and session before completing."
+    },
+    "resumed": true,
+    "exitCode": 1,
+    "streamBound": false,
+    "stderrTail": "warming up\r\n  No conversation found with session ID: 11111111-1111-4111-8111-111111111111  \r\nbye"
+   },
+   "filed": {
+    "code": "claude_cli_session_not_found",
+    "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111"
+   }
+  },
+  {
+   "input": {
+    "identityFailure": {
+     "code": "claude_cli_stream_identity_required",
+     "message": "Claude did not bind its native model and session before completing."
+    },
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": false,
+    "stderrTail": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111"
+   },
+   "filed": {
+    "code": "claude_cli_stream_identity_required",
+    "message": "Claude did not bind its native model and session before completing."
+   }
+  },
+  {
+   "input": {
+    "identityFailure": {
+     "code": "claude_cli_stream_identity_required",
+     "message": "Claude did not bind its native model and session before completing."
+    },
+    "resumed": true,
+    "exitCode": 0,
+    "streamBound": false,
+    "stderrTail": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111"
+   },
+   "filed": {
+    "code": "claude_cli_stream_identity_required",
+    "message": "Claude did not bind its native model and session before completing."
+   }
+  },
+  {
+   "input": {
+    "identityFailure": {
+     "code": "claude_cli_stream_identity_required",
+     "message": "Claude did not bind its native model and session before completing."
+    },
+    "resumed": true,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111"
+   },
+   "filed": {
+    "code": "claude_cli_stream_identity_required",
+    "message": "Claude did not bind its native model and session before completing."
+   }
+  },
+  {
+   "input": {
+    "identityFailure": {
+     "code": "claude_cli_stream_identity_required",
+     "message": "Claude did not bind its native model and session before completing."
+    },
+    "resumed": true,
+    "exitCode": 1,
+    "streamBound": false,
+    "stderrTail": "something else"
+   },
+   "filed": {
+    "code": "claude_cli_stream_identity_required",
+    "message": "Claude did not bind its native model and session before completing."
+   }
+  },
+  {
+   "input": {
+    "identityFailure": {
+     "code": "claude_cli_stream_identity_required",
+     "message": "Claude did not bind its native model and session before completing."
+    },
+    "resumed": true,
+    "exitCode": 1,
+    "streamBound": false,
+    "stderrTail": "NO CONVERSATION FOUND WITH SESSION ID: x"
+   },
+   "filed": {
+    "code": "claude_cli_session_not_found",
+    "message": "NO CONVERSATION FOUND WITH SESSION ID: x"
+   }
+  },
+  {
+   "input": {
+    "identityFailure": {
+     "code": "claude_cli_session_id_mismatch",
+     "message": "m"
+    },
+    "resumed": true,
+    "exitCode": 1,
+    "streamBound": false,
+    "stderrTail": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111"
+   },
+   "filed": {
+    "code": "claude_cli_session_id_mismatch",
+    "message": "m"
+   }
+  }
+ ],
+ "ending": [
+  {
+   "input": {
+    "providerLabel": null,
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 {\"error\":{\"message\":\"Rate limit reached for requests\"}}"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": null,
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 Insufficient balance or no resource package. Please recharge."
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": null,
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 400 Your credit balance is too low to access the Anthropic API."
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": null,
+    "code": "claude_cli_external_agent_failed",
+    "message": "HTTP 402 Payment Required"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": null,
+    "code": "claude_cli_external_agent_failed",
+    "message": "insufficient_quota but no api error words"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": null,
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 500 internal"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": null,
+    "code": "claude_cli_not_signed_in",
+    "message": "API Error: 401 out of credits"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": null,
+    "code": "claude_cli_external_agent_failed",
+    "message": "余额不足 API Error"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": null,
+    "code": "claude_cli_external_agent_failed",
+    "message": "status 4021 recharge"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "",
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 {\"error\":{\"message\":\"Rate limit reached for requests\"}}"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "",
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 Insufficient balance or no resource package. Please recharge."
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "",
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 400 Your credit balance is too low to access the Anthropic API."
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "",
+    "code": "claude_cli_external_agent_failed",
+    "message": "HTTP 402 Payment Required"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "",
+    "code": "claude_cli_external_agent_failed",
+    "message": "insufficient_quota but no api error words"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "",
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 500 internal"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "",
+    "code": "claude_cli_not_signed_in",
+    "message": "API Error: 401 out of credits"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "",
+    "code": "claude_cli_external_agent_failed",
+    "message": "余额不足 API Error"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "",
+    "code": "claude_cli_external_agent_failed",
+    "message": "status 4021 recharge"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "  ",
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 {\"error\":{\"message\":\"Rate limit reached for requests\"}}"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "  ",
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 Insufficient balance or no resource package. Please recharge."
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "  ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 400 Your credit balance is too low to access the Anthropic API."
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "  ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "HTTP 402 Payment Required"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "  ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "insufficient_quota but no api error words"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "  ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 500 internal"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "  ",
+    "code": "claude_cli_not_signed_in",
+    "message": "API Error: 401 out of credits"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "  ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "余额不足 API Error"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "  ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "status 4021 recharge"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "Anthropic",
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 {\"error\":{\"message\":\"Rate limit reached for requests\"}}"
+   },
+   "ending": {
+    "code": "claude_cli_provider_rate_limited",
+    "message": "Anthropic is limiting requests, so the run stopped. Wait a minute and try again, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": "Anthropic",
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 Insufficient balance or no resource package. Please recharge."
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Anthropic refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": "Anthropic",
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 400 Your credit balance is too low to access the Anthropic API."
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Anthropic refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": "Anthropic",
+    "code": "claude_cli_external_agent_failed",
+    "message": "HTTP 402 Payment Required"
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Anthropic refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": "Anthropic",
+    "code": "claude_cli_external_agent_failed",
+    "message": "insufficient_quota but no api error words"
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Anthropic refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": "Anthropic",
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 500 internal"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": "Anthropic",
+    "code": "claude_cli_not_signed_in",
+    "message": "API Error: 401 out of credits"
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Anthropic refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": "Anthropic",
+    "code": "claude_cli_external_agent_failed",
+    "message": "余额不足 API Error"
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Anthropic refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": "Anthropic",
+    "code": "claude_cli_external_agent_failed",
+    "message": "status 4021 recharge"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": " Z.ai ",
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 {\"error\":{\"message\":\"Rate limit reached for requests\"}}"
+   },
+   "ending": {
+    "code": "claude_cli_provider_rate_limited",
+    "message": "Z.ai is limiting requests, so the run stopped. Wait a minute and try again, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": " Z.ai ",
+    "code": "claude_cli_rate_limited",
+    "message": "API Error: 429 Insufficient balance or no resource package. Please recharge."
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Z.ai refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": " Z.ai ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 400 Your credit balance is too low to access the Anthropic API."
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Z.ai refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": " Z.ai ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "HTTP 402 Payment Required"
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Z.ai refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": " Z.ai ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "insufficient_quota but no api error words"
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Z.ai refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": " Z.ai ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "API Error: 500 internal"
+   },
+   "ending": null
+  },
+  {
+   "input": {
+    "providerLabel": " Z.ai ",
+    "code": "claude_cli_not_signed_in",
+    "message": "API Error: 401 out of credits"
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Z.ai refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": " Z.ai ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "余额不足 API Error"
+   },
+   "ending": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Z.ai refused the request because the account has no credit left. Add credit to that account, or choose another model."
+   }
+  },
+  {
+   "input": {
+    "providerLabel": " Z.ai ",
+    "code": "claude_cli_external_agent_failed",
+    "message": "status 4021 recharge"
+   },
+   "ending": null
+  }
+ ],
+ "failureDetail": [
+  {
+   "event": {
+    "type": "result",
+    "subtype": "success",
+    "is_error": true,
+    "result": "API Error: 400 prompt is too long"
+   },
+   "detail": {
+    "text": "API Error: 400 prompt is too long",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "subtype": "success",
+    "is_error": true,
+    "result": "API Error: 400 bad",
+    "api_error_status": 400
+   },
+   "detail": {
+    "text": "API Error: 400 bad",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "subtype": "success",
+    "is_error": true,
+    "result": "Failed",
+    "api_error_status": 529,
+    "api_error_code": "overloaded_error"
+   },
+   "detail": {
+    "text": "Failed · HTTP 529 · overloaded_error",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "subtype": "success",
+    "is_error": true,
+    "result": "Failed overloaded_error",
+    "api_error_code": "overloaded_error"
+   },
+   "detail": {
+    "text": "Failed overloaded_error",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "subtype": "error_during_execution",
+    "is_error": true,
+    "errors": [
+     "first",
+     {
+      "message": "second"
+     },
+     {
+      "detail": " third "
+     },
+     4,
+     {
+      "other": 1
+     }
+    ]
+   },
+   "detail": {
+    "text": "first\nsecond\nthird",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "subtype": "error_max_turns",
+    "is_error": true,
+    "errors": []
+   },
+   "detail": {
+    "text": "error_max_turns",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "subtype": "error_max_budget_usd",
+    "is_error": true
+   },
+   "detail": {
+    "text": "error_max_budget_usd",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "message": "  plain message  "
+   },
+   "detail": {
+    "text": "plain message",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "error": {
+     "message": "nested message"
+    }
+   },
+   "detail": {
+    "text": "nested message",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "error": {
+     "reason": "nested reason",
+     "detail": "nested detail"
+    }
+   },
+   "detail": {
+    "text": "nested reason",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "error": "string error"
+   },
+   "detail": {
+    "text": "string error",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "subtype": "success",
+    "is_error": true
+   },
+   "detail": {
+    "text": "claude reported an error result; event={\"type\":\"result\",\"subtype\":\"success\"}",
+    "inCliWords": false
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "code": "E_FIXTURE"
+   },
+   "detail": {
+    "text": "claude reported an error result; code=E_FIXTURE",
+    "inCliWords": false
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "error": {
+     "type": "overloaded",
+     "status": 529
+    }
+   },
+   "detail": {
+    "text": "claude reported an error result; error=overloaded",
+    "inCliWords": false
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "code": "E",
+    "error": {
+     "code": "inner"
+    }
+   },
+   "detail": {
+    "text": "claude reported an error result; code=E; error=inner",
+    "inCliWords": false
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "subtype": "success",
+    "is_error": true,
+    "status": 3,
+    "message": "",
+    "error": {
+     "type": "",
+     "code": 7
+    }
+   },
+   "detail": {
+    "text": "claude reported an error result; event={\"type\":\"result\",\"subtype\":\"success\",\"status\":3,\"message\":\"\",\"error\":{\"type\":\"\",\"code\":7}}",
+    "inCliWords": false
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "result": "same words",
+    "errors": [
+     "same words"
+    ]
+   },
+   "detail": {
+    "text": "same words",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "result": "",
+    "errors": [
+     "  "
+    ],
+    "api_error_status": 0
+   },
+   "detail": {
+    "text": "claude reported an error result; event={\"type\":\"result\"}",
+    "inCliWords": false
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "result": "ok",
+    "api_error_status": 4.5
+   },
+   "detail": {
+    "text": "ok",
+    "inCliWords": true
+   }
+  },
+  {
+   "event": {
+    "is_error": true
+   },
+   "detail": {
+    "text": "claude reported an error result.",
+    "inCliWords": false
+   }
+  },
+  {
+   "event": {
+    "type": "result",
+    "is_error": true,
+    "subtype": "  ",
+    "message": {
+     "nested": true
+    }
+   },
+   "detail": {
+    "text": "claude reported an error result; event={\"type\":\"result\",\"subtype\":\"  \"}",
+    "inCliWords": false
+   }
+  }
+ ],
+ "tail": [
+  {
+   "chunks": [],
+   "appended": [],
+   "finished": "",
+   "text": ""
+  },
+  {
+   "chunks": [
+    "one line\n"
+   ],
+   "appended": [
+    "one line\n"
+   ],
+   "finished": "",
+   "text": "one line"
+  },
+  {
+   "chunks": [
+    "partial",
+    " line",
+    "\nnext"
+   ],
+   "appended": [
+    "",
+    "",
+    "partial line\n"
+   ],
+   "finished": "next",
+   "text": "partial line\nnext"
+  },
+  {
+   "chunks": [
+    "  padded  \n\n"
+   ],
+   "appended": [
+    "  padded  \n\n"
+   ],
+   "finished": "",
+   "text": "padded"
+  },
+  {
+   "chunks": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "appended": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "finished": "",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "chunks": [
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "\n",
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "\n"
+   ],
+   "appended": [
+    "",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n",
+    "",
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\n"
+   ],
+   "finished": "",
+   "text": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+   "chunks": [
+    "before -----BEGIN PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY----- after\n"
+   ],
+   "appended": [
+    "before [REDACTED] after\n"
+   ],
+   "finished": "",
+   "text": "before [REDACTED] after"
+  },
+  {
+   "chunks": [
+    "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789\n"
+   ],
+   "appended": [
+    "Authorization: [REDACTED]\n"
+   ],
+   "finished": "",
+   "text": "Authorization: [REDACTED]"
+  },
+  {
+   "chunks": [
+    "line1\nline2\r\nline3"
+   ],
+   "appended": [
+    "line1\nline2\r\n"
+   ],
+   "finished": "line3",
+   "text": "line1\nline2\r\nline3"
+  },
+  {
+   "chunks": [
+    "héllo wörld ✓\n",
+    "😀 tail"
+   ],
+   "appended": [
+    "héllo wörld ✓\n",
+    ""
+   ],
+   "finished": "😀 tail",
+   "text": "héllo wörld ✓\n😀 tail"
+  }
+ ],
+ "append": [
+  {
+   "message": "m",
+   "stderrTail": "",
+   "out": "m"
+  },
+  {
+   "message": "m",
+   "stderrTail": "   ",
+   "out": "m"
+  },
+  {
+   "message": "m",
+   "stderrTail": " t \n",
+   "out": "m\n\nstderr tail:\nt"
+  },
+  {
+   "message": "Bearer abcdefghijklmnopqrstuvwxyz0123",
+   "stderrTail": "x",
+   "out": "Bearer abcdefghijklmnopqrstuvwxyz0123\n\nstderr tail:\nx"
+  },
+  {
+   "message": "m\n",
+   "stderrTail": "a\nb",
+   "out": "m\n\n\nstderr tail:\na\nb"
+  }
+ ],
+ "filing": [
+  {
+   "name": "exit-code",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_external_agent_failed",
+    "message": "claude exited with code 1.",
+    "recorded": false
+   }
+  },
+  {
+   "name": "exit-code-stderr",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 3,
+    "streamBound": true,
+    "stderrTail": "fixture provider failure",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_external_agent_failed",
+    "message": "claude exited with code 3.\n\nstderr tail:\nfixture provider failure",
+    "recorded": false
+   }
+  },
+  {
+   "name": "no-terminal",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 0,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_external_agent_failed",
+    "message": "claude exited without a successful terminal result.",
+    "recorded": false
+   }
+  },
+  {
+   "name": "cli-words-rate",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "API Error: 429 rate_limit_error",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_error_result",
+    "message": "API Error: 429 rate_limit_error",
+    "recorded": false
+   }
+  },
+  {
+   "name": "cli-words-generic",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "noise",
+    "collectorFailure": "API Error: 400 prompt is too long",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_error_result",
+    "message": "API Error: 400 prompt is too long",
+    "recorded": false
+   }
+  },
+  {
+   "name": "own-words-generic",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "noise",
+    "collectorFailure": "claude reported an error result; event={\"type\":\"result\"}",
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_external_agent_failed",
+    "message": "claude reported an error result; event={\"type\":\"result\"}\n\nstderr tail:\nnoise",
+    "recorded": false
+   }
+  },
+  {
+   "name": "sign-in-recorded",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "Failed to authenticate: OAuth session expired and could not be refreshed",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_not_signed_in",
+    "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+    "recorded": true
+   }
+  },
+  {
+   "name": "sign-in-cold-start",
+   "uptimeMs": 60000,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "Failed to authenticate: OAuth session expired and could not be refreshed",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_still_starting",
+    "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+    "recorded": false
+   }
+  },
+  {
+   "name": "sign-in-cold-start-after-ran",
+   "uptimeMs": 60000,
+   "ran": true,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "Failed to authenticate: OAuth session expired and could not be refreshed",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_not_signed_in",
+    "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+    "recorded": true
+   }
+  },
+  {
+   "name": "sign-in-api-key",
+   "uptimeMs": 60000,
+   "ran": false,
+   "report": {
+    "route": "anthropic_api_key",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "Failed to authenticate: OAuth session expired and could not be refreshed",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_not_signed_in",
+    "message": "Failed to authenticate: OAuth session expired and could not be refreshed",
+    "recorded": false
+   }
+  },
+  {
+   "name": "api-key-rate",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "anthropic_api_key",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "API Error: 429 Rate limit reached",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_provider_rate_limited",
+    "message": "Anthropic is limiting requests, so the run stopped. Wait a minute and try again, or choose another model.",
+    "recorded": false
+   }
+  },
+  {
+   "name": "api-key-no-credit",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "anthropic_api_key",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "API Error: 400 Your credit balance is too low to access the Anthropic API.",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_provider_no_credit",
+    "message": "Anthropic refused the request because the account has no credit left. Add credit to that account, or choose another model.",
+    "recorded": false
+   }
+  },
+  {
+   "name": "subscription-no-credit-words",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "API Error: 400 Your credit balance is too low",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_error_result",
+    "message": "API Error: 400 Your credit balance is too low",
+    "recorded": false
+   }
+  },
+  {
+   "name": "busy",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "Failed to refresh OAuth token: another process",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_oauth_refresh_busy",
+    "message": "Failed to refresh OAuth token: another process",
+    "recorded": false
+   }
+  },
+  {
+   "name": "too-old",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_error_result",
+    "message": "API Error: 400 Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+    "recorded": false
+   }
+  },
+  {
+   "name": "too-old-own-words",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "Claude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_too_old_for_model",
+    "message": "claude exited with code 1.\n\nstderr tail:\nClaude Code 2.1.247 does not support this model; version 2.1.251 or newer is required",
+    "recorded": false
+   }
+  },
+  {
+   "name": "stderr-401-not-sign-in",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "mcp: 401 Unauthorized",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_external_agent_failed",
+    "message": "claude exited with code 1.\n\nstderr tail:\nmcp: 401 Unauthorized",
+    "recorded": false
+   }
+  },
+  {
+   "name": "stderr-login-words",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "Not logged in · Please run /login",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_not_signed_in",
+    "message": "claude exited with code 1.\n\nstderr tail:\nNot logged in · Please run /login",
+    "recorded": true
+   }
+  },
+  {
+   "name": "session-gone",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": {
+     "code": "claude_cli_stream_identity_required",
+     "message": "Claude did not bind its native model and session before completing."
+    },
+    "resumed": true,
+    "exitCode": 1,
+    "streamBound": false,
+    "stderrTail": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_session_not_found",
+    "message": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+    "recorded": false
+   }
+  },
+  {
+   "name": "identity-required",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": {
+     "code": "claude_cli_stream_identity_required",
+     "message": "Claude did not bind its native model and session before completing."
+    },
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": false,
+    "stderrTail": "No conversation found with session ID: 11111111-1111-4111-8111-111111111111",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_stream_identity_required",
+    "message": "Claude did not bind its native model and session before completing.",
+    "recorded": false
+   }
+  },
+  {
+   "name": "background-interrupted",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "x",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 2
+   },
+   "filed": {
+    "code": "claude_cli_background_task_interrupted",
+    "message": "Claude exited while its native background work was still pending; the task did not complete.",
+    "recorded": false
+   }
+  },
+  {
+   "name": "background-with-failure",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "API Error: 500",
+    "inCliWords": true,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 2
+   },
+   "filed": {
+    "code": "claude_cli_error_result",
+    "message": "API Error: 500",
+    "recorded": false
+   }
+  },
+  {
+   "name": "background-after-result",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": null,
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": null,
+    "inCliWords": false,
+    "hasTerminalResult": true,
+    "pendingBackgroundTasks": 2
+   },
+   "filed": {
+    "code": "claude_cli_external_agent_failed",
+    "message": "claude exited with code 1.",
+    "recorded": false
+   }
+  },
+  {
+   "name": "identity-mismatch",
+   "uptimeMs": 99999999,
+   "ran": false,
+   "report": {
+    "route": "subscription",
+    "identityFailure": {
+     "code": "claude_cli_session_id_mismatch",
+     "message": "Claude returned a session that did not match."
+    },
+    "resumed": false,
+    "exitCode": 1,
+    "streamBound": true,
+    "stderrTail": "",
+    "collectorFailure": "Failed to authenticate: OAuth session expired and could not be refreshed",
+    "inCliWords": false,
+    "hasTerminalResult": false,
+    "pendingBackgroundTasks": 0
+   },
+   "filed": {
+    "code": "claude_cli_session_id_mismatch",
+    "message": "Claude returned a session that did not match.",
+    "recorded": false
+   }
+  }
+ ],
+ "records": [
+  {
+   "name": "no-prior",
+   "prior": "none",
+   "expected": "current",
+   "wrote": true,
+   "after": "{\n  \"version\": 3,\n  \"authorityEpoch\": null,\n  \"credentialPath\": \"<credentialPath>\",\n  \"credentialFingerprint\": \"<fingerprint>\",\n  \"state\": \"invalid\",\n  \"checkedAt\": \"2026-11-02T12:00:00.000Z\",\n  \"planRef\": null,\n  \"refusedByRun\": true\n}\n"
+  },
+  {
+   "name": "keeps-plan",
+   "prior": "verified-plan",
+   "expected": "current",
+   "wrote": true,
+   "after": "{\n  \"version\": 3,\n  \"authorityEpoch\": null,\n  \"credentialPath\": \"<credentialPath>\",\n  \"credentialFingerprint\": \"<fingerprint>\",\n  \"state\": \"invalid\",\n  \"checkedAt\": \"2026-11-02T12:00:00.000Z\",\n  \"planRef\": \"max\",\n  \"refusedByRun\": true\n}\n"
+  },
+  {
+   "name": "v2-no-plan",
+   "prior": "verified-v2",
+   "expected": "current",
+   "wrote": true,
+   "after": "{\n  \"version\": 3,\n  \"authorityEpoch\": null,\n  \"credentialPath\": \"<credentialPath>\",\n  \"credentialFingerprint\": \"<fingerprint>\",\n  \"state\": \"invalid\",\n  \"checkedAt\": \"2026-11-02T12:00:00.000Z\",\n  \"planRef\": null,\n  \"refusedByRun\": true\n}\n"
+  },
+  {
+   "name": "stale-verification-drops-plan",
+   "prior": "verified-old",
+   "expected": "current",
+   "wrote": true,
+   "after": "{\n  \"version\": 3,\n  \"authorityEpoch\": null,\n  \"credentialPath\": \"<credentialPath>\",\n  \"credentialFingerprint\": \"<fingerprint>\",\n  \"state\": \"invalid\",\n  \"checkedAt\": \"2026-11-02T12:00:00.000Z\",\n  \"planRef\": null,\n  \"refusedByRun\": true\n}\n"
+  },
+  {
+   "name": "other-fingerprint-drops-plan",
+   "prior": "verified-other-fingerprint",
+   "expected": "current",
+   "wrote": true,
+   "after": "{\n  \"version\": 3,\n  \"authorityEpoch\": null,\n  \"credentialPath\": \"<credentialPath>\",\n  \"credentialFingerprint\": \"<fingerprint>\",\n  \"state\": \"invalid\",\n  \"checkedAt\": \"2026-11-02T12:00:00.000Z\",\n  \"planRef\": null,\n  \"refusedByRun\": true\n}\n"
+  },
+  {
+   "name": "already-invalid",
+   "prior": "invalid",
+   "expected": "current",
+   "wrote": true,
+   "after": "{\n  \"version\": 3,\n  \"authorityEpoch\": null,\n  \"credentialPath\": \"<credentialPath>\",\n  \"credentialFingerprint\": \"<fingerprint>\",\n  \"state\": \"invalid\",\n  \"checkedAt\": \"2026-11-02T12:00:00.000Z\",\n  \"planRef\": null,\n  \"refusedByRun\": true\n}\n"
+  },
+  {
+   "name": "corrupt-prior",
+   "prior": "corrupt",
+   "expected": "current",
+   "wrote": true,
+   "after": "{\n  \"version\": 3,\n  \"authorityEpoch\": null,\n  \"credentialPath\": \"<credentialPath>\",\n  \"credentialFingerprint\": \"<fingerprint>\",\n  \"state\": \"invalid\",\n  \"checkedAt\": \"2026-11-02T12:00:00.000Z\",\n  \"planRef\": null,\n  \"refusedByRun\": true\n}\n"
+  },
+  {
+   "name": "credential-changed",
+   "prior": "verified-plan",
+   "expected": "other",
+   "wrote": false,
+   "after": "unchanged"
+  },
+  {
+   "name": "no-fingerprint",
+   "prior": "verified-plan",
+   "expected": "null",
+   "wrote": false,
+   "after": "unchanged"
+  }
+ ],
+ "coldStartWindowMs": 1800000
+}

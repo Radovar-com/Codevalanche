@@ -1,0 +1,1622 @@
+{
+ "find": {
+  "claude-code": "claude-code",
+  "codex": "codex",
+  "deepseek-harness": "deepseek-harness",
+  "gemini-cli": "gemini-cli",
+  "zcode": "zcode",
+  "grok": "grok",
+  "acp": "acp",
+  "opencode": "opencode",
+  "pi": "pi",
+  "muse": "muse",
+  "unknown-harness": null,
+  "": null,
+  "Codex": null,
+  " codex": null
+ },
+ "assertSelectable": {
+  "claude-code": {
+   "ok": "claude-code"
+  },
+  "codex": {
+   "ok": "codex"
+  },
+  "deepseek-harness": {
+   "ok": "deepseek-harness"
+  },
+  "gemini-cli": {
+   "ok": "gemini-cli"
+  },
+  "zcode": {
+   "ok": "zcode"
+  },
+  "grok": {
+   "error": "harness_integration_blocked"
+  },
+  "acp": {
+   "ok": "acp"
+  },
+  "opencode": {
+   "ok": "opencode"
+  },
+  "pi": {
+   "ok": "pi"
+  },
+  "muse": {
+   "ok": "muse"
+  },
+  "unknown-harness": {
+   "error": "unknown_harness"
+  },
+  "": {
+   "error": "unknown_harness"
+  },
+  "Codex": {
+   "error": "unknown_harness"
+  },
+  " codex": {
+   "error": "unknown_harness"
+  }
+ },
+ "forCliId": {
+  "codex": "codex",
+  "claude": "claude-code",
+  "gemini": "gemini-cli",
+  "zcode": "zcode",
+  "opencode": null,
+  "": null,
+  "unknown": null
+ },
+ "byDriver": {
+  "": {
+   "isDriverId": false,
+   "alias": null,
+   "persisted": null,
+   "forDispatch": null,
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  " codex ": {
+   "isDriverId": false,
+   "alias": "codex",
+   "persisted": "codex",
+   "forDispatch": null,
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "CODEX": {
+   "isDriverId": false,
+   "alias": "codex",
+   "persisted": null,
+   "forDispatch": null,
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "Claude-CLI": {
+   "isDriverId": false,
+   "alias": "anthropic-cli",
+   "persisted": null,
+   "forDispatch": null,
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "acp": {
+   "isDriverId": true,
+   "alias": "acp",
+   "persisted": "acp",
+   "forDispatch": "acp",
+   "defaultHarness": "acp",
+   "selectable": [
+    "acp"
+   ],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [
+    "acp"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": true,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "anthropic": {
+   "isDriverId": true,
+   "alias": "anthropic",
+   "persisted": "anthropic",
+   "forDispatch": "claude-code",
+   "defaultHarness": "claude-code",
+   "selectable": [
+    "claude-code"
+   ],
+   "selectableCodexClaudeOnly": [
+    "claude-code"
+   ],
+   "packagedSelectable": [
+    "claude-code"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": true,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "anthropic-cli": {
+   "isDriverId": true,
+   "alias": "anthropic-cli",
+   "persisted": "anthropic-cli",
+   "forDispatch": "claude-code",
+   "defaultHarness": "claude-code",
+   "selectable": [
+    "claude-code"
+   ],
+   "selectableCodexClaudeOnly": [
+    "claude-code"
+   ],
+   "packagedSelectable": [
+    "claude-code"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": true,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "claude": {
+   "isDriverId": false,
+   "alias": "anthropic-cli",
+   "persisted": null,
+   "forDispatch": null,
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "claude-cli": {
+   "isDriverId": false,
+   "alias": "anthropic-cli",
+   "persisted": "anthropic-cli",
+   "forDispatch": null,
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "claude-code-local": {
+   "isDriverId": false,
+   "alias": null,
+   "persisted": null,
+   "forDispatch": "claude-code",
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "codevalanche-local": {
+   "isDriverId": false,
+   "alias": "creator-local",
+   "persisted": "creator-local",
+   "forDispatch": null,
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "codex": {
+   "isDriverId": true,
+   "alias": "codex",
+   "persisted": "codex",
+   "forDispatch": "codex",
+   "defaultHarness": "codex",
+   "selectable": [
+    "codex"
+   ],
+   "selectableCodexClaudeOnly": [
+    "codex"
+   ],
+   "packagedSelectable": [
+    "codex"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": true,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "codex-local": {
+   "isDriverId": false,
+   "alias": null,
+   "persisted": null,
+   "forDispatch": "codex",
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "creator-local": {
+   "isDriverId": true,
+   "alias": "creator-local",
+   "persisted": "creator-local",
+   "forDispatch": null,
+   "defaultHarness": "claude-code",
+   "selectable": [
+    "claude-code",
+    "codex",
+    "deepseek-harness"
+   ],
+   "selectableCodexClaudeOnly": [
+    "claude-code",
+    "codex"
+   ],
+   "packagedSelectable": [
+    "claude-code",
+    "codex"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "deepseek": {
+   "isDriverId": true,
+   "alias": "deepseek",
+   "persisted": "deepseek",
+   "forDispatch": "claude-code",
+   "defaultHarness": "claude-code",
+   "selectable": [
+    "claude-code"
+   ],
+   "selectableCodexClaudeOnly": [
+    "claude-code"
+   ],
+   "packagedSelectable": [
+    "claude-code"
+   ],
+   "blocked": [],
+   "gateway": {
+    "driverId": "deepseek",
+    "harnessId": "claude-code",
+    "dialect": "anthropic_messages",
+    "baseUrl": "https://api.deepseek.com/anthropic",
+    "credentialEnvKey": "DEEPSEEK_API_KEY",
+    "vendorLabel": "DeepSeek",
+    "docUrl": "https://api-docs.deepseek.com/guides/anthropic_api",
+    "attestedOn": "2026-09-11",
+    "wireModelIds": {
+     "deepseek-flash": "deepseek-flash",
+     "deepseek-v4-pro": "deepseek-v4-pro",
+     "deepseek-chat": "deepseek-flash",
+     "deepseek-reasoner": "deepseek-flash"
+    }
+   },
+   "cloudCompatible": {
+    "claude-code": true,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "deepseek-harness-local": {
+   "isDriverId": false,
+   "alias": null,
+   "persisted": null,
+   "forDispatch": "deepseek-harness",
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "gemini": {
+   "isDriverId": true,
+   "alias": "gemini",
+   "persisted": "gemini",
+   "forDispatch": "gemini-cli",
+   "defaultHarness": "gemini-cli",
+   "selectable": [
+    "gemini-cli"
+   ],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [
+    "gemini-cli"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": true,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "grok": {
+   "isDriverId": true,
+   "alias": "grok",
+   "persisted": "grok",
+   "forDispatch": "codex",
+   "defaultHarness": "codex",
+   "selectable": [
+    "codex"
+   ],
+   "selectableCodexClaudeOnly": [
+    "codex"
+   ],
+   "packagedSelectable": [
+    "codex"
+   ],
+   "blocked": [],
+   "gateway": {
+    "driverId": "grok",
+    "harnessId": "codex",
+    "dialect": "openai_chat",
+    "baseUrl": "https://api.x.ai/v1",
+    "credentialEnvKey": "XAI_API_KEY",
+    "vendorLabel": "xAI",
+    "docUrl": "https://docs.x.ai/docs/overview",
+    "attestedOn": "2026-09-11",
+    "wireModelIds": {}
+   },
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": true,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "lmstudio": {
+   "isDriverId": true,
+   "alias": "lmstudio",
+   "persisted": "lmstudio",
+   "forDispatch": null,
+   "defaultHarness": "claude-code",
+   "selectable": [
+    "claude-code",
+    "codex"
+   ],
+   "selectableCodexClaudeOnly": [
+    "claude-code",
+    "codex"
+   ],
+   "packagedSelectable": [
+    "claude-code",
+    "codex"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "meta": {
+   "isDriverId": true,
+   "alias": "meta",
+   "persisted": "meta",
+   "forDispatch": "codex",
+   "defaultHarness": "codex",
+   "selectable": [
+    "codex"
+   ],
+   "selectableCodexClaudeOnly": [
+    "codex"
+   ],
+   "packagedSelectable": [
+    "codex"
+   ],
+   "blocked": [],
+   "gateway": {
+    "driverId": "meta",
+    "harnessId": "codex",
+    "dialect": "openai_chat",
+    "baseUrl": "https://api.llama.com/compat/v1",
+    "credentialEnvKey": "META_API_KEY",
+    "vendorLabel": "Meta Llama",
+    "docUrl": "https://llama.developer.meta.com/docs/features/compatibility/",
+    "attestedOn": "2026-09-11",
+    "wireModelIds": {}
+   },
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": true,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "moonshot": {
+   "isDriverId": true,
+   "alias": "moonshot",
+   "persisted": "moonshot",
+   "forDispatch": "claude-code",
+   "defaultHarness": "claude-code",
+   "selectable": [
+    "claude-code"
+   ],
+   "selectableCodexClaudeOnly": [
+    "claude-code"
+   ],
+   "packagedSelectable": [
+    "claude-code"
+   ],
+   "blocked": [],
+   "gateway": {
+    "driverId": "moonshot",
+    "harnessId": "claude-code",
+    "dialect": "anthropic_messages",
+    "baseUrl": "https://api.moonshot.ai/anthropic",
+    "credentialEnvKey": "MOONSHOT_API_KEY",
+    "vendorLabel": "Moonshot",
+    "docUrl": "https://platform.kimi.ai/docs/guide/claude-code-kimi",
+    "attestedOn": "2026-09-11",
+    "wireModelIds": {}
+   },
+   "cloudCompatible": {
+    "claude-code": true,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "muse": {
+   "isDriverId": true,
+   "alias": "muse",
+   "persisted": "muse",
+   "forDispatch": "muse",
+   "defaultHarness": "muse",
+   "selectable": [
+    "muse"
+   ],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [
+    "muse"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": true
+   }
+  },
+  "openai": {
+   "isDriverId": true,
+   "alias": "openai",
+   "persisted": "openai",
+   "forDispatch": "codex",
+   "defaultHarness": "codex",
+   "selectable": [
+    "codex"
+   ],
+   "selectableCodexClaudeOnly": [
+    "codex"
+   ],
+   "packagedSelectable": [
+    "codex"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": true,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "openai-compatible-cloud": {
+   "isDriverId": true,
+   "alias": "openai-compatible-cloud",
+   "persisted": "openai-compatible-cloud",
+   "forDispatch": null,
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "openai-compatible-local": {
+   "isDriverId": true,
+   "alias": "openai-compatible-local",
+   "persisted": "openai-compatible-local",
+   "forDispatch": null,
+   "defaultHarness": "claude-code",
+   "selectable": [
+    "claude-code",
+    "codex"
+   ],
+   "selectableCodexClaudeOnly": [
+    "claude-code",
+    "codex"
+   ],
+   "packagedSelectable": [
+    "claude-code",
+    "codex"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "opencode": {
+   "isDriverId": true,
+   "alias": "opencode",
+   "persisted": "opencode",
+   "forDispatch": "opencode",
+   "defaultHarness": "opencode",
+   "selectable": [
+    "opencode"
+   ],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [
+    "opencode"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": true,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "pi": {
+   "isDriverId": true,
+   "alias": "pi",
+   "persisted": "pi",
+   "forDispatch": "pi",
+   "defaultHarness": "pi",
+   "selectable": [
+    "pi"
+   ],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [
+    "pi"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": true,
+    "muse": false
+   }
+  },
+  "unknown-driver": {
+   "isDriverId": false,
+   "alias": null,
+   "persisted": null,
+   "forDispatch": null,
+   "defaultHarness": null,
+   "selectable": [],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "zai": {
+   "isDriverId": true,
+   "alias": "zai",
+   "persisted": "zai",
+   "forDispatch": "claude-code",
+   "defaultHarness": "claude-code",
+   "selectable": [
+    "claude-code"
+   ],
+   "selectableCodexClaudeOnly": [
+    "claude-code"
+   ],
+   "packagedSelectable": [
+    "claude-code"
+   ],
+   "blocked": [],
+   "gateway": {
+    "driverId": "zai",
+    "harnessId": "claude-code",
+    "dialect": "anthropic_messages",
+    "baseUrl": "https://api.z.ai/api/anthropic",
+    "credentialEnvKey": "ZAI_API_KEY",
+    "vendorLabel": "Z.ai",
+    "docUrl": "https://docs.z.ai/devpack/tool/claude",
+    "attestedOn": "2026-09-11",
+    "wireModelIds": {}
+   },
+   "cloudCompatible": {
+    "claude-code": true,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
+  "zai-plan": {
+   "isDriverId": true,
+   "alias": "zai-plan",
+   "persisted": "zai-plan",
+   "forDispatch": "zcode",
+   "defaultHarness": "zcode",
+   "selectable": [
+    "zcode"
+   ],
+   "selectableCodexClaudeOnly": [],
+   "packagedSelectable": [
+    "zcode"
+   ],
+   "blocked": [],
+   "gateway": null,
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": false,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": true,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  }
+ },
+ "gatewayDriversForHarness": {
+  "claude-code": [
+   "deepseek",
+   "zai",
+   "moonshot"
+  ],
+  "codex": [
+   "grok",
+   "meta"
+  ],
+  "gemini-cli": []
+ },
+ "gatewayWireModelIds": {
+  "deepseek": {
+   "": "",
+   " ": "",
+   "deepseek-chat": "deepseek-flash",
+   " deepseek-reasoner ": "deepseek-flash",
+   "deepseek-v4-pro": "deepseek-v4-pro",
+   "other": "other"
+  },
+  "zai": {
+   "": "",
+   " ": "",
+   "deepseek-chat": "deepseek-chat",
+   " deepseek-reasoner ": "deepseek-reasoner",
+   "deepseek-v4-pro": "deepseek-v4-pro",
+   "other": "other"
+  },
+  "moonshot": {
+   "": "",
+   " ": "",
+   "deepseek-chat": "deepseek-chat",
+   " deepseek-reasoner ": "deepseek-reasoner",
+   "deepseek-v4-pro": "deepseek-v4-pro",
+   "other": "other"
+  },
+  "grok": {
+   "": "",
+   " ": "",
+   "deepseek-chat": "deepseek-chat",
+   " deepseek-reasoner ": "deepseek-reasoner",
+   "deepseek-v4-pro": "deepseek-v4-pro",
+   "other": "other"
+  },
+  "meta": {
+   "": "",
+   " ": "",
+   "deepseek-chat": "deepseek-chat",
+   " deepseek-reasoner ": "deepseek-reasoner",
+   "deepseek-v4-pro": "deepseek-v4-pro",
+   "other": "other"
+  }
+ },
+ "models": {
+  "": {
+   "selection": {
+    "kind": "unqualified",
+    "raw": ""
+   },
+   "modelProviderDriverId": null,
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "auto": {
+   "selection": {
+    "kind": "auto",
+    "sentinel": "auto"
+   },
+   "modelProviderDriverId": null,
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  " AUTO ": {
+   "selection": {
+    "kind": "auto",
+    "sentinel": "auto"
+   },
+   "modelProviderDriverId": null,
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "codevalanche-auto": {
+   "selection": {
+    "kind": "auto",
+    "sentinel": "codevalanche-auto"
+   },
+   "modelProviderDriverId": null,
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "plain-model": {
+   "selection": {
+    "kind": "unqualified",
+    "raw": "plain-model"
+   },
+   "modelProviderDriverId": null,
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  ":x": {
+   "selection": {
+    "kind": "unknown-prefix",
+    "prefix": "",
+    "raw": ":x"
+   },
+   "modelProviderDriverId": null,
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "unknown:x": {
+   "selection": {
+    "kind": "unknown-prefix",
+    "prefix": "unknown",
+    "raw": "unknown:x"
+   },
+   "modelProviderDriverId": null,
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "codex:": {
+   "selection": {
+    "kind": "empty-model",
+    "driverId": "codex",
+    "raw": "codex:"
+   },
+   "modelProviderDriverId": "codex",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "claude:opus": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "anthropic-cli",
+    "modelId": "opus",
+    "qualifiedId": "anthropic-cli:opus"
+   },
+   "modelProviderDriverId": "anthropic-cli",
+   "catalogHarness": {
+    "claude-code": "claude-code",
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "CLAUDE:opus": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "anthropic-cli",
+    "modelId": "opus",
+    "qualifiedId": "anthropic-cli:opus"
+   },
+   "modelProviderDriverId": "anthropic-cli",
+   "catalogHarness": {
+    "claude-code": "claude-code",
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "claude-cli:sonnet": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "anthropic-cli",
+    "modelId": "sonnet",
+    "qualifiedId": "anthropic-cli:sonnet"
+   },
+   "modelProviderDriverId": null,
+   "catalogHarness": {
+    "claude-code": "claude-code",
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "codevalanche-local:qwen": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "creator-local",
+    "modelId": "qwen",
+    "qualifiedId": "creator-local:qwen"
+   },
+   "modelProviderDriverId": "creator-local",
+   "catalogHarness": {
+    "claude-code": "claude-code",
+    "codex": "codex",
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "acp:agent": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "acp",
+    "modelId": "agent",
+    "qualifiedId": "acp:agent"
+   },
+   "modelProviderDriverId": "acp",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "opencode:m": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "opencode",
+    "modelId": "m",
+    "qualifiedId": "opencode:m"
+   },
+   "modelProviderDriverId": "opencode",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "pi:m": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "pi",
+    "modelId": "m",
+    "qualifiedId": "pi:m"
+   },
+   "modelProviderDriverId": "pi",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "muse:m": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "muse",
+    "modelId": "m",
+    "qualifiedId": "muse:m"
+   },
+   "modelProviderDriverId": "muse",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "openai-compatible-cloud:m": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "openai-compatible-cloud",
+    "modelId": "m",
+    "qualifiedId": "openai-compatible-cloud:m"
+   },
+   "modelProviderDriverId": "openai-compatible-cloud",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  " openai:gpt-5 ": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "openai",
+    "modelId": "gpt-5",
+    "qualifiedId": "openai:gpt-5"
+   },
+   "modelProviderDriverId": "openai",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": "codex",
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "openai:gpt:5": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "openai",
+    "modelId": "gpt:5",
+    "qualifiedId": "openai:gpt:5"
+   },
+   "modelProviderDriverId": "openai",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": "codex",
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "gemini:2.5": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "gemini",
+    "modelId": "2.5",
+    "qualifiedId": "gemini:2.5"
+   },
+   "modelProviderDriverId": "gemini",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": "gemini-cli",
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "zai-plan:glm": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "zai-plan",
+    "modelId": "glm",
+    "qualifiedId": "zai-plan:glm"
+   },
+   "modelProviderDriverId": "zai-plan",
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": "zcode",
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "deepseek:deepseek-chat": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "deepseek",
+    "modelId": "deepseek-chat",
+    "qualifiedId": "deepseek:deepseek-chat"
+   },
+   "modelProviderDriverId": "deepseek",
+   "catalogHarness": {
+    "claude-code": "claude-code",
+    "codex": null,
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "lmstudio:local": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "lmstudio",
+    "modelId": "local",
+    "qualifiedId": "lmstudio:local"
+   },
+   "modelProviderDriverId": "lmstudio",
+   "catalogHarness": {
+    "claude-code": "claude-code",
+    "codex": "codex",
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "creator-local:qwen": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "creator-local",
+    "modelId": "qwen",
+    "qualifiedId": "creator-local:qwen"
+   },
+   "modelProviderDriverId": "creator-local",
+   "catalogHarness": {
+    "claude-code": "claude-code",
+    "codex": "codex",
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  },
+  "Codex:gpt": {
+   "selection": {
+    "kind": "qualified",
+    "driverId": "codex",
+    "modelId": "gpt",
+    "qualifiedId": "codex:gpt"
+   },
+   "modelProviderDriverId": null,
+   "catalogHarness": {
+    "claude-code": null,
+    "codex": "codex",
+    "deepseek-harness": null,
+    "gemini-cli": null,
+    "zcode": null,
+    "grok": null,
+    "acp": null,
+    "opencode": null,
+    "pi": null,
+    "muse": null,
+    "unknown-harness": null,
+    "": null,
+    "Codex": null,
+    " codex": null
+   }
+  }
+ }
+}

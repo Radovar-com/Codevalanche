@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "source": "Current Tauri accountAuth authority and host bridge; synthetic values only",
+  "bases": {
+    "state_result": {
+      "ok": true,
+      "state": {
+        "phase": "idle",
+        "mode": null,
+        "errorCode": null,
+        "user": null,
+        "offline": null,
+        "capabilities": {
+          "accounts": "disabled",
+          "signup": false,
+          "google": false,
+          "apple": false,
+          "github": false,
+          "localFallback": true
+        }
+      }
+    },
+    "state_event": {
+      "phase": "idle",
+      "mode": null,
+      "errorCode": null,
+      "user": null,
+      "offline": null,
+      "capabilities": {
+        "accounts": "disabled",
+        "signup": false,
+        "google": false,
+        "apple": false,
+        "github": false,
+        "localFallback": true
+      }
+    },
+    "list_result": {
+      "ok": true,
+      "state": { "ok": true, "activeAccountRef": null, "accounts": [] }
+    },
+    "refusal": { "ok": false, "error": "unauthorized_sender" }
+  },
+  "topLevelErrors": [
+    "unauthorized_sender",
+    "host_authority_unavailable",
+    "account_auth_not_ready",
+    "account_auth_not_implemented",
+    "account_auth_skip_unavailable",
+    "account_auth_request_invalid",
+    "account_auth_result_invalid"
+  ],
+  "stateErrorCodes": [
+    "account_auth_state_unavailable",
+    "accounts_disabled",
+    "accounts_misconfigured",
+    "sign_in_method_unavailable",
+    "auth_flow_failed",
+    "restore_failed",
+    "sign_out_incomplete",
+    "account_switch_unavailable",
+    "account_store_unavailable",
+    "account_switch_failed",
+    "account_switch_cleanup_failed",
+    "account_not_found",
+    "account_auth_admission_secret_invalid",
+    "account_auth_broker_failed",
+    "account_auth_broker_invalid_response",
+    "admission_failed",
+    "browser_open_failed",
+    "offline_admission_unavailable",
+    "offline_snapshot_invalid",
+    "exchange_invalid",
+    "exchange_rejected",
+    "idp_declined",
+    "invalid_grant",
+    "auth_config_invalid",
+    "callback_unavailable",
+    "operation_canceled",
+    "timeout",
+    "credential_store_unavailable",
+    "refresh_token_missing",
+    "subject_mismatch",
+    "token_store_write_failed",
+    "token_store_clear_failed",
+    "sign_out_pending_read_failed",
+    "sign_out_pending_write_failed",
+    "sign_out_pending_clear_failed",
+    "sidecar_unreachable",
+    "account_status_unavailable",
+    "network_error",
+    "idp_unavailable",
+    "credential_authority_unavailable",
+    "credential_authority_manifest_invalid",
+    "credential_authority_integrity_mismatch",
+    "credential_authority_invalid_response",
+    "credential_authority_timeout",
+    "keyring_locked",
+    "corrupted",
+    "envelope_binding_mismatch",
+    "state_unavailable"
+  ],
+  "listFailureReasons": [
+    "credential_authority_unavailable",
+    "credential_authority_manifest_invalid",
+    "credential_authority_integrity_mismatch",
+    "credential_authority_invalid_response",
+    "credential_authority_timeout",
+    "account_store_unavailable",
+    "keyring_locked"
+  ],
+  "cases": [
+    { "id": "state_idle", "kind": "state_result", "accepted": true },
+    { "id": "state_restoring", "kind": "state_result", "accepted": true, "patch": [
+      { "path": ["state", "phase"], "value": "restoring" },
+      { "path": ["state", "mode"], "value": "restore" }
+    ] },
+    { "id": "state_offline_timed", "kind": "state_result", "accepted": true, "patch": [
+      { "path": ["state", "offline"], "value": { "active": true, "graceUntil": "2026-09-27T12:00:00.000Z", "lastOnlineAuthAt": "2026-09-26T12:00:00.000Z" } }
+    ] },
+    { "id": "state_offline_unlimited", "kind": "state_result", "accepted": true, "patch": [
+      { "path": ["state", "offline"], "value": { "active": true, "unlimited": true, "graceUntil": null, "lastOnlineAuthAt": "2026-09-26T12:00:00.000Z" } }
+    ] },
+    { "id": "state_success_user", "kind": "state_result", "accepted": true, "patch": [
+      { "path": ["state", "phase"], "value": "success" },
+      { "path": ["state", "mode"], "value": "signin" },
+      { "path": ["state", "user"], "value": { "userId": "user-1", "tenantId": "tenant-1", "displayName": "Owner", "email": "owner@example.test", "avatarUrl": "https://example.test/avatar", "roles": ["owner"], "issuer": "https://example.test", "created": false } }
+    ] },
+    { "id": "state_event_idle", "kind": "state_event", "accepted": true },
+    { "id": "list_empty", "kind": "list_result", "accepted": true },
+    { "id": "list_one_account", "kind": "list_result", "accepted": true, "patch": [
+      { "path": ["state", "activeAccountRef"], "value": "acct_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+      { "path": ["state", "accounts"], "value": [
+        { "accountRef": "acct_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "active": true, "userId": "user-1", "tenantId": "tenant-1", "displayName": "Owner", "email": null, "avatarUrl": null, "roles": ["owner"], "created": false, "lastOnlineAuthAt": "2026-09-26T12:00:00.000Z" }
+      ] }
+    ] },
+    { "id": "list_failure", "kind": "list_result", "accepted": true, "patch": [
+      { "path": ["state"], "value": { "ok": false, "reason": "account_store_unavailable", "activeAccountRef": null, "accounts": [] } }
+    ] },
+    { "id": "state_missing_capabilities", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "capabilities"], "remove": true }
+    ] },
+    { "id": "state_extra_field", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "unexpected"], "value": true }
+    ] },
+    { "id": "state_invalid_phase", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "phase"], "value": "paused" }
+    ] },
+    { "id": "state_invalid_mode", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "mode"], "value": "custom_issuer" }
+    ] },
+    { "id": "state_invalid_error_code", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "errorCode"], "value": "Bad Code" }
+    ] },
+    { "id": "state_missing_user_field", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "user"], "value": { "userId": "user-1" } }
+    ] },
+    { "id": "state_bad_avatar_url", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "user"], "value": { "userId": "user-1", "tenantId": "tenant-1", "displayName": "Owner", "email": null, "avatarUrl": "javascript:alert(1)", "roles": [], "issuer": null, "created": false } }
+    ] },
+    { "id": "state_bad_roles", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "user"], "value": { "userId": "user-1", "tenantId": "tenant-1", "displayName": "Owner", "email": null, "avatarUrl": null, "roles": [1], "issuer": null, "created": false } }
+    ] },
+    { "id": "state_nested_credential", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "user"], "value": { "userId": "user-1", "tenantId": "tenant-1", "displayName": "Owner", "email": null, "avatarUrl": null, "roles": [], "issuer": null, "created": false, "refreshToken": "synthetic" } }
+    ] },
+    { "id": "state_offline_half", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "offline"], "value": { "active": true, "graceUntil": "2026-09-27T12:00:00.000Z" } }
+    ] },
+    { "id": "state_offline_bad_time", "kind": "state_result", "accepted": false, "patch": [
+      { "path": ["state", "offline"], "value": { "active": true, "graceUntil": "not-a-time", "lastOnlineAuthAt": "2026-09-26T12:00:00.000Z" } }
+    ] },
+    { "id": "state_event_missing_phase", "kind": "state_event", "accepted": false, "patch": [
+      { "path": ["phase"], "remove": true }
+    ] },
+    { "id": "list_missing_accounts", "kind": "list_result", "accepted": false, "patch": [
+      { "path": ["state", "accounts"], "remove": true }
+    ] },
+    { "id": "list_bad_account_ref", "kind": "list_result", "accepted": false, "patch": [
+      { "path": ["state", "accounts"], "value": [{ "accountRef": "acct_short", "active": true }] }
+    ] },
+    { "id": "list_bad_active_ref", "kind": "list_result", "accepted": false, "patch": [
+      { "path": ["state", "activeAccountRef"], "value": "acct_short" }
+    ] },
+    { "id": "list_failure_nonempty", "kind": "list_result", "accepted": false, "patch": [
+      { "path": ["state"], "value": { "ok": false, "reason": "account_store_unavailable", "activeAccountRef": null, "accounts": [{ "accountRef": "acct_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }] } }
+    ] },
+    { "id": "list_extra_field", "kind": "list_result", "accepted": false, "patch": [
+      { "path": ["state", "unexpected"], "value": true }
+    ] },
+    { "id": "refusal_unknown_error", "kind": "state_result", "base": "refusal", "accepted": false, "patch": [
+      { "path": ["error"], "value": "unknown_error" }
+    ] },
+    { "id": "refusal_extra_field", "kind": "state_result", "base": "refusal", "accepted": false, "patch": [
+      { "path": ["detail"], "value": "not emitted" }
+    ] },
+    { "id": "refusal_wrong_type", "kind": "state_result", "base": "refusal", "accepted": false, "patch": [
+      { "path": ["error"], "value": 1 }
+    ] }
+  ]
+}

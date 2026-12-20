@@ -1,0 +1,112 @@
+{
+  "about": "Vendor credential shapes shared by Codevalanche redactors. A shape is a literal prefix followed by a body. The strict mode uses strictMin and strictBody when present, with no upper bound.",
+  "bodyClasses": {
+    "word": "[A-Za-z0-9_]",
+    "wordDash": "[A-Za-z0-9_-]",
+    "wordDotDash": "[A-Za-z0-9_.-]",
+    "alnumDash": "[A-Za-z0-9-]",
+    "alnum": "[A-Za-z0-9]",
+    "upperDigit": "[0-9A-Z]"
+  },
+  "textMaskPolicies": {
+    "owner": {
+      "wholeWord": false,
+      "rules": [
+        {"shape": "openai-legacy-key", "bounds": "stream"},
+        {"shape": "github-classic-pat", "bounds": "stream"}
+      ]
+    },
+    "agentProvider": {
+      "wholeWord": false,
+      "rules": [
+        {"shape": "google-api-key", "bounds": "agentProvider"},
+        {"shape": "google-oauth-access-token", "bounds": "agentProvider"},
+        {"shape": "google-oauth-client-secret", "bounds": "agentProvider"}
+      ]
+    },
+    "agentDiagnostic": {
+      "wholeWord": false,
+      "rules": [
+        {"shape": "google-api-key", "bounds": "agentShort"},
+        {"shape": "google-oauth-access-token", "bounds": "agentProvider"},
+        {"shape": "google-oauth-client-secret", "bounds": "agentProvider"}
+      ]
+    },
+    "agentApi": {
+      "wholeWord": false,
+      "rules": [{"shape": "google-api-key", "bounds": "agentApi"}]
+    },
+    "studioProjection": {
+      "wholeWord": false,
+      "rules": [{"shape": "google-api-key", "bounds": "agentShort"}]
+    },
+    "release": {
+      "wholeWord": true,
+      "rules": [
+        {"shape": "openai-legacy-key", "bounds": "stream"},
+        {"shape": "github-classic-pat", "bounds": "release"},
+        {"shape": "google-api-key", "bounds": "release"}
+      ]
+    },
+    "workspace": {
+      "wholeWord": false,
+      "rules": [
+        {"shape": "openai-legacy-key", "bounds": "stream"},
+        {"shape": "github-classic-pat", "bounds": "stream"},
+        {"shape": "google-api-key", "bounds": "release"}
+      ]
+    }
+  },
+  "desktopLog": {
+    "fixed": [
+      {"shape": "github-fine-grained-pat", "min": 16},
+      {"shape": "github-classic-pat", "min": 12},
+      {"shape": "github-oauth", "min": 12},
+      {"shape": "github-user-to-server", "min": 12},
+      {"shape": "github-server-to-server", "min": 12},
+      {"shape": "github-refresh", "min": 12},
+      {"shape": "openai-legacy-key", "min": 12},
+      {"shape": "google-api-key", "min": 16}
+    ],
+    "slack": {
+      "min": 10,
+      "shapes": ["slack-bot", "slack-app", "slack-user", "slack-refresh", "slack-legacy", "slack-config", "slack-org"]
+    }
+  },
+  "shapes": [
+    { "name": "github-fine-grained-pat", "prefix": "github_pat_", "body": "word", "min": 20, "max": null, "strictMin": 16, "native": true },
+    { "name": "github-classic-pat", "prefix": "ghp_", "body": "word", "min": 20, "max": null, "strictMin": 12, "scanKind": "github-token", "native": true, "stream": {"min": 6, "body": "wordDash"}, "text": {"release": {"min": 6}} },
+    { "name": "github-oauth", "prefix": "gho_", "body": "word", "min": 20, "max": null, "strictMin": 12, "scanKind": "github-token", "native": true },
+    { "name": "github-user-to-server", "prefix": "ghu_", "body": "word", "min": 20, "max": null, "strictMin": 12, "scanKind": "github-token", "native": true },
+    { "name": "github-server-to-server", "prefix": "ghs_", "body": "word", "min": 20, "max": null, "strictMin": 12, "scanKind": "github-token", "native": true },
+    { "name": "github-refresh", "prefix": "ghr_", "body": "word", "min": 20, "max": null, "strictMin": 12, "scanKind": "github-token", "native": true },
+    { "name": "gitlab-pat", "prefix": "glpat-", "body": "wordDash", "min": 20, "max": null, "strictMin": 12, "native": true },
+    { "name": "slack-bot", "prefix": "xoxb-", "body": "alnumDash", "min": 10, "max": null, "scanKind": "slack-token", "native": true },
+    { "name": "slack-user", "prefix": "xoxp-", "body": "alnumDash", "min": 10, "max": null, "scanKind": "slack-token", "native": true },
+    { "name": "slack-app", "prefix": "xoxa-", "body": "alnumDash", "min": 10, "max": null, "scanKind": "slack-token", "native": true },
+    { "name": "slack-refresh", "prefix": "xoxr-", "body": "alnumDash", "min": 10, "max": null, "scanKind": "slack-token", "native": true },
+    { "name": "slack-legacy", "prefix": "xoxs-", "body": "alnumDash", "min": 10, "max": null, "scanKind": "slack-token", "native": true },
+    { "name": "slack-config", "prefix": "xoxe-", "body": "alnumDash", "min": 10, "max": null, "scanKind": "slack-token" },
+    { "name": "slack-org", "prefix": "xoxo-", "body": "alnumDash", "min": 10, "max": null, "scanKind": "slack-token" },
+    { "name": "aws-access-key-id", "prefix": "AKIA", "body": "upperDigit", "min": 16, "max": 16, "strictMin": 12, "scanKind": "aws-access-key-id", "native": true },
+    { "name": "aws-temporary-key-id", "prefix": "ASIA", "body": "upperDigit", "min": 16, "max": 16, "strictMin": 12, "scanKind": "aws-access-key-id", "native": true },
+    { "name": "huggingface", "prefix": "hf_", "body": "alnum", "min": 30, "max": null, "strictMin": 20, "scanKind": "huggingface-token", "native": true },
+    { "name": "stripe-live-secret", "prefix": "sk_live_", "body": "alnum", "min": 16, "max": null, "strictMin": 8, "scanKind": "stripe-live-key", "native": true },
+    { "name": "stripe-live-restricted", "prefix": "rk_live_", "body": "alnum", "min": 16, "max": null, "strictMin": 8, "scanKind": "stripe-live-key", "native": true },
+    { "name": "stripe-test-secret", "prefix": "sk_test_", "body": "alnum", "min": 16, "max": null, "strictMin": 8, "scanKind": null },
+    { "name": "stripe-test-restricted", "prefix": "rk_test_", "body": "alnum", "min": 16, "max": null, "strictMin": 8, "scanKind": null },
+    { "name": "npm", "prefix": "npm_", "body": "alnum", "min": 36, "max": 36, "strictMin": 20, "scanKind": "npm-token", "native": true },
+    { "name": "anthropic-api-key", "prefix": "sk-ant-", "body": "wordDash", "min": 20, "max": null, "strictMin": 8, "scanKind": "anthropic-key" },
+    { "name": "openai-project-key", "prefix": "sk-proj-", "body": "wordDash", "min": 20, "max": null, "strictMin": 8, "scanKind": "openai-key", "scanMin": 32 },
+    { "name": "openai-service-account-key", "prefix": "sk-svcacct-", "body": "wordDash", "min": 20, "max": null, "strictMin": 12, "scanKind": "openai-key", "scanMin": 32 },
+    { "name": "openai-admin-key", "prefix": "sk-admin-", "body": "wordDash", "min": 20, "max": null, "strictMin": 12, "scanKind": "openai-key", "scanMin": 32 },
+    { "name": "openai-legacy-key", "prefix": "sk-", "body": "wordDash", "min": 20, "max": null, "strictMin": 12, "scanKind": "openai-key", "scanMin": 32, "stream": {"min": 6, "body": "wordDash"}, "text": {"release": {"min": 6}} },
+    { "name": "openrouter-key", "prefix": "sk-or-", "body": "wordDash", "min": 20, "max": null, "strictMin": 12 },
+    { "name": "google-api-key", "prefix": "AIza", "body": "wordDash", "min": 35, "max": null, "strictMin": 16, "text": {"agentShort": {"min": 6}, "agentProvider": {"min": 20}, "agentApi": {"max": 35}, "release": {"min": 10}} },
+    { "name": "google-oauth-access-token", "prefix": "ya29.", "body": "wordDash", "min": 20, "max": null, "strictMin": 16, "strictBody": "wordDotDash", "text": {"agentProvider": {"min": 10, "body": "wordDotDash"}} },
+    { "name": "google-oauth-client-secret", "prefix": "GOCSPX-", "body": "wordDash", "min": 20, "max": null, "strictMin": 10, "scanKind": "google-oauth-secret", "text": {"agentProvider": {"min": 6}} },
+    { "name": "xai-key", "prefix": "xai-", "body": "wordDash", "min": 20, "max": null, "strictMin": 12 },
+    { "name": "groq-key", "prefix": "gsk_", "body": "alnum", "min": 40, "max": null },
+    { "name": "digitalocean-token", "prefix": "dop_v1_", "body": "alnum", "min": 32, "max": null }
+  ]
+}

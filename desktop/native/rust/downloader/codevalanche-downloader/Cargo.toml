@@ -1,0 +1,19 @@
+[package]
+name = "codevalanche-downloader"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "codevalanche_downloader"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codevalanche-downloader"
+path = "src/main.rs"
+
+[dependencies]
+codevalanche-download-protocol = { path = "../codevalanche-download-protocol" }
+codevalanche-sha256 = { path = "../codevalanche-sha256" }
+codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+serde_json = { workspace = true }
+fs2 = { workspace = true }

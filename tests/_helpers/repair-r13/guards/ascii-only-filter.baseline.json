@@ -1,0 +1,22 @@
+[
+  "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx#getLedgerHunkSnapshotId#/[^a-z0-9_-]+/gi",
+  "app/studio/_components/CodevalancheStudioChangedFilesCard.tsx#buildReviewHunkAnchorId#/[^a-z0-9_-]+/gi",
+  "app/studio/_components/CodevalancheStudioChatRecoveryCards.tsx#getChangedFilesCardId#/[^a-z0-9_-]+/gi",
+  "app/studio/_components/CodevalancheStudioChatRecoveryCards.tsx#getRecoveryHunkSnapshotCardId#/[^a-z0-9_-]+/gi",
+  "app/studio/_components/codevalancheProfileSettingsModel.ts#normalizeCodevalancheProfileHandle#/[^a-z0-9_]/g",
+  "app/studio/_components/codevalancheStudioModelPickerGroups.ts#sanitizeCodevalancheModelPickerTestId#/[^a-z0-9]+/g",
+  "app/studio/_components/codevalancheStudioPreviewEvidenceModel.ts#buildCodevalancheStudioPreviewEvidencePresentation#/[^a-z0-9]/gi",
+  "lib/ai/providers/providerContinuationScopeValues.ts#sanitizeProviderContinuationReason#/[^a-z0-9_]/g",
+  "lib/codevalanche/workspace/workspaceChatAttachmentsCore.ts#buildAttachmentAssetRelativePath#/[^a-z0-9._-]+/g",
+  "lib/codevalanche/workspace/workspaceEnterpriseAuth.ts#normalizeCodevalancheAuthSegment#/[^a-z0-9_-]+/g",
+  "lib/codevalanche/workspace/workspaceStoreHelpers.ts#slugifyWorkspaceName#/[^a-z0-9]+/g",
+  "lib/codevalanche/workspace/workspaceTier1.ts#slugify#/[^a-z0-9]+/g",
+  "lib/codevalanche/workspace/workspaceTier1.ts#toPascalCase#/[^a-z0-9]+/gi",
+  "lib/desktop/chat/codevalancheDesktopNativeAttachments.ts#buildNativeAttachmentFileName#/[^a-z0-9._-]+/g",
+  "lib/desktop/codevalancheDesktopAutomationTypes.ts#normalizeAutomationSlug#/[^a-z0-9]+/g",
+  "lib/desktop/codevalancheDesktopPluginRegistryModel.ts#createCodevalancheDesktopUserMcpPluginEntry#/[^a-z0-9]+/gu",
+  "lib/desktop/local-models/codevalancheDesktopLocalAiBrowseInstalls.ts#sanitizeSegment#/[^a-z0-9._-]+/g",
+  "lib/desktop/local-models/codevalancheDesktopManagedLocalEngineLoadPlan.ts#sanitizeCodevalancheManagedEngineModelEnvKey#/[^A-Z0-9]+/g",
+  "lib/desktop/settings/codevalancheDesktopSettingsClient.ts#describeSettingsResponseFailure#/[^a-z0-9]+/gu",
+  "lib/desktop/settings/profileSettings.ts#normalizeCodevalancheDesktopProfileHandle#/[^a-z0-9_]/g"
+]

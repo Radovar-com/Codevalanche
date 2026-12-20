@@ -1,0 +1,68 @@
+[package]
+name = "codevalanche-computer-use-host"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+name = "codevalanche_computer_use_host"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codevalanche-computer-use-host"
+path = "src/main.rs"
+
+[dependencies]
+codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+base64 = { workspace = true }
+getrandom = { workspace = true }
+codevalanche-computer-use-protocol = { path = "../codevalanche-computer-use-protocol" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_System_StationsAndDesktops",
+  "Win32_UI_Accessibility",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+windows-capture = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = { workspace = true }
+objc2 = { workspace = true }
+objc2-application-services = { workspace = true }
+objc2-app-kit = { workspace = true }
+objc2-core-foundation = { workspace = true }
+objc2-core-graphics = { workspace = true }
+objc2-foundation = { workspace = true }
+objc2-image-io = { workspace = true }
+objc2-screen-capture-kit = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# Tests read the wire exactly as the desktop app does: other crates there turn
+# on serde_json's arbitrary_precision for the whole binary.
+serde_json = { workspace = true, features = ["arbitrary_precision"] }
+
+# The foreground test opens one window of its own; registering its window
+# class needs the GDI types. Test builds only.
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = ["Win32_Graphics_Gdi"] }
+
+[lints]
+workspace = true

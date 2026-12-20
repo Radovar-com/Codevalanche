@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'">
+<title>Codevalanche</title>
+<style>
+/* ==================================================================
+   THE PAGE A WINDOW IS ANSWERED WITH ONCE THE BACKGROUND SERVICE HAS
+   STOPPED FOR GOOD.
+
+   WHY THIS FILE EXISTS.
+
+   OWNER DECISION, 2026-09-21: after the recovery budget is spent the
+   application STAYS OPEN. It used to put nothing on screen and end
+   itself about four seconds later, which took the window away from a
+   reader who had not read anything yet and could not choose to try
+   again. Now the window stays, this page says what happened in words
+   a person can act on, and trying again is one click away.
+
+   WHERE IT IS SHOWN FROM. Not from the shell's own local origin, the
+   way `studio-fatal.html` is. This is the body of the answer the
+   local server in front of the workspace already gives while nothing
+   is listening behind it, so the window never leaves the address it
+   has been on since it opened: no navigation gate widens, nothing it
+   is allowed to do changes, and coming back is the same navigation
+   as going away.
+
+   THE ONE CONTROL, AND WHY IT IS A LINK.
+
+   Added 2026-09-21, second round. The first version of this page told
+   the reader to use a menu item — and on Windows that menu is drawn
+   by the workspace page itself, so at the moment this page is on
+   screen the menu is not. The instruction could not be followed on
+   the platform most people are reading it on.
+
+   So the page carries its own control: an ordinary link to a path on
+   the very same address this document came from, styled as a button.
+   A link is a NAVIGATION, and a navigation is the one thing a
+   document like this may still do — `form-action 'none'` governs
+   forms, not links, and nothing in the policy above had to be
+   loosened to allow it. It is still true that this page RUNS nothing
+   (`script-src 'none'`, and no script element), FETCHES nothing and
+   loads no font: the link is followed only when a person clicks it,
+   and nothing is requested before that. The local server in front of
+   the workspace answers that one path itself and asks for a fresh
+   background service; the menu item still does the same thing
+   wherever it is on screen, and the page still names it.
+
+   THE WORDS ARE THE PRODUCT'S. No status number, no process name, no
+   internal identifier anywhere in this file, comments included — the
+   only thing here that reads like machinery is the NAME OF A MENU
+   ITEM, which is one of the two ways out. It is checked:
+   `the_service_stopped_page_speaks_to_a_person_and_not_to_an_
+   engineer`, over the whole served document.
+
+   THIS FILE IS THE ENGLISH PAGE, AND A TEMPLATE. Added 13 Oct 2026.
+   The shell answers a window with this document in the language the
+   window reads (its Accept-Language), swapping each sentence below
+   for the same sentence in that language, so every sentence stays on
+   one line and appears once. The menu sentence is dropped on Windows
+   and Linux, where that menu lives in the workspace's own titlebar
+   and this page has just replaced it; the macOS menu bar outlives
+   the page, so that build keeps it. The words live in the shell's
+   source, beside the code that swaps them (`stopped_page.rs`).
+
+   Colours are the other two documents', so a swap does not change
+   the ground underneath it. The accent is the product's mint, and it
+   is the only new one.
+
+   NO PSEUDO-CLASS SELECTORS BELOW, ON PURPOSE. The shell's documents
+   are scanned for anything that could name a destination off this
+   machine, and a hover or focus selector reads to that scan exactly
+   the way the head of an address does. The control keeps the
+   engine's own focus ring instead, which is why nothing here clears
+   an outline.
+   ================================================================== */
+
+:root {
+  --stopped-bg: #0b0d10;
+  --stopped-ink: rgba(226, 240, 244, 0.92);
+  --stopped-ink-dim: rgba(226, 240, 244, 0.58);
+  --stopped-rule: rgba(226, 240, 244, 0.12);
+  --stopped-accent: #58e0c8;
+  --stopped-accent-ink: #052220;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --stopped-bg: #f7f8fc;
+    --stopped-ink: rgba(16, 20, 36, 0.92);
+    --stopped-ink-dim: rgba(16, 20, 36, 0.58);
+    --stopped-rule: rgba(16, 20, 36, 0.14);
+    --stopped-accent: #0d6456;
+    --stopped-accent-ink: #f4fffd;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--stopped-bg);
+  color: var(--stopped-ink);
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.frame {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.card {
+  max-width: 520px;
+  text-align: start;
+}
+
+h1 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0 0 14px;
+}
+
+p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 10px;
+  color: var(--stopped-ink-dim);
+}
+
+.lead { color: var(--stopped-ink); }
+
+.control { margin: 18px 0 14px; }
+
+.restart {
+  display: inline-block;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  border-radius: 8px;
+  background: var(--stopped-accent);
+  color: var(--stopped-accent-ink);
+  text-decoration: none;
+}
+
+.rule {
+  height: 1px;
+  background: var(--stopped-rule);
+  margin: 20px 0 16px;
+}
+
+.where {
+  font-size: 13px;
+  color: var(--stopped-ink-dim);
+}
+
+.where b { font-weight: 600; color: var(--stopped-ink); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="card">
+    <h1>Codevalanche&rsquo;s background service stopped</h1>
+    <p class="lead">Use the button below to start it again, or close and reopen the app.</p>
+    <p class="control"><a class="restart" href="/__codevalanche/service/restart">Restart the background service</a></p>
+    <p>Wherever the menu is on screen, <b>Help &#9656; Restart Sidecar</b> does the same thing.</p>
+    <p>Everything that had already finished is saved. Nothing else on this machine was changed, and the window stays open so you can choose when to try again.</p>
+    <div class="rule"></div>
+    <div class="where">If it keeps stopping, the details are in <b>logs/main.log</b>, in your Codevalanche profile directory.</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,64 @@
+import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
+import type { CodevalancheStudioArtifactsLocaleKey } from "../../../lib/localization/codevalancheStudioArtifactsLocaleKeys.ts"
+
+// The error field is a legacy diagnostic, sometimes intended for an agent.
+// Only an explicit (code, pageIssue) pair can select localized copy.
+function issueKey(code: unknown, issue: unknown): CodevalancheStudioArtifactsLocaleKey | undefined {
+  switch (code) {
+    case "artifact_missing": return "studio.artifacts.fileGone"
+    case "artifact_open_failed": return "studio.artifacts.openFailed"
+    case "projects_clock": return "studio.artifacts.clockUnavailable"
+    case "page_draft_conflict": return "studio.artifacts.draftConflict"
+    case "page_not_found": return "studio.artifacts.pageMissing"
+    case "page_kind_unsupported": return "studio.artifacts.pageNewerApp"
+    case "page_version_conflict": return "studio.artifacts.conflict"
+    case "page_data_invalid": return "studio.artifacts.pageUnverified"
+    case "board_version_conflict": return "studio.artifacts.boardConflict"
+    case "page_draft_active": return "studio.artifacts.boardFrameDraft"
+    case "invalid_publication":
+      switch (issue) {
+        case "board_fields": return "studio.artifacts.boardFieldsIssue"
+        case "board_frame": return "studio.artifacts.boardFrameIssue"
+        case "board_page": return "studio.artifacts.boardPageIssue"
+        case "board_batch": return "studio.artifacts.boardBatchLimit"
+        case "project_board_limit": return "studio.artifacts.projectBoardLimit"
+        case "page_export_too_large": return "studio.artifacts.pageExportTooLarge"
+        case "page_limit": return "studio.artifacts.pageLimit"
+        case "page_html": return "studio.artifacts.pageHtml"
+        case "page_too_large": return "studio.artifacts.pageTooLarge"
+        case "page_empty": return "studio.artifacts.pageEmpty"
+        case "page_check_mismatch": return "studio.artifacts.pageUnverified"
+        case "page_version_gone": return "studio.artifacts.pageVersionGone"
+        case "comment_request": return "studio.artifacts.commentError"
+        case "comment_anchor": return "studio.artifacts.commentAnchor"
+        case "comment_text": return "studio.artifacts.commentTextLimit"
+        case "comment_thread_limit": return "studio.artifacts.threadLimit"
+        case "comment_reply_limit": return "studio.artifacts.replyLimit"
+      }
+  }
+}
+
+class PageFailure extends CodevalancheStudioError {
+  readonly key: CodevalancheStudioArtifactsLocaleKey
+  constructor(code: string, key: CodevalancheStudioArtifactsLocaleKey) {
+    super(code, key)
+    this.key = key
+  }
+}
+
+export function pageFailureKey(cause: unknown, fallback: CodevalancheStudioArtifactsLocaleKey) {
+  return cause instanceof PageFailure ? cause.key : fallback
+}
+
+/** Decode the body once. Malformed responses keep each operation's existing fallback. */
+export async function pageResult(response: Pick<Response, "ok" | "json" | "status">, action?: "editPageVersion") {
+  const body = await response.json()
+  if (response.ok && body?.ok === true) return body as Record<string, unknown>
+  // Only legacy version writes returned a bare 409. Never reinterpret another action or a diagnostic.
+  const legacyConflict = action === "editPageVersion" && response.status === 409
+    && body?.ok === false && Object.keys(body).length === 1
+  const code = legacyConflict ? "page_version_conflict" : body?.code
+  const key = issueKey(code, body?.pageIssue)
+  if (key) throw new PageFailure(code, key)
+  throw new Error()
+}

@@ -1,0 +1,874 @@
+{
+  "oracle": "scripts/fn3/acp-registry-oracle.mts",
+  "node": "v24.18.1",
+  "url": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+  "vectors": [
+    {
+      "name": "minimal",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[]}",
+      "valid": true,
+      "document": "{\"version\":\"1.0.0\",\"agents\":[]}",
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "live",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 0,
+        "revision": "96ed05281e9dc3d1c40e92c3b2b8d7b7fa34dc10e85b6cb83d4d6c8d450e8fd3"
+      },
+      "after": {
+        "state": "cached",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 500,
+        "revision": "96ed05281e9dc3d1c40e92c3b2b8d7b7fa34dc10e85b6cb83d4d6c8d450e8fd3"
+      },
+      "written": "{\n  \"schemaVersion\": 1,\n  \"source\": \"https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json\",\n  \"fetchedAt\": 2000,\n  \"document\": {\n    \"version\": \"1.0.0\",\n    \"agents\": []\n  }\n}\n"
+    },
+    {
+      "name": "ordered",
+      "text": "{\"agents\":[{\"zeta\":1.0,\"distribution\":{\"binary\":{\"linux-x86_64\":{\"sha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"cmd\":\"bin/agent\",\"archive\":\"https://example.test/a.tar.gz\",\"x\":[1e21,1e-7,0.5,-0,123456789012]}},\"uvx\":{\"package\":\"tool==2.0\",\"args\":[]},\"npx\":{\"env\":{\"B\":\"2\",\"10\":\"ten\",\"2\":\"two\",\"A\":\"1\"},\"package\":\"agent@2.0\"}},\"version\":\"2.0\",\"name\":\"Ordered \\u00e9 \\\"q\\\" \\n \\u001f\",\"id\":\"ordered\",\"1\":\"one\",\"website\":\"https://example.test/#\",\"repository\":\"https://example.test/r\"}],\"version\":\"1.0.0\",\"extra\":{\"b\":true,\"a\":null}}",
+      "valid": true,
+      "document": "{\"version\":\"1.0.0\",\"agents\":[{\"1\":\"one\",\"id\":\"ordered\",\"name\":\"Ordered é \\\"q\\\" \\n \\u001f\",\"version\":\"2.0\",\"distribution\":{\"npx\":{\"package\":\"agent@2.0\",\"env\":{\"2\":\"two\",\"10\":\"ten\",\"B\":\"2\",\"A\":\"1\"}},\"uvx\":{\"package\":\"tool==2.0\",\"args\":[]},\"binary\":{\"linux-x86_64\":{\"archive\":\"https://example.test/a.tar.gz\",\"cmd\":\"bin/agent\",\"sha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"x\":[1e+21,1e-7,0.5,0,123456789012]}}},\"repository\":\"https://example.test/r\",\"website\":\"https://example.test/#\",\"zeta\":1}],\"extra\":{\"b\":true,\"a\":null}}",
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "live",
+        "entries": [
+          {
+            "1": "one",
+            "id": "ordered",
+            "name": "Ordered é \"q\" \n \u001f",
+            "version": "2.0",
+            "distribution": {
+              "npx": {
+                "package": "agent@2.0",
+                "env": {
+                  "2": "two",
+                  "10": "ten",
+                  "B": "2",
+                  "A": "1"
+                }
+              },
+              "uvx": {
+                "package": "tool==2.0",
+                "args": []
+              },
+              "binary": {
+                "linux-x86_64": {
+                  "archive": "https://example.test/a.tar.gz",
+                  "cmd": "bin/agent",
+                  "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "x": [
+                    1e+21,
+                    1e-7,
+                    0.5,
+                    0,
+                    123456789012
+                  ]
+                }
+              }
+            },
+            "repository": "https://example.test/r",
+            "website": "https://example.test/#",
+            "zeta": 1
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 0,
+        "revision": "c56bc48ed87887b945b6e5b3724a2803f5d829904392b5942c51f6841f7612ae"
+      },
+      "after": {
+        "state": "cached",
+        "entries": [
+          {
+            "1": "one",
+            "id": "ordered",
+            "name": "Ordered é \"q\" \n \u001f",
+            "version": "2.0",
+            "distribution": {
+              "npx": {
+                "package": "agent@2.0",
+                "env": {
+                  "2": "two",
+                  "10": "ten",
+                  "B": "2",
+                  "A": "1"
+                }
+              },
+              "uvx": {
+                "package": "tool==2.0",
+                "args": []
+              },
+              "binary": {
+                "linux-x86_64": {
+                  "archive": "https://example.test/a.tar.gz",
+                  "cmd": "bin/agent",
+                  "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "x": [
+                    1e+21,
+                    1e-7,
+                    0.5,
+                    0,
+                    123456789012
+                  ]
+                }
+              }
+            },
+            "repository": "https://example.test/r",
+            "website": "https://example.test/#",
+            "zeta": 1
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 500,
+        "revision": "c56bc48ed87887b945b6e5b3724a2803f5d829904392b5942c51f6841f7612ae"
+      },
+      "written": "{\n  \"schemaVersion\": 1,\n  \"source\": \"https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json\",\n  \"fetchedAt\": 2000,\n  \"document\": {\n    \"version\": \"1.0.0\",\n    \"agents\": [\n      {\n        \"1\": \"one\",\n        \"id\": \"ordered\",\n        \"name\": \"Ordered é \\\"q\\\" \\n \\u001f\",\n        \"version\": \"2.0\",\n        \"distribution\": {\n          \"npx\": {\n            \"package\": \"agent@2.0\",\n            \"env\": {\n              \"2\": \"two\",\n              \"10\": \"ten\",\n              \"B\": \"2\",\n              \"A\": \"1\"\n            }\n          },\n          \"uvx\": {\n            \"package\": \"tool==2.0\",\n            \"args\": []\n          },\n          \"binary\": {\n            \"linux-x86_64\": {\n              \"archive\": \"https://example.test/a.tar.gz\",\n              \"cmd\": \"bin/agent\",\n              \"sha256\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n              \"x\": [\n                1e+21,\n                1e-7,\n                0.5,\n                0,\n                123456789012\n              ]\n            }\n          }\n        },\n        \"repository\": \"https://example.test/r\",\n        \"website\": \"https://example.test/#\",\n        \"zeta\": 1\n      }\n    ],\n    \"extra\": {\n      \"b\": true,\n      \"a\": null\n    }\n  }\n}\n"
+    },
+    {
+      "name": "passthrough",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"alpha\",\"name\":\"ALPHA\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/alpha@1.2.3\",\"args\":[\"--acp\"]}},\"description\":\"\",\"license\":\"MIT\",\"unknown\":{\"deep\":[1,2,{\"z\":1,\"y\":2}]}},{\"id\":\"beta\",\"name\":\"BETA\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/beta@1.2.3\",\"args\":[\"--acp\"]}}}]}",
+      "valid": true,
+      "document": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"alpha\",\"name\":\"ALPHA\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/alpha@1.2.3\",\"args\":[\"--acp\"]}},\"description\":\"\",\"license\":\"MIT\",\"unknown\":{\"deep\":[1,2,{\"z\":1,\"y\":2}]}},{\"id\":\"beta\",\"name\":\"BETA\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/beta@1.2.3\",\"args\":[\"--acp\"]}}}]}",
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "live",
+        "entries": [
+          {
+            "id": "alpha",
+            "name": "ALPHA",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/alpha@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            },
+            "description": "",
+            "license": "MIT",
+            "unknown": {
+              "deep": [
+                1,
+                2,
+                {
+                  "z": 1,
+                  "y": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "beta",
+            "name": "BETA",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/beta@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            }
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 0,
+        "revision": "d33b283dfa52affe7f02e39e191ef90a7af97e7198bf8eccbf71eceb8932bd2f"
+      },
+      "after": {
+        "state": "cached",
+        "entries": [
+          {
+            "id": "alpha",
+            "name": "ALPHA",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/alpha@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            },
+            "description": "",
+            "license": "MIT",
+            "unknown": {
+              "deep": [
+                1,
+                2,
+                {
+                  "z": 1,
+                  "y": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "beta",
+            "name": "BETA",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/beta@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            }
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 500,
+        "revision": "d33b283dfa52affe7f02e39e191ef90a7af97e7198bf8eccbf71eceb8932bd2f"
+      },
+      "written": "{\n  \"schemaVersion\": 1,\n  \"source\": \"https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json\",\n  \"fetchedAt\": 2000,\n  \"document\": {\n    \"version\": \"1.0.0\",\n    \"agents\": [\n      {\n        \"id\": \"alpha\",\n        \"name\": \"ALPHA\",\n        \"version\": \"1.2.3\",\n        \"distribution\": {\n          \"npx\": {\n            \"package\": \"@scope/alpha@1.2.3\",\n            \"args\": [\n              \"--acp\"\n            ]\n          }\n        },\n        \"description\": \"\",\n        \"license\": \"MIT\",\n        \"unknown\": {\n          \"deep\": [\n            1,\n            2,\n            {\n              \"z\": 1,\n              \"y\": 2\n            }\n          ]\n        }\n      },\n      {\n        \"id\": \"beta\",\n        \"name\": \"BETA\",\n        \"version\": \"1.2.3\",\n        \"distribution\": {\n          \"npx\": {\n            \"package\": \"@scope/beta@1.2.3\",\n            \"args\": [\n              \"--acp\"\n            ]\n          }\n        }\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "name": "uv_at",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"uvtool\",\"name\":\"UV\",\"version\":\"0.1.0\",\"distribution\":{\"uvx\":{\"package\":\"uvtool[extra]@0.1.0\"}}}]}",
+      "valid": true,
+      "document": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"uvtool\",\"name\":\"UV\",\"version\":\"0.1.0\",\"distribution\":{\"uvx\":{\"package\":\"uvtool[extra]@0.1.0\"}}}]}",
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "live",
+        "entries": [
+          {
+            "id": "uvtool",
+            "name": "UV",
+            "version": "0.1.0",
+            "distribution": {
+              "uvx": {
+                "package": "uvtool[extra]@0.1.0"
+              }
+            }
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 0,
+        "revision": "50fd8d008cabbe4df1eda4c0666ca3f2c7bb378f3b0b96e9bb21867e0afb2081"
+      },
+      "after": {
+        "state": "cached",
+        "entries": [
+          {
+            "id": "uvtool",
+            "name": "UV",
+            "version": "0.1.0",
+            "distribution": {
+              "uvx": {
+                "package": "uvtool[extra]@0.1.0"
+              }
+            }
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 500,
+        "revision": "50fd8d008cabbe4df1eda4c0666ca3f2c7bb378f3b0b96e9bb21867e0afb2081"
+      },
+      "written": "{\n  \"schemaVersion\": 1,\n  \"source\": \"https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json\",\n  \"fetchedAt\": 2000,\n  \"document\": {\n    \"version\": \"1.0.0\",\n    \"agents\": [\n      {\n        \"id\": \"uvtool\",\n        \"name\": \"UV\",\n        \"version\": \"0.1.0\",\n        \"distribution\": {\n          \"uvx\": {\n            \"package\": \"uvtool[extra]@0.1.0\"\n          }\n        }\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "name": "wrong_version",
+      "text": "{\"version\":\"2.0.0\",\"agents\":[]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "duplicate_ids",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"dup\",\"name\":\"DUP\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/dup@1.2.3\",\"args\":[\"--acp\"]}}},{\"id\":\"dup\",\"name\":\"DUP\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/dup@1.2.3\",\"args\":[\"--acp\"]}}}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "npm_not_exact",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"loose\",\"name\":\"LOOSE\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/loose@latest\"}}}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "bad_id",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"Upper\",\"name\":\"UPPER\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/Upper@1.2.3\",\"args\":[\"--acp\"]}}}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "http_archive",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"bin\",\"name\":\"BIN\",\"version\":\"1.2.3\",\"distribution\":{\"binary\":{\"linux-x86_64\":{\"archive\":\"http://example.test/a\",\"cmd\":\"a\"}}}}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "credentials_url",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"cred\",\"name\":\"CRED\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/cred@1.2.3\",\"args\":[\"--acp\"]}},\"website\":\"https://user:pw@example.test/\"}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "fragment_url",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"frag\",\"name\":\"FRAG\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/frag@1.2.3\",\"args\":[\"--acp\"]}},\"website\":\"https://example.test/#top\"}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "dotdot_cmd",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"dot\",\"name\":\"DOT\",\"version\":\"1.2.3\",\"distribution\":{\"binary\":{\"linux-x86_64\":{\"archive\":\"https://example.test/a\",\"cmd\":\"bin/../x\"}}}}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "colon_cmd",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"colon\",\"name\":\"COLON\",\"version\":\"1.2.3\",\"distribution\":{\"binary\":{\"linux-x86_64\":{\"archive\":\"https://example.test/a\",\"cmd\":\"c:x\"}}}}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "null_optional",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"nul\",\"name\":\"NUL\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/nul@1.2.3\",\"args\":[\"--acp\"]}},\"license\":null}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "long_name",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"long\",\"name\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/long@1.2.3\",\"args\":[\"--acp\"]}}}]}",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "name_at_limit",
+      "text": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"limit\",\"name\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/limit@1.2.3\",\"args\":[\"--acp\"]}}}]}",
+      "valid": true,
+      "document": "{\"version\":\"1.0.0\",\"agents\":[{\"id\":\"limit\",\"name\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"version\":\"1.2.3\",\"distribution\":{\"npx\":{\"package\":\"@scope/limit@1.2.3\",\"args\":[\"--acp\"]}}}]}",
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "live",
+        "entries": [
+          {
+            "id": "limit",
+            "name": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/limit@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            }
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 0,
+        "revision": "6f9d83028261368bfd2df6c2b5d8fcafefaf6ed9f6f9c47911a29573c2793169"
+      },
+      "after": {
+        "state": "cached",
+        "entries": [
+          {
+            "id": "limit",
+            "name": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/limit@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            }
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 2000,
+        "ageMs": 500,
+        "revision": "6f9d83028261368bfd2df6c2b5d8fcafefaf6ed9f6f9c47911a29573c2793169"
+      },
+      "written": "{\n  \"schemaVersion\": 1,\n  \"source\": \"https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json\",\n  \"fetchedAt\": 2000,\n  \"document\": {\n    \"version\": \"1.0.0\",\n    \"agents\": [\n      {\n        \"id\": \"limit\",\n        \"name\": \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\n        \"version\": \"1.2.3\",\n        \"distribution\": {\n          \"npx\": {\n            \"package\": \"@scope/limit@1.2.3\",\n            \"args\": [\n              \"--acp\"\n            ]\n          }\n        }\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "name": "not_json",
+      "text": "{",
+      "valid": false,
+      "document": null,
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "refreshed": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "after": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      },
+      "written": null
+    },
+    {
+      "name": "cache_then_failed_refresh",
+      "cache": "{\n  \"schemaVersion\": 1,\n  \"source\": \"https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json\",\n  \"fetchedAt\": 500,\n  \"document\": {\n    \"version\": \"1.0.0\",\n    \"agents\": [\n      {\n        \"id\": \"alpha\",\n        \"name\": \"ALPHA\",\n        \"version\": \"1.2.3\",\n        \"distribution\": {\n          \"npx\": {\n            \"package\": \"@scope/alpha@1.2.3\",\n            \"args\": [\n              \"--acp\"\n            ]\n          }\n        },\n        \"description\": \"\",\n        \"license\": \"MIT\",\n        \"unknown\": {\n          \"deep\": [\n            1,\n            2,\n            {\n              \"z\": 1,\n              \"y\": 2\n            }\n          ]\n        }\n      },\n      {\n        \"id\": \"beta\",\n        \"name\": \"BETA\",\n        \"version\": \"1.2.3\",\n        \"distribution\": {\n          \"npx\": {\n            \"package\": \"@scope/beta@1.2.3\",\n            \"args\": [\n              \"--acp\"\n            ]\n          }\n        }\n      }\n    ]\n  }\n}\n",
+      "before": {
+        "state": "cached",
+        "entries": [
+          {
+            "id": "alpha",
+            "name": "ALPHA",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/alpha@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            },
+            "description": "",
+            "license": "MIT",
+            "unknown": {
+              "deep": [
+                1,
+                2,
+                {
+                  "z": 1,
+                  "y": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "beta",
+            "name": "BETA",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/beta@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            }
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 500,
+        "ageMs": 3500,
+        "revision": "d33b283dfa52affe7f02e39e191ef90a7af97e7198bf8eccbf71eceb8932bd2f"
+      },
+      "refreshed": {
+        "state": "cached",
+        "entries": [
+          {
+            "id": "alpha",
+            "name": "ALPHA",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/alpha@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            },
+            "description": "",
+            "license": "MIT",
+            "unknown": {
+              "deep": [
+                1,
+                2,
+                {
+                  "z": 1,
+                  "y": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "beta",
+            "name": "BETA",
+            "version": "1.2.3",
+            "distribution": {
+              "npx": {
+                "package": "@scope/beta@1.2.3",
+                "args": [
+                  "--acp"
+                ]
+              }
+            }
+          }
+        ],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": 500,
+        "ageMs": 3500,
+        "revision": "d33b283dfa52affe7f02e39e191ef90a7af97e7198bf8eccbf71eceb8932bd2f"
+      }
+    },
+    {
+      "name": "wrong_source",
+      "cache": "{\n  \"schemaVersion\": 1,\n  \"source\": \"https://elsewhere.test/r.json\",\n  \"fetchedAt\": 1,\n  \"document\": {\n    \"version\": \"1.0.0\",\n    \"agents\": []\n  }\n}\n",
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      }
+    },
+    {
+      "name": "negative_time",
+      "cache": "{\n  \"schemaVersion\": 1,\n  \"source\": \"https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json\",\n  \"fetchedAt\": -1,\n  \"document\": {\n    \"version\": \"1.0.0\",\n    \"agents\": []\n  }\n}\n",
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      }
+    },
+    {
+      "name": "invalid_document",
+      "cache": "{\n  \"schemaVersion\": 1,\n  \"source\": \"https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json\",\n  \"fetchedAt\": 1,\n  \"document\": {\n    \"version\": \"1.0.0\"\n  }\n}\n",
+      "before": {
+        "state": "unavailable",
+        "entries": [],
+        "source": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json",
+        "fetchedAt": null,
+        "ageMs": null,
+        "revision": null
+      }
+    }
+  ]
+}

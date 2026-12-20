@@ -1,0 +1,17 @@
+{
+  "directory": "Codevalanche Sample",
+  "files": [
+    {
+      "relativePath": "README.md",
+      "content": "# Codevalanche Sample\n\nA tiny project Codevalanche created so you have something safe to try a first task on.\n\n- `index.js` prints a greeting for a name passed on the command line.\n- `package.json` has one script: `npm start -- Ada`.\n\nThere is nothing precious here. Let an agent read it, ask it to explain the\ncode, or ask it to add a test. Delete the folder whenever you like.\n"
+    },
+    {
+      "relativePath": "index.js",
+      "content": "// A greeting for whoever is named on the command line.\n//\n// Try: node index.js Ada\n\nfunction greet(name, hour) {\n  if (hour < 12) {\n    return `Good morning, ${name}!`\n  }\n  if (hour < 18) {\n    return `Good afternoon, ${name}!`\n  }\n  if (hour < 22) {\n    return `Good evening, ${name}!`\n  }\n  return `Good evening, ${name}!`\n}\n\nconst name = process.argv[2] || \"friend\"\nconsole.log(greet(name, new Date().getHours()))\n\nmodule.exports = { greet }\n"
+    },
+    {
+      "relativePath": "package.json",
+      "content": "{\n  \"name\": \"codevalanche-sample\",\n  \"version\": \"1.0.0\",\n  \"private\": true,\n  \"description\": \"A tiny sample project created by Codevalanche for a first task.\",\n  \"main\": \"index.js\",\n  \"scripts\": {\n    \"start\": \"node index.js\"\n  }\n}\n"
+    }
+  ]
+}

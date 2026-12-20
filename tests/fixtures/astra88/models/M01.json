@@ -1,0 +1,206 @@
+{
+  "id": "M01",
+  "label": "Synthetic tiny Q4",
+  "quant": "Q4",
+  "moe": false,
+  "facts": {
+    "factsVersion": 2,
+    "architecture": "qwen2",
+    "artifact": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "headerDirectorySha256": "0000000000000000000000000000000000000000000000000000000000000065",
+      "sizeBytes": 1615319040
+    },
+    "header": {
+      "blockCount": 16,
+      "contextLength": 8192,
+      "embeddingLength": 4096,
+      "headCount": 32,
+      "headCountKv": 4,
+      "keyLength": 128,
+      "valueLength": 128
+    },
+    "topology": {
+      "kind": "dense",
+      "totalBlocks": 16
+    },
+    "tensorDirectory": {
+      "ggufVersion": 3,
+      "tensorCount": 19,
+      "alignment": 32,
+      "dataOffset": 4096,
+      "tensors": [
+        {
+          "name": "token_embd.weight",
+          "dimensions": [
+            4096,
+            1024
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 0
+        },
+        {
+          "name": "output.weight",
+          "dimensions": [
+            4096,
+            1024
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 2359296
+        },
+        {
+          "name": "output_norm.weight",
+          "dimensions": [
+            4096
+          ],
+          "ggmlType": 1,
+          "dataRelativeOffset": 4718592
+        },
+        {
+          "name": "blk.0.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 4726784
+        },
+        {
+          "name": "blk.1.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 105388544
+        },
+        {
+          "name": "blk.2.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 206050304
+        },
+        {
+          "name": "blk.3.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 306712064
+        },
+        {
+          "name": "blk.4.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 407373824
+        },
+        {
+          "name": "blk.5.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 508035584
+        },
+        {
+          "name": "blk.6.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 608697344
+        },
+        {
+          "name": "blk.7.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 709359104
+        },
+        {
+          "name": "blk.8.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 810020864
+        },
+        {
+          "name": "blk.9.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 910682624
+        },
+        {
+          "name": "blk.10.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 1011344384
+        },
+        {
+          "name": "blk.11.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 1112006144
+        },
+        {
+          "name": "blk.12.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 1212667904
+        },
+        {
+          "name": "blk.13.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 1313329664
+        },
+        {
+          "name": "blk.14.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 1413991424
+        },
+        {
+          "name": "blk.15.ffn_down.weight",
+          "dimensions": [
+            4096,
+            43690
+          ],
+          "ggmlType": 12,
+          "dataRelativeOffset": 1514653184
+        }
+      ]
+    }
+  }
+}

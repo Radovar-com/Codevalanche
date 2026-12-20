@@ -1,0 +1,12 @@
+{
+  "schema": "codevalanche.super-regression.baseline@1",
+  "note": "The historical known-red list is closed. Every recovered file participates in a required verification lane.",
+  "gitHead": "cc81e3c2c75eecd9ed4de9bd5ff3dc0844e7d188",
+  "cutAt": "2026-08-24T14:56:42.452Z",
+  "knownRed": [],
+  "timedOutAtCut": [
+    "tests/codevalanche-desktop-claude-usage-session.test.mts",
+    "tests/codevalanche-desktop-runtime-inventory-startup-cache.test.mts",
+    "tests/codevalanche-desktop-test-isolation-sandbox-pin.test.mts"
+  ]
+}

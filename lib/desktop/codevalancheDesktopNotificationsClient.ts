@@ -1,0 +1,96 @@
+/**
+ * Codevalanche Desktop Notifications Client
+ *
+ * Renderer-side client for Electron main's notification authority. The
+ * renderer supplies event identity and may play completion audio only when
+ * the trusted host authorizes it in the IPC result.
+ *
+ * Delivery is best-effort and must never interrupt or fail an agent run.
+ */
+
+import type { CodevalancheNotificationEvent } from "./codevalancheDesktopNotifications.ts"
+
+type CodevalancheDesktopNotificationBridgeResult = {
+  ok?: boolean
+  playSound?: boolean
+}
+
+type CodevalancheDesktopNotificationGlobalLike = {
+  codevalancheDesktop?: {
+    notifications?: {
+      publish?: (request: Record<string, string>) => Promise<CodevalancheDesktopNotificationBridgeResult>
+    }
+  }
+}
+
+/** Unread state changes even when a related agent is still working. */
+export function signalCodevalancheConversationChange() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("codevalanche-conversations-changed"))
+}
+
+/** Call after saving settings so the next notification uses fresh preferences. */
+export function invalidateCodevalancheDesktopNotificationSettingsCache(): void {
+  // Electron main reads Settings on every event. Kept as a compatibility hook
+  // for settings-save callers while older renderer bundles are retired.
+}
+
+/**
+ * Notifies the user about an agent event according to their persisted
+ * notification settings. The optional workspace name is only ever included
+ * when the user disabled "Hide sensitive details" — prompts, paths, commands,
+ * diffs, and terminal output are never accepted here by design.
+ */
+export async function notifyCodevalancheDesktopEvent(input: {
+  event: CodevalancheNotificationEvent
+  eventId: string
+  providerTaskId: string
+  workspaceId: string
+  conversationId: string
+  workspaceName?: string
+  approvalId?: string
+}): Promise<void> {
+  try {
+    if (input.event !== "approval") signalCodevalancheConversationChange()
+    const bridge = (globalThis as CodevalancheDesktopNotificationGlobalLike).codevalancheDesktop?.notifications?.publish
+    if (typeof bridge !== "function") return
+    const request: Record<string, string> = {
+      event: input.event,
+      eventId: input.eventId,
+      providerTaskId: input.providerTaskId,
+      workspaceId: input.workspaceId,
+      conversationId: input.conversationId,
+      workspaceName: input.workspaceName || "",
+    }
+    if (input.approvalId) request.approvalId = input.approvalId
+    const result = await bridge(request)
+    if (result?.ok === true && result.playSound === true) playCodevalancheDesktopNotificationSound()
+  } catch {
+    // Native notification support is best-effort and must never break a run.
+  }
+}
+
+function playCodevalancheDesktopNotificationSound(): void {
+  try {
+    const AudioContextCtor =
+      window.AudioContext ||
+      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioContextCtor) return
+    const audioContext = new AudioContextCtor()
+    const oscillator = audioContext.createOscillator()
+    const gain = audioContext.createGain()
+    oscillator.type = "sine"
+    oscillator.frequency.value = 880
+    gain.gain.setValueAtTime(0.0001, audioContext.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.06, audioContext.currentTime + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.35)
+    oscillator.connect(gain)
+    gain.connect(audioContext.destination)
+    oscillator.start()
+    oscillator.stop(audioContext.currentTime + 0.4)
+    oscillator.onended = () => {
+      void audioContext.close()
+    }
+  } catch {
+    // Audio is optional; ignore environments without Web Audio support.
+  }
+}

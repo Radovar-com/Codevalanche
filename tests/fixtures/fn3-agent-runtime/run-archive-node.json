@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "records": [],
+      "expected": {
+        "ok": true,
+        "workspaceId": "workspace_fixture"
+      }
+    },
+    {
+      "name": "other",
+      "records": [
+        {
+          "conversationId": "other",
+          "projectId": "workspace_fixture",
+          "deletedAt": "2026-10-29T13:00:00.000Z",
+          "runIds": [
+            "other"
+          ]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "workspaceId": "workspace_fixture"
+      }
+    },
+    {
+      "name": "conversation",
+      "records": [
+        {
+          "conversationId": "conversation_fixture",
+          "projectId": "workspace_fixture",
+          "deletedAt": "2026-10-29T13:00:00.000Z",
+          "runIds": []
+        }
+      ],
+      "expected": {
+        "ok": false,
+        "error": "codevalanche_agent_run_workspace_not_authorized"
+      }
+    },
+    {
+      "name": "run-only",
+      "records": [
+        {
+          "conversationId": "other",
+          "projectId": "workspace_fixture",
+          "deletedAt": "2026-10-29T13:00:00.000Z",
+          "runIds": [
+            "run_fixture"
+          ]
+        }
+      ],
+      "expected": {
+        "ok": false,
+        "error": "codevalanche_agent_run_workspace_not_authorized"
+      }
+    },
+    {
+      "name": "blank",
+      "records": "",
+      "expected": {
+        "ok": false,
+        "error": "codevalanche_agent_run_workspace_not_authorized"
+      }
+    },
+    {
+      "name": "malformed",
+      "records": "{",
+      "expected": {
+        "ok": false,
+        "error": "codevalanche_agent_run_workspace_not_authorized"
+      }
+    },
+    {
+      "name": "invalid-row",
+      "records": [
+        {
+          "conversationId": "conversation_fixture"
+        }
+      ],
+      "expected": {
+        "ok": false,
+        "error": "codevalanche_agent_run_workspace_not_authorized"
+      }
+    }
+  ],
+  "sourceSha256": "9a9d812c77debf0eaea06b6325c848832614f1334c8341f26ac1cc0418dd13bf"
+}

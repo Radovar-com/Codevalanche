@@ -1,0 +1,22 @@
+# Web remote static client on Cloudflare Workers (free plan). Not deployed
+# until Maintainer says yes: it is a public page. Build first (DEPLOY-PLAN.md 4):
+#   node web-remote/build.mjs --config .dev-profile/public-web-remote.json --output .dev-profile/web-remote-dist-17d
+# then from this folder: wrangler deploy --dry-run, then wrangler deploy.
+# The origin https://codevalanche-web-remote.codevalanche.workers.dev must equal
+# viewerOrigin in the public config, the relay ALLOWED_ORIGINS and the account
+# CORS allowlist. Rollback: wrangler delete (the desktop and phone keep working).
+name = "codevalanche-web-remote"
+main = "worker.mjs"
+compatibility_date = "2026-07-01"
+workers_dev = true
+
+[assets]
+directory = "../../../.dev-profile/web-remote-dist-17d"
+binding = "ASSETS"
+html_handling = "none"
+not_found_handling = "none"
+# HTML is always rendered by the Worker (fresh nonce per response).
+run_worker_first = ["/", "/index.html", "/oauth/callback"]
+
+[observability]
+enabled = false

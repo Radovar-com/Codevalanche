@@ -1,0 +1,9 @@
+{
+ "schema": "codevalanche.disciplina-verdict-motor@1",
+ "chei": [
+  "lib/agent/codevalancheChatRecovery.ts|R6|readCodevalancheChatRecovery",
+  "lib/agent/codevalancheChatStepsState.ts|R6|route",
+  "lib/agent/codevalancheChatStepsState.ts|R6|route",
+  "lib/agent/codevalancheChatStepsState.ts|R6|route"
+ ]
+}

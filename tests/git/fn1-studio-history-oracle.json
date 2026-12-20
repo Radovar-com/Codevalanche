@@ -1,0 +1,1528 @@
+[
+  {
+    "name": "minimal-valid-defaults",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    },
+    "normalized": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "mode": "chat",
+          "modeResolution": {
+            "requestedMode": "chat",
+            "effectiveMode": "chat",
+            "detectorSignal": "none",
+            "detectorReason": "Missing or invalid request mode defaulted to chat.",
+            "matchedText": null,
+            "overridden": false
+          },
+          "attachments": [],
+          "changedPaths": [],
+          "steps": [],
+          "iterations": [],
+          "plan": {
+            "objective": "Legacy run without captured plan metadata.",
+            "planSteps": [],
+            "readPaths": [],
+            "writePaths": [],
+            "mode": "chat",
+            "intent": {
+              "mode": "create_flow",
+              "keywords": [],
+              "searchQueries": [
+                "page"
+              ],
+              "candidateReadPaths": [],
+              "suggestedWritePaths": [],
+              "rationale": "Intent metadata was added after this run was recorded."
+            },
+            "intakeAlignment": {
+              "briefSuppliedByUser": false,
+              "intakeDocumentPath": "docs/codevalanche-intake.md",
+              "templateDirection": "Intake alignment metadata was added after this run was recorded.",
+              "routeTargets": [],
+              "contractTargets": [],
+              "acceptanceCriteria": [],
+              "guardrails": [
+                "Legacy run did not capture project intake alignment."
+              ]
+            },
+            "changeScope": {
+              "source": "workspace_default",
+              "targetPaths": [],
+              "allowedWritePaths": [],
+              "readBeforeWritePaths": [],
+              "blockedWritePaths": [],
+              "routeTargets": [],
+              "maxFiles": 6,
+              "riskLevel": "medium",
+              "confidence": 0,
+              "reasons": [
+                "Change scope metadata was added after this run was recorded."
+              ]
+            },
+            "riskLevel": "medium",
+            "generatedBy": "fallback",
+            "rationale": "Plan metadata was added after this run was recorded.",
+            "preflight": {
+              "status": "warn",
+              "acceptedWriteCount": 0,
+              "rejectedWriteCount": 0,
+              "createCount": 0,
+              "updateCount": 0,
+              "highRiskWriteCount": 0,
+              "totalLineDelta": 0,
+              "guardrailSummary": {
+                "readBeforeWriteWarningCount": 0,
+                "intakeAlignmentWarningCount": 0,
+                "parallelSpecRejectionCount": 0,
+                "agentProtectedRejectionCount": 0
+              },
+              "files": [],
+              "rejectedFiles": [],
+              "warnings": [
+                "Preflight metadata was added after this run was recorded."
+              ]
+            }
+          },
+          "verification": {
+            "checkStatus": "not_run",
+            "conformanceIssueCount": 0,
+            "changedFileIssueCount": 0,
+            "tier1WarningCount": 0,
+            "preview": {
+              "requested": false,
+              "status": "not_run",
+              "sessionStatus": null,
+              "errorCount": 0,
+              "warningCount": 0,
+              "summary": "Preview diagnostics were not captured for this legacy run."
+            },
+            "runtimeFixPlan": {
+              "status": "not_run",
+              "issueCount": 0,
+              "candidatePaths": [],
+              "issues": [],
+              "summary": "Runtime fix planning was not captured for this legacy run."
+            },
+            "readinessStatus": "warn",
+            "gateStatus": "warn",
+            "reasons": [
+              "Verification metadata was added after this run was recorded."
+            ]
+          },
+          "claimVerdict": {
+            "verdict": "unverified",
+            "claims": [],
+            "summary": "No independent workspace mutation checker has produced a verdict for this run."
+          },
+          "qualityFollowUp": {
+            "suggested": false,
+            "triggered": false,
+            "targetPaths": [],
+            "changedPaths": [],
+            "initialChangedFileIssueCount": 0,
+            "finalChangedFileIssueCount": 0,
+            "issueDelta": 0,
+            "reason": "Quality follow-up metadata was added after this run was recorded."
+          },
+          "runtimeDiagnostics": {
+            "suggested": false,
+            "triggered": false,
+            "status": "not_run",
+            "targetPaths": [],
+            "changedPaths": [],
+            "issueIds": [],
+            "initialFixPlanStatus": "not_run",
+            "finalFixPlanStatus": "not_run",
+            "reason": "Runtime diagnostics metadata was added after this run was recorded."
+          },
+          "promptContext": {
+            "truncations": [],
+            "omittedInventory": [],
+            "coordinationRecovery": null
+          },
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "missing-readiness",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    },
+    "issues": [
+      {
+        "expected": "object",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "readiness"
+        ],
+        "message": "Invalid input: expected object, received undefined"
+      }
+    ],
+    "error": "[\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"readiness\"\n    ],\n    \"message\": \"Invalid input: expected object, received undefined\"\n  }\n]"
+  },
+  {
+    "name": "invalid-nested-readiness",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "readiness": {
+            "overallStatus": "invented",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": -1,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "pass",
+          "warn",
+          "blocked"
+        ],
+        "path": [
+          "runs",
+          0,
+          "readiness",
+          "overallStatus"
+        ],
+        "message": "Invalid option: expected one of \"pass\"|\"warn\"|\"blocked\""
+      },
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 0,
+        "inclusive": true,
+        "path": [
+          "runs",
+          0,
+          "readiness",
+          "blockingCount"
+        ],
+        "message": "Too small: expected number to be >=0"
+      }
+    ],
+    "error": "[\n  {\n    \"code\": \"invalid_value\",\n    \"values\": [\n      \"pass\",\n      \"warn\",\n      \"blocked\"\n    ],\n    \"path\": [\n      \"runs\",\n      0,\n      \"readiness\",\n      \"overallStatus\"\n    ],\n    \"message\": \"Invalid option: expected one of \\\"pass\\\"|\\\"warn\\\"|\\\"blocked\\\"\"\n  },\n  {\n    \"origin\": \"number\",\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"inclusive\": true,\n    \"path\": [\n      \"runs\",\n      0,\n      \"readiness\",\n      \"blockingCount\"\n    ],\n    \"message\": \"Too small: expected number to be >=0\"\n  }\n]"
+  },
+  {
+    "name": "invalid-prompt-context",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1,
+          "promptContext": {
+            "truncations": "wrong"
+          }
+        }
+      ]
+    },
+    "issues": [
+      {
+        "expected": "array",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "promptContext",
+          "truncations"
+        ],
+        "message": "Invalid input: expected array, received string"
+      }
+    ],
+    "error": "[\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"promptContext\",\n      \"truncations\"\n    ],\n    \"message\": \"Invalid input: expected array, received string\"\n  }\n]"
+  },
+  {
+    "name": "legacy-readiness-defaults",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "readiness": {
+            "overallStatus": "pass",
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    },
+    "normalized": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "mode": "chat",
+          "modeResolution": {
+            "requestedMode": "chat",
+            "effectiveMode": "chat",
+            "detectorSignal": "none",
+            "detectorReason": "Missing or invalid request mode defaulted to chat.",
+            "matchedText": null,
+            "overridden": false
+          },
+          "attachments": [],
+          "changedPaths": [],
+          "steps": [],
+          "iterations": [],
+          "plan": {
+            "objective": "Legacy run without captured plan metadata.",
+            "planSteps": [],
+            "readPaths": [],
+            "writePaths": [],
+            "mode": "chat",
+            "intent": {
+              "mode": "create_flow",
+              "keywords": [],
+              "searchQueries": [
+                "page"
+              ],
+              "candidateReadPaths": [],
+              "suggestedWritePaths": [],
+              "rationale": "Intent metadata was added after this run was recorded."
+            },
+            "intakeAlignment": {
+              "briefSuppliedByUser": false,
+              "intakeDocumentPath": "docs/codevalanche-intake.md",
+              "templateDirection": "Intake alignment metadata was added after this run was recorded.",
+              "routeTargets": [],
+              "contractTargets": [],
+              "acceptanceCriteria": [],
+              "guardrails": [
+                "Legacy run did not capture project intake alignment."
+              ]
+            },
+            "changeScope": {
+              "source": "workspace_default",
+              "targetPaths": [],
+              "allowedWritePaths": [],
+              "readBeforeWritePaths": [],
+              "blockedWritePaths": [],
+              "routeTargets": [],
+              "maxFiles": 6,
+              "riskLevel": "medium",
+              "confidence": 0,
+              "reasons": [
+                "Change scope metadata was added after this run was recorded."
+              ]
+            },
+            "riskLevel": "medium",
+            "generatedBy": "fallback",
+            "rationale": "Plan metadata was added after this run was recorded.",
+            "preflight": {
+              "status": "warn",
+              "acceptedWriteCount": 0,
+              "rejectedWriteCount": 0,
+              "createCount": 0,
+              "updateCount": 0,
+              "highRiskWriteCount": 0,
+              "totalLineDelta": 0,
+              "guardrailSummary": {
+                "readBeforeWriteWarningCount": 0,
+                "intakeAlignmentWarningCount": 0,
+                "parallelSpecRejectionCount": 0,
+                "agentProtectedRejectionCount": 0
+              },
+              "files": [],
+              "rejectedFiles": [],
+              "warnings": [
+                "Preflight metadata was added after this run was recorded."
+              ]
+            }
+          },
+          "verification": {
+            "checkStatus": "not_run",
+            "conformanceIssueCount": 0,
+            "changedFileIssueCount": 0,
+            "tier1WarningCount": 0,
+            "preview": {
+              "requested": false,
+              "status": "not_run",
+              "sessionStatus": null,
+              "errorCount": 0,
+              "warningCount": 0,
+              "summary": "Preview diagnostics were not captured for this legacy run."
+            },
+            "runtimeFixPlan": {
+              "status": "not_run",
+              "issueCount": 0,
+              "candidatePaths": [],
+              "issues": [],
+              "summary": "Runtime fix planning was not captured for this legacy run."
+            },
+            "readinessStatus": "warn",
+            "gateStatus": "warn",
+            "reasons": [
+              "Verification metadata was added after this run was recorded."
+            ]
+          },
+          "claimVerdict": {
+            "verdict": "unverified",
+            "claims": [],
+            "summary": "No independent workspace mutation checker has produced a verdict for this run."
+          },
+          "qualityFollowUp": {
+            "suggested": false,
+            "triggered": false,
+            "targetPaths": [],
+            "changedPaths": [],
+            "initialChangedFileIssueCount": 0,
+            "finalChangedFileIssueCount": 0,
+            "issueDelta": 0,
+            "reason": "Quality follow-up metadata was added after this run was recorded."
+          },
+          "runtimeDiagnostics": {
+            "suggested": false,
+            "triggered": false,
+            "status": "not_run",
+            "targetPaths": [],
+            "changedPaths": [],
+            "issueIds": [],
+            "initialFixPlanStatus": "not_run",
+            "finalFixPlanStatus": "not_run",
+            "reason": "Runtime diagnostics metadata was added after this run was recorded."
+          },
+          "promptContext": {
+            "truncations": [],
+            "omittedInventory": [],
+            "coordinationRecovery": null
+          },
+          "readiness": {
+            "overallStatus": "pass",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "unavailable-tool-step-filter",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [
+            {
+              "toolName": "retired_tool"
+            }
+          ],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    },
+    "normalized": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "mode": "chat",
+          "modeResolution": {
+            "requestedMode": "chat",
+            "effectiveMode": "chat",
+            "detectorSignal": "none",
+            "detectorReason": "Missing or invalid request mode defaulted to chat.",
+            "matchedText": null,
+            "overridden": false
+          },
+          "attachments": [],
+          "changedPaths": [],
+          "steps": [],
+          "iterations": [],
+          "plan": {
+            "objective": "Legacy run without captured plan metadata.",
+            "planSteps": [],
+            "readPaths": [],
+            "writePaths": [],
+            "mode": "chat",
+            "intent": {
+              "mode": "create_flow",
+              "keywords": [],
+              "searchQueries": [
+                "page"
+              ],
+              "candidateReadPaths": [],
+              "suggestedWritePaths": [],
+              "rationale": "Intent metadata was added after this run was recorded."
+            },
+            "intakeAlignment": {
+              "briefSuppliedByUser": false,
+              "intakeDocumentPath": "docs/codevalanche-intake.md",
+              "templateDirection": "Intake alignment metadata was added after this run was recorded.",
+              "routeTargets": [],
+              "contractTargets": [],
+              "acceptanceCriteria": [],
+              "guardrails": [
+                "Legacy run did not capture project intake alignment."
+              ]
+            },
+            "changeScope": {
+              "source": "workspace_default",
+              "targetPaths": [],
+              "allowedWritePaths": [],
+              "readBeforeWritePaths": [],
+              "blockedWritePaths": [],
+              "routeTargets": [],
+              "maxFiles": 6,
+              "riskLevel": "medium",
+              "confidence": 0,
+              "reasons": [
+                "Change scope metadata was added after this run was recorded."
+              ]
+            },
+            "riskLevel": "medium",
+            "generatedBy": "fallback",
+            "rationale": "Plan metadata was added after this run was recorded.",
+            "preflight": {
+              "status": "warn",
+              "acceptedWriteCount": 0,
+              "rejectedWriteCount": 0,
+              "createCount": 0,
+              "updateCount": 0,
+              "highRiskWriteCount": 0,
+              "totalLineDelta": 0,
+              "guardrailSummary": {
+                "readBeforeWriteWarningCount": 0,
+                "intakeAlignmentWarningCount": 0,
+                "parallelSpecRejectionCount": 0,
+                "agentProtectedRejectionCount": 0
+              },
+              "files": [],
+              "rejectedFiles": [],
+              "warnings": [
+                "Preflight metadata was added after this run was recorded."
+              ]
+            }
+          },
+          "verification": {
+            "checkStatus": "not_run",
+            "conformanceIssueCount": 0,
+            "changedFileIssueCount": 0,
+            "tier1WarningCount": 0,
+            "preview": {
+              "requested": false,
+              "status": "not_run",
+              "sessionStatus": null,
+              "errorCount": 0,
+              "warningCount": 0,
+              "summary": "Preview diagnostics were not captured for this legacy run."
+            },
+            "runtimeFixPlan": {
+              "status": "not_run",
+              "issueCount": 0,
+              "candidatePaths": [],
+              "issues": [],
+              "summary": "Runtime fix planning was not captured for this legacy run."
+            },
+            "readinessStatus": "warn",
+            "gateStatus": "warn",
+            "reasons": [
+              "Verification metadata was added after this run was recorded."
+            ]
+          },
+          "claimVerdict": {
+            "verdict": "unverified",
+            "claims": [],
+            "summary": "No independent workspace mutation checker has produced a verdict for this run."
+          },
+          "qualityFollowUp": {
+            "suggested": false,
+            "triggered": false,
+            "targetPaths": [],
+            "changedPaths": [],
+            "initialChangedFileIssueCount": 0,
+            "finalChangedFileIssueCount": 0,
+            "issueDelta": 0,
+            "reason": "Quality follow-up metadata was added after this run was recorded."
+          },
+          "runtimeDiagnostics": {
+            "suggested": false,
+            "triggered": false,
+            "status": "not_run",
+            "targetPaths": [],
+            "changedPaths": [],
+            "issueIds": [],
+            "initialFixPlanStatus": "not_run",
+            "finalFixPlanStatus": "not_run",
+            "reason": "Runtime diagnostics metadata was added after this run was recorded."
+          },
+          "promptContext": {
+            "truncations": [],
+            "omittedInventory": [],
+            "coordinationRecovery": null
+          },
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "strict-preview-refinements",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [
+            {
+              "invocationId": "i",
+              "toolName": "read_file",
+              "status": "success",
+              "summary": "done",
+              "changedPaths": [],
+              "durationMs": 1,
+              "previewEvidence": {
+                "launchId": "l",
+                "evidenceSequence": 1,
+                "capturedAt": "2026-10-28T00:00:00Z",
+                "allowedOrigin": "https://localhost",
+                "consoleErrorCount": 0,
+                "networkFailureCount": 0,
+                "unexpected": true
+              }
+            }
+          ],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    },
+    "issues": [
+      {
+        "code": "custom",
+        "path": [
+          "runs",
+          0,
+          "steps",
+          0,
+          "previewEvidence",
+          "capturedAt"
+        ],
+        "message": "Invalid input"
+      },
+      {
+        "code": "custom",
+        "path": [
+          "runs",
+          0,
+          "steps",
+          0,
+          "previewEvidence",
+          "allowedOrigin"
+        ],
+        "message": "Invalid input"
+      },
+      {
+        "code": "unrecognized_keys",
+        "keys": [
+          "unexpected"
+        ],
+        "path": [
+          "runs",
+          0,
+          "steps",
+          0,
+          "previewEvidence"
+        ],
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ],
+    "error": "[\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"steps\",\n      0,\n      \"previewEvidence\",\n      \"capturedAt\"\n    ],\n    \"message\": \"Invalid input\"\n  },\n  {\n    \"code\": \"custom\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"steps\",\n      0,\n      \"previewEvidence\",\n      \"allowedOrigin\"\n    ],\n    \"message\": \"Invalid input\"\n  },\n  {\n    \"code\": \"unrecognized_keys\",\n    \"keys\": [\n      \"unexpected\"\n    ],\n    \"path\": [\n      \"runs\",\n      0,\n      \"steps\",\n      0,\n      \"previewEvidence\"\n    ],\n    \"message\": \"Unrecognized key: \\\"unexpected\\\"\"\n  }\n]"
+  },
+  {
+    "name": "valid-ipv6-preview-origin",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [
+            {
+              "invocationId": "i",
+              "toolName": "read_file",
+              "status": "success",
+              "summary": "done",
+              "changedPaths": [],
+              "durationMs": 1,
+              "previewEvidence": {
+                "launchId": "l",
+                "evidenceSequence": 1,
+                "capturedAt": "2026-10-28T00:00:00.000Z",
+                "allowedOrigin": "http://[::1]:4132",
+                "consoleErrorCount": 0,
+                "networkFailureCount": 0
+              }
+            }
+          ],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    },
+    "normalized": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "mode": "chat",
+          "modeResolution": {
+            "requestedMode": "chat",
+            "effectiveMode": "chat",
+            "detectorSignal": "none",
+            "detectorReason": "Missing or invalid request mode defaulted to chat.",
+            "matchedText": null,
+            "overridden": false
+          },
+          "attachments": [],
+          "changedPaths": [],
+          "steps": [
+            {
+              "invocationId": "i",
+              "toolName": "read_file",
+              "status": "success",
+              "summary": "done",
+              "changedPaths": [],
+              "durationMs": 1,
+              "previewEvidence": {
+                "launchId": "l",
+                "evidenceSequence": 1,
+                "capturedAt": "2026-10-28T00:00:00.000Z",
+                "allowedOrigin": "http://[::1]:4132",
+                "consoleErrorCount": 0,
+                "networkFailureCount": 0
+              }
+            }
+          ],
+          "iterations": [],
+          "plan": {
+            "objective": "Legacy run without captured plan metadata.",
+            "planSteps": [],
+            "readPaths": [],
+            "writePaths": [],
+            "mode": "chat",
+            "intent": {
+              "mode": "create_flow",
+              "keywords": [],
+              "searchQueries": [
+                "page"
+              ],
+              "candidateReadPaths": [],
+              "suggestedWritePaths": [],
+              "rationale": "Intent metadata was added after this run was recorded."
+            },
+            "intakeAlignment": {
+              "briefSuppliedByUser": false,
+              "intakeDocumentPath": "docs/codevalanche-intake.md",
+              "templateDirection": "Intake alignment metadata was added after this run was recorded.",
+              "routeTargets": [],
+              "contractTargets": [],
+              "acceptanceCriteria": [],
+              "guardrails": [
+                "Legacy run did not capture project intake alignment."
+              ]
+            },
+            "changeScope": {
+              "source": "workspace_default",
+              "targetPaths": [],
+              "allowedWritePaths": [],
+              "readBeforeWritePaths": [],
+              "blockedWritePaths": [],
+              "routeTargets": [],
+              "maxFiles": 6,
+              "riskLevel": "medium",
+              "confidence": 0,
+              "reasons": [
+                "Change scope metadata was added after this run was recorded."
+              ]
+            },
+            "riskLevel": "medium",
+            "generatedBy": "fallback",
+            "rationale": "Plan metadata was added after this run was recorded.",
+            "preflight": {
+              "status": "warn",
+              "acceptedWriteCount": 0,
+              "rejectedWriteCount": 0,
+              "createCount": 0,
+              "updateCount": 0,
+              "highRiskWriteCount": 0,
+              "totalLineDelta": 0,
+              "guardrailSummary": {
+                "readBeforeWriteWarningCount": 0,
+                "intakeAlignmentWarningCount": 0,
+                "parallelSpecRejectionCount": 0,
+                "agentProtectedRejectionCount": 0
+              },
+              "files": [],
+              "rejectedFiles": [],
+              "warnings": [
+                "Preflight metadata was added after this run was recorded."
+              ]
+            }
+          },
+          "verification": {
+            "checkStatus": "not_run",
+            "conformanceIssueCount": 0,
+            "changedFileIssueCount": 0,
+            "tier1WarningCount": 0,
+            "preview": {
+              "requested": false,
+              "status": "not_run",
+              "sessionStatus": null,
+              "errorCount": 0,
+              "warningCount": 0,
+              "summary": "Preview diagnostics were not captured for this legacy run."
+            },
+            "runtimeFixPlan": {
+              "status": "not_run",
+              "issueCount": 0,
+              "candidatePaths": [],
+              "issues": [],
+              "summary": "Runtime fix planning was not captured for this legacy run."
+            },
+            "readinessStatus": "warn",
+            "gateStatus": "warn",
+            "reasons": [
+              "Verification metadata was added after this run was recorded."
+            ]
+          },
+          "claimVerdict": {
+            "verdict": "unverified",
+            "claims": [],
+            "summary": "No independent workspace mutation checker has produced a verdict for this run."
+          },
+          "qualityFollowUp": {
+            "suggested": false,
+            "triggered": false,
+            "targetPaths": [],
+            "changedPaths": [],
+            "initialChangedFileIssueCount": 0,
+            "finalChangedFileIssueCount": 0,
+            "issueDelta": 0,
+            "reason": "Quality follow-up metadata was added after this run was recorded."
+          },
+          "runtimeDiagnostics": {
+            "suggested": false,
+            "triggered": false,
+            "status": "not_run",
+            "targetPaths": [],
+            "changedPaths": [],
+            "issueIds": [],
+            "initialFixPlanStatus": "not_run",
+            "finalFixPlanStatus": "not_run",
+            "reason": "Runtime diagnostics metadata was added after this run was recorded."
+          },
+          "promptContext": {
+            "truncations": [],
+            "omittedInventory": [],
+            "coordinationRecovery": null
+          },
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "deep-optional-finalization",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1,
+          "finalization": {
+            "status": "pass"
+          }
+        }
+      ]
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "finalization",
+          "summary"
+        ],
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "expected": "object",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "finalization",
+          "conformance"
+        ],
+        "message": "Invalid input: expected object, received undefined"
+      },
+      {
+        "expected": "object",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "finalization",
+          "checks"
+        ],
+        "message": "Invalid input: expected object, received undefined"
+      },
+      {
+        "expected": "object",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "finalization",
+          "preview"
+        ],
+        "message": "Invalid input: expected object, received undefined"
+      },
+      {
+        "expected": "array",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "finalization",
+          "changedPaths"
+        ],
+        "message": "Invalid input: expected array, received undefined"
+      },
+      {
+        "expected": "array",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "finalization",
+          "blockers"
+        ],
+        "message": "Invalid input: expected array, received undefined"
+      },
+      {
+        "expected": "array",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "finalization",
+          "warnings"
+        ],
+        "message": "Invalid input: expected array, received undefined"
+      },
+      {
+        "expected": "array",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "finalization",
+          "nextActions"
+        ],
+        "message": "Invalid input: expected array, received undefined"
+      }
+    ],
+    "error": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"finalization\",\n      \"summary\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  },\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"finalization\",\n      \"conformance\"\n    ],\n    \"message\": \"Invalid input: expected object, received undefined\"\n  },\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"finalization\",\n      \"checks\"\n    ],\n    \"message\": \"Invalid input: expected object, received undefined\"\n  },\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"finalization\",\n      \"preview\"\n    ],\n    \"message\": \"Invalid input: expected object, received undefined\"\n  },\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"finalization\",\n      \"changedPaths\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  },\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"finalization\",\n      \"blockers\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  },\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"finalization\",\n      \"warnings\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  },\n  {\n    \"expected\": \"array\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"finalization\",\n      \"nextActions\"\n    ],\n    \"message\": \"Invalid input: expected array, received undefined\"\n  }\n]"
+  },
+  {
+    "name": "fractional-duration",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1.5
+        }
+      ]
+    },
+    "issues": [
+      {
+        "expected": "int",
+        "format": "safeint",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "durationMs"
+        ],
+        "message": "Invalid input: expected int, received number"
+      }
+    ],
+    "error": "[\n  {\n    \"expected\": \"int\",\n    \"format\": \"safeint\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"durationMs\"\n    ],\n    \"message\": \"Invalid input: expected int, received number\"\n  }\n]"
+  },
+  {
+    "name": "unsafe-integer-duration",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 9007199254740992
+        }
+      ]
+    },
+    "issues": [
+      {
+        "code": "too_big",
+        "maximum": 9007199254740991,
+        "note": "Integers must be within the safe integer range.",
+        "origin": "int",
+        "inclusive": true,
+        "path": [
+          "runs",
+          0,
+          "durationMs"
+        ],
+        "message": "Too big: expected int to be <=9007199254740991"
+      }
+    ],
+    "error": "[\n  {\n    \"code\": \"too_big\",\n    \"maximum\": 9007199254740991,\n    \"note\": \"Integers must be within the safe integer range.\",\n    \"origin\": \"int\",\n    \"inclusive\": true,\n    \"path\": [\n      \"runs\",\n      0,\n      \"durationMs\"\n    ],\n    \"message\": \"Too big: expected int to be <=9007199254740991\"\n  }\n]"
+  },
+  {
+    "name": "invalid-nullable-enum",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1,
+          "reasoningEffort": 42
+        }
+      ]
+    },
+    "issues": [
+      {
+        "expected": "string",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "reasoningEffort"
+        ],
+        "message": "Invalid input: expected string, received number"
+      }
+    ],
+    "error": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"reasoningEffort\"\n    ],\n    \"message\": \"Invalid input: expected string, received number\"\n  }\n]"
+  },
+  {
+    "name": "invalid-root",
+    "kind": "loops",
+    "raw": null,
+    "issues": [
+      {
+        "expected": "object",
+        "code": "invalid_type",
+        "path": [],
+        "message": "Invalid input: expected object, received null"
+      }
+    ],
+    "error": "[\n  {\n    \"expected\": \"object\",\n    \"code\": \"invalid_type\",\n    \"path\": [],\n    \"message\": \"Invalid input: expected object, received null\"\n  }\n]"
+  },
+  {
+    "name": "invalid-nested-array",
+    "kind": "loops",
+    "raw": {
+      "workspaceId": "fixture",
+      "runs": [
+        {
+          "id": "r",
+          "workspaceId": "fixture",
+          "prompt": "Hi",
+          "summary": "done",
+          "status": "completed",
+          "modelId": "model",
+          "fallbackUsed": false,
+          "changedPaths": [],
+          "steps": [],
+          "readiness": {
+            "overallStatus": "warn",
+            "readyForDeveloperReview": false,
+            "readyForZipHandoff": false,
+            "blockingCount": 0,
+            "warningCount": 0
+          },
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 1,
+          "promptContext": {
+            "truncations": [
+              {
+                "section": "s",
+                "removedCount": 1.5,
+                "totalTokens": -1,
+                "budgetTokens": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "issues": [
+      {
+        "expected": "int",
+        "format": "safeint",
+        "code": "invalid_type",
+        "path": [
+          "runs",
+          0,
+          "promptContext",
+          "truncations",
+          0,
+          "removedCount"
+        ],
+        "message": "Invalid input: expected int, received number"
+      },
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 0,
+        "inclusive": true,
+        "path": [
+          "runs",
+          0,
+          "promptContext",
+          "truncations",
+          0,
+          "totalTokens"
+        ],
+        "message": "Too small: expected number to be >=0"
+      }
+    ],
+    "error": "[\n  {\n    \"expected\": \"int\",\n    \"format\": \"safeint\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"runs\",\n      0,\n      \"promptContext\",\n      \"truncations\",\n      0,\n      \"removedCount\"\n    ],\n    \"message\": \"Invalid input: expected int, received number\"\n  },\n  {\n    \"origin\": \"number\",\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"inclusive\": true,\n    \"path\": [\n      \"runs\",\n      0,\n      \"promptContext\",\n      \"truncations\",\n      0,\n      \"totalTokens\"\n    ],\n    \"message\": \"Too small: expected number to be >=0\"\n  }\n]"
+  },
+  {
+    "name": "valid-tool",
+    "kind": "tools",
+    "raw": {
+      "workspaceId": "fixture",
+      "entries": [
+        {
+          "id": "t",
+          "workspaceId": "fixture",
+          "toolName": "read_file",
+          "status": "success",
+          "summary": "read",
+          "writeAccess": false,
+          "changedPaths": [],
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 0
+        },
+        {
+          "toolName": "retired_tool"
+        }
+      ]
+    },
+    "normalized": {
+      "workspaceId": "fixture",
+      "entries": [
+        {
+          "id": "t",
+          "workspaceId": "fixture",
+          "toolName": "read_file",
+          "status": "success",
+          "summary": "read",
+          "writeAccess": false,
+          "changedPaths": [],
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "2026-10-28T00:00:00.000Z",
+          "durationMs": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "invalid-tool-time",
+    "kind": "tools",
+    "raw": {
+      "workspaceId": "fixture",
+      "entries": [
+        {
+          "id": "t",
+          "workspaceId": "fixture",
+          "toolName": "read_file",
+          "status": "success",
+          "summary": "read",
+          "writeAccess": false,
+          "changedPaths": [],
+          "startedAt": "2026-10-28T00:00:00.000Z",
+          "completedAt": "bad",
+          "durationMs": 0
+        }
+      ]
+    },
+    "issues": [
+      {
+        "origin": "string",
+        "code": "invalid_format",
+        "format": "datetime",
+        "pattern": "/^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$/",
+        "path": [
+          "entries",
+          0,
+          "completedAt"
+        ],
+        "message": "Invalid ISO datetime"
+      }
+    ],
+    "error": "[\n  {\n    \"origin\": \"string\",\n    \"code\": \"invalid_format\",\n    \"format\": \"datetime\",\n    \"pattern\": \"/^(?:(?:\\\\d\\\\d[2468][048]|\\\\d\\\\d[13579][26]|\\\\d\\\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\\\d|30)|(?:02)-(?:0[1-9]|1\\\\d|2[0-8])))T(?:(?:[01]\\\\d|2[0-3]):[0-5]\\\\d:[0-5]\\\\d(?:\\\\.\\\\d+)?(?:Z))$/\",\n    \"path\": [\n      \"entries\",\n      0,\n      \"completedAt\"\n    ],\n    \"message\": \"Invalid ISO datetime\"\n  }\n]"
+  },
+  {
+    "name": "invalid-activity-nested-change",
+    "kind": "activity",
+    "raw": {
+      "workspaceId": "fixture",
+      "entries": [
+        {
+          "id": "a",
+          "workspaceId": "fixture",
+          "source": "file_save",
+          "actor": "user",
+          "summary": "saved",
+          "fileChanges": [
+            {
+              "path": "x",
+              "changeType": "invented"
+            }
+          ],
+          "turnId": null,
+          "createdAt": "2026-10-28T00:00:00.000Z"
+        }
+      ]
+    },
+    "issues": [
+      {
+        "code": "invalid_value",
+        "values": [
+          "created",
+          "updated",
+          "deleted",
+          "noop"
+        ],
+        "path": [
+          "entries",
+          0,
+          "fileChanges",
+          0,
+          "changeType"
+        ],
+        "message": "Invalid option: expected one of \"created\"|\"updated\"|\"deleted\"|\"noop\""
+      },
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "path": [
+          "entries",
+          0,
+          "fileChanges",
+          0,
+          "previousLineCount"
+        ],
+        "message": "Invalid input: expected number, received undefined"
+      },
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "path": [
+          "entries",
+          0,
+          "fileChanges",
+          0,
+          "nextLineCount"
+        ],
+        "message": "Invalid input: expected number, received undefined"
+      },
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "path": [
+          "entries",
+          0,
+          "fileChanges",
+          0,
+          "lineDelta"
+        ],
+        "message": "Invalid input: expected number, received undefined"
+      }
+    ],
+    "error": "[\n  {\n    \"code\": \"invalid_value\",\n    \"values\": [\n      \"created\",\n      \"updated\",\n      \"deleted\",\n      \"noop\"\n    ],\n    \"path\": [\n      \"entries\",\n      0,\n      \"fileChanges\",\n      0,\n      \"changeType\"\n    ],\n    \"message\": \"Invalid option: expected one of \\\"created\\\"|\\\"updated\\\"|\\\"deleted\\\"|\\\"noop\\\"\"\n  },\n  {\n    \"expected\": \"number\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"entries\",\n      0,\n      \"fileChanges\",\n      0,\n      \"previousLineCount\"\n    ],\n    \"message\": \"Invalid input: expected number, received undefined\"\n  },\n  {\n    \"expected\": \"number\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"entries\",\n      0,\n      \"fileChanges\",\n      0,\n      \"nextLineCount\"\n    ],\n    \"message\": \"Invalid input: expected number, received undefined\"\n  },\n  {\n    \"expected\": \"number\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"entries\",\n      0,\n      \"fileChanges\",\n      0,\n      \"lineDelta\"\n    ],\n    \"message\": \"Invalid input: expected number, received undefined\"\n  }\n]"
+  }
+]

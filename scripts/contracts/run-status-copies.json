@@ -1,0 +1,36 @@
+{
+  "_": "P04: hand-written TypeScript lists of run statuses that were reviewed and kept, each with its reason. A new list fails scripts/contracts/run-status-copies.mjs; read lib/agent/codevalancheAgentRunStatusTable.ts or the generated type instead. The list may only shrink.",
+  "stateClientOnly": [],
+  "files": [
+    {
+      "file": "lib/agent/codevalancheAgentRunTransitions.ts",
+      "why": "The client transition table. Its keys are typed by the generated CodevalancheAgentRunStatus (satisfies), checked against RunStatus here, and every row is compared with Rust RunStatus::allowed_next by tests/p10_run_status_transitions.rs."
+    }
+  ],
+  "lists": [
+    {
+      "file": "app/studio/_components/codevalancheResponseTimelineRunFolder.ts",
+      "kind": "array",
+      "members": ["running", "running_external_agent", "waiting_remote_approval"],
+      "why": "A display question no table column answers: the run folder line shows while a run works or waits on a remote approval, not at a question gate. Reads the engine verdict through readCodevalancheAgentStudioDisplayStatus first."
+    },
+    {
+      "file": "lib/agent/codevalancheAgentApiRuntime.ts",
+      "kind": "array",
+      "members": ["running", "waiting_approval", "cancel_requested"],
+      "why": "Node engine (motor-node), leaving with it. The statuses whose worker may have died and must be asked about; the native engine decides this in Rust."
+    },
+    {
+      "file": "lib/agent/codevalancheAgentRunOwner.ts",
+      "kind": "array",
+      "members": ["running", "waiting_approval", "cancel_requested"],
+      "why": "Node engine (motor-node), leaving with it. Same rule as codevalancheAgentApiRuntime.ts."
+    },
+    {
+      "file": "lib/companion/companionPetMood.ts",
+      "kind": "union",
+      "members": ["running", "running_external_agent", "waiting_approval", "finished", "failed", "cancelled", "idle"],
+      "why": "Not a run model: the pet's own reduced input, the OUTPUT of mapCompanionRunStatus, which reads every run status through the status table."
+    }
+  ]
+}

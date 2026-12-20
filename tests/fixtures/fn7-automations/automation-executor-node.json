@@ -1,0 +1,1897 @@
+{
+  "prompts": [
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "schedule",
+        "firedAtIso": "2026-11-03T08:00:00.123Z",
+        "scheduledForIso": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 1
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "Check the build.\n\n[Codevalanche automation: Wake reason: schedule; scheduled for 2026-11-03T08:00:00.000Z; fired at 2026-11-03T08:00:00.123Z; attempt 1 of 1]"
+    },
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "schedule",
+        "firedAtIso": "2026-11-03T08:00:00.123Z",
+        "scheduledForIso": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 1
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "Check the build."
+    },
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "catch_up",
+        "firedAtIso": "2026-11-03T08:05:00.000Z",
+        "scheduledForIso": "2026-11-03T07:00:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 3
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "Check the build.\n\n[Codevalanche automation: Wake reason: catch_up; scheduled for 2026-11-03T07:00:00.000Z; fired at 2026-11-03T08:05:00.000Z; attempt 1 of 3]"
+    },
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "catch_up",
+        "firedAtIso": "2026-11-03T08:05:00.000Z",
+        "scheduledForIso": "2026-11-03T07:00:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 3
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "Check the build."
+    },
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "retry",
+        "firedAtIso": "2026-11-03T08:06:00.000Z",
+        "attempt": 2,
+        "maxAttempts": 3
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "Check the build.\n\n[Codevalanche automation: Wake reason: retry; fired at 2026-11-03T08:06:00.000Z; attempt 2 of 3]"
+    },
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "retry",
+        "firedAtIso": "2026-11-03T08:06:00.000Z",
+        "attempt": 2,
+        "maxAttempts": 3
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "Check the build."
+    },
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "manual",
+        "firedAtIso": "2026-11-03T08:07:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 0
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "Check the build.\n\n[Codevalanche automation: Wake reason: manual; fired at 2026-11-03T08:07:00.000Z]"
+    },
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "manual",
+        "firedAtIso": "2026-11-03T08:07:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 0
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "Check the build."
+    },
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "manual",
+        "firedAtIso": "2026-11-03T08:07:00.000Z"
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "Check the build.\n\n[Codevalanche automation: Wake reason: manual; fired at 2026-11-03T08:07:00.000Z]"
+    },
+    {
+      "instructions": "Check the build.",
+      "wakeReason": {
+        "triggerFired": "manual",
+        "firedAtIso": "2026-11-03T08:07:00.000Z"
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "Check the build."
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "schedule",
+        "firedAtIso": "2026-11-03T08:00:00.123Z",
+        "scheduledForIso": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 1
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "  Multi\nline — ünïcode  \n\n\n[Codevalanche automation: Wake reason: schedule; scheduled for 2026-11-03T08:00:00.000Z; fired at 2026-11-03T08:00:00.123Z; attempt 1 of 1]"
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "schedule",
+        "firedAtIso": "2026-11-03T08:00:00.123Z",
+        "scheduledForIso": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 1
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "  Multi\nline — ünïcode  \n"
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "catch_up",
+        "firedAtIso": "2026-11-03T08:05:00.000Z",
+        "scheduledForIso": "2026-11-03T07:00:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 3
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "  Multi\nline — ünïcode  \n\n\n[Codevalanche automation: Wake reason: catch_up; scheduled for 2026-11-03T07:00:00.000Z; fired at 2026-11-03T08:05:00.000Z; attempt 1 of 3]"
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "catch_up",
+        "firedAtIso": "2026-11-03T08:05:00.000Z",
+        "scheduledForIso": "2026-11-03T07:00:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 3
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "  Multi\nline — ünïcode  \n"
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "retry",
+        "firedAtIso": "2026-11-03T08:06:00.000Z",
+        "attempt": 2,
+        "maxAttempts": 3
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "  Multi\nline — ünïcode  \n\n\n[Codevalanche automation: Wake reason: retry; fired at 2026-11-03T08:06:00.000Z; attempt 2 of 3]"
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "retry",
+        "firedAtIso": "2026-11-03T08:06:00.000Z",
+        "attempt": 2,
+        "maxAttempts": 3
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "  Multi\nline — ünïcode  \n"
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "manual",
+        "firedAtIso": "2026-11-03T08:07:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 0
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "  Multi\nline — ünïcode  \n\n\n[Codevalanche automation: Wake reason: manual; fired at 2026-11-03T08:07:00.000Z]"
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "manual",
+        "firedAtIso": "2026-11-03T08:07:00.000Z",
+        "attempt": 1,
+        "maxAttempts": 0
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "  Multi\nline — ünïcode  \n"
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "manual",
+        "firedAtIso": "2026-11-03T08:07:00.000Z"
+      },
+      "wakeToolDisabled": false,
+      "modelPrompt": "  Multi\nline — ünïcode  \n\n\n[Codevalanche automation: Wake reason: manual; fired at 2026-11-03T08:07:00.000Z]"
+    },
+    {
+      "instructions": "  Multi\nline — ünïcode  \n",
+      "wakeReason": {
+        "triggerFired": "manual",
+        "firedAtIso": "2026-11-03T08:07:00.000Z"
+      },
+      "wakeToolDisabled": true,
+      "modelPrompt": "  Multi\nline — ünïcode  \n"
+    }
+  ],
+  "bindings": [
+    {
+      "input": {
+        "modelId": "auto",
+        "connectionId": "conn",
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "code": "automation_model_unqualified",
+        "message": "Automation model \"auto\" does not name a qualified driver."
+      }
+    },
+    {
+      "input": {
+        "modelId": "gpt-5",
+        "connectionId": "conn",
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "code": "automation_model_unqualified",
+        "message": "Automation model \"gpt-5\" does not name a qualified driver."
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:",
+        "connectionId": "conn",
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "code": "automation_model_unqualified",
+        "message": "Automation model \"openai:\" does not name a qualified driver."
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": null,
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        },
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "openai:gpt-5.1-codex",
+            "source": "manual",
+            "modelChoice": {
+              "connectionId": "openai",
+              "driverId": "openai",
+              "modelId": "gpt-5.1-codex",
+              "harnessId": "codex"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": "  ",
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        },
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "openai:gpt-5.1-codex",
+            "source": "manual",
+            "modelChoice": {
+              "connectionId": "openai",
+              "driverId": "openai",
+              "modelId": "gpt-5.1-codex",
+              "harnessId": "codex"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": "conn_openai",
+        "harnessId": null,
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        },
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "openai:gpt-5.1-codex",
+            "source": "manual",
+            "modelChoice": {
+              "connectionId": "conn_openai",
+              "driverId": "openai",
+              "modelId": "gpt-5.1-codex",
+              "harnessId": "codex"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": "conn_openai",
+        "harnessId": "claude-code",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "code": "automation_harness_binding_unavailable",
+        "message": "This automation does not name an exact supported native harness. Edit it and reselect the model."
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": "conn_openai",
+        "harnessId": "codex",
+        "reasoningEffort": " ",
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "code": "automation_reasoning_binding_unavailable",
+        "message": "This automation has an invalid reasoning binding. Edit it and reselect the model."
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": "conn_openai",
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "nativePermission": null
+      },
+      "result": {
+        "ok": false,
+        "code": "automation_native_permission_required",
+        "message": "Select and save a native permission profile, then start a new run. Retries retain the original run's profile."
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": " conn_openai ",
+        "harnessId": " codex ",
+        "reasoningEffort": " high ",
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        },
+        "harnessId": "codex",
+        "reasoningEffort": "high",
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "openai:gpt-5.1-codex",
+            "source": "manual",
+            "reasoningEffort": "high",
+            "modelChoice": {
+              "connectionId": "conn_openai",
+              "driverId": "openai",
+              "modelId": "gpt-5.1-codex",
+              "harnessId": "codex"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": "conn_openai",
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        },
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "openai:gpt-5.1-codex",
+            "source": "manual",
+            "modelChoice": {
+              "connectionId": "conn_openai",
+              "driverId": "openai",
+              "modelId": "gpt-5.1-codex",
+              "harnessId": "codex"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "codex:gpt-5.1-codex",
+        "connectionId": "conn_codex",
+        "harnessId": "codex",
+        "reasoningEffort": "medium",
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        },
+        "harnessId": "codex",
+        "reasoningEffort": "medium",
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "codex:gpt-5.1-codex",
+            "source": "manual",
+            "reasoningEffort": "medium",
+            "modelChoice": {
+              "connectionId": "conn_codex",
+              "driverId": "codex",
+              "modelId": "gpt-5.1-codex",
+              "harnessId": "codex"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "connectionId": "conn_claude",
+        "harnessId": "claude-code",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "claude-code",
+          "value": "default",
+          "native": {
+            "permissionMode": "default"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "claude-code",
+          "value": "default",
+          "native": {
+            "permissionMode": "default"
+          }
+        },
+        "harnessId": "claude-code",
+        "reasoningEffort": null,
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "anthropic-cli:claude-sonnet-4-5",
+            "source": "manual",
+            "modelChoice": {
+              "connectionId": "conn_claude",
+              "driverId": "anthropic-cli",
+              "modelId": "claude-sonnet-4-5",
+              "harnessId": "claude-code"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "anthropic:claude-opus-4-1",
+        "connectionId": "conn_anthropic",
+        "harnessId": "claude-code",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "claude-code",
+          "value": "default",
+          "native": {
+            "permissionMode": "default"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "claude-code",
+          "value": "default",
+          "native": {
+            "permissionMode": "default"
+          }
+        },
+        "harnessId": "claude-code",
+        "reasoningEffort": null,
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "anthropic:claude-opus-4-1",
+            "source": "manual",
+            "modelChoice": {
+              "connectionId": "conn_anthropic",
+              "driverId": "anthropic",
+              "modelId": "claude-opus-4-1",
+              "harnessId": "claude-code"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "gemini:gemini-3.1-pro",
+        "connectionId": "conn_gemini",
+        "harnessId": "gemini-cli",
+        "reasoningEffort": null,
+        "nativePermission": null
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": null,
+        "harnessId": "gemini-cli",
+        "reasoningEffort": null,
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "gemini:gemini-3.1-pro",
+            "source": "manual",
+            "modelChoice": {
+              "connectionId": "conn_gemini",
+              "driverId": "gemini",
+              "modelId": "gemini-3.1-pro",
+              "harnessId": "gemini-cli"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "anthropic-cli:claude-sonnet-4-5",
+        "connectionId": "conn_claude",
+        "harnessId": "claude-code",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":read-only"
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "code": "automation_native_permission_required",
+        "message": "Select and save a native permission profile, then start a new run. Retries retain the original run's profile."
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": "conn_openai",
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": "codevalanche:harness-default",
+          "native": {
+            "permissions": "codevalanche:harness-default"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": "codevalanche:harness-default",
+          "native": {
+            "permissions": "codevalanche:harness-default"
+          }
+        },
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "openai:gpt-5.1-codex",
+            "source": "manual",
+            "modelChoice": {
+              "connectionId": "conn_openai",
+              "driverId": "openai",
+              "modelId": "gpt-5.1-codex",
+              "harnessId": "codex"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "modelId": "openai:gpt-5.1-codex",
+        "connectionId": "conn_openai",
+        "harnessId": "codex",
+        "reasoningEffort": null,
+        "nativePermission": {
+          "contractId": "codex",
+          "value": ":read-only",
+          "native": {
+            "permissions": ":workspace"
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "code": "automation_native_permission_required",
+        "message": "Select and save a native permission profile, then start a new run. Retries retain the original run's profile."
+      }
+    },
+    {
+      "input": {
+        "modelId": "gemini:gemini-3.1-pro",
+        "connectionId": "conn_gemini",
+        "harnessId": "gemini-cli",
+        "reasoningEffort": "low",
+        "nativePermission": {
+          "contractId": "gemini-cli",
+          "value": "plan",
+          "native": {
+            "approvalMode": "plan"
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "nativePermission": {
+          "contractId": "gemini-cli",
+          "value": "plan",
+          "native": {
+            "approvalMode": "plan"
+          }
+        },
+        "harnessId": "gemini-cli",
+        "reasoningEffort": "low",
+        "payload": {
+          "action": "start_run",
+          "acceptedPrompt": "Check the build.",
+          "workspace": {
+            "id": "cws_oracle",
+            "rootRef": "local:/fixture/project",
+            "conversationId": "cwc_oracle"
+          },
+          "goal": null,
+          "engine": {
+            "selectedModelId": "gemini:gemini-3.1-pro",
+            "source": "manual",
+            "reasoningEffort": "low",
+            "modelChoice": {
+              "connectionId": "conn_gemini",
+              "driverId": "gemini",
+              "modelId": "gemini-3.1-pro",
+              "harnessId": "gemini-cli"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "settled": [
+    {
+      "name": "finished with an answer",
+      "state": {
+        "runId": "run_1",
+        "status": "finished",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "output": {
+              "assistantMessage": "All green.",
+              "worktreePath": "/fixture/project"
+            }
+          }
+        ],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "All green.",
+        "ok": true,
+        "status": "completed",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "success",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "All green."
+      },
+      "fallbackBody": "All green."
+    },
+    {
+      "name": "finished blank answer",
+      "state": {
+        "runId": "run_1",
+        "status": "finished",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "output": {
+              "assistantMessage": "   "
+            }
+          }
+        ],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "   ",
+        "ok": true,
+        "status": "completed",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "no_findings",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1"
+      },
+      "fallbackBody": "The automation run finished without findings."
+    },
+    {
+      "name": "finished without a call",
+      "state": {
+        "runId": "run_1",
+        "status": "finished",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": true,
+        "status": "completed",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "no_findings",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1"
+      },
+      "fallbackBody": "The automation run finished without findings."
+    },
+    {
+      "name": "finished, diff already recorded",
+      "state": {
+        "runId": "run_1",
+        "status": "finished",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "output": {
+              "assistantMessage": "I changed the README.",
+              "worktreePath": "/fixture/project",
+              "diffArtifact": {
+                "artifactId": "diff_external_agent",
+                "format": "unified_diff",
+                "content": "--- a\n+++ b\n"
+              }
+            }
+          }
+        ],
+        "externalDiffDecisions": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "decision": "applied"
+          }
+        ],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "I changed the README.",
+        "ok": true,
+        "status": "completed",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "success",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "I changed the README."
+      },
+      "fallbackBody": "I changed the README."
+    },
+    {
+      "name": "external diff ready",
+      "state": {
+        "runId": "run_1",
+        "status": "external_diff_ready",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "output": {
+              "assistantMessage": "I changed the README.",
+              "worktreePath": "/fixture/project",
+              "diffArtifact": {
+                "artifactId": "diff_external_agent",
+                "format": "unified_diff",
+                "content": "--- a\n+++ b\n"
+              }
+            }
+          }
+        ],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "I changed the README.",
+        "ok": true,
+        "status": "pending_diff",
+        "pendingDiff": {
+          "toolCallId": "automation_external_run_1",
+          "approvalId": "external_diff_automation_external_run_1",
+          "artifactId": "diff_external_agent",
+          "worktreePath": "/fixture/project",
+          "capabilityId": "external_agent.run"
+        }
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "waiting_review",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "I changed the README.",
+        "pendingDiffApprovalId": "external_diff_automation_external_run_1",
+        "worktreePath": "/fixture/project"
+      },
+      "fallbackBody": "I changed the README."
+    },
+    {
+      "name": "finished, blank diff",
+      "state": {
+        "runId": "run_1",
+        "status": "finished",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "output": {
+              "assistantMessage": "I changed the README.",
+              "worktreePath": "/fixture/project",
+              "diffArtifact": {
+                "artifactId": "diff_external_agent",
+                "format": "unified_diff",
+                "content": "   \n"
+              }
+            }
+          }
+        ],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "I changed the README.",
+        "ok": true,
+        "status": "completed",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "success",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "I changed the README."
+      },
+      "fallbackBody": "I changed the README."
+    },
+    {
+      "name": "failed with reason and native detail",
+      "state": {
+        "runId": "run_1",
+        "status": "failed",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "failed",
+            "output": null,
+            "error": {
+              "code": "x",
+              "message": "codex exited: OPENAI_API_KEY=sk-abcdefghijklmnop failed"
+            }
+          }
+        ],
+        "externalDiffDecisions": [],
+        "failedReason": "native_harness_exit"
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "failed",
+        "pendingDiff": null,
+        "error": "native_harness_exit: codex exited: OPENAI_API_KEY=[REDACTED] failed"
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "error": "native_harness_exit: codex exited: OPENAI_API_KEY=[REDACTED] failed"
+      },
+      "fallbackBody": "The automation run failed: native_harness_exit: codex exited: OPENAI_API_KEY=[REDACTED] failed."
+    },
+    {
+      "name": "failed, no reason, turn error",
+      "state": {
+        "runId": "run_1",
+        "status": "failed",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "turnError": "quota_unavailable",
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "failed",
+        "pendingDiff": null,
+        "error": "quota_unavailable"
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "error": "quota_unavailable"
+      },
+      "fallbackBody": "The automation run failed: quota_unavailable."
+    },
+    {
+      "name": "failed, nothing",
+      "state": {
+        "runId": "run_1",
+        "status": "failed",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "failed",
+        "pendingDiff": null,
+        "error": "automation_hosted_run_failed"
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "error": "automation_hosted_run_failed"
+      },
+      "fallbackBody": "The automation run failed: automation_hosted_run_failed."
+    },
+    {
+      "name": "failed, resolved call",
+      "state": {
+        "runId": "run_1",
+        "status": "failed",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "output": {
+              "assistantMessage": "partial"
+            }
+          }
+        ],
+        "externalDiffDecisions": [],
+        "failedReason": "run_failed_before_tool_start"
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "partial",
+        "ok": false,
+        "status": "failed",
+        "pendingDiff": null,
+        "error": "run_failed_before_tool_start"
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "partial",
+        "error": "run_failed_before_tool_start"
+      },
+      "fallbackBody": "partial"
+    },
+    {
+      "name": "failed, long detail",
+      "state": {
+        "runId": "run_1",
+        "status": "failed",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "failed",
+            "output": null,
+            "error": {
+              "message": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+            }
+          }
+        ],
+        "externalDiffDecisions": [],
+        "failedReason": "x"
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "failed",
+        "pendingDiff": null,
+        "error": "x: ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "error": "x: ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "fallbackBody": "The automation run failed: x: ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé."
+    },
+    {
+      "name": "cancelled",
+      "state": {
+        "runId": "run_1",
+        "status": "cancelled",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "output": {
+              "assistantMessage": "stopped midway"
+            }
+          }
+        ],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "stopped midway",
+        "ok": false,
+        "status": "cancelled",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "canceled",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "Canceled before the run finished.",
+        "canceledAt": "2026-11-03T08:10:00.000Z"
+      },
+      "fallbackBody": "Canceled before the run finished."
+    },
+    {
+      "name": "cancel requested",
+      "state": {
+        "runId": "run_1",
+        "status": "cancel_requested",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "cancelled",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "canceled",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "canceledAt": "2026-11-03T08:10:00.000Z",
+        "summary": "Canceled before the run finished."
+      },
+      "fallbackBody": "Canceled before the run finished."
+    },
+    {
+      "name": "waiting approval",
+      "state": {
+        "runId": "run_1",
+        "status": "waiting_approval",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "waiting_approval",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "waiting_review",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "Proposed a change. The diff is waiting for your review."
+      },
+      "fallbackBody": "Proposed a change. The diff is waiting for your review."
+    },
+    {
+      "name": "waiting remote approval",
+      "state": {
+        "runId": "run_1",
+        "status": "waiting_remote_approval",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "waiting_approval",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "waiting_review",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "Proposed a change. The diff is waiting for your review."
+      },
+      "fallbackBody": "Proposed a change. The diff is waiting for your review."
+    },
+    {
+      "name": "waiting user input",
+      "state": {
+        "runId": "run_1",
+        "status": "waiting_user_input",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "waiting_approval",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "waiting_review",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "Proposed a change. The diff is waiting for your review."
+      },
+      "fallbackBody": "Proposed a change. The diff is waiting for your review."
+    },
+    {
+      "name": "running",
+      "state": {
+        "runId": "run_1",
+        "status": "running",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "failed",
+        "pendingDiff": null,
+        "error": "automation_hosted_run_unsettled:running"
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "error": "automation_hosted_run_unsettled:running"
+      },
+      "fallbackBody": "The automation run failed: automation_hosted_run_unsettled:running."
+    },
+    {
+      "name": "running external agent",
+      "state": {
+        "runId": "run_1",
+        "status": "running_external_agent",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "failed",
+        "pendingDiff": null,
+        "error": "automation_hosted_run_unsettled:running_external_agent"
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "error": "automation_hosted_run_unsettled:running_external_agent"
+      },
+      "fallbackBody": "The automation run failed: automation_hosted_run_unsettled:running_external_agent."
+    },
+    {
+      "name": "interrupted",
+      "state": {
+        "runId": "run_1",
+        "status": "interrupted",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "failed",
+        "pendingDiff": null,
+        "error": "automation_hosted_run_unsettled:interrupted"
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "error": "automation_hosted_run_unsettled:interrupted"
+      },
+      "fallbackBody": "The automation run failed: automation_hosted_run_unsettled:interrupted."
+    },
+    {
+      "name": "idle",
+      "state": {
+        "runId": "run_1",
+        "status": "idle",
+        "toolCalls": [],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "",
+        "ok": false,
+        "status": "failed",
+        "pendingDiff": null,
+        "error": "automation_hosted_run_unsettled:idle"
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "error": "automation_hosted_run_unsettled:idle"
+      },
+      "fallbackBody": "The automation run failed: automation_hosted_run_unsettled:idle."
+    },
+    {
+      "name": "last of two calls",
+      "state": {
+        "runId": "run_1",
+        "status": "finished",
+        "toolCalls": [
+          {
+            "toolCallId": "automation_external_run_1",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "output": {
+              "assistantMessage": "first"
+            }
+          },
+          {
+            "toolCallId": "automation_external_run_2",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "status": "resolved",
+            "output": {
+              "assistantMessage": "second"
+            }
+          }
+        ],
+        "externalDiffDecisions": [],
+        "failedReason": null
+      },
+      "result": {
+        "runId": "run_1",
+        "iterations": 1,
+        "finalText": "second",
+        "ok": true,
+        "status": "completed",
+        "pendingDiff": null
+      },
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "success",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "agentRunId": "run_1",
+        "summary": "second"
+      },
+      "fallbackBody": "second"
+    }
+  ],
+  "thrown": [
+    {
+      "message": "codevalanche_desktop_automation_hosted_run_start_refused:native_run_binding_mismatch",
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "error": "codevalanche_desktop_automation_hosted_run_start_refused:native_run_binding_mismatch"
+      },
+      "fallbackBody": "The automation run failed: codevalanche_desktop_automation_hosted_run_start_refused:native_run_binding_mismatch."
+    },
+    {
+      "message": "codevalanche_desktop_automation_hosted_run_dispatch_refused:OPENAI_API_KEY=sk-abcdefghijklmnop rejected",
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "error": "codevalanche_desktop_automation_hosted_run_dispatch_refused:OPENAI_API_KEY=[REDACTED] rejected"
+      },
+      "fallbackBody": "The automation run failed: codevalanche_desktop_automation_hosted_run_dispatch_refused:OPENAI_API_KEY=[REDACTED] rejected."
+    },
+    {
+      "message": "codevalanche_desktop_automation_hosted_run_start_refused:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "error": "codevalanche_desktop_automation_hosted_run_start_refused:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "fallbackBody": "The automation run failed: codevalanche_desktop_automation_hosted_run_start_refused:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx."
+    },
+    {
+      "message": "codevalanche_desktop_automation_hosted_run_automation_harness_binding_unavailable:This automation does not name an exact supported native harness. Edit it and reselect the model.",
+      "row": {
+        "runId": "arun_1",
+        "automationId": "auto_1",
+        "conversationId": "cwc_1",
+        "triggerFired": "schedule",
+        "startedAt": "2026-11-03T08:00:00.000Z",
+        "outcome": "failed",
+        "mode": "local",
+        "findings": [],
+        "changedPaths": [],
+        "scheduledFor": "2026-11-03T08:00:00.000Z",
+        "attempt": 1,
+        "rootRunId": "arun_1",
+        "finishedAt": "2026-11-03T08:10:00.000Z",
+        "error": "codevalanche_desktop_automation_hosted_run_automation_harness_binding_unavailable:This automation does not name an exact supported native harness. Edit it and reselect the model."
+      },
+      "fallbackBody": "The automation run failed: codevalanche_desktop_automation_hosted_run_automation_harness_binding_unavailable:This automation does not name an exact supported native harness. Edit it and reselect the model.."
+    }
+  ],
+  "runningRow": {
+    "runId": "arun_1",
+    "automationId": "auto_1",
+    "conversationId": "cwc_1",
+    "triggerFired": "schedule",
+    "startedAt": "2026-11-03T08:00:00.000Z",
+    "outcome": "running",
+    "mode": "local",
+    "findings": [],
+    "changedPaths": [],
+    "scheduledFor": "2026-11-03T08:00:00.000Z",
+    "attempt": 1,
+    "rootRunId": "arun_1"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "finished": { "title": "Run finished", "status": "completed", "event": "run.finished", "tone": "info", "detail": "none" },
+  "cancel_requested": { "title": "Cancel requested", "status": "blocked", "event": "run.cancel.requested", "tone": "warning", "detail": "reason" },
+  "cancelled": { "title": "Run cancelled", "status": "failed", "event": "run.cancelled", "tone": "warning", "detail": "reason" },
+  "failed": { "title": "Run failed", "status": "failed", "event": "run.failed", "tone": "error", "detail": "error" },
+  "interrupted": { "title": "Run interrupted", "status": "warning" }
+}

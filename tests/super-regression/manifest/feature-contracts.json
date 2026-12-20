@@ -1,0 +1,1007 @@
+{
+  "schema": "codevalanche.feature-contracts@1",
+  "inventorySource": "scripts/codevalanche-product-test-inventory.mjs",
+  "variantRule": "References and levels describe source-defined capabilities, not execution success. Eligibility comes from current listed source declarations, exact platform/driver/harness/model/account scope and required capability; unknown/unsupported refuses. Current Windows/Codex observations never qualify all variants. Protection/readiness must be derived externally from current source/environment/artifact evidence. Contract changes increment contractVersion and require independent review.",
+  "variantSources": {
+    "harness": "lib/ai/codevalancheHarnessRegistry.ts",
+    "providerCapabilities": "lib/ai/codevalancheProviderCapabilityRegistry.ts"
+  },
+  "commonLimits": {
+    "physical": "Source-defined unit/seam/mounted/conditional-native refs are not executed installed or physical proof; require current source/environment/artifact-bound release evidence.",
+    "auth": "Controlled auth/transport/database/device ports do not establish live identity, RLS, subscription or physical pairing; exact actor/account/grant remains mandatory.",
+    "platform": "Eligibility follows current owner/native guards and, for owner-and-harness, harness compatibility/availability. A host sample never qualifies another OS.",
+    "provider": "owner-control is provider-independent control scope, not external authentication/delivery. declared-runtime requires exact binding plus current granted capability/adapter; unknown/unsupported refuses."
+  },
+  "automaticSourceScope": {
+    "id": "windows-automatic-source@1",
+    "platform": "win32",
+    "purpose": "Automatic Windows source and local/rehearsal checks only; full-release/native acceptance rejects this scope. Literal live flag 1 is enabled; absent or other values are disabled. Refuse enabled flags before physical execution; never disable a configured check.",
+    "deferredExistingCases": [
+      {
+        "scenarioId": "CF19-windows-live-deferred",
+        "file": "tests/contracts/codevalanche-computer-use-live-contract.test.mts",
+        "nameSha256": "9b6aa3a42150072270b4e472fabfe89c67294885b0bb0d464b52f866a2c5eb8a",
+        "skipReasonSha256": "3cd37fb4b6b7741e49078d4a63932185ca74a4115a5ca881040d6fb08f13f38d",
+        "sourceSha256": "66e077b581dbafbb9736eb40138c8390fa8f99413534623cfaa20772fb91856c",
+        "requiredDisabledLiveFlag": "CODEVALANCHE_RUN_COMPUTER_USE_LIVE"
+      },
+      {
+        "scenarioId": "CF19-macos-deferred",
+        "file": "tests/contracts/codevalanche-computer-use-live-contract.test.mts",
+        "nameSha256": "d1b215bf2a3db8f328b624cd33e88e70a7794654b48e74b699428b45f1052e64",
+        "skipReasonSha256": "0bdd99e5034623a9d68097991726dbc8b5cb98322ec9eea12d2e334ebfa6ccb5",
+        "sourceSha256": "66e077b581dbafbb9736eb40138c8390fa8f99413534623cfaa20772fb91856c",
+        "requiredDisabledLiveFlag": null
+      },
+      {
+        "scenarioId": "CF08-installed-live-deferred",
+        "file": "tests/updates/codevalanche-user-browser-installed-acceptance.test.mts",
+        "nameSha256": "7316e4df8596a4ee4194ee0c9b3de6fddf3d28fb100f4a69b2a1670a8be414e9",
+        "skipReasonSha256": "6913b863324fe01451cfa408a0df8e470e42a25ba6e34f678a3cf086d154099b",
+        "sourceSha256": "8c992a951fc97132b3b68889a6c155230a78b1c42542d1801ee73593cb3088c2",
+        "requiredDisabledLiveFlag": "CODEVALANCHE_RUN_USER_BROWSER_INSTALLED_ACCEPTANCE"
+      }
+    ]
+  },
+  "contracts": [
+    {
+      "id": "CF01",
+      "name": "Identity and accounts",
+      "owner": "lib/codevalanche/accounts/accountSessionAuthorization.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "lib/codevalanche/accounts/accountSessionAuthorization.ts",
+        "app/_components/LoginModal.tsx"
+      ],
+      "states": [
+        "guest",
+        "sign-in pending",
+        "authorized",
+        "revoked",
+        "adopting",
+        "erased"
+      ],
+      "invariants": [
+        "Exact tenant membership authorizes each operation.",
+        "Adoption journals moved data; unrelated project bytes stay intact."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF01-guest-shell",
+          "test": "tests/localization/codevalanche-accounts-login-modal-locale-mounted.test.mts",
+          "level": "browser",
+          "scope": "Mounted Chromium; session/shell ports."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Live identity/RLS, tenant rotation and installed restart.",
+        "Adoption hashes and reviewed erasure authorization."
+      ],
+      "limits": {
+        "physical": "Installed profile/restart",
+        "auth": "Live IdP and RLS",
+        "platform": "Configured account host",
+        "provider": "Harness auth separate"
+      }
+    },
+    {
+      "id": "CF02",
+      "name": "Providers, models and native selection",
+      "owner": "app/studio/_components/containers/agentChatModelSelectionActions.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "app/studio/_components/containers/agentChatModelSelectionActions.ts",
+        "app/studio/_components/CodevalancheStudioModelPicker.tsx"
+      ],
+      "states": [
+        "discovery pending",
+        "selected",
+        "auth pending",
+        "ready",
+        "unsupported",
+        "stale"
+      ],
+      "invariants": [
+        "Exact connection/driver/harness/model/permission reaches admission.",
+        "Unknown or rotated authority refuses; no substituted runtime."
+      ],
+      "supportedPlatforms": "owner-and-harness",
+      "supportedProviders": "declared-runtime",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF02-picker",
+          "test": "tests/localization/codevalanche-studio-model-picker-account-mounted.test.mts",
+          "level": "browser",
+          "scope": "Mounted Chromium picker."
+        },
+        {
+          "scenarioId": "CF02-peer-identity",
+          "test": "tests/codevalanche-provider-peer-connections.test.mts",
+          "level": "unit",
+          "scope": "Peer rules; no live auth."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Real receipt proves exact selected binding through rotation.",
+        "Changed-runtime smoke for each declared binding."
+      ],
+      "limits": {
+        "physical": "Actual selected CLI/runtime",
+        "auth": "Live bound harness sign-in",
+        "platform": "Harness OS/availability",
+        "provider": "Capability and model narrowing"
+      }
+    },
+    {
+      "id": "CF03",
+      "name": "Local runtimes and CLI lifecycle",
+      "owner": "lib/desktop/local-models/codevalancheDesktopLocalAiRuntime.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "lib/desktop/local-models/codevalancheDesktopLocalAiRuntime.ts",
+        "lib/desktop/codevalancheDesktopCliQualification.ts"
+      ],
+      "states": [
+        "absent",
+        "installing",
+        "loading",
+        "running",
+        "cancel requested",
+        "unloaded",
+        "failed"
+      ],
+      "invariants": [
+        "Readiness binds exact executable/version/engine.",
+        "Cancel stops admitted production, not only new admission."
+      ],
+      "supportedPlatforms": "owner-and-harness",
+      "supportedProviders": "declared-runtime",
+      "criticalScenarios": [],
+      "requiredReleaseProof": [
+        "Packaged executable, load/cancel/unload/restart and actual engine stream.",
+        "Actual model/CPU/GPU proof; fake-engine conformance is insufficient."
+      ],
+      "limits": {
+        "physical": "Actual model/CPU/GPU",
+        "auth": "Selected CLI authority",
+        "platform": "Prepared host and engine",
+        "provider": "Declared engine/model binding"
+      }
+    },
+    {
+      "id": "CF04",
+      "name": "Chat admission, Stop and recovery",
+      "owner": "app/studio/_components/containers/agentChatStopRunActions.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "app/studio/_components/containers/agentChatStopRunActions.ts",
+        "app/studio/_components/containers/agentChatSubmitAdmissionActions.ts",
+        "app/studio/_components/containers/agentChatRunReceipts.ts",
+        "lib/codevalanche/recovery/runStopVerification.ts"
+      ],
+      "states": [
+        "draft",
+        "admission pending",
+        "admitted/running",
+        "cancellation requested",
+        "terminal confirmed",
+        "refused/unknown"
+      ],
+      "invariants": [
+        "cancel_requested means Stopping; Stopped and incompatible work require terminal containment.",
+        "Send/Escape binds exact attempt/run/conversation/actor; repeated Stop is idempotent.",
+        "Unknown admission is not blindly resent; crash/Continue never repeats confirmed effects."
+      ],
+      "supportedPlatforms": "owner-and-harness",
+      "supportedProviders": "declared-runtime",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF04-immediate-escape",
+          "test": "tests/codevalanche-composer-fast-request-mounted.test.mts",
+          "level": "browser",
+          "scope": "Mounted Chromium; controlled admission/cancel."
+        },
+        {
+          "scenarioId": "CF04-admission-latch",
+          "test": "tests/limits/codevalanche-studio-stop-run-confirmation.test.mts",
+          "level": "seam",
+          "scope": "Admission/latch only; terminal contract separately reviewed."
+        }
+      ],
+      "requiredReleaseProof": [
+        "UI/request/run/journal to terminal process tree: no new effects after terminal stop.",
+        "Installed crash/restart and durable-effect hashes; shell-double probes scoped separately."
+      ],
+      "limits": {
+        "physical": "Terminal process containment",
+        "auth": "Exact attempt/run/actor",
+        "platform": "Platform process-tree proof",
+        "provider": "Declared harness lifecycle"
+      }
+    },
+    {
+      "id": "CF05",
+      "name": "Queues, follow-ups and peer work",
+      "owner": "app/studio/_components/containers/agentChatFollowUpQueueActions.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "app/studio/_components/containers/agentChatFollowUpQueueActions.ts",
+        "lib/desktop/codevalancheDesktopPeerTools.ts"
+      ],
+      "states": [
+        "queued",
+        "steering",
+        "leased",
+        "paused",
+        "delivered",
+        "unknown",
+        "settled"
+      ],
+      "invariants": [
+        "FIFO rows and peer delivery bind exact conversation/actor/run/recipient.",
+        "Lost outcomes reconcile once; pause preserves rows.",
+        "Steer requires declared native_safe_input, never simulated resend."
+      ],
+      "supportedPlatforms": "owner-and-harness",
+      "supportedProviders": "declared-runtime",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF05-materialize",
+          "test": "tests/codevalanche-studio-follow-up-while-materializing.test.mts",
+          "level": "seam",
+          "scope": "Real queue/admission; ports controlled."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Native tick lease, peer ack, restart and unknown-outcome idempotency.",
+        "Production queue/approval flows plus installed containment."
+      ],
+      "limits": {
+        "physical": "Native scheduler/tick",
+        "auth": "Exact peer recipient generation",
+        "platform": "Background host variants",
+        "provider": "Steer only native_safe_input"
+      }
+    },
+    {
+      "id": "CF06",
+      "name": "Conversations, drafts, history and activity",
+      "owner": "app/studio/_components/containers/studioComposerDraftStorage.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "app/studio/_components/containers/studioComposerDraftStorage.ts",
+        "app/studio/_components/CodevalancheStudioActivityInbox.tsx"
+      ],
+      "states": [
+        "new draft",
+        "materialized",
+        "active",
+        "archived",
+        "imported",
+        "deleted"
+      ],
+      "invariants": [
+        "Late replies never hydrate a foreign project/thread.",
+        "Draft/history/fork/import/activity keep durable account identity."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF06-draft",
+          "test": "tests/git/codevalanche-studio-draft-hydration-mounted.test.mts",
+          "level": "browser",
+          "scope": "Mounted Chromium hydration."
+        },
+        {
+          "scenarioId": "CF06-history",
+          "test": "tests/chat/codevalanche-studio-conversation-switch-cache.test.mts",
+          "level": "seam",
+          "scope": "Real cache/handler identity."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Installed restart/account isolation, draft/history/activity.",
+        "Fresh fork/import/archive/delete effects under authority."
+      ],
+      "limits": {
+        "physical": "Installed restart/profile",
+        "auth": "Current account/project",
+        "platform": "Storage/native owner guards",
+        "provider": "Remote continuity separate"
+      }
+    },
+    {
+      "id": "CF07",
+      "name": "Attachments, preview and annotations",
+      "owner": "app/studio/_components/containers/studioChatAttachmentModel.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "app/studio/_components/containers/studioChatAttachmentModel.ts",
+        "app/studio/_components/containers/PreviewContainer.tsx"
+      ],
+      "states": [
+        "selected",
+        "preparing",
+        "uploading",
+        "ready/rejected/removed",
+        "submitted",
+        "consumed"
+      ],
+      "invariants": [
+        "Only ready authorized IDs/bytes enter exact batch/order/conversation.",
+        "Cap and cap+1 use the actual attachment model by type.",
+        "Remove/switch never resurrects uploads; text/code inert; PDF/SVG sandbox+CSP."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF07-cap-remove",
+          "test": "tests/chat/codevalanche-workspace-chat-attachment-removed-slot-f3.test.mts",
+          "level": "seam",
+          "scope": "Real cap/storage."
+        },
+        {
+          "scenarioId": "CF07-preview-admission",
+          "test": "tests/voice/codevalanche-studio-preview-evidence-permission-admission.test.mts",
+          "level": "browser",
+          "scope": "Mounted hook; no installed PDF rendering."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Native pick/upload/remove/submit/consume byte receipts.",
+        "PDF native render under production CSP and authorized bytes.",
+        "Rendered SVG/image/text/annotation variants; headers or empty preview are insufficient."
+      ],
+      "limits": {
+        "physical": "Visible native PDF render",
+        "auth": "Authorized storage/preview bytes",
+        "platform": "Production CSP/rendering host",
+        "provider": "Vision/multipart declaration"
+      }
+    },
+    {
+      "id": "CF08",
+      "name": "Browser and navigation",
+      "owner": "lib/desktop/codevalancheDesktopBrowserSessions.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "lib/desktop/codevalancheDesktopBrowserConsent.ts",
+        "desktop/src-tauri/src/window/user_browser_agent.js"
+      ],
+      "states": [
+        "created",
+        "navigating",
+        "observed",
+        "consent granted/revoked",
+        "closed"
+      ],
+      "invariants": [
+        "Origin/consent/generation retires stale element actions.",
+        "Profiles isolate native IPC; closed browser effects stop."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF08-dom-actions",
+          "test": "tests/adapters/codevalanche-user-browser-native-dom-actions.test.mts",
+          "level": "browser",
+          "scope": "Production DOM in Chromium; no native IPC."
+        },
+        {
+          "scenarioId": "CF08-installed",
+          "test": "tests/updates/codevalanche-user-browser-installed-acceptance.test.mts",
+          "level": "native",
+          "scope": "Windows only; installed acceptance opt-in and qualified artifact required."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Installed browser lifecycle/isolation/denial/cleanup acceptance.",
+        "Origin/session-bound navigation/download/history and ref expiry."
+      ],
+      "limits": {
+        "physical": "Installed WebView2 isolation",
+        "auth": "Origin/session consent",
+        "platform": "Windows opt-in separate",
+        "provider": "Exact browser tool grant"
+      }
+    },
+    {
+      "id": "CF09",
+      "name": "Workspaces and file editing",
+      "owner": "app/studio/_components/containers/FileEditorContainer.tsx",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "app/studio/_components/containers/FileEditorContainer.tsx",
+        "lib/codevalanche/workspace/workspaceSnapshots.ts"
+      ],
+      "states": [
+        "opened",
+        "dirty",
+        "saving",
+        "saved",
+        "conflict",
+        "restoring"
+      ],
+      "invariants": [
+        "Late acknowledgements cannot save a foreign buffer.",
+        "Apply/undo is atomic and byte-exact; changed conflicts require fresh review."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF09-editor",
+          "test": "tests/localization/codevalanche-studio-file-editor-requests-mounted.test.mts",
+          "level": "browser",
+          "scope": "Mounted production file-loading seam."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Editor intent to contained filesystem writes and fresh reads.",
+        "Guarded import/snapshot/undo; non-Git/read-only variants."
+      ],
+      "limits": {
+        "physical": "Native filesystem bytes",
+        "auth": "Workspace/revision capability",
+        "platform": "OS/link containment",
+        "provider": "Agent write grant separate"
+      }
+    },
+    {
+      "id": "CF10",
+      "name": "Git, worktrees, review and PRs",
+      "owner": "lib/codevalanche/workspace/workspaceGit.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "lib/codevalanche/workspace/workspaceGit.ts",
+        "app/studio/_components/containers/agentChatAiReviewDecisions.ts"
+      ],
+      "states": [
+        "reviewed",
+        "staged",
+        "committed",
+        "worktree active",
+        "remote pending",
+        "unknown",
+        "stopped"
+      ],
+      "invariants": [
+        "Effects bind reviewed revision/hunk/token/project.",
+        "Unknown remote writes never blindly retry; uncommitted work stays safe.",
+        "Watch Stop fences late merge/timers."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF10-worktree",
+          "test": "tests/git/codevalanche-worktree-operations.test.mts",
+          "level": "seam",
+          "scope": "Real Git/files; link variants scoped."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Fixture Git and remote acknowledgements for exact revision.",
+        "Distinct reviewed push/merge/discard authorization."
+      ],
+      "limits": {
+        "physical": "Real fixture/remote effect",
+        "auth": "Scoped credentials/review",
+        "platform": "Worktree/link implementation",
+        "provider": "Remote authority separate"
+      }
+    },
+    {
+      "id": "CF11",
+      "name": "Terminals, plugins and MCP",
+      "owner": "lib/desktop/codevalancheDesktopPtyClient.ts",
+      "contractVersion": 3,
+      "reviewRequired": true,
+      "changeReason": "Owner 12 Oct 2026 removes the bottom panel's command runner and its session client; the terminal is the side panel's interactive shell; plugin and MCP behavior retained",
+      "sourcePaths": [
+        "lib/desktop/codevalancheDesktopPtyClient.ts",
+        "lib/agent/codevalancheAgentMcpContracts.ts",
+        "lib/desktop/plugins/codevalancheDesktopPluginLaunch.ts"
+      ],
+      "states": [
+        "selected",
+        "approved",
+        "launching",
+        "running",
+        "following/reattached",
+        "revoked",
+        "closed"
+      ],
+      "invariants": [
+        "Reattach preserves exact shell/CWD without duplicate spawn.",
+        "Skill/plugin provenance binds workspace/model/harness; logs exclude secrets.",
+        "MCP requires exact one-time grant."
+      ],
+      "supportedPlatforms": "owner-and-harness",
+      "supportedProviders": "declared-runtime",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF11-pty-adopt",
+          "test": "tests/adapters/codevalanche-studio-pty-accessibility-mounted.test.mts",
+          "level": "browser",
+          "scope": "Mounted side-panel terminal; controlled host session inventory; no actual PTY."
+        },
+        {
+          "scenarioId": "CF11-mcp",
+          "test": "tests/plugins/codevalanche-agent-mcp-authority.test.mts",
+          "level": "seam",
+          "scope": "Real owner; controlled MCP port."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Actual packaged PTY/plugin/MCP launch and follow/reattach.",
+        "Current tool/schema/runtime closure and redaction."
+      ],
+      "limits": {
+        "physical": "Actual PTY/MCP/plugin launch",
+        "auth": "Exact tool/skill approval",
+        "platform": "Packaged native closure",
+        "provider": "Declared harness adapters"
+      }
+    },
+    {
+      "id": "CF12",
+      "name": "Goals",
+      "owner": "app/studio/_components/containers/agentChatGoalControl.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "app/studio/_components/containers/agentChatGoalControl.ts",
+        "app/studio/_components/containers/useAgentChatGoalRegistry.ts"
+      ],
+      "states": [
+        "draft",
+        "materialized",
+        "running",
+        "pause requested",
+        "paused",
+        "resumed",
+        "completed"
+      ],
+      "invariants": [
+        "Goal ID/version/actor survives materialization.",
+        "Completion needs full attestation and no blocking run; accepted cancel is not pause confirmation."
+      ],
+      "supportedPlatforms": "owner-and-harness",
+      "supportedProviders": "declared-runtime",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF12-complete",
+          "test": "tests/voice/codevalanche-studio-goal-control-orchestration.test.mts",
+          "level": "seam",
+          "scope": "Real orchestration; control ports."
+        },
+        {
+          "scenarioId": "CF12-pause",
+          "test": "tests/localization/codevalanche-studio-goal-pause-confirmed-stop.test.mts",
+          "level": "seam",
+          "scope": "Accepted cancel stays pending."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Real goal/control attestation, cross-process updates and terminal worker.",
+        "Pause/resume/Stop reconciles CF04."
+      ],
+      "limits": {
+        "physical": "Terminal worker proof",
+        "auth": "Goal version/actor attestation",
+        "platform": "Actual worker host",
+        "provider": "Declared lifecycle operation"
+      }
+    },
+    {
+      "id": "CF13",
+      "name": "Automations",
+      "owner": "lib/desktop/codevalancheDesktopAutomationSchedulerEngine.ts",
+      "contractVersion": 2,
+      "reviewRequired": true,
+      "changeReason": "Retarget CF13-slot from the uncalled TS planner to source-built Rust calendar/Authority and the public native JSON door; preserve live TS cooldown/next-run and delivery scenario.",
+      "sourcePaths": [
+        "lib/desktop/codevalancheDesktopAutomationStore.ts",
+        "desktop/native/rust/codevalanche-automation-delivery/src/authority.rs",
+        "desktop/native/rust/codevalanche-automation-delivery/src/schedule.rs"
+      ],
+      "states": [
+        "scheduled",
+        "claimed",
+        "delivering",
+        "running",
+        "cancel requested",
+        "settled",
+        "disabled"
+      ],
+      "invariants": [
+        "Fresh slots fire once; stale slots remain visible.",
+        "Lease/account/model/permission binds delivery; acceptance is not terminal completion."
+      ],
+      "supportedPlatforms": "owner-and-harness",
+      "supportedProviders": "declared-runtime",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF13-slot",
+          "test": "tests/automations/codevalanche-automation-native-schedule.test.mts",
+          "level": "native",
+          "scope": "Source-built Rust calendar and Authority fresh/high-water/DST/misfire cases with controlled Rust clock, plus public JSON activation/no-due; no installed model/app execution."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Tick to native claim to actual run/terminal/UI without duplicate effects.",
+        "DST/misfire/restart/edit/disable/cancel and quiet delivery."
+      ],
+      "limits": {
+        "physical": "Complete delivery/run chain",
+        "auth": "Scheduled account/permission",
+        "platform": "Prepared delivery host",
+        "provider": "Declared scheduled binding"
+      }
+    },
+    {
+      "id": "CF14",
+      "name": "Voice, dictation and dialogue",
+      "owner": "lib/codevalanche/voice/codevalancheVoiceConversation.ts",
+      "contractVersion": 2,
+      "reviewRequired": true,
+      "changeReason": "Hands-free stage 2 (22 Oct 2026): the separate Claude-only dialogue layer is removed; spoken turns go through the composer's own send path.",
+      "sourcePaths": [
+        "lib/codevalanche/voice/codevalancheVoiceConversation.ts",
+        "lib/codevalanche/voice/codevalancheVoiceHostSpeaker.ts",
+        "lib/codevalanche/voice/codevalancheNaturalVoiceCatalog.ts"
+      ],
+      "states": [
+        "capture pending",
+        "recording",
+        "transcribing",
+        "acknowledging",
+        "speaking",
+        "cancelled"
+      ],
+      "invariants": [
+        "Capture/finish/cancel keeps draft words; language differs from interface locale.",
+        "Speech over a working agent never cancels its work and goes through the composer's steer or queue; cancelled WAV never plays."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF14-microphone-ui",
+          "test": "tests/voice/codevalanche-voice-composer-recorder-mounted.test.mts",
+          "level": "browser",
+          "scope": "Mounted Chromium; capture/transcriber doubles."
+        },
+        {
+          "scenarioId": "CF14-turn-taking",
+          "test": "tests/codevalanche-voice-turn-taking-stage2.test.mts",
+          "level": "seam",
+          "scope": "Real turn-taking reducer; frames controlled."
+        },
+        {
+          "scenarioId": "CF14-late-audio",
+          "test": "tests/voice/codevalanche-voice-host-speaker.test.mts",
+          "level": "seam",
+          "scope": "Host/audio completion controlled."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Physical capture/playback and selected engine/assets output.",
+        "Ordered speech/cancel, exact conversation/control confirmation and language."
+      ],
+      "limits": {
+        "physical": "Actual microphone/speaker",
+        "auth": "Exact dialogue confirmation",
+        "platform": "Installed audio/engine assets",
+        "provider": "Declared voice runtime"
+      }
+    },
+    {
+      "id": "CF15",
+      "name": "Permissions, security, native IPC and trusted mobile",
+      "owner": "lib/agent/codevalancheAuthorityGrant.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "lib/agent/codevalancheAuthorityGrant.ts",
+        "lib/desktop/codevalancheDesktopNativeApprovalBridge.ts",
+        "desktop/src-tauri/src/commands/authorities/mobile_bridge.rs"
+      ],
+      "states": [
+        "requested",
+        "granted once/session",
+        "refused",
+        "revoked",
+        "paired",
+        "offline"
+      ],
+      "invariants": [
+        "Every route/IPC/tool binds tenant/actor/action/run grant.",
+        "Revocation fences new settlement without claiming rollback.",
+        "Phone authority never comes from UI state alone."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF15-once",
+          "test": "tests/codevalanche-codex-permissions-approval-ct03.test.mts",
+          "level": "seam",
+          "scope": "Real grant policy; app-server stub, no OS."
+        },
+        {
+          "scenarioId": "CF15-phone-state",
+          "test": "tests/codevalanche-mobile-bridge-connections-honesty.test.mts",
+          "level": "unit",
+          "scope": "Presentation rules; no physical pairing."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Native signed launch/callback, OS containment and redaction.",
+        "Actual phone pairing/revoke/scope plus live account/DB proof."
+      ],
+      "limits": {
+        "physical": "Actual phone/OS effects",
+        "auth": "Tenant/action/grant generation",
+        "platform": "Native/mobile authority",
+        "provider": "Harness permissions differ"
+      }
+    },
+    {
+      "id": "CF16",
+      "name": "Startup, onboarding, install and update",
+      "owner": "lib/desktop/updates/codevalancheDesktopAppUpdateLifecycle.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "lib/desktop/updates/codevalancheDesktopAppUpdateLifecycle.ts",
+        "app/studio/_components/boot/CodevalancheStudioBootGate.tsx",
+        "desktop/src-tauri/src/commands/authorities/update.rs"
+      ],
+      "states": [
+        "guest boot",
+        "restoring account",
+        "ready",
+        "checking",
+        "staged",
+        "installing",
+        "rolled back"
+      ],
+      "invariants": [
+        "Send waits for real boot/account readiness.",
+        "Consent revocation fences install; replacement needs exact stopped runtime.",
+        "Restart preserves interrupted work/profile ownership."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF16-onboarding",
+          "test": "tests/localization/codevalanche-onboarding-locale-accessibility-mounted.test.mts",
+          "level": "browser",
+          "scope": "Mounted accessible onboarding."
+        },
+        {
+          "scenarioId": "CF16-consent",
+          "test": "tests/updates/codevalanche-desktop-app-update-lifecycle.test.mts",
+          "level": "seam",
+          "scope": "Update port controlled."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Signed source/artifact/runtime closure through installed launch/upgrade/rollback.",
+        "Authorized rehearsals, quit/restart over work and platform signing."
+      ],
+      "limits": {
+        "physical": "Installed launch/upgrade",
+        "auth": "Reviewed mutation consent",
+        "platform": "Signing/notarization distinct",
+        "provider": "Packaged availability exact"
+      }
+    },
+    {
+      "id": "CF17",
+      "name": "Settings, localization, accessibility, feedback and companion",
+      "owner": "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx",
+        "app/studio/settings/_components/codevalancheDesktopSettingsNavigation.ts",
+        "app/studio/settings/_components/feedback/CodevalancheProvideFeedbackPanel.tsx"
+      ],
+      "states": [
+        "loaded",
+        "editing",
+        "persisted",
+        "locale changed",
+        "feedback prepared",
+        "consented"
+      ],
+      "invariants": [
+        "Live preferences/language keep drafts.",
+        "Focus/keyboard/reduced motion stay with actual controls.",
+        "Remote feedback needs reviewed consent."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF17-live-locale",
+          "test": "tests/localization/codevalanche-settings-live-locale-mounted.test.mts",
+          "level": "browser",
+          "scope": "Real Settings in Chromium."
+        },
+        {
+          "scenarioId": "CF17-keyboard",
+          "test": "tests/settings/codevalanche-desktop-menu-keyboard-mounted.test.mts",
+          "level": "browser",
+          "scope": "Mounted terminal key ownership."
+        },
+        {
+          "scenarioId": "CF17-companion-motion",
+          "test": "tests/components/companion-pet-composer-mounted.test.mts",
+          "level": "browser",
+          "scope": "Chromium motion positive/negative controls."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Installed persistence/accessibility/keyboard/motion/resource behavior.",
+        "Reviewed feedback export/send and companion sheets/sound."
+      ],
+      "limits": {
+        "physical": "Installed assistive behavior",
+        "auth": "Feedback consent",
+        "platform": "OS UI/resource variants",
+        "provider": "Provider preferences bound"
+      }
+    },
+    {
+      "id": "CF18",
+      "name": "Usage, quotas, resources and power",
+      "owner": "lib/desktop/codevalancheDesktopUsageStore.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "lib/desktop/codevalancheDesktopUsageStore.ts",
+        "lib/desktop/codevalancheDesktopPowerSources.ts",
+        "app/studio/_components/containers/useCodevalancheDesktopUsageLimitWarning.ts"
+      ],
+      "states": [
+        "unavailable",
+        "measured",
+        "quota rejected",
+        "sleeping",
+        "waking",
+        "released"
+      ],
+      "invariants": [
+        "Missing usage differs from measured zero, by exact account/run.",
+        "Wake/authority retires stale resources; power ownership cleans up.",
+        "No fabricated price/cost authority."
+      ],
+      "supportedPlatforms": "owner-and-harness",
+      "supportedProviders": "declared-runtime",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF18-cache-usage",
+          "test": "tests/limits/codevalanche-desktop-usage-cache-tokens-persistence.test.mts",
+          "level": "seam",
+          "scope": "Real isolated store."
+        },
+        {
+          "scenarioId": "CF18-power",
+          "test": "tests/codevalanche-desktop-power-sources.test.mts",
+          "level": "seam",
+          "scope": "Real ownership/cleanup rules."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Real usage/quota/reset attribution and release on error/cancel.",
+        "Installed multi-process measures; p95 needs multi-change samples."
+      ],
+      "limits": {
+        "physical": "CPU/RAM/power measurements",
+        "auth": "Exact usage credentials/run",
+        "platform": "OS/artifact measurement",
+        "provider": "Declared usage parser"
+      }
+    },
+    {
+      "id": "CF19",
+      "name": "Computer Use and application control",
+      "owner": "lib/desktop/codevalancheDesktopComputerUseAuthority.ts",
+      "contractVersion": 1,
+      "reviewRequired": true,
+      "changeReason": "Initial mandate contract",
+      "sourcePaths": [
+        "lib/desktop/codevalancheDesktopComputerUseAuthority.ts",
+        "lib/desktop/codevalancheDesktopComputerUseRuntime.ts",
+        "desktop/src-tauri/src/commands/authorities/computer_use.rs",
+        "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/lib.rs"
+      ],
+      "states": [
+        "observe pending",
+        "app approval pending",
+        "approved",
+        "acting",
+        "revoked",
+        "stopping",
+        "terminal"
+      ],
+      "invariants": [
+        "App/action/observation/coordinates bind native session.",
+        "Revoke/Stop fences late input; terminal cleanup prevents new actions."
+      ],
+      "supportedPlatforms": "owner-guards",
+      "supportedProviders": "owner-control",
+      "criticalScenarios": [
+        {
+          "scenarioId": "CF19-app-authority",
+          "test": "tests/adapters/codevalanche-desktop-computer-use-authority.test.mts",
+          "level": "seam",
+          "scope": "Host/session ports; no OS input."
+        },
+        {
+          "scenarioId": "CF19-late-grant",
+          "test": "tests/agents/codevalanche-desktop-computer-use-approval-lifetime.test.mts",
+          "level": "seam",
+          "scope": "Real late-settlement fence."
+        },
+        {
+          "scenarioId": "CF19-win-native",
+          "test": "tests/contracts/codevalanche-computer-use-live-contract.test.mts",
+          "level": "native",
+          "scope": "Win32 live fixture; CODEVALANCHE_RUN_COMPUTER_USE_LIVE=1 + host."
+        },
+        {
+          "scenarioId": "CF19-mac-native",
+          "test": "tests/contracts/codevalanche-computer-use-live-contract.test.mts",
+          "level": "native",
+          "scope": "Darwin ScreenCaptureKit/AX fixture; same opt-in + host; default markers not native."
+        }
+      ],
+      "requiredReleaseProof": [
+        "Physical capture/AX/input/permission effects against controlled apps.",
+        "Scaling/app switch/timeout and exact terminal Stop."
+      ],
+      "limits": {
+        "physical": "Actual capture/AX/input",
+        "auth": "App/session/action grant",
+        "platform": "Windows/macOS opt-ins",
+        "provider": "Exact tool entitlement"
+      }
+    }
+  ]
+}

@@ -1,0 +1,769 @@
+{
+  "source": "actual bound Node history helpers and native compact observer",
+  "histories": [
+    {
+      "mode": "mixed",
+      "strict": false,
+      "history": {
+        "messages": [
+          {
+            "id": "ok",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached ok",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "ok.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          },
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          },
+          {
+            "id": "transient",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached transient",
+            "createdAt": "2026-10-03",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "transient.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "prompt": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-01\",\"text\":\"Attached ok\",\"attachments\":[{\"fileName\":\"ok.txt\",\"mimeType\":\"text/plain\",\"kind\":\"document\",\"sizeBytes\":42}]}\n{\"role\":\"user\",\"createdAt\":\"2026-10-02\",\"text\":\"Attached permanent\",\"attachments\":[{\"fileName\":\"permanent.txt\",\"mimeType\":\"text/plain\",\"kind\":\"document\",\"sizeBytes\":42}]}\n{\"role\":\"user\",\"createdAt\":\"2026-10-03\",\"text\":\"Attached transient\",\"attachments\":[{\"fileName\":\"transient.txt\",\"mimeType\":\"text/plain\",\"kind\":\"document\",\"sizeBytes\":42}]}\n[End of earlier conversation history]\n\nRead it",
+        "files": [
+          "ok.txt"
+        ],
+        "materialization": {
+          "windowTokens": 16384,
+          "windowLabel": "observed",
+          "budgetTokens": 4096,
+          "omittedMessages": 1,
+          "pendingMessages": 3,
+          "coveredMessageIds": [
+            "ok",
+            "permanent"
+          ],
+          "omittedMessageIds": [
+            "transient"
+          ],
+          "materialMessageIds": [
+            "ok"
+          ],
+          "materialIssues": [
+            {
+              "runId": "old",
+              "messageId": "permanent",
+              "reason": "attachment_material_unavailable"
+            },
+            {
+              "runId": "old",
+              "messageId": "transient",
+              "reason": "attachment_handoff_material_unavailable"
+            }
+          ]
+        },
+        "selected": [
+          {
+            "toolCallId": "tool",
+            "snapshotDigest": "digest",
+            "source": {
+              "runId": "old"
+            },
+            "attachments": [
+              {
+                "fileName": "ok.txt",
+                "mimeType": "text/plain",
+                "kind": "document",
+                "sizeBytes": 42
+              }
+            ],
+            "messageId": "ok",
+            "runId": "old",
+            "acceptedAt": "2026-10-01"
+          }
+        ],
+        "delivery": {
+          "format": "codevalanche.conversation_handoff_delivery.v2",
+          "coveredMessageIds": [
+            "ok",
+            "permanent"
+          ],
+          "nativeSessionId": "cbd0dac3964891e7cb3ffdceb0be71ae57b97bb9a768be189ac1b0b573502538",
+          "through": {
+            "createdAt": "2026-10-03",
+            "id": "transient"
+          }
+        }
+      }
+    },
+    {
+      "mode": "mixed",
+      "strict": true,
+      "history": {
+        "messages": [
+          {
+            "id": "ok",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached ok",
+            "createdAt": "2026-10-01",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "ok.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          },
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          },
+          {
+            "id": "transient",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached transient",
+            "createdAt": "2026-10-03",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "transient.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "error": "continuation_context_incomplete"
+      }
+    },
+    {
+      "mode": "permanent",
+      "strict": false,
+      "history": {
+        "messages": [
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "prompt": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-02\",\"text\":\"Attached permanent\",\"attachments\":[{\"fileName\":\"permanent.txt\",\"mimeType\":\"text/plain\",\"kind\":\"document\",\"sizeBytes\":42}]}\n[End of earlier conversation history]\n\nRead it",
+        "files": [],
+        "materialization": {
+          "windowTokens": 16384,
+          "windowLabel": "observed",
+          "budgetTokens": 4096,
+          "omittedMessages": 0,
+          "pendingMessages": 1,
+          "coveredMessageIds": [
+            "permanent"
+          ],
+          "omittedMessageIds": [],
+          "materialIssues": [
+            {
+              "runId": "old",
+              "messageId": "permanent",
+              "reason": "attachment_material_unavailable"
+            }
+          ]
+        },
+        "selected": [],
+        "delivery": {
+          "format": "codevalanche.conversation_handoff_delivery.v2",
+          "coveredMessageIds": [
+            "permanent"
+          ],
+          "nativeSessionId": "cbd0dac3964891e7cb3ffdceb0be71ae57b97bb9a768be189ac1b0b573502538",
+          "through": {
+            "createdAt": "2026-10-02",
+            "id": "permanent"
+          }
+        }
+      }
+    },
+    {
+      "mode": "permanent",
+      "strict": true,
+      "history": {
+        "messages": [
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "error": "continuation_context_incomplete"
+      }
+    },
+    {
+      "mode": "transient",
+      "strict": false,
+      "history": {
+        "messages": [
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "prompt": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-02\",\"text\":\"Attached permanent\",\"attachments\":[{\"fileName\":\"permanent.txt\",\"mimeType\":\"text/plain\",\"kind\":\"document\",\"sizeBytes\":42}]}\n[End of earlier conversation history]\n\nRead it",
+        "files": [],
+        "materialization": {
+          "windowTokens": 16384,
+          "windowLabel": "observed",
+          "budgetTokens": 4096,
+          "omittedMessages": 1,
+          "pendingMessages": 1,
+          "coveredMessageIds": [],
+          "omittedMessageIds": [
+            "permanent"
+          ],
+          "materialIssues": [
+            {
+              "runId": "old",
+              "messageId": "permanent",
+              "reason": "attachment_handoff_material_unavailable"
+            }
+          ]
+        },
+        "selected": [],
+        "delivery": {
+          "format": "codevalanche.conversation_handoff_delivery.v2",
+          "coveredMessageIds": [],
+          "nativeSessionId": "cbd0dac3964891e7cb3ffdceb0be71ae57b97bb9a768be189ac1b0b573502538",
+          "through": {
+            "createdAt": "2026-10-02",
+            "id": "permanent"
+          }
+        }
+      }
+    },
+    {
+      "mode": "transient",
+      "strict": true,
+      "history": {
+        "messages": [
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "error": "continuation_context_incomplete"
+      }
+    },
+    {
+      "mode": "unavailable",
+      "strict": false,
+      "history": {
+        "messages": [
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "prompt": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-02\",\"text\":\"Attached permanent\",\"attachments\":[{\"fileName\":\"permanent.txt\",\"mimeType\":\"text/plain\",\"kind\":\"document\",\"sizeBytes\":42}]}\n[End of earlier conversation history]\n\nRead it",
+        "files": [],
+        "materialization": {
+          "windowTokens": 16384,
+          "windowLabel": "observed",
+          "budgetTokens": 4096,
+          "omittedMessages": 1,
+          "pendingMessages": 1,
+          "coveredMessageIds": [],
+          "omittedMessageIds": [
+            "permanent"
+          ],
+          "materialIssues": [
+            {
+              "runId": "old",
+              "messageId": "permanent",
+              "reason": "attachment_handoff_resolver_unavailable"
+            }
+          ]
+        },
+        "selected": [],
+        "delivery": {
+          "format": "codevalanche.conversation_handoff_delivery.v2",
+          "coveredMessageIds": [],
+          "nativeSessionId": "cbd0dac3964891e7cb3ffdceb0be71ae57b97bb9a768be189ac1b0b573502538",
+          "through": {
+            "createdAt": "2026-10-02",
+            "id": "permanent"
+          }
+        }
+      }
+    },
+    {
+      "mode": "unavailable",
+      "strict": true,
+      "history": {
+        "messages": [
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "error": "continuation_context_incomplete"
+      }
+    },
+    {
+      "mode": "thrown",
+      "strict": false,
+      "history": {
+        "messages": [
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "prompt": "[Earlier conversation history]\n{\"role\":\"user\",\"createdAt\":\"2026-10-02\",\"text\":\"Attached permanent\",\"attachments\":[{\"fileName\":\"permanent.txt\",\"mimeType\":\"text/plain\",\"kind\":\"document\",\"sizeBytes\":42}]}\n[End of earlier conversation history]\n\nRead it",
+        "files": [],
+        "materialization": {
+          "windowTokens": 16384,
+          "windowLabel": "observed",
+          "budgetTokens": 4096,
+          "omittedMessages": 1,
+          "pendingMessages": 1,
+          "coveredMessageIds": [],
+          "omittedMessageIds": [
+            "permanent"
+          ],
+          "materialIssues": [
+            {
+              "runId": "old",
+              "messageId": "permanent",
+              "reason": "fixture_resolver_failed"
+            }
+          ]
+        },
+        "selected": [],
+        "delivery": {
+          "format": "codevalanche.conversation_handoff_delivery.v2",
+          "coveredMessageIds": [],
+          "nativeSessionId": "cbd0dac3964891e7cb3ffdceb0be71ae57b97bb9a768be189ac1b0b573502538",
+          "through": {
+            "createdAt": "2026-10-02",
+            "id": "permanent"
+          }
+        }
+      }
+    },
+    {
+      "mode": "thrown",
+      "strict": true,
+      "history": {
+        "messages": [
+          {
+            "id": "permanent",
+            "runId": "old",
+            "role": "user",
+            "body": "Attached permanent",
+            "createdAt": "2026-10-02",
+            "destination": {
+              "harnessId": "claude-code",
+              "connectionId": "account",
+              "driverId": "future-driver"
+            },
+            "source": "material",
+            "nativeAccepted": true,
+            "acceptedMaterial": {
+              "toolCallId": "tool",
+              "snapshotDigest": "digest",
+              "source": {
+                "runId": "old"
+              },
+              "attachments": [
+                {
+                  "fileName": "permanent.txt",
+                  "mimeType": "text/plain",
+                  "kind": "document",
+                  "sizeBytes": 42
+                }
+              ]
+            }
+          }
+        ],
+        "windowTokens": 16384
+      },
+      "output": {
+        "error": "continuation_context_incomplete"
+      }
+    }
+  ],
+  "compact": [
+    {
+      "mode": "before-ack",
+      "output": {
+        "ok": false,
+        "error": "fixture compact rejected"
+      }
+    },
+    {
+      "mode": "after-ack",
+      "output": {
+        "ok": false,
+        "error": "fixture compact rejected"
+      }
+    },
+    {
+      "mode": "retry",
+      "output": {
+        "ok": true,
+        "value": {
+          "threadId": "fixture-thread",
+          "turnId": "compact-turn",
+          "itemId": "compact-item"
+        }
+      }
+    },
+    {
+      "mode": "foreign-thread",
+      "output": {
+        "ok": true,
+        "value": {
+          "threadId": "fixture-thread",
+          "turnId": "compact-turn",
+          "itemId": "compact-item"
+        }
+      }
+    },
+    {
+      "mode": "foreign-turn",
+      "output": {
+        "ok": true,
+        "value": {
+          "threadId": "fixture-thread",
+          "turnId": "compact-turn",
+          "itemId": "compact-item"
+        }
+      }
+    },
+    {
+      "mode": "error-then-success",
+      "output": {
+        "ok": false,
+        "error": "fixture compact rejected"
+      }
+    }
+  ]
+}

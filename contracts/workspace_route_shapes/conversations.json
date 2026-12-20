@@ -1,0 +1,442 @@
+{
+  "DELETE /api/codevalanche/workspaces/:param/conversations/:param": {
+    "status": 200,
+    "body": {
+      "erased": {
+        "attachments": "number",
+        "draft": "boolean",
+        "leftForLater": "number",
+        "localSessions": "number",
+        "messageStores": "number",
+        "row": "boolean"
+      },
+      "ok": "boolean"
+    }
+  },
+  "DELETE /api/codevalanche/workspaces/:param/conversations/:param/messages": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "removedCount": "number"
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/conversation": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "report": {
+        "entries": [
+          "empty"
+        ],
+        "entriesTruncated": "boolean",
+        "entryLimit": "number",
+        "entryTotal": "number",
+        "generatedAt": "string",
+        "modelId": "null",
+        "modelPreference": "null",
+        "permissionMode": "null",
+        "projectlessTask": "boolean",
+        "promptPresets": [
+          {
+            "id": "string",
+            "intent": "string",
+            "label": "string",
+            "prompt": "string"
+          }
+        ],
+        "readinessStatus": "string",
+        "reasoningEffort": "null",
+        "templateId": "string",
+        "workspaceId": "string",
+        "workspaceName": "string"
+      }
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/conversations": {
+    "status": 200,
+    "body": {
+      "conversations": [
+        {
+          "archiveRecord": "null",
+          "archived": "boolean",
+          "automationProvenance": "null",
+          "createdAt": "string",
+          "deletedAt": "null",
+          "forkedAt": "null",
+          "forkedFromConversationId": "null",
+          "forkedFromMessageId": "null",
+          "forkedFromRunId": "null",
+          "id": "string",
+          "internalVoiceParentConversationId": "null",
+          "lastActivityId": "null",
+          "lastActivityOrder": "null",
+          "lastRunFailed": "boolean",
+          "lastRunId": "null",
+          "modelId": "null",
+          "permissionMode": "null",
+          "pinned": "boolean",
+          "projectlessTaskBinding": "null",
+          "readAt": "null",
+          "reasoningEffort": "null",
+          "title": "string",
+          "titleSource": "string",
+          "updatedAt": "string",
+          "workspaceId": "string"
+        }
+      ],
+      "ok": "boolean"
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/activity-context": {
+    "status": 200,
+    "body": {
+      "context": {
+        "accountId": "string",
+        "conversationId": "string",
+        "markers": [
+          "empty"
+        ],
+        "notes": "string",
+        "pinnedMessages": [
+          "empty"
+        ],
+        "projectInstructions": "string",
+        "recap": {
+          "sourceMessageId": "null",
+          "status": "string",
+          "text": "string",
+          "updatedAt": "string"
+        },
+        "revision": "number",
+        "updatedAt": "string",
+        "workspaceId": "string"
+      },
+      "ok": "boolean"
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/goals": {
+    "status": 200,
+    "body": {
+      "activeGoal": "null",
+      "goals": [
+        "empty"
+      ],
+      "ok": "boolean"
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/report": {
+    "status": 200,
+    "body": {
+      "agentLoopHistory": [
+        "empty"
+      ],
+      "ok": "boolean",
+      "report": {
+        "entries": [
+          "empty"
+        ],
+        "entriesTruncated": "boolean",
+        "entryLimit": "number",
+        "entryTotal": "number",
+        "generatedAt": "string",
+        "modelId": "null",
+        "modelPreference": "null",
+        "permissionMode": "null",
+        "projectlessTask": "boolean",
+        "promptPresets": [
+          {
+            "id": "string",
+            "intent": "string",
+            "label": "string",
+            "prompt": "string"
+          }
+        ],
+        "readinessStatus": "string",
+        "reasoningEffort": "null",
+        "templateId": "string",
+        "workspaceId": "string",
+        "workspaceName": "string"
+      }
+    }
+  },
+  "PATCH /api/codevalanche/workspaces/:param/conversations/:param": {
+    "status": 200,
+    "body": {
+      "conversation": {
+        "archiveRecord": "null",
+        "archived": "boolean",
+        "automationProvenance": "null",
+        "createdAt": "string",
+        "deletedAt": "null",
+        "forkedAt": "null",
+        "forkedFromConversationId": "null",
+        "forkedFromMessageId": "null",
+        "forkedFromRunId": "null",
+        "id": "string",
+        "internalVoiceParentConversationId": "null",
+        "lastActivityId": "null",
+        "lastActivityOrder": "null",
+        "lastRunFailed": "boolean",
+        "lastRunId": "null",
+        "modelId": "null",
+        "permissionMode": "null",
+        "pinned": "boolean",
+        "projectlessTaskBinding": "null",
+        "readAt": "null",
+        "reasoningEffort": "null",
+        "title": "string",
+        "titleSource": "string",
+        "updatedAt": "string",
+        "workspaceId": "string"
+      },
+      "ok": "boolean"
+    }
+  },
+  "PATCH /api/codevalanche/workspaces/:param/conversations/:param/activity-context": {
+    "status": 200,
+    "body": {
+      "context": {
+        "accountId": "string",
+        "conversationId": "string",
+        "markers": [
+          "empty"
+        ],
+        "notes": "string",
+        "pinnedMessages": [
+          "empty"
+        ],
+        "projectInstructions": "string",
+        "recap": {
+          "sourceMessageId": "null",
+          "status": "string",
+          "text": "string",
+          "updatedAt": "string"
+        },
+        "revision": "number",
+        "updatedAt": "string",
+        "workspaceId": "string"
+      },
+      "ok": "boolean"
+    }
+  },
+  "POST /api/codevalanche/workspaces/:param/conversations": {
+    "status": 201,
+    "body": {
+      "conversation": {
+        "archiveRecord": "null",
+        "archived": "boolean",
+        "automationProvenance": "null",
+        "createdAt": "string",
+        "deletedAt": "null",
+        "forkedAt": "null",
+        "forkedFromConversationId": "null",
+        "forkedFromMessageId": "null",
+        "forkedFromRunId": "null",
+        "id": "string",
+        "internalVoiceParentConversationId": "null",
+        "lastActivityId": "null",
+        "lastActivityOrder": "null",
+        "lastRunFailed": "boolean",
+        "lastRunId": "null",
+        "modelId": "null",
+        "permissionMode": "null",
+        "pinned": "boolean",
+        "projectlessTaskBinding": "null",
+        "readAt": "null",
+        "reasoningEffort": "null",
+        "title": "string",
+        "titleSource": "string",
+        "updatedAt": "string",
+        "workspaceId": "string"
+      },
+      "ok": "boolean"
+    }
+  },
+  "POST /api/codevalanche/workspaces/:param/conversations/:param/fork": {
+    "status": 201,
+    "body": {
+      "conversation": {
+        "archiveRecord": "null",
+        "archived": "boolean",
+        "automationProvenance": "null",
+        "createdAt": "string",
+        "deletedAt": "null",
+        "forkedAt": "string",
+        "forkedFromConversationId": "string",
+        "forkedFromMessageId": "null",
+        "forkedFromRunId": "null",
+        "id": "string",
+        "internalVoiceParentConversationId": "null",
+        "lastActivityId": "null",
+        "lastActivityOrder": "null",
+        "lastRunFailed": "boolean",
+        "lastRunId": "null",
+        "modelId": "null",
+        "permissionMode": "null",
+        "pinned": "boolean",
+        "projectlessTaskBinding": "null",
+        "readAt": "null",
+        "reasoningEffort": "null",
+        "title": "string",
+        "titleSource": "string",
+        "updatedAt": "string",
+        "workspaceId": "string"
+      },
+      "ok": "boolean"
+    }
+  },
+  "POST /api/codevalanche/workspaces/:param/conversations/:param/goals": {
+    "status": 201,
+    "body": {
+      "activeGoal": {
+        "actorId": "string",
+        "blockedAt": "null",
+        "blockedReason": "null",
+        "blockedRule": {
+          "consecutiveBlockedTurnsRequired": "number",
+          "requiresNoMeaningfulProgressAvailable": "boolean",
+          "requiresSameBlockingCondition": "boolean",
+          "status": "string"
+        },
+        "blockingCondition": "null",
+        "completedAt": "null",
+        "completionRule": {
+          "requiresEvidenceAudit": "boolean",
+          "requiresNoRequiredWorkRemaining": "boolean",
+          "requiresObjectiveAchieved": "boolean",
+          "status": "string"
+        },
+        "consecutiveBlockedTurnCount": "number",
+        "controlReceipts": [
+          "empty"
+        ],
+        "controlRevision": "number",
+        "controlState": "string",
+        "conversationId": "string",
+        "createdAt": "string",
+        "evidenceRefs": [
+          "empty"
+        ],
+        "id": "string",
+        "latestProgressSummary": "string",
+        "objective": "string",
+        "pausedAt": "null",
+        "relatedRunIds": [
+          "empty"
+        ],
+        "status": "string",
+        "stoppedAt": "null",
+        "updatedAt": "string",
+        "workspaceId": "string",
+        "workspaceRootRef": "string"
+      },
+      "goal": {
+        "actorId": "string",
+        "blockedAt": "null",
+        "blockedReason": "null",
+        "blockedRule": {
+          "consecutiveBlockedTurnsRequired": "number",
+          "requiresNoMeaningfulProgressAvailable": "boolean",
+          "requiresSameBlockingCondition": "boolean",
+          "status": "string"
+        },
+        "blockingCondition": "null",
+        "completedAt": "null",
+        "completionRule": {
+          "requiresEvidenceAudit": "boolean",
+          "requiresNoRequiredWorkRemaining": "boolean",
+          "requiresObjectiveAchieved": "boolean",
+          "status": "string"
+        },
+        "consecutiveBlockedTurnCount": "number",
+        "controlReceipts": [
+          "empty"
+        ],
+        "controlRevision": "number",
+        "controlState": "string",
+        "conversationId": "string",
+        "createdAt": "string",
+        "evidenceRefs": [
+          "empty"
+        ],
+        "id": "string",
+        "latestProgressSummary": "string",
+        "objective": "string",
+        "pausedAt": "null",
+        "relatedRunIds": [
+          "empty"
+        ],
+        "status": "string",
+        "stoppedAt": "null",
+        "updatedAt": "string",
+        "workspaceId": "string",
+        "workspaceRootRef": "string"
+      },
+      "goals": [
+        {
+          "actorId": "string",
+          "blockedAt": "null",
+          "blockedReason": "null",
+          "blockedRule": {
+            "consecutiveBlockedTurnsRequired": "number",
+            "requiresNoMeaningfulProgressAvailable": "boolean",
+            "requiresSameBlockingCondition": "boolean",
+            "status": "string"
+          },
+          "blockingCondition": "null",
+          "completedAt": "null",
+          "completionRule": {
+            "requiresEvidenceAudit": "boolean",
+            "requiresNoRequiredWorkRemaining": "boolean",
+            "requiresObjectiveAchieved": "boolean",
+            "status": "string"
+          },
+          "consecutiveBlockedTurnCount": "number",
+          "controlReceipts": [
+            "empty"
+          ],
+          "controlRevision": "number",
+          "controlState": "string",
+          "conversationId": "string",
+          "createdAt": "string",
+          "evidenceRefs": [
+            "empty"
+          ],
+          "id": "string",
+          "latestProgressSummary": "string",
+          "objective": "string",
+          "pausedAt": "null",
+          "relatedRunIds": [
+            "empty"
+          ],
+          "status": "string",
+          "stoppedAt": "null",
+          "updatedAt": "string",
+          "workspaceId": "string",
+          "workspaceRootRef": "string"
+        }
+      ],
+      "ok": "boolean"
+    }
+  },
+  "POST /api/codevalanche/workspaces/:param/conversations/:param/messages": {
+    "status": 201,
+    "body": {
+      "messages": [
+        {
+          "body": "string",
+          "conversationId": "string",
+          "createdAt": "string",
+          "id": "string",
+          "modelId": "string",
+          "originConversationId": "null",
+          "role": "string",
+          "runId": "null",
+          "runStatus": "null",
+          "title": "string"
+        }
+      ],
+      "ok": "boolean"
+    }
+  }
+}

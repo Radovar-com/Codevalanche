@@ -1,0 +1,21 @@
+//! Workspace domain services. All effects use native owners and Projects custody.
+pub mod ports;
+pub mod http;
+pub mod history;
+pub mod tools;
+pub mod review;
+pub mod queue;
+pub mod queue_authority;
+pub mod queue_work_index;
+pub mod queue_ledger_files;
+pub mod queue_dispatch;
+pub mod queue_coalesce;
+pub mod queue_tick;
+pub mod queue_transport;
+pub mod coordination;
+pub mod turns;
+pub mod undo;
+pub mod undo_record;
+pub(crate) mod ledger;
+pub use http::{BodyState, WorkspaceRequest, WorkspaceRuntime};
+pub use ports::WorkspaceServices;

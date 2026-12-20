@@ -1,0 +1,17 @@
+{
+  "id": "H20",
+  "label": "Intel Iris UMA / RAM 32",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 23622320128,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "Intel Iris Xe shared pool",
+      "vramBytes": 17179869184,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 17179869184,
+  "shared": true,
+  "backend": "vulkan"
+}

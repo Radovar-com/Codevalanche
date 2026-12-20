@@ -1,0 +1,26 @@
+{
+  "format": "codevalanche-accounts-migration-lineage/v1",
+  "algorithm": "sha256-of-lf-normalised-sql",
+  "migrations": [
+    {
+      "index": 1,
+      "name": "0001_accounts_core.sql",
+      "sha256": "833bfa0703539fbfaf6e3e664172cdd6ab6de12cc1223e951a9c5ea97a68960e"
+    },
+    {
+      "index": 2,
+      "name": "0002_accounts_rls.sql",
+      "sha256": "af95d827a2562f517bbdd5326ad4213ad8cfa55e68a660dbec38d41fe5a971c0"
+    },
+    {
+      "index": 3,
+      "name": "0003_accounts_provisioning_hardening.sql",
+      "sha256": "6c6d4a3ddd8b3348c7044ea5cf9d890052b4c4256b5ea867329ecac0d693846e"
+    },
+    {
+      "index": 4,
+      "name": "0004_accounts_privilege_narrowing.sql",
+      "sha256": "6f6c34f672aea629062b7aab41bceebe7bd041794b75a002e5b0b6c062ba4720"
+    }
+  ]
+}

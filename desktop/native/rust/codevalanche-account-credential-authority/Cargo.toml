@@ -1,0 +1,43 @@
+[package]
+name = "codevalanche-account-credential-authority"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+aes-gcm = { workspace = true }
+aes = { workspace = true }
+base64 = "0.23.1"
+cbc = { workspace = true }
+pbkdf2 = { workspace = true }
+rand = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+sha1 = { workspace = true }
+time = { workspace = true, features = ["parsing"] }
+
+[target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+codevalanche-process-supervisor = { path = "../process-supervisor" }
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Memory",
+  "Win32_System_SystemInformation",
+] }
+
+[lib]
+name = "codevalanche_account_credential_authority"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codevalanche-account-credential-authority"
+path = "src/main.rs"

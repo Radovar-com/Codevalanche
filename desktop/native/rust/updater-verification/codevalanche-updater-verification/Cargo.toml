@@ -1,0 +1,32 @@
+[package]
+name = "codevalanche-updater-verification"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "codevalanche_updater_verification"
+path = "src/lib.rs"
+
+[[bin]]
+name = "codevalanche-updater-verification"
+path = "src/main.rs"
+
+[dependencies]
+codevalanche-sha256 = { path = "../../downloader/codevalanche-sha256" }
+codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Security_WinTrust",
+  "Win32_Security_Cryptography",
+  "Win32_Security_Cryptography_Catalog",
+  "Win32_Security_Cryptography_Sip",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }

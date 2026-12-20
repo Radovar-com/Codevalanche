@@ -1,0 +1,1511 @@
+{
+ "ids": {
+  "live": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+  "disabled": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0002",
+  "bare": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0003",
+  "unknown": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b00ff"
+ },
+ "frames": [
+  {
+   "operation": "snapshot",
+   "storeEpoch": "route-owned",
+   "storeRevision": 1,
+   "legacyDefaults": {},
+   "connections": [],
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "fence",
+   "storeEpoch": "route-owned",
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+   "mutationId": "mut-0001",
+   "expectedActivationId": null,
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "publish",
+   "storeEpoch": "route-owned",
+   "storeRevision": 2,
+   "mutationId": "mut-0001",
+   "legacyDefault": false,
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+   "providerId": "openai-compatible-cloud",
+   "activation": {
+    "activationId": "route-activation-0001",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "configRevision": 1,
+    "credentialRef": {
+     "credentialId": "route-key-0001",
+     "version": "v1"
+    },
+    "storeEpoch": "route-owned",
+    "policyId": "codevalanche-api-key",
+    "policyRevision": 1,
+    "enabledForNewRuns": true
+   },
+   "credentialValue": "synthetic-route-key-0001",
+   "runConfig": {
+    "baseUrl": "https://owned-route.test/v1/",
+    "protocol": "chat_completions"
+   },
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "fence",
+   "storeEpoch": "route-owned",
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0002",
+   "mutationId": "mut-0002",
+   "expectedActivationId": null,
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "publish",
+   "storeEpoch": "route-owned",
+   "storeRevision": 3,
+   "mutationId": "mut-0002",
+   "legacyDefault": false,
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0002",
+   "providerId": "openai-compatible-cloud",
+   "activation": {
+    "activationId": "route-activation-0002",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0002",
+    "configRevision": 1,
+    "credentialRef": {
+     "credentialId": "route-key-0002",
+     "version": "v1"
+    },
+    "storeEpoch": "route-owned",
+    "policyId": "codevalanche-api-key",
+    "policyRevision": 1,
+    "enabledForNewRuns": false
+   },
+   "credentialValue": "synthetic-route-key-0002",
+   "runConfig": {
+    "baseUrl": "https://owned-route.test/v1/",
+    "protocol": "chat_completions"
+   },
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "fence",
+   "storeEpoch": "route-owned",
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0003",
+   "mutationId": "mut-0003",
+   "expectedActivationId": null,
+   "incarnationId": "$inc"
+  },
+  {
+   "operation": "publish",
+   "storeEpoch": "route-owned",
+   "storeRevision": 4,
+   "mutationId": "mut-0003",
+   "legacyDefault": false,
+   "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0003",
+   "providerId": "openai-compatible-cloud",
+   "activation": {
+    "activationId": "route-activation-0003",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0003",
+    "configRevision": 1,
+    "credentialRef": null,
+    "storeEpoch": "route-owned",
+    "policyId": "codevalanche-api-key",
+    "policyRevision": 1,
+    "enabledForNewRuns": true
+   },
+   "credentialValue": null,
+   "runConfig": {
+    "baseUrl": "https://owned-route.test/v1/",
+    "protocol": "chat_completions"
+   },
+   "incarnationId": "$inc"
+  }
+ ],
+ "rows": [
+  {
+   "name": "resolve \"\"",
+   "options": {
+    "modelId": "",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model id \"(empty)\" does not identify a supported provider.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"   \"",
+   "options": {
+    "modelId": "   ",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model id \"(empty)\" does not identify a supported provider.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"auto\"",
+   "options": {
+    "modelId": "auto",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Auto model routing must resolve to a concrete supported model before text invocation.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"codevalanche-auto\"",
+   "options": {
+    "modelId": "codevalanche-auto",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Auto model routing must resolve to a concrete supported model before text invocation.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"Auto\"",
+   "options": {
+    "modelId": "Auto",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Auto model routing must resolve to a concrete supported model before text invocation.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"gpt-5\"",
+   "options": {
+    "modelId": "gpt-5",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "OPENAI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"chatgpt-x\"",
+   "options": {
+    "modelId": "chatgpt-x",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "OPENAI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"o1-mini\"",
+   "options": {
+    "modelId": "o1-mini",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "OPENAI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"o3\"",
+   "options": {
+    "modelId": "o3",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "OPENAI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"o4-mini\"",
+   "options": {
+    "modelId": "o4-mini",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "OPENAI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"claude-sonnet\"",
+   "options": {
+    "modelId": "claude-sonnet",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "anthropic",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "ANTHROPIC_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"gemini-pro\"",
+   "options": {
+    "modelId": "gemini-pro",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "gemini",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "GEMINI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"glm-4\"",
+   "options": {
+    "modelId": "glm-4",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "zai",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "zai_model_unsupported:glm-4",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"unknown-model\"",
+   "options": {
+    "modelId": "unknown-model",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model id \"unknown-model\" does not identify a supported provider.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"bare\"",
+   "options": {
+    "modelId": "bare",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model id \"bare\" does not identify a supported provider.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"claude:model\"",
+   "options": {
+    "modelId": "claude:model",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "anthropic-cli",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "anthropic-cli runs only through its native agent runtime; Codevalanche's model loop has no text backend for it",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"claude-cli:model\"",
+   "options": {
+    "modelId": "claude-cli:model",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model provider \"claude-cli\" is not supported by the generic text runtime.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"anthropic-cli:model\"",
+   "options": {
+    "modelId": "anthropic-cli:model",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model provider \"anthropic-cli\" is not supported by the generic text runtime.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"anthropic-cli:\"",
+   "options": {
+    "modelId": "anthropic-cli:",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model provider \"anthropic-cli\" is not supported by the generic text runtime.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"nonsense:model\"",
+   "options": {
+    "modelId": "nonsense:model",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model provider \"nonsense\" is not supported by the generic text runtime.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"openai:gpt-5\"",
+   "options": {
+    "modelId": "openai:gpt-5",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "OPENAI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"OpenAI:gpt-5\"",
+   "options": {
+    "modelId": "OpenAI:gpt-5",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "OPENAI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \" openai : x\"",
+   "options": {
+    "modelId": " openai : x",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "OPENAI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"zai:glm-4\"",
+   "options": {
+    "modelId": "zai:glm-4",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "zai",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "zai_model_unsupported:zai:glm-4",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"zai-plan:glm\"",
+   "options": {
+    "modelId": "zai-plan:glm",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "zai-plan",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "zai_model_unsupported:zai-plan:glm",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"grok:g\"",
+   "options": {
+    "modelId": "grok:g",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "grok",
+   "outcome": {
+    "error": {
+     "name": "GrokResponsesError",
+     "message": "grok_api_key_missing: XAI_API_KEY is missing.",
+     "code": "grok_api_key_missing",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"moonshot:k\"",
+   "options": {
+    "modelId": "moonshot:k",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "moonshot",
+   "outcome": {
+    "error": {
+     "name": "MoonshotChatCompletionsError",
+     "message": "moonshot_model_mismatch: Model \"moonshot:k\" is not the fixed Moonshot Kimi K3 route.",
+     "code": "moonshot_model_mismatch",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"meta:m\"",
+   "options": {
+    "modelId": "meta:m",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "meta",
+   "outcome": {
+    "error": {
+     "name": "MetaChatCompletionsError",
+     "message": "meta_model_mismatch: Model \"meta:m\" is not the fixed Meta Muse Spark route.",
+     "code": "meta_model_mismatch",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"deepseek:d\"",
+   "options": {
+    "modelId": "deepseek:d",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "deepseek",
+   "outcome": {
+    "error": {
+     "name": "DeepSeekChatCompletionsError",
+     "message": "deepseek_model_mismatch: Model \"deepseek:d\" is not a Codevalanche DeepSeek route.",
+     "code": "deepseek_model_mismatch",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"creator-local:m\"",
+   "options": {
+    "modelId": "creator-local:m",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "creator-local",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "Local AI runtime is not installed in this server process, so local models cannot run the agent loop here. Select a cloud model or restart Codevalanche.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"lmstudio:m\"",
+   "options": {
+    "modelId": "lmstudio:m",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "lmstudio",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "Local AI runtime is not installed in this server process, so local models cannot run the agent loop here. Select a cloud model or restart Codevalanche.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"openai-compatible-local:m\"",
+   "options": {
+    "modelId": "openai-compatible-local:m",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai-compatible-local",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "Local AI runtime is not installed in this server process, so local models cannot run the agent loop here. Select a cloud model or restart Codevalanche.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"acp:agent\"",
+   "options": {
+    "modelId": "acp:agent",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model provider \"acp\" is not supported by the generic text runtime.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"codex:gpt\"",
+   "options": {
+    "modelId": "codex:gpt",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model provider \"codex\" is not supported by the generic text runtime.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"anthropic:claude\"",
+   "options": {
+    "modelId": "anthropic:claude",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "anthropic",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "ANTHROPIC_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "resolve \"gemini:g\"",
+   "options": {
+    "modelId": "gemini:g",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "gemini",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "GEMINI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort anthropic:m low",
+   "options": {
+    "modelId": "anthropic:m",
+    "prompt": "p",
+    "reasoningEffort": "low"
+   },
+   "env": null,
+   "resolved": "anthropic",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "anthropic_reasoning_effort_unsupported:low",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort gemini:g max",
+   "options": {
+    "modelId": "gemini:g",
+    "prompt": "p",
+    "reasoningEffort": "max"
+   },
+   "env": null,
+   "resolved": "gemini",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "gemini_reasoning_effort_unsupported:max",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort gemini:g ultra",
+   "options": {
+    "modelId": "gemini:g",
+    "prompt": "p",
+    "reasoningEffort": "ultra"
+   },
+   "env": null,
+   "resolved": "gemini",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "gemini_reasoning_effort_unsupported:ultra",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort gemini:g high",
+   "options": {
+    "modelId": "gemini:g",
+    "prompt": "p",
+    "reasoningEffort": "high"
+   },
+   "env": null,
+   "resolved": "gemini",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "GEMINI_API_KEY is missing.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort openai:m max",
+   "options": {
+    "modelId": "openai:m",
+    "prompt": "p",
+    "reasoningEffort": "max"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "openai_reasoning_effort_unsupported:max",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort grok:m low",
+   "options": {
+    "modelId": "grok:m",
+    "prompt": "p",
+    "reasoningEffort": "low"
+   },
+   "env": null,
+   "resolved": "grok",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "grok_reasoning_effort_unsupported:low",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort moonshot:m low",
+   "options": {
+    "modelId": "moonshot:m",
+    "prompt": "p",
+    "reasoningEffort": "low"
+   },
+   "env": null,
+   "resolved": "moonshot",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "moonshot_reasoning_effort_unsupported:low",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort meta:m low",
+   "options": {
+    "modelId": "meta:m",
+    "prompt": "p",
+    "reasoningEffort": "low"
+   },
+   "env": null,
+   "resolved": "meta",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "meta_reasoning_effort_unsupported:low",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort deepseek:m low",
+   "options": {
+    "modelId": "deepseek:m",
+    "prompt": "p",
+    "reasoningEffort": "low"
+   },
+   "env": null,
+   "resolved": "deepseek",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "deepseek_reasoning_effort_unsupported:low",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort creator-local:m max",
+   "options": {
+    "modelId": "creator-local:m",
+    "prompt": "p",
+    "reasoningEffort": "max"
+   },
+   "env": null,
+   "resolved": "creator-local",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "local_reasoning_effort_unsupported:creator-local:max",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort lmstudio:m ultra",
+   "options": {
+    "modelId": "lmstudio:m",
+    "prompt": "p",
+    "reasoningEffort": "ultra"
+   },
+   "env": null,
+   "resolved": "lmstudio",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "local_reasoning_effort_unsupported:lmstudio:ultra",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort openai-compatible-local:m low",
+   "options": {
+    "modelId": "openai-compatible-local:m",
+    "prompt": "p",
+    "reasoningEffort": "low"
+   },
+   "env": null,
+   "resolved": "openai-compatible-local",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "Local AI runtime is not installed in this server process, so local models cannot run the agent loop here. Select a cloud model or restart Codevalanche.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort openai-compatible-cloud:m low",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "reasoningEffort": "low"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_instance_unknown",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "effort openai-compatible-cloud:m ultra",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "reasoningEffort": "ultra"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_instance_unknown",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "billing mode matches",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "billingMode": "metered_api",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "compatible_cloud_request_failed",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "billing mode mismatch",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "billingMode": "local",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "codevalanche_ai_billing_mode_authority_mismatch:local:metered_api",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "billing mode subscription mismatch",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "billingMode": "subscription",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "codevalanche_ai_billing_mode_authority_mismatch:subscription:metered_api",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud no connection",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_instance_unknown",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud legacy connection",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "codevalanche-secret://openai-compatible-cloud"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_instance_unknown",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud unknown connection",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b00ff"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_instance_missing",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud disabled connection",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0002"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_disabled",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud connection without a key",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0003"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_credential_missing",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, other prefix model",
+   "options": {
+    "modelId": "openai:gpt-5",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001"
+   },
+   "env": null,
+   "resolved": "openai",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_provider_mismatch",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, selection refused (auto)",
+   "options": {
+    "modelId": "openai-compatible-cloud:auto",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "compatible_cloud_selection_required",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, selection refused (default)",
+   "options": {
+    "modelId": "openai-compatible-cloud:Default",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "compatible_cloud_selection_required",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, selection refused (empty model)",
+   "options": {
+    "modelId": "openai-compatible-cloud:",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001"
+   },
+   "env": null,
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model provider \"openai-compatible-cloud\" is not supported by the generic text runtime.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, temperature",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "temperature": 0.2
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "compatible_cloud_option_unsupported",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, max tokens",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "maxOutputTokens": 600
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "compatible_cloud_option_unsupported",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, the git generation shape",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "diff",
+    "systemInstruction": "write",
+    "maxOutputTokens": 600,
+    "temperature": 0.2,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "compatible_cloud_option_unsupported",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, the git generation shape without a connection",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "diff",
+    "systemInstruction": "write",
+    "maxOutputTokens": 600,
+    "temperature": 0.2
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_instance_unknown",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, json format",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "responseFormat": "json"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "compatible_cloud_structured_output_unsupported",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "cloud live, empty prompt",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "  ",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "compatible_cloud_text_input_required",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "authority current",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "temperature": 0.1
+   },
+   "env": {
+    "path": "$file",
+    "epoch": "epoch-1"
+   },
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "compatible_cloud_option_unsupported",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "authority stale epoch",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "temperature": 0.1
+   },
+   "env": {
+    "path": "$file",
+    "epoch": "epoch-2"
+   },
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "CodevalancheDesktopSecretAuthorityError",
+     "message": "Codevalanche credential authority is stale or revoked; remote model invocation was blocked.",
+     "code": "codevalanche_desktop_secret_authority_stale",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "authority missing file",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "temperature": 0.1
+   },
+   "env": {
+    "path": "$missing",
+    "epoch": "epoch-1"
+   },
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "CodevalancheDesktopSecretAuthorityError",
+     "message": "Codevalanche credential authority is stale or revoked; remote model invocation was blocked.",
+     "code": "codevalanche_desktop_secret_authority_stale",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "authority path only",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "temperature": 0.1
+   },
+   "env": {
+    "path": "$file"
+   },
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "CodevalancheDesktopSecretAuthorityError",
+     "message": "Codevalanche credential authority is stale or revoked; remote model invocation was blocked.",
+     "code": "codevalanche_desktop_secret_authority_stale",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "authority epoch only",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "temperature": 0.1
+   },
+   "env": {
+    "epoch": "epoch-1"
+   },
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "CodevalancheDesktopSecretAuthorityError",
+     "message": "Codevalanche credential authority is stale or revoked; remote model invocation was blocked.",
+     "code": "codevalanche_desktop_secret_authority_stale",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "authority stale, lease first",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b00ff"
+   },
+   "env": {
+    "path": "$file",
+    "epoch": "epoch-2"
+   },
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "connection_instance_missing",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "authority stale, validation first",
+   "options": {
+    "modelId": "nonsense:m",
+    "prompt": "p"
+   },
+   "env": {
+    "path": "$file",
+    "epoch": "epoch-2"
+   },
+   "resolved": null,
+   "outcome": {
+    "error": {
+     "name": "TextModelInvocationValidationError",
+     "message": "Text model provider \"nonsense\" is not supported by the generic text runtime.",
+     "code": "text_model_invocation_invalid",
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "authority stale, local model skips the check",
+   "options": {
+    "modelId": "lmstudio:m",
+    "prompt": "p"
+   },
+   "env": {
+    "path": "$file",
+    "epoch": "epoch-2"
+   },
+   "resolved": "lmstudio",
+   "outcome": {
+    "error": {
+     "name": "Error",
+     "message": "Local AI runtime is not installed in this server process, so local models cannot run the agent loop here. Select a cloud model or restart Codevalanche.",
+     "code": null,
+     "provider": null
+    }
+   }
+  },
+  {
+   "name": "aborted before the call",
+   "options": {
+    "modelId": "openai-compatible-cloud:m",
+    "prompt": "p",
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4b0001",
+    "signal": "aborted"
+   },
+   "env": null,
+   "resolved": "openai-compatible-cloud",
+   "outcome": {
+    "error": {
+     "name": "AbortError",
+     "message": "Operation aborted.",
+     "code": "ABORT_ERR",
+     "provider": null
+    }
+   }
+  }
+ ]
+}

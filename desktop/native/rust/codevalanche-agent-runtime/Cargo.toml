@@ -1,0 +1,56 @@
+[package]
+name = "codevalanche-agent-runtime"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+codevalanche-platform = { path = "../codevalanche-platform" }
+serde = { workspace = true, features = ["derive"] }
+codevalanche-agent-process = { path = "../codevalanche-agent-process" }
+codevalanche-agent-control = { path = "../codevalanche-agent-control" }
+codevalanche-codex-adapter = { path = "../codevalanche-codex-adapter" }
+codevalanche-claude-adapter = { path = "../codevalanche-claude-adapter" }
+codevalanche-claude-permission-bridge = { path = "../codevalanche-claude-permission-bridge" }
+codevalanche-acp-client = { path = "../codevalanche-acp-client" }
+codevalanche-deepseek-launcher = { path = "../codevalanche-deepseek-launcher" }
+codevalanche-ai-connections = { path = "../codevalanche-ai-connections", features = ["connections"] }
+codevalanche-process-supervisor = { path = "../process-supervisor" }
+codevalanche-cli-discovery = { path = "../codevalanche-cli-discovery" }
+codevalanche-agent-durable-writer = { path = "../codevalanche-agent-durable-writer" }
+codevalanche-projects = { path = "../codevalanche-projects" }
+codevalanche-projects-lead = { path = "../codevalanche-projects-lead" }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-loopback-http = { path = "../engine-host/codevalanche-loopback-http" }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+chrono = { workspace = true, features = ["clock"] }
+regex.workspace = true
+fancy-regex.workspace = true
+codevalanche-redaction = { path = "../codevalanche-redaction" }
+url.workspace = true
+rand.workspace = true
+sha2.workspace = true
+base64 = "0.23"
+flate2 = "1"
+tar = "0.4"
+brotli = "8"
+unicode-segmentation = "=1.13.3"
+yaml-rust2 = { version = "=0.13.0", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_IO", "Win32_System_Ioctl", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+codevalanche-missions = { path = "../codevalanche-missions" }
+codevalanche-store = { path = "../codevalanche-store" }
+uuid = { version = "1", features = ["v4", "serde"] }
+codevalanche-conversations = { path = "../codevalanche-conversations" }
+tempfile.workspace = true
+
+[features]
+# MANDAT-FINAL T0.2: level-2 probe scenarios still expected red compile only
+# with this feature (tests/n10_l2_probes.rs); `scor.ps1` turns it on.
+n10-probes = []

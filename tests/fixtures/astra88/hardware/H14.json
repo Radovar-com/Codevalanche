@@ -1,0 +1,17 @@
+{
+  "id": "H14",
+  "label": "AMD RX 16 GiB",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 25769803776,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "AMD Radeon RX synthetic 16",
+      "vramBytes": 17179869184,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 15461882265,
+  "shared": false,
+  "backend": "vulkan"
+}

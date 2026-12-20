@@ -1,0 +1,590 @@
+[
+ {
+  "name": "nothing",
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "user-auto-edit-untrusted",
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "user-auto-edit-trust-env",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "trust-env-false",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "false"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/work\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "restricted-mode",
+  "env": {
+   "GEMINI_RESTRICTED_MODE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/work\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "yolo-ignored",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"yolo\"}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "plan-disabled",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"plan\",\"plan\":{\"enabled\":false}}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": false
+  }
+ },
+ {
+  "name": "plan-enabled",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"plan\"}}"
+  },
+  "result": {
+   "startMode": "plan",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "plan-untrusted",
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"plan\"}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "plan-enabled-zero",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"plan\",\"plan\":{\"enabled\":0}}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": false
+  }
+ },
+ {
+  "name": "bogus-mode",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"bogus\"}}"
+  },
+  "result": {
+   "startMode": null,
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "numeric-mode",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":3}}"
+  },
+  "result": {
+   "startMode": null,
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "null-mode-falls-back",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "sys/settings.json": "{\"general\":{\"defaultApprovalMode\":null}}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "workspace-trusted-folder",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/work\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "workspace-untrusted-ignored",
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"default\"}}",
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/elsewhere\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "workspace-plan-disabled-trusted",
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"plan\"}}",
+   "work/.gemini/settings.json": "{\"general\":{\"plan\":{\"enabled\":false}}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/work\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": false
+  }
+ },
+ {
+  "name": "workspace-plan-disabled-untrusted",
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"plan\"}}",
+   "work/.gemini/settings.json": "{\"general\":{\"plan\":{\"enabled\":false}}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "system-overrides-workspace",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/work\":\"TRUST_FOLDER\"}",
+   "sys/settings.json": "{\"general\":{\"defaultApprovalMode\":\"default\"}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "system-defaults-lowest",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "sys/system-defaults.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "system-defaults-under-user",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"default\"}}",
+   "sys/system-defaults.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "system-defaults-env-path",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true",
+   "GEMINI_CLI_SYSTEM_DEFAULTS_PATH": "<root>/other/defaults.json"
+  },
+  "files": {
+   "other/defaults.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "sys/system-defaults.json": "{\"general\":{\"defaultApprovalMode\":\"default\"}}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "trust-parent",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/work/child\":\"TRUST_PARENT\"}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "trust-ancestor",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "do-not-trust-longest-wins",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>\":\"TRUST_FOLDER\",\"<root>/work\":\"DO_NOT_TRUST\"}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "trust-longest-wins",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>\":\"DO_NOT_TRUST\",\"<root>/work/\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "trust-dotdot-rule",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/x/../work\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "trust-sibling-prefix-not-inside",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/wor\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "trust-invalid-level",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/work\":\"TRUST_ALL\"}"
+  },
+  "result": {
+   "startMode": null,
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "trust-file-array",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "[]"
+  },
+  "result": {
+   "startMode": null,
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "trust-file-path-env",
+  "env": {
+   "GEMINI_CLI_TRUSTED_FOLDERS_PATH": "<root>/t.json"
+  },
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "t.json": "{\"<root>/work\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "folder-trust-disabled",
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"},\"security\":{\"folderTrust\":{\"enabled\":false}}}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "folder-trust-string-false-is-truthy",
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"},\"security\":{\"folderTrust\":{\"enabled\":\"false\"}}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "workspace-cannot-disable-trust",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"},\"security\":{\"folderTrust\":{\"enabled\":false}}}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "workspace-is-home",
+  "workspace": "home",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "gemini-cli-home",
+  "env": {
+   "GEMINI_CLI_HOME": "<root>/alt",
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "alt/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"plan\"}}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "comments",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "// top\n{ /* block */ \"general\": { \"defaultApprovalMode\": \"auto_edit\" // trailing\n, \"note\": \"http://x/*y*/\" } }\n"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "escaped-quote-in-string",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"a\": \"q\\\"//x\", \"general\": {\"defaultApprovalMode\": \"auto_edit\"}}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "unterminated-block-comment",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "files": {
+   "home/.gemini/settings.json": "{\"general\": {\"defaultApprovalMode\": \"auto_edit\"}} /* open"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "invalid-json-user",
+  "files": {
+   "home/.gemini/settings.json": "{ general: ",
+   "work/.gemini/settings.json": "{\"general\":{\"plan\":{\"enabled\":false}}}"
+  },
+  "result": {
+   "startMode": null,
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "array-user",
+  "files": {
+   "home/.gemini/settings.json": "[1]"
+  },
+  "result": {
+   "startMode": null,
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "empty-user-file",
+  "files": {
+   "home/.gemini/settings.json": ""
+  },
+  "result": {
+   "startMode": null,
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "unreadable-workspace-untrusted",
+  "files": {
+   "work/.gemini/settings.json": "nope"
+  },
+  "result": {
+   "startMode": null,
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "settings-is-directory",
+  "env": {
+   "GEMINI_CLI_TRUST_WORKSPACE": "true"
+  },
+  "dirs": [
+   "home/.gemini/settings.json"
+  ],
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "oversize-user",
+  "big": [
+   "home/.gemini/settings.json"
+  ],
+  "result": {
+   "startMode": null,
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "symlinked-workspace-trusted-by-real-path",
+  "workspace": "worklink",
+  "links": {
+   "worklink": "work"
+  },
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/work\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "symlinked-rule-to-workspace",
+  "links": {
+   "rulelink": "work"
+  },
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/rulelink\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "darwin-case-folds",
+  "platform": "darwin",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/WORK\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "linux-case-sensitive",
+  "files": {
+   "work/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}",
+   "home/.gemini/trustedFolders.json": "{\"<root>/WORK\":\"TRUST_FOLDER\"}"
+  },
+  "result": {
+   "startMode": "default",
+   "planEnabled": true
+  }
+ },
+ {
+  "name": "missing-workspace",
+  "workspace": "absent",
+  "files": {
+   "home/.gemini/trustedFolders.json": "{\"<root>/absent\":\"TRUST_FOLDER\"}",
+   "home/.gemini/settings.json": "{\"general\":{\"defaultApprovalMode\":\"auto_edit\"}}"
+  },
+  "result": {
+   "startMode": "auto_edit",
+   "planEnabled": true
+  }
+ }
+]

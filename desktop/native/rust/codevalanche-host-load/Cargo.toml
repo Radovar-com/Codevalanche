@@ -1,0 +1,24 @@
+[package]
+name = "codevalanche-host-load"
+version.workspace = true
+edition.workspace = true
+description = "PC resources: how loaded this computer is (memory, processor, disk, disk activity) and which runs weigh most, measured only while someone watches."
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# The one reader of the app's processes (tree, start stamps, CPU, memory).
+codevalanche-own-processes = { path = "../codevalanche-own-processes" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Performance",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+] }
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"

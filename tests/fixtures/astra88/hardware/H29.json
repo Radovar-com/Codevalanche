@@ -1,0 +1,17 @@
+{
+  "id": "H29",
+  "label": "NVIDIA 8 completely occupied",
+  "totalRamBytes": 34359738368,
+  "availableRamBytes": 21474836480,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [
+    {
+      "name": "NVIDIA RTX occupied",
+      "vramBytes": 8589934592,
+      "driverVersion": "synthetic"
+    }
+  ],
+  "availableVramBytes": 0,
+  "shared": false,
+  "backend": "vulkan"
+}

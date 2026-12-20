@@ -1,0 +1,91 @@
+{
+  "response": {
+    "requestId": "fixture-request",
+    "runId": "run_fixture",
+    "ok": true,
+    "state": {
+      "runId": "run_fixture",
+      "status": "finished",
+      "toolCalls": [
+        {
+          "output": {
+            "assistantMessage": "Paid native answer"
+          }
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "mode": "true",
+      "final": {
+        "response": {
+          "requestId": "fixture-request",
+          "runId": "run_fixture",
+          "ok": true,
+          "state": {
+            "runId": "run_fixture",
+            "status": "finished",
+            "toolCalls": [
+              {
+                "output": {
+                  "assistantMessage": "Paid native answer"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "warnings": []
+    },
+    {
+      "mode": "false",
+      "final": {
+        "response": {
+          "requestId": "fixture-request",
+          "runId": "run_fixture",
+          "ok": true,
+          "state": {
+            "runId": "run_fixture",
+            "status": "finished",
+            "toolCalls": [
+              {
+                "output": {
+                  "assistantMessage": "Paid native answer"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "warnings": [
+        "codevalanche_desktop_agent_conversation_messages_not_persisted"
+      ]
+    },
+    {
+      "mode": "throw",
+      "final": {
+        "response": {
+          "requestId": "fixture-request",
+          "runId": "run_fixture",
+          "ok": true,
+          "state": {
+            "runId": "run_fixture",
+            "status": "finished",
+            "toolCalls": [
+              {
+                "output": {
+                  "assistantMessage": "Paid native answer"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "warnings": [
+        "codevalanche_desktop_agent_conversation_messages_not_persisted"
+      ]
+    }
+  ],
+  "sourceSha256": "136a5e4ad61be9aa0836c15a518271ac5bdc113d8c1d1f38b89f705d9c69e60a"
+}

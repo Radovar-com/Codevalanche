@@ -1,0 +1,32 @@
+[package]
+workspace = "../../native/rust"
+name = "codevalanche-settings-domain"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+
+[dependencies]
+codevalanche-platform-core = { path = "../../native/rust/codevalanche-platform/core" }
+codevalanche-desktop-route-domains = { path = "../../native/rust/codevalanche-desktop-route-domains", features = ["ryu-js"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+sha2 = "0.10"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+regex = "1"
+codevalanche-fs-journal = { path = "../../native/rust/kernel/codevalanche-fs-journal" }
+codevalanche-contained-fs = { path = "../../native/rust/codevalanche-contained-fs" }
+codevalanche-harness-registry = { path = "../../native/rust/codevalanche-harness-registry" }
+unicode-normalization = "0.1"
+chrono = "0.4"
+ryu-js = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+codevalanche-native-secret-store = { path = "../../native/rust/codevalanche-native-secret-store" }
+
+[dev-dependencies]
+codevalanche-platform-core = { path = "../../native/rust/codevalanche-platform/core", features = ["hidden-file-fixture"] }
+proptest = { version = "1", default-features = false, features = ["std"] }

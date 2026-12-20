@@ -1,0 +1,99 @@
+//! Required in-process owner primitives. No HTTP-shaped owner delegation.
+use codevalanche_projects::{ProjectsContext, ProjectsResult};
+use serde_json::Value;
+use std::sync::{Arc, atomic::AtomicBool};
+
+pub struct Scope<'a> { pub ctx: &'a ProjectsContext, pub manifest: &'a Value, pub conversation_id: &'a str }
+pub trait ConversationOwner: Send + Sync {
+    /// Resolve aliases and reject permanently deleted scopes under native authority.
+    fn canonical_id(&self, ctx: &ProjectsContext, manifest: &Value, id: &str, mutation: bool) -> ProjectsResult<String>;
+    /// `withSession`'s door for every workspace route that names a
+    /// conversation: a PURGED conversation (an archive tombstone) is a 404
+    /// whatever the method, before the handler runs. The id is the raw one
+    /// the request carried.
+    fn assert_not_purged(&self, ctx: &ProjectsContext, manifest: &Value, id: &str) -> ProjectsResult<()>;
+}
+pub struct DraftConversationRequest {
+    pub idempotency_key:String,pub title:String,pub model_id:String,
+    pub reasoning_effort:Option<String>,pub permission_value:Option<String>,
+}
+/// FN4 primitive used by the native queue driver, outside request JSON.
+pub trait DraftConversationOwner: Send + Sync {
+    fn create(&self,ctx:&ProjectsContext,manifest:&Value,request:&DraftConversationRequest)->ProjectsResult<String>;
+}
+pub trait BrowserOwner: Send + Sync {
+    fn wait_commands(&self, ctx: &ProjectsContext, manifest: &Value, client: &str, wait_ms: u64, cancelled: &AtomicBool) -> ProjectsResult<Option<Vec<Value>>>;
+    fn register(&self, ctx: &ProjectsContext, manifest: &Value, client: &str, screenshots: bool) -> ProjectsResult<()>;
+    fn unregister(&self, ctx: &ProjectsContext, manifest: &Value, client: &str) -> ProjectsResult<()>;
+    fn begin(&self, ctx: &ProjectsContext, manifest: &Value, client: &str, command: &str) -> ProjectsResult<bool>;
+    fn complete(&self, ctx: &ProjectsContext, manifest: &Value, client: &str, command: &str, result: &Value) -> ProjectsResult<bool>;
+}
+#[derive(Clone, Copy)]
+pub enum ComputerDecision { AllowOnce, AllowAlways, Deny }
+pub trait ComputerUseOwner: Send + Sync {
+    fn session(&self, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<Option<Value>>;
+    fn stop(&self, ctx: &ProjectsContext, manifest: &Value, session: &str) -> ProjectsResult<Value>;
+    fn decide(&self, ctx: &ProjectsContext, manifest: &Value, nonce: &str, decision: ComputerDecision) -> ProjectsResult<Value>;
+}
+pub struct HarnessTurn { pub kept: bool, pub run_id: Option<String>, pub running: bool }
+/// `reason`: `process_ended`, or why this app stopped the work (M0-8:
+/// `account_changed`, `credentials_missing`, `account_unreadable`,
+/// `access_revoked`, `setup_changed`, `stopped_on_error`).
+/// `closure_confirmed`: false when the app asked the process to stop but
+/// could not confirm it stopped. `closure_assumed` (S37-05): nobody saw it
+/// close; it ended with the app's last process (then `closure_confirmed`
+/// is false too).
+pub struct DroppedWork { pub run_id: String, pub task_count: u64, pub reason: String, pub closure_confirmed: bool, pub closure_assumed: bool,
+    /// The app started the agent again by itself and told it what stopped ("Reia singură").
+    pub resumed: bool }
+pub trait HarnessTurnOwner: Send + Sync {
+    fn retained(&self, scope: &Scope<'_>) -> ProjectsResult<HarnessTurn>;
+    fn dropped(&self, scope: &Scope<'_>) -> ProjectsResult<Option<DroppedWork>>;
+}
+/// Held across the owner observation and journal recovery.
+pub trait TurnRecoveryGuard: Send {
+    /// True only for an actual physical process-death observation.
+    fn owner_is_dead(&self, pid:u32) -> ProjectsResult<bool>;
+}
+pub trait TurnMutationOwner: Send + Sync {
+    /// Only for a known run in this project that could not take its own snapshot.
+    fn undo_blocked_by_overlap(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str) -> ProjectsResult<bool> {
+        Ok(false)
+    }
+    /// The recorded checkout for a native worker run, never a request path.
+    fn snapshot_checkout(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str) -> ProjectsResult<Option<std::path::PathBuf>> {
+        Ok(None)
+    }
+    fn reserve_recovery<'a>(&'a self, ctx:&ProjectsContext, manifest:&Value) -> ProjectsResult<Box<dyn TurnRecoveryGuard+'a>>;
+    /// Stop this turn's own writer and close its snapshot before undo or redo.
+    fn prepare_mutation(&self, ctx: &ProjectsContext, manifest: &Value, store: &codevalanche_fs_journal::turn::TurnStore, turn_id: &str) -> ProjectsResult<()>;
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QueueRunStatus { Running, Completed, Failed, Interrupted, CancelRequested, Cancelled, Paused, Unknown }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClaimRecoveryEvidence { LiveRun, NoLiveRun, Unknown }
+pub trait QueueAdmissionGuard {}
+pub trait QueueRunOwner: Send + Sync {
+    /// Shared with direct native admission; held across the durable queue CAS.
+    fn admission_guard<'a>(&'a self,scope:&Scope<'_>)->ProjectsResult<Box<dyn QueueAdmissionGuard+'a>>;
+    fn occupied(&self, scope: &Scope<'_>) -> ProjectsResult<bool>;
+    fn run_status(&self, scope: &Scope<'_>, run_id: &str, kind: &str) -> ProjectsResult<QueueRunStatus>;
+    fn recovery_evidence(&self, scope: &Scope<'_>, row: &Value) -> ProjectsResult<ClaimRecoveryEvidence>;
+    /// Must match the prepared native journal's committed run.started payload.
+    fn verify_start_binding(&self, scope: &Scope<'_>, row: &Value, run_id: &str, kind: &str) -> ProjectsResult<bool>;
+    fn wake(&self, scope: &Scope<'_>);
+    /// #184: the conversation is deleted or purged, so a claim on it is
+    /// refused (`conversation_deleted`). Only the production owner can see
+    /// FN4's index and tombstones; the rest answer "not deleted".
+    fn conversation_deleted(&self, _: &Scope<'_>) -> ProjectsResult<bool> {
+        Ok(false)
+    }
+}
+pub struct WorkspaceServices {
+    pub conversations: Arc<dyn ConversationOwner>,
+    pub browser: Arc<dyn BrowserOwner>,
+    pub computer: Arc<dyn ComputerUseOwner>,
+    pub harness: Arc<dyn HarnessTurnOwner>,
+    pub turns: Arc<dyn TurnMutationOwner>,
+    pub queue: Arc<dyn QueueRunOwner>,
+}

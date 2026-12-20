@@ -1,0 +1,44 @@
+name = "codevalanche-companion-relay"
+main = "worker.mjs"
+compatibility_date = "2026-07-01"
+workers_dev = true
+
+# Rooms (see protocol-v1.json roomsV2). Per-pairing derived rooms need NO
+# configuration: the room id is derived from each desktop's own host token.
+# The single legacy room stays available for already configured clients: owner
+# fills ONLY room ID and host transport token SHA-256 (hex), never the raw host
+# token, QR nonce or paired device secret. Invalid placeholders disable only
+# the legacy room.
+# ALLOWED_ORIGINS: exact browser origins allowed to open the relay WebSocket
+# (comma separated; the same list as the browser remote allowedViewerOrigins).
+# Native clients send no Origin and are not affected. Empty = no browser origin
+# for derived rooms; the legacy room keeps its old no-Origin-check behaviour
+# until this list is filled. Fill it before deploy (browser remote origins).
+[vars]
+ROOM_ID = "OWNER_CONFIG_REQUIRED"
+HOST_TOKEN_SHA256 = "OWNER_CONFIG_REQUIRED"
+# Web remote client (web-remote/hosting/cloudflare). Redeploy the relay with
+# this value only together with publishing that client.
+ALLOWED_ORIGINS = "https://codevalanche-web-remote.codevalanche.workers.dev"
+
+# Per client IP limit on relay connections (Workers rate limiting binding).
+# namespace_id must be unique in the Cloudflare account (operator picks it).
+# Without this binding the Worker falls back to a per-isolate window of the same size.
+[[ratelimits]]
+name = "RELAY_IP_LIMITER"
+namespace_id = "7301"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+[[durable_objects.bindings]]
+name = "COMPANION_ROOMS"
+class_name = "CompanionRoom"
+
+[[migrations]]
+tag = "companion-v1"
+new_sqlite_classes = ["CompanionRoom"]
+
+[observability]
+enabled = false

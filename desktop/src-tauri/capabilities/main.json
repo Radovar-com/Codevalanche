@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-studio",
+  "description": "The static half of the single Studio capability. It names the main-studio window and its permissions but grants NO execution context: no remote origin, and — since 2026-09-03 — no local one either. Both halves are deliberate. At boot the shell binds the installation's private loopback origin (a random 127.x host and port drawn once per install, src/proxy/origin.rs), then src/lib.rs installs an exact runtime capability for that one origin; every command additionally re-checks the exact window label and runtime-bound origin, and navigation cannot leave that origin. `local` was true by omission until the window-first census (tests/live_registration.rs) asked the ACL directly and found that it admitted every desktop-host command from the shell's OWN local origin — tauri.localhost, which is where studio-skeleton.html and studio-fatal.html are served from. Nothing was reachable through it: those documents run no script, and authorize_studio_caller refuses any URL that is not the loopback proxy. But it was a grant nobody intended, standing behind two other gates, and window-first widened the interval it covers from about 30 ms to the whole cold boot — so it is stated as false rather than left to a default. What remains is a file that names the window and the permission set; the ACL entries all come from the runtime capability. core:window:allow-start-dragging is explicit because core:window:default does not include it. Adding a command to src/lib.rs without also adding it to build.rs and permissions/desktop-host.toml leaves it unreachable; tests/command_wiring.rs fails when the lists disagree.",
+  "local": false,
+  "windows": ["main-studio"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "desktop-host"
+  ]
+}

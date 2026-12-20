@@ -1,0 +1,27 @@
+"use client"
+
+import { useEffect } from "react"
+import { observeRunningWorkResults } from "./runningWorkResultNotifications.ts"
+import {
+  CODEVALANCHE_RUNNING_WORK_NOTICE_POLL_MS,
+  useCodevalancheRunningWork,
+} from "./useCodevalancheRunningWork"
+import { useCodevalancheRunningWorkPowerClaims } from "./useCodevalancheDesktopPowerActivity"
+
+const runningFields = ["runId", "origin", "liveness"] as const
+
+// Kept as a headless Studio-lifetime subscriber. Tasks and their own chats
+// show attention; background runs must never add a global banner or shift UI.
+// Existing mounts keep their props so shell navigation remains independent.
+export type CodevalancheStudioRunningWorkNoticeProps = {
+  currentWorkspaceId?: string | null
+  currentConversationId?: string | null
+  onOpenRun?: (target: { workspaceId: string; conversationId: string; runId: string }) => void
+}
+
+export function CodevalancheStudioRunningWorkNotice(_input: CodevalancheStudioRunningWorkNoticeProps) {
+  useEffect(observeRunningWorkResults, [])
+  const running = useCodevalancheRunningWork({ fields: runningFields, pollMs: CODEVALANCHE_RUNNING_WORK_NOTICE_POLL_MS })
+  useCodevalancheRunningWorkPowerClaims({ items: running.items, refresh: running.refresh })
+  return null
+}

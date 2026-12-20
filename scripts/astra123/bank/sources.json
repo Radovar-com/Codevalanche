@@ -1,0 +1,4646 @@
+[
+  {
+    "source": "tests/_fixtures/claude-2.1.287-real-frames/claude-2.1.287-real-frames-allowed-low.jsonl",
+    "sha256": "1cb3439ffe8b0368c3030b45cec42e7483058778173c184ec094c02e06cf9e4b",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "b879ea23f1542ddef131ef2038698031463e64c7a921e8fd4755f9fc4e73b658"
+      },
+      {
+        "line": 2,
+        "sha256": "c66e15ee981ed7af2b66313b47e4e7ea21303132f1b1378a212c70c24b69932e"
+      },
+      {
+        "line": 3,
+        "sha256": "f713cc64c9e205a2a18fcc845f6e64adab0a2f95ba8c1681da7d2161efc2b567"
+      },
+      {
+        "line": 4,
+        "sha256": "e59d68fce456232d46a02b690919ff914c3ce167bc85045a5ffaa5d1a643ffad"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/claude-2.1.287-real-frames/claude-2.1.287-real-frames-allowed-warning.jsonl",
+    "sha256": "a2cf6842f5d61f395867fa98ac9b601f8c22de919ab0f23aadc9bd1937196160",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "bd264d32a6d3fabcbdef701dddbab4e622eb26668152bee5cce91363a37d292d"
+      },
+      {
+        "line": 2,
+        "sha256": "70022ff95b5d30e3c98782261adc6e58187ae5d0be5b24be392e0a797275689b"
+      },
+      {
+        "line": 3,
+        "sha256": "45cf01479e8533c6ef9aab524f418a1bd50702f5935a896c6dc12d3950ed8893"
+      },
+      {
+        "line": 4,
+        "sha256": "376f2ee71f502c093c4a519781871a51e4e14bd7e5d4a74200c4dd10e1ac11d2"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/claude-2.1.287-real-frames/claude-2.1.287-real-frames-overage-served.jsonl",
+    "sha256": "4ad452d577bd6443843dae0ea9955f674d55f4027cc43a8755536c7286439972",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "1b00a598ec003f967a5635b290bf278ec8e38c762c15f03d21a6ca8f86e9ef37"
+      },
+      {
+        "line": 2,
+        "sha256": "fe98de7b7b68a8ce51895fc22f0f69c77aae1add3c677f9cbc8c63fecc19f0fc"
+      },
+      {
+        "line": 3,
+        "sha256": "094e0eb89e9267cb87ae07287d8965f87e736b5c4a38fa1b230f144f4a52d652"
+      },
+      {
+        "line": 4,
+        "sha256": "cb5bc9bcd88b5923acaf7011f92c2996d780dcbfa5367ba00852631ee39e7782"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/claude-2.1.287-real-frames/claude-2.1.287-real-frames-rejected-weekly.jsonl",
+    "sha256": "02b37aba9dafe0c22cb246e6dce46ecead72520fec3fad1ef4d956e43912c9e7",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "b7a8a3c7afaeb65fe816e90802791e70b73d81ce9cf70272a69b6da889fa4e8e"
+      },
+      {
+        "line": 2,
+        "sha256": "7a7990bd45cb41f2f96112991f84eaa31d23441c59b2bd183b54b7220b976fff"
+      },
+      {
+        "line": 3,
+        "sha256": "514f647c4460f8a7802d054aca8c601ac7f560f108d0177c84a9edd64bc66f87"
+      },
+      {
+        "line": 4,
+        "sha256": "685afaccee728149d64b94a26aed894b778c434064bca298a5752a165f70bffd"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-rollout-01561/A-pure-0.156.1-resumed/rollout-sample-1.jsonl",
+    "sha256": "fa945ff885f41119537d213eae28ec3a71180d432fc32c05352daf2327a9a3ff",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "ad836cd101f80d10aecc5a8242ebbd52814719c5c125697e8afc25593c99ac0d"
+      },
+      {
+        "line": 2,
+        "sha256": "98903765dd3fa42c4a138068f3662ed5cbbf213c0b5f8a97a8f03b4f44163c22"
+      },
+      {
+        "line": 3,
+        "sha256": "29326a56d0f72b9bb67ae385043ea7f89dd219d7c1b6728a05d93dd32af66559"
+      },
+      {
+        "line": 4,
+        "sha256": "9c9b6c8be29c4cf4526af4ac0da8e977560c442401119d34068ca3295445a3dd"
+      },
+      {
+        "line": 5,
+        "sha256": "1c8b836fb4e03eff33c553226593185032949c885039f258d5efc5af0a470c47"
+      },
+      {
+        "line": 6,
+        "sha256": "26bceffd93f2c5feab918411ef24be07d2f344746c9a8b484b5dac63ca7a6765"
+      },
+      {
+        "line": 7,
+        "sha256": "b4c6ef8b414d9f2f17c9ebd370e05a770ffb0912290c061b81639e34980002f4"
+      },
+      {
+        "line": 8,
+        "sha256": "5be73a82c1690d5a0d3f0a404f6fb440320e72cb6ee6e55cb9960da3dcf6ed5b"
+      },
+      {
+        "line": 9,
+        "sha256": "cf1476f960ff55a0208ba610cb5ca9c607cf901c6aaa692cebd77cba507788f7"
+      },
+      {
+        "line": 10,
+        "sha256": "b9c5a911d6af954c3f8ea6180ee8e0525a2b8059d7f33d4a9236529b7d36d43a"
+      },
+      {
+        "line": 11,
+        "sha256": "7f90343bfa3a50f21fd768fdaf09a110ba5f9fbfd881892ebb0429c1b0a9e7f8"
+      },
+      {
+        "line": 12,
+        "sha256": "9db502efd20943a44bcd63fc1dcaef98a108a8b00f4faca33843ecbed80c43f0"
+      },
+      {
+        "line": 13,
+        "sha256": "69280f0baf294bd348f8bf11e338602916fffdd07067ed2fc1b6fe74d37aeadd"
+      },
+      {
+        "line": 14,
+        "sha256": "607703a5dd7cad3eb126574f1fac1432f50722f4d34c44cbdbed82dbd1d2f2e0"
+      },
+      {
+        "line": 15,
+        "sha256": "f00878ee689532050bba0ebb6c11afbc0b87e213ee549eabe0002c14a15843fe"
+      },
+      {
+        "line": 16,
+        "sha256": "102bbd4ff5b99e537b87773fda6c3b8b6e9aa66078778bfa33a141edf86b222c"
+      },
+      {
+        "line": 17,
+        "sha256": "5e155e8bc60c1bd8ccfd8bec7b7b07c691fb3797490e1f1f618e809fb692ba30"
+      },
+      {
+        "line": 18,
+        "sha256": "2d00f026f13c47c3d621700adac68d5de27d94f96646bbf4c24efdb1efb970a6"
+      },
+      {
+        "line": 19,
+        "sha256": "eb36dbfe802847b5788ab777c4ffd7f2e3f9597ba98756a82891e8d76c131443"
+      },
+      {
+        "line": 20,
+        "sha256": "eacd64a8623d06b9547f5f304a35df4495c8c653ea3ad13a3f578334cc3a8c21"
+      },
+      {
+        "line": 21,
+        "sha256": "f03bf42d8ebf302ee3976ad5992b3520838eec77506b3368d46ca1048afca79a"
+      },
+      {
+        "line": 22,
+        "sha256": "d0b9247fe4063145d9cd2a1f78a00304e848f14c26075808532646504e5408da"
+      },
+      {
+        "line": 23,
+        "sha256": "eed32354a21167f3107650a07d865df18f55504d387f5eb397a98ef0726eda7a"
+      },
+      {
+        "line": 24,
+        "sha256": "0f2f177f08daa7b83c1e75476eaab0dce94aeff7eee477413dc5a0366229c24a"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-rollout-01561/B-event-era-then-0.156.1-resume/rollout-sample-2.jsonl",
+    "sha256": "cd507303c57f73724e2a055f88e67e5d1956ed992d29d5c37fa6c5afcddf1e1b",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "27861b1a5d63a3bcf7dae88ffb28238d1f1c4703b1827e0f054a9b480b16eb7e"
+      },
+      {
+        "line": 2,
+        "sha256": "0c7e3e2073a40be6efd941260bef7e0163552d5299a36f1a601b8ad306cf187e"
+      },
+      {
+        "line": 3,
+        "sha256": "4ba4e96d7a9dcf64ab9108a2d8dc929b9624b129f33025631cc3cd9078f6696b"
+      },
+      {
+        "line": 4,
+        "sha256": "80b080f9cec5903905060396bfa1321dd7ef506add49a931eaf9fba1bd9e788b"
+      },
+      {
+        "line": 5,
+        "sha256": "7d595ff83106a187d70048d138cac0469f03a88b0350a23e6cf3a89bec7e2d43"
+      },
+      {
+        "line": 6,
+        "sha256": "c20ea3006b5c1d66234defc60973db609af6d0ff9586f89dc432bbe72b74d669"
+      },
+      {
+        "line": 7,
+        "sha256": "86b6bcec4bc4e3cef9337f43c7dffeed5c2c1d7d2f742f84d56304ce31a08aa6"
+      },
+      {
+        "line": 8,
+        "sha256": "d66d1b8aa97c364b09aeebc297b89d348add1b421a809be45ad4765615b28b59"
+      },
+      {
+        "line": 9,
+        "sha256": "c31c0d040c9e9ce245e013239016807df6272b5c624c2140c35e2c6acedbc129"
+      },
+      {
+        "line": 10,
+        "sha256": "9d9d3a68821efedf0cc5a173ad9a3b6d960b6c38f686aceb5ed26eb661689e77"
+      },
+      {
+        "line": 11,
+        "sha256": "c30144a16b37f515788d6b3de26d813929331c25e8b69b0527ae043ecea474fc"
+      },
+      {
+        "line": 12,
+        "sha256": "c5417edda043a81445995801b842ee20570e6166506161bc28fe0f318c209214"
+      },
+      {
+        "line": 13,
+        "sha256": "fb9acddd94440379319212fd13ed352ab9389d69fbdc024b70d71f2e79eebfe6"
+      },
+      {
+        "line": 14,
+        "sha256": "1d67454cdb78c1b083d3c75a14b4e076ff9b1a8e0de4324b64c79161156875d6"
+      },
+      {
+        "line": 15,
+        "sha256": "726b7e42608d095da7cc8d06dd4391dbe2ee18d3d1c38fc01ecf5d7604444de2"
+      },
+      {
+        "line": 16,
+        "sha256": "5a66958b1dbe6cc4059b10cec194c4e298311bbdd1e9ffcf1112e2b2ed20258b"
+      },
+      {
+        "line": 17,
+        "sha256": "e0c3a748d0879cda28cc7741c1af2da28ecc6b41ce99d7711f647d1f38fa3cc2"
+      },
+      {
+        "line": 18,
+        "sha256": "cc357eb96c6fa05fe76e8dd9a71653693e1cbe8c0b9441e89a16f0f676055902"
+      },
+      {
+        "line": 19,
+        "sha256": "32ada5db7c62f6394d64143a726ec315496848c6232e962eff32c4fc77b44c6a"
+      },
+      {
+        "line": 20,
+        "sha256": "f135ddfffc80f098e336e8d92f4dda803a763a8803cb63fb32b20dc5a612ff2b"
+      },
+      {
+        "line": 21,
+        "sha256": "be3af23683df63f67c4b758f1c8edc046cd6f1a62efa6b6014dd340db863d7ef"
+      },
+      {
+        "line": 22,
+        "sha256": "667ef5f029108e37a5f282edba4d9270853cbd27e9fdc6520b4096ec86b87bc1"
+      },
+      {
+        "line": 23,
+        "sha256": "99fd40be0768ee527b897e52eafe9a291f29ab895005a1b3d2e6607ea0a5ebd3"
+      },
+      {
+        "line": 24,
+        "sha256": "3118e78ab949c87243eba9eb762d5c94b0f3481a56e2c492d974e2a82d2cf27d"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-rollout-01561/C-0.156.1-with-AGENTS.md/rollout-sample-3.jsonl",
+    "sha256": "c02ff546aeb2110d2bb891578a6eeb9a57cb699b69d38cac8502a62c8408ba2b",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "35c35ba70f4ad7c253b2403f9a8bdfd88fda42845d8b56691e7fd6347bd6bdaa"
+      },
+      {
+        "line": 2,
+        "sha256": "8a4b96f974b4d52a369fa1d1dc2944a63a569276be652d8cfca661f3e38988e5"
+      },
+      {
+        "line": 3,
+        "sha256": "0b57979e0da02d0e3b7049d487d7ab9402951efe107a0b11731a0ad783d8200c"
+      },
+      {
+        "line": 4,
+        "sha256": "1e1c71c5b16d77c4c47cc0af1164f5e859c88b731efc60ccc99c6280b2266f0e"
+      },
+      {
+        "line": 5,
+        "sha256": "487dc87b9086a41f691003b605c1c31d3757d82594c99a2f5456ceb72cd6005c"
+      },
+      {
+        "line": 6,
+        "sha256": "d1c2abd5c5c63493065051b88db9f4c2e0860a6891a3558e6d7a43f0bb7a4eaf"
+      },
+      {
+        "line": 7,
+        "sha256": "48403b84dc63a533e1cef2eaa880f341dfee00947b7ad225850524c2bd6d585b"
+      },
+      {
+        "line": 8,
+        "sha256": "ccc24719c47bce34332695a21f9d21061c92c58c23d0e2de6c077e39a2dec7b8"
+      },
+      {
+        "line": 9,
+        "sha256": "bccbb94a9e3865f16b047b41e0eb259eaae56e534b3b25141b3584e04cda8f19"
+      },
+      {
+        "line": 10,
+        "sha256": "2acfca9e02477c7b1730be980c1461d9b0e546496b716cd81ed3aa6d0aba0cbd"
+      },
+      {
+        "line": 11,
+        "sha256": "2fffb4fbbf69136d24d038b714d182e6a5283898016d91faf32050e82275b6ef"
+      },
+      {
+        "line": 12,
+        "sha256": "959efcad515f0df061a2b194c72ec9ef888996ff93a58b97d03707e413f28cca"
+      },
+      {
+        "line": 13,
+        "sha256": "25d47dfa57bd5f5f332dceb2e37d7902f86f372ad7dc8961117cf64e6c0e92e4"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-runtime-compaction-0.160.0/ClientRequest.json",
+    "sha256": "1c7fec8758deb95ffe967060130e8d1ddb7a0a5a437ee9b64086dddbed8f5831",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-runtime-compaction-0.160.0/PROVENANCE.json",
+    "sha256": "35162f0c122d2d53b8178e0f772907a78a5f2bcf1253081eb646db7278569f78",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-runtime-compaction-0.160.0/ThreadCompactStartParams.json",
+    "sha256": "684b20adf20213a9fcbca31b59108feadcd5a8b693c16431c20d701049df3737",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-wire-0.156.1/AccountRateLimitsUpdatedNotification.json",
+    "sha256": "8252ed2af807bebce56e9c042b6848300c7c52ba7a8162dc50d320709fa3b078",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-wire-0.156.1/FastServiceTierMetadata.json",
+    "sha256": "b97fa07ecb6fab7a3735748c61dc1b9a4fafb00aeeaf3fa08aac8dfa608a4367",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-wire-0.156.1/ThreadTokenUsageUpdatedNotification.json",
+    "sha256": "aba4f6c7e4a19b2b842c08ee793b57000c07dafd57b922ad0d8e7c76609108c2",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-wire-0.156.1/TurnStartParams.json",
+    "sha256": "2dfcf68705896fadc344ccfeb2e9fe5a6bcbbb8b9a90cf449ce232b636daf05a",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_helpers/codevalancheNativeRunRepairFixture.mts",
+    "sha256": "6aae8758b2a543c7cca1916bd07e28dec49513059e09230eecb5d9b873f76e8d",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 154,
+        "sha256": "a66e2080a9bd9284230121fd621a1d63a599d89a07920adb81b89295cbfc48c7"
+      },
+      {
+        "line": 169,
+        "sha256": "566698acaf5f081eb2552b16c9856a86ef7518f51ee6c9df952ee55490e5ac83"
+      },
+      {
+        "line": 269,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 293,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_helpers/codevalancheRunStartupSnapshotsProbe.mts",
+    "sha256": "464d0bc84fc17f512541e097b0aa93773c6a23d79346d5e93a4d8b0817eca03c",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 10,
+        "sha256": "b3515cded4ef7602c77e3972b809f55f805d14dc63722ac91583c41cd2090a0c"
+      },
+      {
+        "line": 11,
+        "sha256": "39271f11f3179be94a2deabf5269166e0fb243e2578d4390d5cb3cd602d83aa1"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_helpers/codevalancheSyntheticAgentJournal.mts",
+    "sha256": "ab0b606b6be7d791312a75f65ef154a8fa3cb1aa7e9dbe3bc59dea5f250cc18c",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 69,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 74,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 80,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 85,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 89,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 91,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 95,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 69,
+        "sha256": "c92321f6bf3edf3ad095628e3f7423f43025a74d645c6301e8b7b7d14db1c09c"
+      },
+      {
+        "line": 74,
+        "sha256": "b2668110f63e94a2e655c0498be86d7808c37a1ae8445e694a371ad17c0f573e"
+      },
+      {
+        "line": 80,
+        "sha256": "941731a72edcf8813900fa045563342d3bbf7080a619ecc88ffc707db05c7af5"
+      },
+      {
+        "line": 85,
+        "sha256": "0f1e625b56dba428aafb1dd067bb5249a64dc0938334851b719cf170a722fcfd"
+      },
+      {
+        "line": 89,
+        "sha256": "9fdfd4d635decf3881f881155301ab79809073b524b56e98f08d13e911bbb770"
+      },
+      {
+        "line": 91,
+        "sha256": "8381272883a542b06b66dce9f5649ef2e8d72b8cd237a3b8848f58a125eb3f3c"
+      },
+      {
+        "line": 95,
+        "sha256": "d98bdc093bf75276b4ffc73912e570aa0edb875e24112a87907f925dd0f6c1da"
+      }
+    ]
+  },
+  {
+    "source": "tests/_helpers/huntR12/scriptedCodex.mts",
+    "sha256": "0ad281d0a5c8d5d522f0a324d6bcdd550aefda543ef1604611404a9f281816de",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 79,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 80,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 76,
+        "sha256": "3e8f41e66bbb1c47da8c019ea18e58bee332b62183c8ce7fad78d44c4e14b02c"
+      },
+      {
+        "line": 81,
+        "sha256": "2196a4854060bddfd0cc5f546884834ae33fc786e398a498dc94840d127a61c2"
+      },
+      {
+        "line": 148,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 79,
+        "sha256": "adaebd6525ae97af6dd4bcc301cd172b3757aeb4ff7825205834c64e71888165"
+      },
+      {
+        "line": 80,
+        "sha256": "17398c1a19d55b8b32e6766dc3b25eb513f71fcd3f7e4e01ba31dae9db4c7bc9"
+      }
+    ]
+  },
+  {
+    "source": "tests/_helpers/localArchitectureCloudGoldenHarness.mts",
+    "sha256": "073e361810da640fc305edbdb49f3849e7cbaf12fa9debccc59882bec11c50aa",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 86,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 87,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 76,
+        "sha256": "2b605adeefe4fd979ec5a40c961552feffdc51848b00afef32d0a61de37eb132"
+      },
+      {
+        "line": 82,
+        "sha256": "80b01d7f267190ea81e498cd38447ea1397be071cbdb31d6aae7afcae1d7470f"
+      },
+      {
+        "line": 84,
+        "sha256": "96ec1bbf1f55a09223951bf4385b99a95151de5728bcba5b65b6d6cf8d7e0980"
+      },
+      {
+        "line": 91,
+        "sha256": "b367712eaad8ce03107962f4a541f01b0452d90f8cc1e5dde86a292cadb892c9"
+      },
+      {
+        "line": 96,
+        "sha256": "15c0231f199bfdf017ebd3e2beeaab5f83c5e46ea2f31cfbe999b91966142ad4"
+      },
+      {
+        "line": 97,
+        "sha256": "1ea28b8640b2a22d65a2e67950012052bf864d929a452d5d9aa26edabda11616"
+      },
+      {
+        "line": 98,
+        "sha256": "5532adcc44c766cc06a150993e8ddd0a254bfa2cc453ddb70dab4bd1d8f80475"
+      },
+      {
+        "line": 99,
+        "sha256": "62feb9fcdffc153944a08a460996f6d3bb2bc5e8367aa34cc4fc797fdde0a679"
+      },
+      {
+        "line": 100,
+        "sha256": "aa416b7dc037fd8dd979b313e93bac463a04e5bee2595d8d410c4ab3c0c969d3"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 86,
+        "sha256": "b1a4c1e4b66d69123e00ff61b23f87c4b1748569008ee4f8667f3ed396d464d5"
+      },
+      {
+        "line": 87,
+        "sha256": "307b4bfc57b922de4da88cb0551d94241e5c6945d52126acaaa3cd1fde38a9ee"
+      }
+    ]
+  },
+  {
+    "source": "tests/_helpers/nativeRunRepair/codexProduct.mts",
+    "sha256": "f8a32c3b1eb1ffbeb35a5b7d423663f17c962f420203011542deecc517c2feaf",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 146,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_helpers/r05ScriptedCodex.mts",
+    "sha256": "2f671ab18fabbe68e3ab28d197806b60717e56efee29a8f51197cb0d54ba1db3",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 79,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 80,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 76,
+        "sha256": "3e8f41e66bbb1c47da8c019ea18e58bee332b62183c8ce7fad78d44c4e14b02c"
+      },
+      {
+        "line": 81,
+        "sha256": "2196a4854060bddfd0cc5f546884834ae33fc786e398a498dc94840d127a61c2"
+      },
+      {
+        "line": 151,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 79,
+        "sha256": "adaebd6525ae97af6dd4bcc301cd172b3757aeb4ff7825205834c64e71888165"
+      },
+      {
+        "line": 80,
+        "sha256": "17398c1a19d55b8b32e6766dc3b25eb513f71fcd3f7e4e01ba31dae9db4c7bc9"
+      }
+    ]
+  },
+  {
+    "source": "tests/adapters/codevalanche-desktop-native-approval-expired-tr11.test.mts",
+    "sha256": "42219ae78699e4b0f261bc56432e7c238aa58c28c21a302e9743a07cb7c3dfa1",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 32,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 46,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 32,
+        "sha256": "f75230e88ede8dbdf7dac7b85b69b981cf40daf3008253b78df3f8f98dc1fcc8"
+      }
+    ]
+  },
+  {
+    "source": "tests/adapters/codevalanche-desktop-peer-native-tools.test.mts",
+    "sha256": "7514cc6ac5cc1301d73d941c09dec6c86d71525a605a9284f305ad0255fe86c5",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 33,
+        "sha256": "c30fb8dfb306e744db679648896681850bad37aa246c5971dd53f2ab0a492fb0"
+      },
+      {
+        "line": 34,
+        "sha256": "800dd274ec714a4381b4cae1ba072bccd249fe5c29550da5bb225e0f91f3849d"
+      },
+      {
+        "line": 39,
+        "sha256": "4c0efa56b76a686b9f488355ed1671c71d343229955ba19f0920d05c6883ac24"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/agents/astra103-cli-stream-readers.test.mts",
+    "sha256": "bedd2d02b93723b329d9af5455b7901516e42f8286121fccce72e638f2030c64",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 31,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 32,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 33,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 31,
+        "sha256": "c9fdad96a75673e73ee97cbdaf785cfb6cb868b2c211ec1b8ec31933df44181b"
+      },
+      {
+        "line": 32,
+        "sha256": "5e274ce45c97373b98fd0660762e000000ac83e07536fc5175f7df06e2e4adb5"
+      },
+      {
+        "line": 33,
+        "sha256": "2045e1e9b72e6a894bb38473c0f4f918957ce1501b10b1d7bd3f669fec171421"
+      }
+    ]
+  },
+  {
+    "source": "tests/agents/codevalanche-agent-run-steps-every-harness.test.mts",
+    "sha256": "e7831d703f2fd3b9c00da48d9379d8cbeda9eec60f20ff291487fbbf2f0e44db",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 65,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 210,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 81,
+        "sha256": "419a3025a4e7f2d580a3b02b46e4ac122bb30e7a180d1cc5113f38229e0fdfc1"
+      },
+      {
+        "line": 211,
+        "sha256": "c10e6a878e670ecea16f7a25712cc638476259127b2b987265d26aee01f8420e"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 65,
+        "sha256": "9ed47928cea8a0d07449f83d519caeedfe476448d24074475de24fa04295ae62"
+      },
+      {
+        "line": 210,
+        "sha256": "9581e88a7884c1d75f16595c3df51e18088dbd95e11d5db1cf011a4eae140308"
+      }
+    ]
+  },
+  {
+    "source": "tests/agents/codevalanche-agent-run-steps-file-state.test.mts",
+    "sha256": "365526e9d19a76fb87d255f42a67cd4cb91a202e36e51011c8481f76712b930a",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 126,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 130,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 70,
+        "sha256": "70d39531b98492a317923e8582982bc75e34ab705341c71a9ad97b536292c5d8"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 126,
+        "sha256": "10a9569f15ccb9e2358a0f8401efdfef0adefee971b5495a417e6e5904f43292"
+      },
+      {
+        "line": 130,
+        "sha256": "fc57621a10ad3ca06bfb9600d53ceb316fc4f3b6cb4f9bf43d46a392a7215d0b"
+      }
+    ]
+  },
+  {
+    "source": "tests/agents/codevalanche-agent-run-steps-fold.test.mts",
+    "sha256": "05e1340ca1a56389690d3d2227a02440d636d019c4351aeefa4f7e2bdc17233f",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 154,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 217,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 339,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 671,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 672,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 159,
+        "sha256": "9cacc5cf993373947b10d635d871f159a8c41751b6ce8dfa96f9ce48e1ea9c92"
+      },
+      {
+        "line": 161,
+        "sha256": "62116bd03e986d2912c68358b5fb034657f91f081dc3a12ba99a8a0cab05a558"
+      },
+      {
+        "line": 162,
+        "sha256": "ada16187bf6b1b362ffc2c617157d9870a6c33b3cca3b846b89e26895409e711"
+      },
+      {
+        "line": 163,
+        "sha256": "ae90f4fdf8f5fc142f6db77ae9e22d76944281ea00792c4f831f8eb4eb4da27d"
+      },
+      {
+        "line": 164,
+        "sha256": "19aeb37615f17989898aed2a1e29c45cbde9b50d578e8e3bd1cf9b19b1b8e55d"
+      },
+      {
+        "line": 180,
+        "sha256": "8bbb35bbaf2adf7dd286830be4930d8e95dfc610abc825169fc87d76ae5efb00"
+      },
+      {
+        "line": 188,
+        "sha256": "92dfde8d41693e0757e390f9fce545ff6f5d9b84623e82a1a02ccc0290c8212f"
+      },
+      {
+        "line": 196,
+        "sha256": "90e692a8d82fa4440d157060f977d412e7cc004345317544b27bae21c902b91f"
+      },
+      {
+        "line": 219,
+        "sha256": "70d39531b98492a317923e8582982bc75e34ab705341c71a9ad97b536292c5d8"
+      },
+      {
+        "line": 340,
+        "sha256": "0ad0852760dca14598cc25615d8867bdc272ee8c8e4c7e0d5663beb0fcbadc3e"
+      },
+      {
+        "line": 515,
+        "sha256": "6cf50caf59a7c9687d81efde39a369a16877db4de523f29b283c781acb630bad"
+      },
+      {
+        "line": 517,
+        "sha256": "b38d1854d889d433713c880762f6d3b26e99c0fb774f009a9dc1a68f026d42cd"
+      },
+      {
+        "line": 518,
+        "sha256": "fb639dae688083a888da2b5dce05e06e93eedb7d39066bfc85319d008b93d5fe"
+      },
+      {
+        "line": 519,
+        "sha256": "656bf10656c224ef4fdea0bbe5b00eee16ff31a5f51be875e03ae1a348602886"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 154,
+        "sha256": "01c0a0023f598f8b72963ebd8c04e4ca0c9d74c79dab6c9b5b68ac23e1b6faf7"
+      },
+      {
+        "line": 217,
+        "sha256": "c6f01f5ee81db0cd5bf709f2842c27af19cbd751f00f0134ae8c3089cd4d13c3"
+      },
+      {
+        "line": 339,
+        "sha256": "85e584838fe65606dc756a48cb0002c30f3d3867b53ef9feb7502fc3b714a307"
+      },
+      {
+        "line": 671,
+        "sha256": "db65b57288c19b5afb19d514e80a1e61aa8ee4f3f574c3548bebb7c42818bfe3"
+      },
+      {
+        "line": 672,
+        "sha256": "085a7d7eaa5b96dfc61145991dc86bd6150ed5942355f8e25105c781c07745e5"
+      }
+    ]
+  },
+  {
+    "source": "tests/agents/codevalanche-approval-no-hidden-expiry-195.test.mts",
+    "sha256": "2918980a3ad73015e7837da5a19208d6d7fe88bfe6f83abd5e41edf4fb02ad71",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 92,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 86,
+        "sha256": "cd74c5b20dc2ec51a62d12cc286861bb03fbc9c18c9d36606915ff8fec06d603"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 92,
+        "sha256": "ad2175767b91c0ba8093919f82041712fe28463ff8ec48ad312f8fda7e740e42"
+      }
+    ]
+  },
+  {
+    "source": "tests/agents/codevalanche-codex-assistant-delta-redaction.test.mts",
+    "sha256": "a76b4d475dfa0a88b6e8504d87b8607df88ffc20b344ce5dbd175cfaa81be97f",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 33,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 63,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 64,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 65,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 66,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 67,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 33,
+        "sha256": "8a11df709e6d4aa7c25c992eff86bae0b2956515d10266fce54776bcee1ef17b"
+      },
+      {
+        "line": 63,
+        "sha256": "119c4ac60157a24b8b4f20fbb9d896af6846cd5a2c8119302edbabb0dd784574"
+      },
+      {
+        "line": 64,
+        "sha256": "e4f4b2d7ed3ad290d7f0c4da489bf02be4da195ec0f1b02814c17cf252569440"
+      },
+      {
+        "line": 65,
+        "sha256": "d52e69c5506077a06714ba20b6a77256100671a911facde2c0a25d44d9c3a5dc"
+      },
+      {
+        "line": 66,
+        "sha256": "535c528456c6d721f32b2e349c5ed6f811c38d57c6ec5035252e0598a1c425d2"
+      },
+      {
+        "line": 67,
+        "sha256": "1630a2a520bab30813fefed2519eb612828a0bbe6a646a30a636174a33dae72b"
+      }
+    ]
+  },
+  {
+    "source": "tests/agents/codevalanche-desktop-claude-stream-control-frames.test.mts",
+    "sha256": "f0af4efd29ab4cb287b6413e5bddca9064c440c258db0820806efb0e13665b5c",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 42,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 43,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 47,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 67,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 88,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 89,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 97,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 108,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 123,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 124,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 44,
+        "sha256": "1c4db7cdd195f77ebf27e52bead24358c2422ac2856f2a8ec67000d7d1180dfb"
+      },
+      {
+        "line": 48,
+        "sha256": "96499b7305cdf382780f11788dccaa456746bb85e8801a911efadd4585ba9a24"
+      },
+      {
+        "line": 55,
+        "sha256": "cbf954b4ab7a0dd4bea22abcf3bfb2091e1425158c139775b308de81ee0ff0bb"
+      },
+      {
+        "line": 79,
+        "sha256": "ca4b0d62889e6d428d7d2c7abdd95e84c5e8e4a470501138d4e7d589a0384f7a"
+      },
+      {
+        "line": 109,
+        "sha256": "25f33071b9042fc2bf8529e2bc43b72f7585c65feeea39deb944e7350773468e"
+      },
+      {
+        "line": 125,
+        "sha256": "6572adafbd23c31a7e9a73a3c0d0907b5407e4f7ecf054a14884c801eb2cf134"
+      },
+      {
+        "line": 126,
+        "sha256": "76534dec4f3d71f0eb74c8fa2c295197ec3a6ca5f8c772cd86cc44c3aa80fc20"
+      },
+      {
+        "line": 182,
+        "sha256": "4f03e884185a8485c668f6d3e758950bc6055fcb796f0e481c01bd81deec8cf3"
+      },
+      {
+        "line": 227,
+        "sha256": "8f20acbb919f7ccbb26602cbe63ad21b2bb72162688fec3e277e07eee5d822fb"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 42,
+        "sha256": "e3380f48764d5523bc30defcce5adcbffed1f1d71364838ef93c2d5f6b4cf9ef"
+      },
+      {
+        "line": 43,
+        "sha256": "a20322de5e26f11654f4e98a712bc9075fb1eb09566eb881c56210b2b9066c31"
+      },
+      {
+        "line": 47,
+        "sha256": "1636f6431ff8320724f611343789a49dd7d2f27709231f5380c26ea6cdd6edc5"
+      },
+      {
+        "line": 67,
+        "sha256": "c3692c011e2761ecc7bdcc2fb956bfa4d3ab8e0fba3d5090aaf2759b75782434"
+      },
+      {
+        "line": 88,
+        "sha256": "b1ce4d7439bb639ed3347ad16748e2596fc95eea7daf70642f0aee5401f8b155"
+      },
+      {
+        "line": 89,
+        "sha256": "4c033b696a14812d5cb14a5976df59e144d6c3cfe5bf55875526b5596a630454"
+      },
+      {
+        "line": 97,
+        "sha256": "a83bce28054bd2a2ae19f30c0d5a1dce6152727b807e2e36b6a37a65e09cb9fb"
+      },
+      {
+        "line": 108,
+        "sha256": "b1ce4d7439bb639ed3347ad16748e2596fc95eea7daf70642f0aee5401f8b155"
+      },
+      {
+        "line": 123,
+        "sha256": "0860a153dbf9239947030f13f11a6671ad4134d4ba519a44d5ab99217a6a1d11"
+      },
+      {
+        "line": 124,
+        "sha256": "42f4d18fb60a81818ddafac013a39e6c096bb729f6d3c9acd67bbfb849b62d33"
+      }
+    ]
+  },
+  {
+    "source": "tests/agents/codevalanche-desktop-progressive-tool-disclosure.test.mts",
+    "sha256": "1ef2e45ee7c2332906f126a5a5b168cfddf1ad2776e7449aa8108ef8471150fa",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 257,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 245,
+        "sha256": "e1a24f1ff03ebab3052694b51b7aaaaa9e0126221ac405757410069c7c99e233"
+      },
+      {
+        "line": 246,
+        "sha256": "5b933d8ef8acfad102b5c93b27bf0905e6c5bee68fbb5401c8fecbe07053ac85"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 257,
+        "sha256": "8aaf1c43972023ffa4f62d7f77e8ce74f9e7c51bb8e42130e02cbc169e21e234"
+      }
+    ]
+  },
+  {
+    "source": "tests/agents/codevalanche-studio-run-steps-interrupted.test.mts",
+    "sha256": "06bb2efbad05f44f1360adc74d1dd90f544716813f8793486696bc4960bb0bea",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 72,
+        "sha256": "70d39531b98492a317923e8582982bc75e34ab705341c71a9ad97b536292c5d8"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/agents/n10-node-budget-announces.test.mts",
+    "sha256": "cc5d22671f1c3d9346f71d9d2396fe622cd60628268bd53af57a2938a2854081",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 183,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 191,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 183,
+        "sha256": "ddade55849ffeda53e25c51a17b1c8b4e7672061ea61c35d633ff87dd1a5a48f"
+      },
+      {
+        "line": 191,
+        "sha256": "55d6dc0b277d373f61d3e1cb6cb770513c14773e5383295f4ee89831cfbd6b8a"
+      }
+    ]
+  },
+  {
+    "source": "tests/ai-provider-anthropic-transport.test.mts",
+    "sha256": "848f9c10091eaf93a0b185346fcee27e43e95be181f078b6ae5b83ecfc95943d",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 529,
+        "sha256": "3882c7999e7f7b446383f023db671039bbeea61b3b0264a145864accf027574e"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/astra-4-followed-stop-steer.test.mts",
+    "sha256": "87bc5a937f28366961d6091ccd067338d3681636badbb2e751c45756a9f45e7e",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 40,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 41,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 43,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 40,
+        "sha256": "a11c00c2e3426c077217a40780e03d1f5f01752746007799ef373ac6730de722"
+      },
+      {
+        "line": 41,
+        "sha256": "725f638b46c26b6a3839a9aa78172a1806625f2c7c0e6688fa724275f29f2a2e"
+      },
+      {
+        "line": 43,
+        "sha256": "466263388485703d76b9d81a4b9c409af5df620f0e75ed9f02bbe073e2d09ec8"
+      }
+    ]
+  },
+  {
+    "source": "tests/chat/astra118-chat-stream.test.mts",
+    "sha256": "10452bbcaee4d85e6bbdca7348b357ed465b5907d1508a3758eb642aca7dbc02",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 25,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 138,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 37,
+        "sha256": "17cab26b09699438af23afa9e0b1d6bd20148055da238f8ce0ca3aa1191886e8"
+      },
+      {
+        "line": 137,
+        "sha256": "239a563dbd5b6c46fb2515fd20ad5aa057973dbdafac0f695e8565440f53349e"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 25,
+        "sha256": "ccff4989b5e3c52b1f8809bc85d03ad27c50d783edf0a7b40fb38f244ac2d9ef"
+      },
+      {
+        "line": 138,
+        "sha256": "36d87fc902f2946797bc79d0982c1f3d55618fba9f19a80f330a1fda49d80ba0"
+      }
+    ]
+  },
+  {
+    "source": "tests/chat/codevalanche-agent-chat-run-event-handlers.test.mts",
+    "sha256": "a34f720cbe791e338582f0de0b8863286454cbffc2b373f60c346dc56c36afb9",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 132,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 18,
+        "sha256": "4d5687d593d10ff876887bb062b307c07ae51991b0568f22ea2e1cc5b0bf8455"
+      },
+      {
+        "line": 76,
+        "sha256": "32ba2515e017c172022dd83d4b34db0ffb3fcd73953c36e7ccd57b3a90ee8f10"
+      },
+      {
+        "line": 81,
+        "sha256": "13b9a200bdc6e4b2319c5315801d2c0a853ce90ff9ebd649f83289d2a6b245a3"
+      },
+      {
+        "line": 110,
+        "sha256": "c2f6e50eed66b4c4d1f033f7ca564dc0f3a9a2f4b92b32d374fda9c9236ee571"
+      },
+      {
+        "line": 111,
+        "sha256": "a6f8acd3b536c742c308dbf81c5f1be7b32b1f4c133c72ee75674addfcb52e4f"
+      },
+      {
+        "line": 219,
+        "sha256": "dcbf311075da755d250afede5cb5bce80ecf775254da9ae81e569c9a05dbfaca"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 132,
+        "sha256": "c92a7ed724fe417d6e78ee1380fe75b723c99d6e274637aa5e7a12d371eabb0e"
+      }
+    ]
+  },
+  {
+    "source": "tests/chat/codevalanche-agent-subagent-transcripts.test.mts",
+    "sha256": "2ce479837e0e00a9da3171bdd089b5d45bb47c1a949b5d5aee3c3df80e811ea7",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 49,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 51,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 143,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 165,
+        "sha256": "fec11fb6049e64470c385b76f1cbf86a9821a2fc8c14506e24d3945a38e797cc"
+      },
+      {
+        "line": 172,
+        "sha256": "125071408fada68e89ecdedcd7d82c2192cc3a92901da24aea537fb486fd02bc"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 49,
+        "sha256": "af4ca9e19af6a7c1a08b2c6ca34d17bd8c1ad619c76fc915e2c65cc6dde0e37a"
+      },
+      {
+        "line": 51,
+        "sha256": "c4db86302482e74097dd547c14278a6b830e3b533003d0c1ef51ae45de6bdcbe"
+      },
+      {
+        "line": 143,
+        "sha256": "40e50eb5e7371978be08a0a980b72e2ab44f9622e647eae226f484de2c02ddda"
+      }
+    ]
+  },
+  {
+    "source": "tests/chat/codevalanche-assistant-stream-item-seam.test.mts",
+    "sha256": "d113bde89f515a514bca3a8d6249a83eb954c9256a9021f975eb4b3820cf6c5b",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 34,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 34,
+        "sha256": "62a39cae05d1cb7fc7c814b6b5c6e2bf066695c355affc53673cd41eba02c4cc"
+      }
+    ]
+  },
+  {
+    "source": "tests/chat/codevalanche-shell-command-display.test.mts",
+    "sha256": "bbcab7740ec1605143f10d6ce01a8acca591b2ba337304461613358ccee7fe06",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 98,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 98,
+        "sha256": "c93c1b7c53bd4d97236d47bd92aee0500be962777f8e75ccea5889fe8f69517c"
+      }
+    ]
+  },
+  {
+    "source": "tests/chat/codevalanche-studio-live-status-authority.test.mts",
+    "sha256": "8930e29a73cea8f09fc869dc0c380561dfdb49a021ac019b045898e0129ce5a1",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 402,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 413,
+        "sha256": "ae79ad3c7ee6bf99a84baf0421b71a95c8216061767cbd494dfa097564266bf6"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 402,
+        "sha256": "56d8313dbca786b4f852e829550dc7abc02c604fede58dfd2ee5aaf2ebd5f281"
+      }
+    ]
+  },
+  {
+    "source": "tests/chat/d-alfa-chronology-edges.test.mts",
+    "sha256": "96b942168537a20a61b788603cda3aeca768273dd7a742348dfb433fa4d80dae",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 35,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 40,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 42,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 35,
+        "sha256": "a11c00c2e3426c077217a40780e03d1f5f01752746007799ef373ac6730de722"
+      },
+      {
+        "line": 40,
+        "sha256": "e996edaaeaf90c86f927a871108711ad633e8101f2417c1012774967a86f4afb"
+      },
+      {
+        "line": 42,
+        "sha256": "e0c35bfdf50b302fbc4734642ad3a405c64b2bea7c712569b26d58498495831c"
+      }
+    ]
+  },
+  {
+    "source": "tests/chat/d-alfa-chronology-projection.test.mts",
+    "sha256": "aabaddacf536cc6193d04921450f7ef840a0e0137141b217a6126f4b151f24b1",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 120,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 122,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 124,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 127,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 120,
+        "sha256": "a11c00c2e3426c077217a40780e03d1f5f01752746007799ef373ac6730de722"
+      },
+      {
+        "line": 122,
+        "sha256": "c677c1e7cd931cf1019b6bd012816801fe28d071e29f385d1d932290d1ee88f8"
+      },
+      {
+        "line": 124,
+        "sha256": "9cdb6d2a23cd3d60d668c2364df892dd7cdb37a974b69e2c6ed0fb6a236ad413"
+      },
+      {
+        "line": 127,
+        "sha256": "3b39a382a52cc8e1ff84980d6fcc1a4cbf3518be1fae2c6f9e0b370e910c306b"
+      }
+    ]
+  },
+  {
+    "source": "tests/chat/d-queued-state-transcript.test.mts",
+    "sha256": "17703bb4741bd6ecbfd5d473b55d9bcda79a4af94124d8aa6df98dcf6d133e47",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 103,
+        "sha256": "d61c49ee9eda0875e17c0952e8bed60aa3951433765e292489c2ecdf965d03f4"
+      },
+      {
+        "line": 105,
+        "sha256": "3bf9d7dfa1468bd4414da04e5c7c6becf80b8f0ae0e2c0797629ef8013ebcdc8"
+      },
+      {
+        "line": 107,
+        "sha256": "2fcd70558187f3659b10701eb56362525984681467ee75d3c78f6c0a639cc0d3"
+      },
+      {
+        "line": 109,
+        "sha256": "8a318026161568c58ea75fabc2f3380f3906996bfb260e2cf112d4b37cbff6d6"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/chat/p09-send-stream-status-from-engine.test.mts",
+    "sha256": "9a9b15bb427adbeb26b959fc4103a93a6fc95764c3f5a9393fae24d0d56a53c6",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 23,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 23,
+        "sha256": "1bc79100ffa8f81fe6ec52937320ff74f585749711b290568b827d16cc90df54"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-agent-run-turn-narration-subagents.test.mts",
+    "sha256": "e5931ca325b2f05281897580983c7cd28a99dcb0015f0ea5ec17aac18686997a",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 174,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 209,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 455,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 460,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 177,
+        "sha256": "f501b96080b38f82728c4b320ea059e2d42a9c0f2c7c2d94ca9fa2fa26dbab0c"
+      },
+      {
+        "line": 179,
+        "sha256": "05d8f739005ffe68eb154b29b1e9b0e2ef9c964d52ddff9c51ee24d5f1a84034"
+      },
+      {
+        "line": 183,
+        "sha256": "65eea0e562904a634a5d99962ff94e984e9224cdaca2538c12a1fef8e2140e9f"
+      },
+      {
+        "line": 185,
+        "sha256": "1c284ab2bd56bd5fa860d2a727068ba80122b7fd6143edcb2883f7d7ae5e65a4"
+      },
+      {
+        "line": 212,
+        "sha256": "f501b96080b38f82728c4b320ea059e2d42a9c0f2c7c2d94ca9fa2fa26dbab0c"
+      },
+      {
+        "line": 215,
+        "sha256": "65eea0e562904a634a5d99962ff94e984e9224cdaca2538c12a1fef8e2140e9f"
+      },
+      {
+        "line": 218,
+        "sha256": "8e4f2e4d314b2a6b00030e116573a33d8b74e1cbeb460afd77ca05284ab9d6ac"
+      },
+      {
+        "line": 222,
+        "sha256": "e453ab888aaaa1920c535e36a3275d71375c66826ec223f691abe41c732e97c5"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 174,
+        "sha256": "89271c06bb807425014bbdbb06ff8685acf406e460a782c9f302ff7d98d2a46a"
+      },
+      {
+        "line": 209,
+        "sha256": "89271c06bb807425014bbdbb06ff8685acf406e460a782c9f302ff7d98d2a46a"
+      },
+      {
+        "line": 455,
+        "sha256": "12dbbf0db86d30a3367f116c0ada8ccfc62ec96c59e5f0d05849618fd3e6e91c"
+      },
+      {
+        "line": 460,
+        "sha256": "f8c3df572ed28374b6073a7c6d5b298cc3d8befeadac025441e288a37d622c99"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-codex-permissions-approval-ct03.test.mts",
+    "sha256": "cba012ba0582a8a3233c3893d1d62a943cf58a6dd6d13eea28e1354e5752e688",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 67,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 68,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 84,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 85,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 159,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 67,
+        "sha256": "c70463fa6440f230a00021b99252fb33e78388a1b121f1f0517be30c3f8b0e22"
+      },
+      {
+        "line": 68,
+        "sha256": "db1930214b56a1aab2b5fc1d7514b9089b700d122d785281f312a45b983fe71c"
+      },
+      {
+        "line": 84,
+        "sha256": "6227ceccba4088f1504f8035602010875541217ea51a2592a32531632be82582"
+      },
+      {
+        "line": 85,
+        "sha256": "bd1fe94d76563bdbfe3abe69b3580728aed439250515fb4c4263fa7ae71515ce"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-codex-sign-in-refusal-f5.test.mts",
+    "sha256": "f2329aaf8f2f9e205c01142d537036d5ba446e4075bc12af51c309f1551b788b",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 86,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 87,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 90,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 83,
+        "sha256": "269661ec6a2dff824fd3b83a9e0edaa81ab918146a6ad3bfafd70d59f57983ee"
+      },
+      {
+        "line": 91,
+        "sha256": "9c198b2c44ad3a8b13342a62a237a58e6013763f424bc14561074b989c190cea"
+      },
+      {
+        "line": 167,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 86,
+        "sha256": "51354a347032a041856358f7787890afbd9f62648c10cf7512113deb499fda6d"
+      },
+      {
+        "line": 87,
+        "sha256": "af8ce3fa825b4de56bc362e382170d6b7847e97faeee199c101007a11902723a"
+      },
+      {
+        "line": 90,
+        "sha256": "235f6546cc1e50ff4b4a4e224bf1b1b14b6a36b3c49beb3394d30397ac4b8334"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-codex-usage-limit-pause-f2.test.mts",
+    "sha256": "0ee86224a5d7ca57f5b90b2828d9809395e5071fa1ff310a920055490e0a6d6f",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 89,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 90,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 92,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 100,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 102,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 104,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 86,
+        "sha256": "12af8f663d64e84d8c9ab1e97e3f3f0f411782ee461e3ce1265cb54967a49541"
+      },
+      {
+        "line": 105,
+        "sha256": "e91c909da53b80d8f6bf57801a72fbf2adc81340316aad5c00f2a5d8ac6639aa"
+      },
+      {
+        "line": 185,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 89,
+        "sha256": "3f8a22e138b390c915a1c084ca48853cd95836c0aae91c6fb8fd244a841976cd"
+      },
+      {
+        "line": 90,
+        "sha256": "862613d670524daa8d273cb4100e4bdae8a5af9f960c45eb0fe2632f60efde94"
+      },
+      {
+        "line": 92,
+        "sha256": "e6f93db20bfe5d0bbc3655448f196a8e26305b48a2d7908c6f5bdb6536b00e18"
+      },
+      {
+        "line": 100,
+        "sha256": "a787cf61fbb115110fadd5c28f59467ad397e250c86496c7b37efac1c0cefeeb"
+      },
+      {
+        "line": 102,
+        "sha256": "72c2cd74eb9f1b930b1e3135344bd751cdabb788539aa670381e4438306ad181"
+      },
+      {
+        "line": 104,
+        "sha256": "f684614ba95a5fe8ac044b46df5c5ca6ab2a5880711a1e8451bf2154bdc3496c"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-codex-user-question-f3.test.mts",
+    "sha256": "f5bc6ccb70c5e0ea491dd113a56236070ad284b7d2f3b96027db5c35aa4ff772",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 113,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 118,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 120,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 154,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 155,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 254,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 113,
+        "sha256": "8860fcb1c716954eef85bed6e8260b24b0532c1516d3bc2d0a4fe9e92f551e78"
+      },
+      {
+        "line": 118,
+        "sha256": "667dc7b184ed9a5da896d99fe341a782cbf055b455a221834f75d56eb5a5d2cb"
+      },
+      {
+        "line": 120,
+        "sha256": "c6929c46c520d34078e84b55bdac90cb39c9277938052f7f323dd20c6350fab6"
+      },
+      {
+        "line": 154,
+        "sha256": "d2275ac08a62829512f961742eae61ba70dcab84e5137e46fc2802fed25507d2"
+      },
+      {
+        "line": 155,
+        "sha256": "a8046f11dcd84b440c7e7e0e83972bfde76af6b2d93c9334ef1806d6636bb5a6"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-codex-windows-elevated-sandbox.test.mts",
+    "sha256": "4ac1ee5966afa8e44a278495871ececd6754037d3f9b99f3d83169afaeb29f20",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 124,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-codex-windows-encoding-launch-n2.test.mts",
+    "sha256": "31daf5f2c2bc97da8087457a90629fd103652c3e745ba3d5ebb714a06eca4ceb",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 53,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 54,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 52,
+        "sha256": "5fcb34dfbf058004daa7d3b38adb7f500ec464af555d9f957e85042ba69fc020"
+      },
+      {
+        "line": 55,
+        "sha256": "994089365f88de687c19e134bdb00659254ad1fff4f0d8bd0c8a2e8c3ae79f73"
+      },
+      {
+        "line": 102,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 53,
+        "sha256": "48916acd6b4653a769cd05b76996528b7144e91404bbfb3ed88dd95c2d7030d3"
+      },
+      {
+        "line": 54,
+        "sha256": "8272cd0e4638750f856345b40c36784d5ab0cf003f8983e992e67b5cdf1498ed"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-connections-ai-codex-bindings.test.mts",
+    "sha256": "cf5fe8f187f4a2f403daacf22448400e3b4f7f07b8650fb1484dad4adb3e81ca",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 54,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 55,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 56,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 54,
+        "sha256": "f5f71d828b226a4f8f625705420740a53c7952acc76c50aab942a1d986aad7fe"
+      },
+      {
+        "line": 55,
+        "sha256": "49f2d7b941fa344b19d583f2d41641e9dd1e6b45dbfa89414b1b8c92a571fd12"
+      },
+      {
+        "line": 56,
+        "sha256": "b949d8f5cbffacd9c13074fa9006da04e9e45a43c406c4c50d1cc6a51e6c9a3f"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-connections-ai-codex-new-admission.test.mts",
+    "sha256": "7aa9cf43a14bdd7b40b54c3e7f86396c48ab4447b211082869a3ab66cffe25b9",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 54,
+        "sha256": "62c1e21a2e5bd2a1ea57b3316cd8de66aa5dc9a4e3113312fe5c1cca8ef83ac3"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-connections-ai-codex-revocation.test.mts",
+    "sha256": "fd76b0738bc9b5735b845c38c511eeec1ab23cdfc02e2bb0be468448958862bb",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 52,
+        "sha256": "7f20a5c36346bde44f37937196f8974e908b9219bacf1c73ed058f29682a0019"
+      },
+      {
+        "line": 53,
+        "sha256": "62c1e21a2e5bd2a1ea57b3316cd8de66aa5dc9a4e3113312fe5c1cca8ef83ac3"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-connections-ai-native-default-codex.test.mts",
+    "sha256": "9c50119e753f1dba802fa84ddc23c785528d7a30720477d1f926c831d5bd7bbc",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 68,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 70,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 71,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 68,
+        "sha256": "3ee48c5258c15f232dee3f67a6a60408c0076aca4cdc78cc73c9c137bc8c24c7"
+      },
+      {
+        "line": 70,
+        "sha256": "49f2d7b941fa344b19d583f2d41641e9dd1e6b45dbfa89414b1b8c92a571fd12"
+      },
+      {
+        "line": 71,
+        "sha256": "b949d8f5cbffacd9c13074fa9006da04e9e45a43c406c4c50d1cc6a51e6c9a3f"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-agent-plan-envelope.test.mts",
+    "sha256": "978fc2c571e4d0a4f4f06854b9554463e542a857f476abe99233b11becb19be4",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 184,
+        "sha256": "e41c2264ea3d18be6732cf545ade820d2fd287c9dc70e8554ad2c885f45c953d"
+      },
+      {
+        "line": 194,
+        "sha256": "3688631fcadb9733e677711eff3577ccea030670e31bcf61c0ef7db983364af7"
+      },
+      {
+        "line": 215,
+        "sha256": "fb87ec07caba35e70550a56b0417c42f1d1e1a4e50817267cd3ae905552ebaf2"
+      },
+      {
+        "line": 248,
+        "sha256": "0883ba8ab10fb2b76b08d253b3d5df337f98b96e0987bdd948d894f887298fa5"
+      },
+      {
+        "line": 270,
+        "sha256": "68ba1e09c96b0ec5af04fac8170710a8e6a924b1e8a6d31a377a8fdd7f9b3adf"
+      },
+      {
+        "line": 353,
+        "sha256": "3aaf5b2fd41d64aa43f55e3bda313717caa75fde04db60733ff19036dd0610f6"
+      },
+      {
+        "line": 358,
+        "sha256": "24ace57628aacc078906a3a28675a8a5d6807621030671a324f472f1b3588457"
+      },
+      {
+        "line": 361,
+        "sha256": "15b7cb73292464f8018b52f8facd039c2a67fd45feef2c796b589d5f4abe3176"
+      },
+      {
+        "line": 371,
+        "sha256": "7d8c1fa19a9b93ce44dd1092446640070657ad99b323468667b637f4631bcedb"
+      },
+      {
+        "line": 374,
+        "sha256": "676d4839c4e573006121d441cca06331fee28cacdb05943af504e548df3d03ac"
+      },
+      {
+        "line": 377,
+        "sha256": "6d0b3a678878a9eb234c168ce936c358958830c82ea6485fe25b1e2fea217833"
+      },
+      {
+        "line": 380,
+        "sha256": "d1a9209685ff359436102bea6fd0afadc162386599b328e0db9ab5570f534c49"
+      },
+      {
+        "line": 417,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-desktop-agent-studio-client.test.mts",
+    "sha256": "f370bdbe59b9a442dd1fab2fe4aa19bb214f0aab63f88213ba5bd821feacc7e7",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 212,
+        "sha256": "b743da67de6e604b697709213d5fbe35c045b6963be544df72a09b50d953f45a"
+      },
+      {
+        "line": 224,
+        "sha256": "3d8f872e901f1da5cec2090cac74dce90bce6045a60b10bf48100f5c8f074f0f"
+      },
+      {
+        "line": 228,
+        "sha256": "c4201a556d4aabcaacc22adc3736e069ccdf29a6d190e73961ab833fc9dfe4ee"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-desktop-agent-studio-projection.test.mts",
+    "sha256": "5228cb6ea476a186f28661804e8ee535f0a4927fde82cde919f0d1523a8591c9",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1659,
+        "sha256": "1f4df78e6dc7a0f1eb694525e38fc6a35f04f525b23c0470b9480006c3d0ba81"
+      },
+      {
+        "line": 1688,
+        "sha256": "fddc1b1cd0c7b349d9c8e9e891aa750415e30539c0ee25b6ad933475fc59de3d"
+      },
+      {
+        "line": 1767,
+        "sha256": "b03d7ff1ebee3f0f795f27d8ad4e5c3f1d6bd9bdb50489ede525cc21f93a3180"
+      },
+      {
+        "line": 1798,
+        "sha256": "90d161d4cdbc53b3dfc3448f4e22c73f2a161a9932520a811feb38f4e7ef726e"
+      },
+      {
+        "line": 1829,
+        "sha256": "d7ba29c256a1cfb18d5fede6880060b294c3adecc0042a8db171e949c2126a76"
+      },
+      {
+        "line": 1906,
+        "sha256": "ada212b710a6c47a604382824ba911354fef7293bdb7e3676cdeeb8ff036718d"
+      },
+      {
+        "line": 1935,
+        "sha256": "93eab9075527478b62d833376c462006255303ae9f2f4b6b17b1418b86fadcc7"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-desktop-child-activity-envelope.test.mts",
+    "sha256": "b9663db79a7bcd4df8cd0d5d9b7f42eba2c4723579c77d56a0d51b15fbbe50f8",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 37,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 38,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 43,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 44,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 45,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 46,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 47,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 52,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 56,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 57,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 73,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 74,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 79,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 15,
+        "sha256": "0ac018677626e1164f430daf91fc1585630a6509c971081881964845beee732a"
+      },
+      {
+        "line": 16,
+        "sha256": "6868a552e58ab5106df5e334528aa17237790c62c7fdcb7719611fe50f41be19"
+      },
+      {
+        "line": 17,
+        "sha256": "1323b0193c7c8c0ae78345237b4e42fc5f3f89906bc8fd65c8a2b28cc0d2524d"
+      },
+      {
+        "line": 18,
+        "sha256": "b871dd83955cf22eeadcf745ff866a482dbae0de607c6752f3c1f8dc7329622d"
+      },
+      {
+        "line": 99,
+        "sha256": "668c20a97b06321e7671206401e783320e13bac417d6d02bba7e251739a43b32"
+      },
+      {
+        "line": 117,
+        "sha256": "5b5294b22956fa9b3881e6ce84e11011c12a715a84853178a436ff120bffca0c"
+      },
+      {
+        "line": 188,
+        "sha256": "3dac5e4b556de2c9696e6f9314d9fceb2975b6d118878c61a19f23881da346cc"
+      },
+      {
+        "line": 199,
+        "sha256": "de5dde82b0a9cbad506eddaa929ab949f350ed30b5b23cadb9b5925de2526c80"
+      },
+      {
+        "line": 234,
+        "sha256": "b53288e32a8d9d24a79bef0a6acf7049c52b9e2f97f1d0ab25b6831dbd2c45b5"
+      },
+      {
+        "line": 245,
+        "sha256": "b081fcc22dee4f7b42a0e35461a26efa95d3f93f71f50f92bbb3603bd5ee44b1"
+      },
+      {
+        "line": 360,
+        "sha256": "5de0d09f469c9930d228257c076884e45100dc036585abb26990f681e47a7999"
+      },
+      {
+        "line": 363,
+        "sha256": "06521d34439d32dfc5d08b3ba7d022f9dff5515fc98593258f8df69ba878f35e"
+      },
+      {
+        "line": 366,
+        "sha256": "71ac698061809d26c39dfe1d5e81fd71cc1644664fc31c0a671f282ded95e163"
+      },
+      {
+        "line": 374,
+        "sha256": "1ff4f96d7fd8616ceebb6ee6a5ae108fc3f3bd7e47c1b29744cf2439bb7ec062"
+      },
+      {
+        "line": 375,
+        "sha256": "d0b36ae02d870508dbaf1abc7d9e4a3379abb52622baec586962c744a05de05c"
+      },
+      {
+        "line": 385,
+        "sha256": "7c5d6af024aa0a61a8400312913d887ac5796706349fae1a40ef3707cdaaec5c"
+      },
+      {
+        "line": 390,
+        "sha256": "09ea4e228b06502a242c0fc31b3c0b5caedfb9869439a51c42dc11ddccc0ff12"
+      },
+      {
+        "line": 395,
+        "sha256": "475b0ac4661a351889fca7b4e0a56aa9aee32d5b29b276b123bb979ac814ffed"
+      },
+      {
+        "line": 396,
+        "sha256": "27b22d51a346fbabbc58ad1771b8c6c9865e9dccc3b9aa9860ac5dcde90bbd1c"
+      },
+      {
+        "line": 403,
+        "sha256": "e69e67db842d7d19b4138a697b6497a29cc3533a0c38a9fbf0c03201de78d11d"
+      },
+      {
+        "line": 405,
+        "sha256": "076e7763cf4ed19d79a9c6f72d712aa85634af2aa802035daf8e33bd36df4693"
+      },
+      {
+        "line": 406,
+        "sha256": "38866b954386beb52b5c3adc59265f852acf6a93e0a3b71882d8caa0f3eadef5"
+      },
+      {
+        "line": 408,
+        "sha256": "dae67ba2c2c842546101eaf2de8f87a5ce50c6e3cd0e1588e95f834de0f1a5d1"
+      },
+      {
+        "line": 413,
+        "sha256": "18a283bbc8a1f77d8b9f4231c987a1ace657c9dce0fcdee0b05c97e1dcbdd27c"
+      },
+      {
+        "line": 431,
+        "sha256": "2ae7a6648a7ae7ff9ddac3eab5e764e368ee7fbe85664146596d9e6793fb2fd1"
+      },
+      {
+        "line": 432,
+        "sha256": "db239749d8e9df0c73bd5c30eb1da3122e9411ea93e7aac9d012da74cb64a68c"
+      },
+      {
+        "line": 433,
+        "sha256": "d97d7583670f950231aa762def55e710fee99fddab7185becf0072356e197eba"
+      },
+      {
+        "line": 437,
+        "sha256": "877b8df200d4ac49821174dd7f0e7e1f07b253d2abfdef1ae3008fbae97f22e5"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 37,
+        "sha256": "c9fdad96a75673e73ee97cbdaf785cfb6cb868b2c211ec1b8ec31933df44181b"
+      },
+      {
+        "line": 38,
+        "sha256": "a6a6d86e93eee974bb6fabc765fde8127edb72da16b51ac9a12948ef5e11c1e5"
+      },
+      {
+        "line": 43,
+        "sha256": "f19938376910533a446d950a24861974b2042fb9e0ae64fe0b2ac1a2f1335343"
+      },
+      {
+        "line": 44,
+        "sha256": "fe6c90214ffdb007242dbe2d3db0cd9f0b483a8dc355877452ac8bfcd5e6e91d"
+      },
+      {
+        "line": 45,
+        "sha256": "e747f4c8652da2ced33e09b889623df1b180c8eccc01adc6fd6daedde8ce18ca"
+      },
+      {
+        "line": 46,
+        "sha256": "7b9cf5441d42a01af5593f233b49d957ccbdb554c6cc814a298bdab0426cea25"
+      },
+      {
+        "line": 47,
+        "sha256": "f2e2954f556d244b20e7b859c9cc8ddc42fd9b0635c84da4ac8c5b7a8e82cae5"
+      },
+      {
+        "line": 52,
+        "sha256": "974fc4cd2c5eab9d2edf345cd0c781566b1962edd4fc334b467eb39b5242be6a"
+      },
+      {
+        "line": 56,
+        "sha256": "6f9a6e4ff5a4ea186283dc920d530500dcecd8e3d5b8e6e71505f87509a41117"
+      },
+      {
+        "line": 57,
+        "sha256": "a1e0dc0a9cdae862483bd44f787c687c5b7bf624ae2b096f0418d67336a29699"
+      },
+      {
+        "line": 73,
+        "sha256": "42ff7562ae2f3017d2e09fbc11e3eefb0acf4d2d0e9588d3b587ad9ec6925539"
+      },
+      {
+        "line": 74,
+        "sha256": "dcd091a62097fce31d7ac0dc4c050e08f7501b80b5498f344ce813aacbf791d6"
+      },
+      {
+        "line": 79,
+        "sha256": "7a6cce70057f6a536ffe73756cf8b0404a7e382df3f1a96e31ead8a808343de2"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-claude-usage-session.test.mts",
+    "sha256": "847ade220f4b85beaf0cdc57c34e73fff4208bc6d475a944f9c5ee3c1183a065",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 192,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 198,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 212,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 246,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 257,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 283,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1546,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1568,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1620,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1621,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1623,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1654,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1658,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1698,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1702,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1733,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1736,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1780,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1781,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1782,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1785,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1786,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1810,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1819,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1832,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1842,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1851,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 1871,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 162,
+        "sha256": "74dd85627eb4aef63485b112900185a325825f118d0ad0a276ccdcb8ae3c06ca"
+      },
+      {
+        "line": 168,
+        "sha256": "4c68d364a060cdc970f4b5ac8d6a86e4a3cb9257643bcd455dfce0915555901b"
+      },
+      {
+        "line": 263,
+        "sha256": "67aeca0507babf79ac7e9b65ee92709f513d73b62ac972097e6d7b1ecaa482df"
+      },
+      {
+        "line": 365,
+        "sha256": "650d2d4d05e20c58422ae8f409dc8dba6ee57c65ede69507f6e68e6a0fadf9b6"
+      },
+      {
+        "line": 372,
+        "sha256": "9178004ea9d8284c7b4f0fb19e2ee1b3657d9a3fa5d43f1851cecd8e47992edd"
+      },
+      {
+        "line": 393,
+        "sha256": "bab29a08d8fa0daf3cbf0f1805c5f46bc823b651e5c17199a366a25f43233dd9"
+      },
+      {
+        "line": 394,
+        "sha256": "7f464949969201fcce793a0a113bdd26979aaca0d5c9945c19705ab95c2f84c5"
+      },
+      {
+        "line": 788,
+        "sha256": "ef87aef3a3d9e0fcf09ce164a03c45d1f3fddb2c7d551d9ffa35b9ba9dfa64b7"
+      },
+      {
+        "line": 867,
+        "sha256": "db3c112b578b788f4493313aedbbf608817c5fddaa78836c6933a9e4c395b5b3"
+      },
+      {
+        "line": 873,
+        "sha256": "e1ac844361d5d544098f2381de57d3d86b5171a52064530e49c1683342281579"
+      },
+      {
+        "line": 927,
+        "sha256": "cfc44920a6cb67934e51dc2472be7daf46a0712dc9bf1009fecec1a43c939626"
+      },
+      {
+        "line": 969,
+        "sha256": "d8676bf3d2e6090855b5ef12622ce5d973f032f0e4f2e533db58e643dfce6784"
+      },
+      {
+        "line": 1012,
+        "sha256": "33055502fe0db5dbf2ef360d10f565fc7913536413fb816e9c7f49e1e0b79a23"
+      },
+      {
+        "line": 1082,
+        "sha256": "75b5e020f92b5acb3605e1a6fbaa7a6844a8efe01806bb2a8d70eb8679e410ae"
+      },
+      {
+        "line": 1086,
+        "sha256": "32c35500cee1891afbea50eee87176aab6291799f31ab94534eebdbb5fc36459"
+      },
+      {
+        "line": 1156,
+        "sha256": "ec12267a2a6ed494416269fd3e6cc204d878739d0f70c5da09cc829fda9dc313"
+      },
+      {
+        "line": 1157,
+        "sha256": "5e935bd24fca1c581a1fcfd3a59a173056c888279ed8b151612e25905b5e0577"
+      },
+      {
+        "line": 1166,
+        "sha256": "8dc3c3f34ce1c9e4477b2b26c9477c78aa1de45792c7075ff876a265390eaafd"
+      },
+      {
+        "line": 1390,
+        "sha256": "d6c9cdd739ef961cf1a8a091467905fab9986d9bf780c41dd87b921e0f7183a0"
+      },
+      {
+        "line": 1391,
+        "sha256": "06136682527e3e3d12f5d6eae5c57d32949bdcf1cd9d7e1a758cf507b112491d"
+      },
+      {
+        "line": 1405,
+        "sha256": "cb344b7cbccd62068c64f046b74a51fc0ddef571b33656cff02661a4bc63cfc9"
+      },
+      {
+        "line": 1554,
+        "sha256": "9d03093b8002b92da6592d4872b2d9989c321f7a06474258ed4cc340f8eb2c29"
+      },
+      {
+        "line": 1574,
+        "sha256": "4075039a505bf837719e4eceddf6a7b7eae29efb14bc2465b63de72e2833e7bf"
+      },
+      {
+        "line": 1597,
+        "sha256": "f02d6938ba029f30ef7cd1f0cd9ad6788e6473d59dcb187ba3d5e5b1f135ca77"
+      },
+      {
+        "line": 1817,
+        "sha256": "7d488f40180748f0172dd68af75ccd809ec2d8163a6b987a65c6c78e5565c33b"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 192,
+        "sha256": "7a4e9836a352481609455c6146e9d2c3587e46984512d421c2c330a327d71e59"
+      },
+      {
+        "line": 198,
+        "sha256": "8434a767dc5e77548fd1e81a577523244d637c83ce88c334512ba0ed2ae58c8d"
+      },
+      {
+        "line": 212,
+        "sha256": "a19638313fa3bf682860661374d284f66f085e32f3f6e84a723f7f6c964067d9"
+      },
+      {
+        "line": 246,
+        "sha256": "d59312a76344b4610f6ea9dc508ead186006f5febec925c7dfe869723693978d"
+      },
+      {
+        "line": 257,
+        "sha256": "74dd85627eb4aef63485b112900185a325825f118d0ad0a276ccdcb8ae3c06ca"
+      },
+      {
+        "line": 283,
+        "sha256": "100c3162e2de4ebdd43ba3fae69c56d25f505eff3b2b80cd1e1244289526f862"
+      },
+      {
+        "line": 1546,
+        "sha256": "42b9f2d47b245d20765bc4d617f867c5361ceed59c767a940dc6d40d74dabe59"
+      },
+      {
+        "line": 1568,
+        "sha256": "943c165340d45ddd78a6fd14791d83fb9158b479ab485ec29386cd3feb33dde0"
+      },
+      {
+        "line": 1620,
+        "sha256": "74dd85627eb4aef63485b112900185a325825f118d0ad0a276ccdcb8ae3c06ca"
+      },
+      {
+        "line": 1621,
+        "sha256": "bc9aad82fb5d291103a889821091d820ddebf318fb8f25d5747d3fe9343aa7b8"
+      },
+      {
+        "line": 1623,
+        "sha256": "f30855c7ebab7012c792226b2cb0a84e94179fc51039fdb96a95e05137a527e7"
+      },
+      {
+        "line": 1654,
+        "sha256": "7a4e9836a352481609455c6146e9d2c3587e46984512d421c2c330a327d71e59"
+      },
+      {
+        "line": 1658,
+        "sha256": "8dee9e42b5e986c62757ea4d26855f14b48c7adc5384de22df180a6bea3774e9"
+      },
+      {
+        "line": 1698,
+        "sha256": "7a4e9836a352481609455c6146e9d2c3587e46984512d421c2c330a327d71e59"
+      },
+      {
+        "line": 1702,
+        "sha256": "b4aabb968db33a4ab16f06c44c7cd917547bb3bdb1aa9580b4002861a4c22285"
+      },
+      {
+        "line": 1733,
+        "sha256": "7a4e9836a352481609455c6146e9d2c3587e46984512d421c2c330a327d71e59"
+      },
+      {
+        "line": 1736,
+        "sha256": "c39eb0ea14529a7f8dfb65ee1119042cd026a60b4efb6c90a75aa1910574eea4"
+      },
+      {
+        "line": 1780,
+        "sha256": "3da11e9f50a2bd7f218bd7f20179fde706ee3be2da9a3cd99b4d4fb6da452318"
+      },
+      {
+        "line": 1781,
+        "sha256": "5d66be1c4a791533338d55a459c9507610b1d3d6edf63505eefbdc0a39dcbd52"
+      },
+      {
+        "line": 1782,
+        "sha256": "f167069cd70a4c3bee70c2c57d7263e038db0d98615808043be617e2c7452611"
+      },
+      {
+        "line": 1785,
+        "sha256": "4ec34f288120dcadb357929241823d515a40e059467e39e03b9699c236f0d8ae"
+      },
+      {
+        "line": 1786,
+        "sha256": "2ce9694b9ae2ea405ea36570158d68741e2be0546151c7d969de270fd3ddd7d9"
+      },
+      {
+        "line": 1810,
+        "sha256": "c2cfae1e371fe3f2642b81edb8a5d093bb23b9c6f0d936556ea2b6610b601249"
+      },
+      {
+        "line": 1819,
+        "sha256": "5eec0b4ea4a50c69b9306884a6a5a8cb147aaadd7f3bad132dfb41af39a8a3f6"
+      },
+      {
+        "line": 1832,
+        "sha256": "665bb84fb8acb7d180726899a4ed183cc8588734a3f887bcfd934365c83af3ab"
+      },
+      {
+        "line": 1842,
+        "sha256": "59f99a85ed8c6613d77e1ab2ab199f3741543af5f5b8d02a182b83ea2d088d61"
+      },
+      {
+        "line": 1851,
+        "sha256": "f2a4604170ecf34f54752d2356de7a048b1b142770944464284bf0226234e92d"
+      },
+      {
+        "line": 1871,
+        "sha256": "b05a90c4575958d036fa252a215c9ca5292b9253fa635d2f6acc5496c18b2e47"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-codex-answer-journal-writes.test.mts",
+    "sha256": "910cad885f88ec548c3e9115450fd248e9f6f4deaa19ad8f91c7f50a0ece73b6",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 152,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 154,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 155,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 156,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 158,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 160,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 162,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 163,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 74,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 152,
+        "sha256": "f2c0e1046f42e251cc25fd637b0c7aefda3a828d4dc726b5aac284f9016201be"
+      },
+      {
+        "line": 154,
+        "sha256": "a990622a831556cbb9aa57c4c212a58b9c35756de18ec4606510eda3ffcab013"
+      },
+      {
+        "line": 155,
+        "sha256": "c06d96727cc6e00492e9b08062a224caaf754473cefb4a3f784b4445f1e831a2"
+      },
+      {
+        "line": 156,
+        "sha256": "9c0021be60e3cd757c1544e5d9a55e4216d01ec18d28a9a65f323531347c4d2f"
+      },
+      {
+        "line": 158,
+        "sha256": "904df5944e88ca3877c78c40035cfe72e92c9ecce014ba1600aa3298c93ca86e"
+      },
+      {
+        "line": 160,
+        "sha256": "da2ff2a93a258e6f213d399572571fc348ad1c813c6736197eb4f674e603da2f"
+      },
+      {
+        "line": 162,
+        "sha256": "0d23ca9ec0912c4d254238363f4d96bec4f73249411dfd7e36da0d6b44fb5f8d"
+      },
+      {
+        "line": 163,
+        "sha256": "4c064eeef802611649d05893727675f6f1096d4c736829299a61a71e15b78980"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-codex-answer-streaming.test.mts",
+    "sha256": "a152185aa7a8e4ef23ce06fcef5d4502047cf9c54fea1a84b6eec010a88d6b81",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 218,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 219,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 220,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 242,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 64,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 147,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 237,
+        "sha256": "1bca7a7d43ac63704bb24c2b50e4563f4aae9cf2d6e4354b642c4b8497a6a1cc"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 218,
+        "sha256": "83e9df08e96020dd464e3c08519b2e7de24aba313d231bff5fc274f3acc229eb"
+      },
+      {
+        "line": 219,
+        "sha256": "d69d567a02908a4f5768c12adb5c16f62c99f91b7dea1d285687c883d8689e02"
+      },
+      {
+        "line": 220,
+        "sha256": "b5b34ee2d858186b8d72a7e010e17e25cb1452181e035aefb3392cb3dd33a274"
+      },
+      {
+        "line": 242,
+        "sha256": "77e0f43ab71b880e213ed8d5bdc6cab45bf74702203b307d3bb9cccab76bd673"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-codex-api-key-provider.test.mts",
+    "sha256": "b0459ee145accbfb0befeea4f0b4016051e6bd24b41c63d4bd81b4a9811a9ecb",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 68,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 69,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 90,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 164,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 68,
+        "sha256": "33202b8d7fb9ecd7a9a151359f0383aa2e63710dfe61a55a009480b2db3fd143"
+      },
+      {
+        "line": 69,
+        "sha256": "b949d8f5cbffacd9c13074fa9006da04e9e45a43c406c4c50d1cc6a51e6c9a3f"
+      },
+      {
+        "line": 90,
+        "sha256": "2d67f52cc49254b8b8741899299a5795050cf7f629779a8991d2f7cc6a1e83ee"
+      },
+      {
+        "line": 164,
+        "sha256": "3073d441ed35310438fd7837b43704c142ac1aafeedcac3410725ae3cc301a1c"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-codex-bucket-pause-regression.test.mts",
+    "sha256": "47840ab3cc365027987481d9da2cec85bece80699bb3ef6e214b4e21e8a923db",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 63,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 69,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 70,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 61,
+        "sha256": "39e96176a8ece52be16ebee5091fb05131259f123ee223d1fb5e59971754dcff"
+      },
+      {
+        "line": 103,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 63,
+        "sha256": "658732011295643c71f81ad60b6dda1d23392dd39ab17c952e356a43e7bab6a1"
+      },
+      {
+        "line": 69,
+        "sha256": "efff38bfb99984a85a36c9067ad20329f5f2b7498121f2c8c6af8f641c44f6b0"
+      },
+      {
+        "line": 70,
+        "sha256": "9c2334aedf4131d8fa267b875411a73fedd2c94282444890379b06888480a5b8"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-codex-cli-provider.test.mts",
+    "sha256": "7c0f00fc026ff1ea484bd3c23be4a1d66add24d8b50ee01c3c405958965194a0",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 455,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 456,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 457,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 459,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 576,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 971,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 2084,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 464,
+        "sha256": "d7f108e18483ea632fff91d5c565be89c0c19caa73f02618f6e2c794eabea6c2"
+      },
+      {
+        "line": 465,
+        "sha256": "7b24d874a80fc70c8a36f1a2c5a5895cb06ccd2c752477327f981138411e342d"
+      },
+      {
+        "line": 490,
+        "sha256": "22dc14146eeb0181d3bd00fd3e1e200e55de02db3f7d724e1e091522ea9181d7"
+      },
+      {
+        "line": 502,
+        "sha256": "360b3dcbdd21faaaa6f1eb99ac6976ed70345850b979934d158ea1c0b49e3c5d"
+      },
+      {
+        "line": 504,
+        "sha256": "65ffc6e386bc6073b6098ce9852a21664b1bc12f673066295603b32cf8ac4020"
+      },
+      {
+        "line": 516,
+        "sha256": "f2672f2cb5db42e1e2acdc56836ceadd6812c7ba28560334d914e0eb7b7fa506"
+      },
+      {
+        "line": 517,
+        "sha256": "eff8ed0e9df24d1c77cc705768e35f4aae81c46e5aa9de54f7daace57b9bb195"
+      },
+      {
+        "line": 520,
+        "sha256": "7b24d874a80fc70c8a36f1a2c5a5895cb06ccd2c752477327f981138411e342d"
+      },
+      {
+        "line": 566,
+        "sha256": "bcce951912c0935e0bbacf7c0fa41fe5ccc0abb58c91634c3c452b6abbcfc6c5"
+      },
+      {
+        "line": 567,
+        "sha256": "7059a2dd3d8b2180937da0911b4308efc92885764465563cd695b666c941fbc1"
+      },
+      {
+        "line": 568,
+        "sha256": "62596a15eb89940388fc565796ece21016afd8b4ac97143445d9ab7394e1a94c"
+      },
+      {
+        "line": 569,
+        "sha256": "82454e046305ae7a7858a9db2250c2b503a53d967f1e459ca237d30b5690393c"
+      },
+      {
+        "line": 570,
+        "sha256": "40752074c9eb52f880a605e445af88304ec1ddbd2956375ee6bed8f3f23e6f58"
+      },
+      {
+        "line": 581,
+        "sha256": "973001b1f690f1ac10380c811635e41d5d572b97306cf7d0e8d8753d6e1a28cc"
+      },
+      {
+        "line": 603,
+        "sha256": "542d39cf1b52d23dd9c4fe220606445a6a0eb4275c651b7320bd3802d7772aa0"
+      },
+      {
+        "line": 615,
+        "sha256": "16b3f7a5653dd293e9056789f613bfa39bf852e2aa6aaa603b57619ac008f893"
+      },
+      {
+        "line": 641,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 669,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 714,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 753,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 777,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 827,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 898,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 955,
+        "sha256": "9263c334ce2b2af93940e0ede137bb01d963afc4ad9c541f92f332b4100b3ba1"
+      },
+      {
+        "line": 956,
+        "sha256": "cabb04cd7fd429ee13a9b59c7658a44339e53d44319d541d97eafb89749dd49c"
+      },
+      {
+        "line": 1073,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1124,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1159,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1232,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1295,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1330,
+        "sha256": "c1cfad918834f867e081ed3dd64a79762b9a811816b41e09726d030ffddc162b"
+      },
+      {
+        "line": 1361,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1406,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1482,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1576,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1625,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1690,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1742,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1783,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1854,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 1928,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 2011,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 2100,
+        "sha256": "b95f1ba82c03015024502a1a1d6362efcaf9b19d79198f0e11eb4f8bcae53c37"
+      },
+      {
+        "line": 2103,
+        "sha256": "ac9d8809544574ba4c040bf27b7fd878c618dd7a50e841ebc725ed5ada34ca32"
+      },
+      {
+        "line": 2104,
+        "sha256": "ed5c2a5cd2895b60eb959e0331148dc8217dd17f4d408faaaf999776c2880324"
+      },
+      {
+        "line": 2152,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      },
+      {
+        "line": 2244,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 455,
+        "sha256": "31097883a9c98d107441b3154a0750af8167a8aa549b898edf5f3170151866b0"
+      },
+      {
+        "line": 456,
+        "sha256": "01b64fc77ec33a67fff1f52f5631a8f2d506504a66bb16537c238fc9c7734efd"
+      },
+      {
+        "line": 457,
+        "sha256": "7177b6060b46d90c4cb1aeb028f08145071b002d4b97c5875993a6418546af1a"
+      },
+      {
+        "line": 459,
+        "sha256": "7c022d77c277c85afbd00fb0dcf851dd43936dda8d07a076056cbda5cbf1d464"
+      },
+      {
+        "line": 576,
+        "sha256": "9c6a68bf584362acd8d72e1fbcf15da5f96c305609e494479b2f394fcaff47f8"
+      },
+      {
+        "line": 971,
+        "sha256": "75a69ee667c9dc6db79fb72bcc4c06aa1a858979429ead3c7fb2339affe4f7b6"
+      },
+      {
+        "line": 2084,
+        "sha256": "3517e7f687675f9d3a3eaf4adf05cfb9df44ffed6b3013cac711e53ac8b32074"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-codex-session-pool.test.mts",
+    "sha256": "5dcbc33f571239729cccdd22266f8efb4bd39905433d979a7ea396b0acaab3f6",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 68,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 69,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 100,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 109,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 182,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 68,
+        "sha256": "3402680d47f0892802ac87e1aae52007e69e432d0a42682b6ae59883c5ec719d"
+      },
+      {
+        "line": 69,
+        "sha256": "7c022d77c277c85afbd00fb0dcf851dd43936dda8d07a076056cbda5cbf1d464"
+      },
+      {
+        "line": 100,
+        "sha256": "ee23c54dca1e431e169e4ec95b4bf1a244ab2d9bad6b225f7a41c0d0b053e74a"
+      },
+      {
+        "line": 109,
+        "sha256": "bf7279f7cbb8242293463e76d8696a026e785fa625da99ed03c6f0757b0ff62a"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-codex-startup-phase-deadline.test.mts",
+    "sha256": "5d35ed55a9b9f74b3ff5ae4f3150dc7d08c52c003a6837325d2b3f20f87dc359",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 225,
+        "sha256": "19dc86deed5876d253b1abb6280287dbef08b2ec7fb44f9d02f46334cb806810"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-desktop-codex-steer-continuation.test.mts",
+    "sha256": "30c315de761450fb7219ce0db9db7776a20553e09c6d57e732046318e621fc5a",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 68,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 73,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 74,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 76,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 91,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 68,
+        "sha256": "703901d89ed7781653ad401403a5a70f0d7ec08181a286a496f86195fc39a5d3"
+      },
+      {
+        "line": 73,
+        "sha256": "e85a8bd1b4c6dc9c3508ba389cc9fb3c03bc5878ff6465389cad0eb468ee0ed3"
+      },
+      {
+        "line": 74,
+        "sha256": "c5b3f11794d87b3e698f5b260bdfb555b98148d4c309897c1bfe4ed7231daebd"
+      },
+      {
+        "line": 76,
+        "sha256": "8a8e96ea7cf50b5b392411b92e61924451da55551c020f0f028a4c8c85941478"
+      },
+      {
+        "line": 91,
+        "sha256": "c61d3a92ede4916ec73b79a5e15e6e98d42a109577b4991e7e62ea8ae5f0ef42"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-codex-turn-usage-regression.test.mts",
+    "sha256": "052325fd2031794b5cdae7b3c3a5c38f4d9d1b71a6c36d12cfcad1bb29e96778",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 25,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 25,
+        "sha256": "70c01c8343584ab1af0cf66a64d7ad2e982cdcbcc8df6fdc20ea3e48a510c4c0"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-computer-use-one-to-one.test.mts",
+    "sha256": "461148fc9fb858f6bc503b94a653c72137518673c46ef04bb2eef91e124fcdb8",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 290,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 278,
+        "sha256": "cd74c5b20dc2ec51a62d12cc286861bb03fbc9c18c9d36606915ff8fec06d603"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 290,
+        "sha256": "ad2175767b91c0ba8093919f82041712fe28463ff8ec48ad312f8fda7e740e42"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-materialized-approval-route.test.mts",
+    "sha256": "db02b9fd7d52fc47db45ed10691abf246401655dbe469022c8eb20ee016e315f",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 27,
+        "sha256": "1c73511dbdcdcd8bb1c55e99877c3cdb0f6e24e6d48c54e502913805a5c3bfaa"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-desktop-resumed-answer-delivery.test.mts",
+    "sha256": "64ce29487a7d79eac24796c9975ad49b18eba1f0db06c99fc96017a28c09507d",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 279,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 279,
+        "sha256": "1f355fd41f340829be4d37b53b03719dd872bc3b9247afc61c3d36a377702107"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-run-repair-approval-stop-settlement.test.mts",
+    "sha256": "98dd29530f6ce4a64a18a92b78b72d84263838ba3d1ae68b7119f6c2e98587a8",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 81,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 46,
+        "sha256": "d28a847f535566f02fc0e52a5af5d1cc38c6d8c5f56857134ba7c21ec1a8b904"
+      },
+      {
+        "line": 82,
+        "sha256": "39271f11f3179be94a2deabf5269166e0fb243e2578d4390d5cb3cd602d83aa1"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 81,
+        "sha256": "56490f5830a2ecd75859e67c63779108bfc46443cc34a1ba036e4b42d5bb092f"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-run-repair-callback-failure-cause.test.mts",
+    "sha256": "fd59e8012847c4207b864ca0d3f704f37251284dc3fc6f84ec4a42e56236d113",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 26,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 27,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 28,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 29,
+        "sha256": "39271f11f3179be94a2deabf5269166e0fb243e2578d4390d5cb3cd602d83aa1"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 26,
+        "sha256": "5d8ab814e732feffa816aec8d9ffeb8054f5f7ef50b0d066724fea52b3ed781c"
+      },
+      {
+        "line": 27,
+        "sha256": "497faac7a7b29de2faf56fc50f3b08e5eb4da573de3503099cacf025eccbf91b"
+      },
+      {
+        "line": 28,
+        "sha256": "0fc181177264df1056763ab8e0f982c0038badaa03119587fc000e8543bb22a8"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-run-repair-diff-read-failure.test.mts",
+    "sha256": "02b1516556ce35e54adca26d63367dc99dc2af2af0da139d2a5779096442dc9c",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 32,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 33,
+        "sha256": "39271f11f3179be94a2deabf5269166e0fb243e2578d4390d5cb3cd602d83aa1"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 32,
+        "sha256": "b0bc5d3631d5766ab0581d185c8a466d969c5fa58c7e95c623ef21c143a44428"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-run-repair-prefill-stop.test.mts",
+    "sha256": "0d9c4a05efaa7e0c650446b59cbada09e5f7f330e5c38b7a7b4e8a2c19b0f6ec",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 86,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 87,
+        "sha256": "39271f11f3179be94a2deabf5269166e0fb243e2578d4390d5cb3cd602d83aa1"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 86,
+        "sha256": "3d7ada83cf1230094bb4b4e0dbe91ce8a93832137387e3dadee078c28b769b72"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-desktop-run-repair-startup-snapshots.test.mts",
+    "sha256": "15b66b6ace74cbfb1e5f30e25f7d05bfc13a2aa034ec1f061634be13b3e4a1a7",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 14,
+        "sha256": "b3515cded4ef7602c77e3972b809f55f805d14dc63722ac91583c41cd2090a0c"
+      },
+      {
+        "line": 15,
+        "sha256": "39271f11f3179be94a2deabf5269166e0fb243e2578d4390d5cb3cd602d83aa1"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-preturn-workspace-observation-budget.test.mts",
+    "sha256": "cd576fdbf98b13cef0f52bfa4c17b85e5ce8b6210aaa36af9f2f7193e280ee6e",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 31,
+        "sha256": "b830792210ad4bb49df3d07596aecec1d44e569ec3b313b0e61f5e1aa7966419"
+      },
+      {
+        "line": 32,
+        "sha256": "39271f11f3179be94a2deabf5269166e0fb243e2578d4390d5cb3cd602d83aa1"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-preview-start-approval-copy.test.mts",
+    "sha256": "c8150ffaea6045106891e152dded86abbee83824c2f47180db799909e87db3ad",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 35,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 29,
+        "sha256": "e34532f5517e94f6f5595b5e313d39965a07da021bc4339979d34f262d90694b"
+      },
+      {
+        "line": 71,
+        "sha256": "54ba470b39879fe3b25a38b2da74d0d53c7e05f3db683945a82cb1eef5d59f99"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 35,
+        "sha256": "4b695c9c191f4d81f9b53fe46e26caba439e271337289efc7a4d300cf97aaa29"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-projects-codex-installed-offer.test.mts",
+    "sha256": "3cf8b545c1b0ebe5c3819fdb6cfbf4d01565ace9b280edff26d3ef39efa09812",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 77,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 79,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 81,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 95,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 77,
+        "sha256": "88cdb05115aa179e6fd07ecc6290d24bf568547376e078288c7b6124db73ebad"
+      },
+      {
+        "line": 79,
+        "sha256": "07fa947150f3ad68be7ef5f7100e9f77c0e2bd792260f46c1d7a78b8fa0fc5a0"
+      },
+      {
+        "line": 81,
+        "sha256": "c560b9fd7c3eabed70992db87070f3f641b132a03582838f0623c39e8929fa04"
+      },
+      {
+        "line": 95,
+        "sha256": "2279b90f3856a839708664fe70281b5506f149640fa8775628da774073931dda"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-projects-peer-mcp-transport.test.mts",
+    "sha256": "5f6c41c5a4198fe6e40a4cac59d95a9ddfa8fbf080b5a4a3d186165e50a6dbbf",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 111,
+        "sha256": "432d3d261e4b59c6666bb3ce3d4f45984886c24a1dcdc073594737c7b3eb7a0c"
+      },
+      {
+        "line": 115,
+        "sha256": "8b736034455b76cdd1ea2e77e25940ed04e9ead7469c1a75df6e334aea48ddf2"
+      },
+      {
+        "line": 118,
+        "sha256": "bad6713873398fd8bbd85ef8edbe14c81f13b686e05ba3bf514c35ab197cc778"
+      },
+      {
+        "line": 124,
+        "sha256": "b8231f02b1d6f264bbb968bddab4350653786ec6d9d9db4c43f65c3b359594b7"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-studio-interrupted-run-after-restart.test.mts",
+    "sha256": "c27fc318547430d44080a82e52759a60427f43ea8eda02c914c31a4933de5c62",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 787,
+        "sha256": "dd5a5f7eb028590c653586c95075146ba3bde5790da31de84cb6abc18cf2c09c"
+      },
+      {
+        "line": 805,
+        "sha256": "dd5a5f7eb028590c653586c95075146ba3bde5790da31de84cb6abc18cf2c09c"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-studio-leave-and-return-live-run-q50-q51.test.mts",
+    "sha256": "fe5065a92b2124baa63cc7243c7990e1f88d73f8c1e7c239dbd299397238c827",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 277,
+        "sha256": "48f864e73d317b722f3992cb28f6a562622820abe2db53fa7f7156b5ed2e543d"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-studio-native-codex-approval-visibility.test.mts",
+    "sha256": "0c92676e24aeb63ab7d8867a9dd34fa555a3d27b5dc610a1b5fffe99c67d9c76",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 78,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 78,
+        "sha256": "58046bdc901f718beeae9db4222149f439542c8035cc167b69ce2f70c0d7ac65"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-studio-run-stream-lag-approval.test.mts",
+    "sha256": "2e70162ce676b2432864d3ddd5bf816df648e7d571045e764d765e89a6afc672",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 65,
+        "sha256": "dcf54229f26acfee337d153c76ce1d23d22d82afdc07ce2ba700e3b75d7cf951"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/codevalanche-studio-steer-segments-item2.test.mts",
+    "sha256": "1f5d0784f2fb9961c9e7ebf3341c01dc0a0db67c72861695a8b81f0d8cd371cf",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 157,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 205,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 157,
+        "sha256": "d9fbd727f0ff2c5387ba004b8688de56e5951e81e7add65dde722f954d6de403"
+      },
+      {
+        "line": 205,
+        "sha256": "4a90c1ab66c5ccf1963cdeb483d4d5fc3ae2c474929547c7100bec87caa92333"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-studio-steer-segments-run-end.test.mts",
+    "sha256": "3eb3eed7702302b7aeae1cf505e4e275941a2c80267de81e8ab7a922cae23a5d",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 47,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 48,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 50,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 47,
+        "sha256": "a11c00c2e3426c077217a40780e03d1f5f01752746007799ef373ac6730de722"
+      },
+      {
+        "line": 48,
+        "sha256": "725f638b46c26b6a3839a9aa78172a1806625f2c7c0e6688fa724275f29f2a2e"
+      },
+      {
+        "line": 50,
+        "sha256": "466263388485703d76b9d81a4b9c409af5df620f0e75ed9f02bbe073e2d09ec8"
+      }
+    ]
+  },
+  {
+    "source": "tests/codevalanche-watched-run-restoration-settlement.test.mjs",
+    "sha256": "36f4d4dafeb5620c2e535f701774de7e5a83d20ea56c31ec8c1032303a9a6a5e",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 100,
+        "sha256": "6bfdcf22006ae4f74573aa08c9e56a91ad45e7502182ac6bf4003a26d31635bc"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
+    "sha256": "44c98f730f7cc76c5d825792e513c41061d8c8e90ed9aa1bc6d42a56e40121be",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 596,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 598,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 521,
+        "sha256": "6cf50caf59a7c9687d81efde39a369a16877db4de523f29b283c781acb630bad"
+      },
+      {
+        "line": 522,
+        "sha256": "fb639dae688083a888da2b5dce05e06e93eedb7d39066bfc85319d008b93d5fe"
+      },
+      {
+        "line": 556,
+        "sha256": "6187360bed381b72382f4d3652c66680ed7dec03a28d33190d7c867ca9b4705d"
+      },
+      {
+        "line": 565,
+        "sha256": "fb639dae688083a888da2b5dce05e06e93eedb7d39066bfc85319d008b93d5fe"
+      },
+      {
+        "line": 620,
+        "sha256": "312cd43fb1c5f80266752f213a813a5ea849f040c7010c6f5d631bf1965b33c0"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 596,
+        "sha256": "7faa823024d2d51f64658b82a74c72be2cab8392312beeb2967303d3aac8d86f"
+      },
+      {
+        "line": 598,
+        "sha256": "336a7e34ef851f1344d5dca0e56bab0a6f6b11144046647ffd87d0a94257b91a"
+      }
+    ]
+  },
+  {
+    "source": "tests/contracts/provider-wire-adapters.test.mts",
+    "sha256": "be18abc52fe816588b0345695bdb9bd07376060be39f8cdee237ad27cda432b3",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 12,
+        "sha256": "d78cb36f23d65d621bca5927a554abb4e97b34e43d1c305ad13618707f947416"
+      },
+      {
+        "line": 68,
+        "sha256": "4a5f99c406c55d7821406245c56c25bf0176f182fb8fa98a42916b21491c609d"
+      },
+      {
+        "line": 68,
+        "sha256": "bd99d19063a3413f4f521519e034ae4d342f76936522009425ff942876108d47"
+      },
+      {
+        "line": 68,
+        "sha256": "c4e20896a662220128bc5ab428228535bc3cf962f0e3baa1ae6d16e5941170f4"
+      },
+      {
+        "line": 68,
+        "sha256": "870e862e29dddda50f93aa5c5342244fa716745c59d015c5df6d78ac7f2b6226"
+      },
+      {
+        "line": 68,
+        "sha256": "2328c4ec13590999b73d3726957ee85dedb996eba2c7acf03a645eaa1fd98ae4"
+      },
+      {
+        "line": 68,
+        "sha256": "070b9a035b82992df43dc77fd45a8a8e460d8be87ed556d15fc035c55fdd0ac0"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/astra117/official-claude-hook-contract.json",
+    "sha256": "62d8a19527babaa423d129587a584a8d62b0ba6eea8d9ecfb3fa32e995dc78ac",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/claude-code-2.1.296-permission-protocol.evidence.mts",
+    "sha256": "4bc8604d1f5f1ad0dfeac2d200786342154323960193cbe5e0d4ca55d46c0fe6",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 6,
+        "sha256": "672c58d1c8e9d26c20e10095b28a4db6074e1ca31c077bcb598a2d50e1b836cc"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codevalanche-desktop-managed-local-engine-rust-host-aliased-resolver.fixture.ts",
+    "sha256": "69e18cb82f3f1b44bb37db83c76df37f46911214377fcf35b017be7e45f569e8",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codevalanche-desktop-managed-local-engine-rust-host-computed-as-const.fixture.ts",
+    "sha256": "ffc8b9136ce36d6ea39259681f0beccf8fd294649676386f7048fc92691d6dc5",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codevalanche-desktop-managed-local-engine-rust-host-conditional-branch.fixture.ts",
+    "sha256": "455bdf7a1da8556852db84a09aab0b98a3fba682167542e42bb542b364290b38",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codevalanche-desktop-managed-local-engine-rust-host-incorrect-forwarding.fixture.ts",
+    "sha256": "3bed0540db9540a5d514f02198afe1d691cc9913de8e592f8fc46b937711569a",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codevalanche-desktop-managed-local-engine-rust-host-namespace-element-access.fixture.ts",
+    "sha256": "6ac87c7ef469153f20f0a520cff43026f3b2ee1a7596e457b8616d1a358272b5",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codevalanche-desktop-managed-local-engine-rust-host-shorthand-computed.fixture.ts",
+    "sha256": "f4712c0ae31fc9b4cad4f94e6b9a5f4a356b0e5f67cc2d77d2c225969affff19",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codevalanche-desktop-managed-local-engine-rust-host-unknown-spread.fixture.ts",
+    "sha256": "373c1ef883b481131820324aa39cad2b1a4c5064565f10bc1b6ba8bc892580df",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codevalanche-desktop-managed-local-engine-rust-host-unused-decoy.fixture.ts",
+    "sha256": "c80c514aeff1b034af59865c95f00064b71360d659d8dde22019474e90138714",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codexLocalContextCalibration01561.json",
+    "sha256": "be9d252501c10f76057ccbbd1b76dfef9aafb622b25dbe2ec47d16a0bef857cf",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/codexLocalContextCalibration01561Gemma4.json",
+    "sha256": "48175b46bcb4fcdd8bb7827c580cce3dfbde0973f199d1e628ad54832c3ca3f8",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/claude-failure-node.json",
+    "sha256": "568e2acd1cd2931c33c5f924e892fbb0f9e3ef0d992d2c4831190bfb51dc4f94",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/claude-quota-producer-node.json",
+    "sha256": "47f34349bf537445e2fcafcb9a0f49e5b4a522fef0608678017ab215ea44128d",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/claude-repository-trust-node.json",
+    "sha256": "56199ba036eb1b75e95103867097bded0afb40daf98bf43778ee1e7bbc3ed094",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/claude-steer-node.json",
+    "sha256": "5006ac130cef17cf658858ad951cfe47753b15372414e733336d6267bf3fd956",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/claude-trust-node.json",
+    "sha256": "ea38fad8fc861d1b084b42b021b76e17595f820adf911293a8272811a64f5e31",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/claude_sessions/continuity-node.json",
+    "sha256": "1f5b3bd9e7148097ea7cf2b2c704bc449bb1a6ec28115b1eb1a8282a3c005380",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/claude_sessions/store-node.json",
+    "sha256": "fc887b9415d0637c2ad5110e4735b3caad7fad55b6fb93cac74bae6d42312d7c",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/codex-cache-authority-node.json",
+    "sha256": "6bf4eaa6fdda0143845598c5bb6d6f9827d1fea3c633ecc917fadbaa725710e8",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/codex-engine-home-node.json",
+    "sha256": "ae37843d9017ea2295e2b7baf5fa81db12ec96b00434a6f38349084d5dc0928a",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/codex-harness-telemetry-node.json",
+    "sha256": "fbbcd12d14b02869f3330a1e10f9603b8983ec1e96e78ce6631181ddc305ba5b",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/codex-home-node.json",
+    "sha256": "d2e857cde14912d0dfe23d20083fada017ef19d0b53b4de8de007a5a4fbd485d",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/codex-local-budget-node.json",
+    "sha256": "e1d948c428e41db676aa72049f563357d6ad317270cd9e33ef789553c4b14078",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/codex-local-continuation-node.json",
+    "sha256": "2b9fe5d2e90fbed45e73513bcd57780f7a27cfee7ea39db0b61dee2cc9da2ccd",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/codex-resume-missing-node.json",
+    "sha256": "3dceb1721c302de0c2e507fcb64ab6892c0a1d15886a18f85c02d83143c31aad",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/codex-temp-home-node.json",
+    "sha256": "66f6f7893cfbbf6b991bce76b38f10b0f313b0978503d0d6a58d4fbd3012e608",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/codex_threads/node.json",
+    "sha256": "6e77f1217f88b0a1e4540da3b952235a37369baaf23c487c0e9af8d6c677a469",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3-agent-runtime/local-engine-node.json",
+    "sha256": "d37e4a9c3aedbcfcca59a611f32ca9c8344c833988d82ee745b928ff7b4d75f8",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn3b-deepseek/generate-corpus.mjs",
+    "sha256": "0f6e75d0dba3bca5b3b57afa7e1d31a797002ad0db0d4d74906df4ca10bfd3c3",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 6,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 9,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 57,
+        "sha256": "bc902c706a89fe857a696ff4a8746c3d0b2588cd224d4cb3d56d2bfbef7ae637"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 6,
+        "sha256": "ce8526aa5e9fd78bd21c9177620f7a2ca8aa51cdda6e80a7523a13d43e1e6f78"
+      },
+      {
+        "line": 9,
+        "sha256": "07af7c181a89525b0c977c16961ddc46e808f1d4b539626e0ea55aa10ad8f7cc"
+      }
+    ]
+  },
+  {
+    "source": "tests/fixtures/fn4-import-golden/claude-code-find.json",
+    "sha256": "f54c80a6b420a3e2a092b7bb0de1f0959f2f506978e19c940b79f9912d185642",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn4-import-golden/claude-code-list.json",
+    "sha256": "6cd71a0c53775c6c8a5eb3bb6bfefb64eeed59e1076e31afad0b64bdf95c317e",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn4-import-golden/codex-find.json",
+    "sha256": "c5ae7a996c956378ad2fecb981cd546b66c1b9ffc3f1fe2541b7a4816e1cafb4",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/fn4-import-golden/codex-list.json",
+    "sha256": "e62cb58294fd823bdfff3eafa2e0e239af7edd741d0365907d2ccd3ede77b9b7",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/claude_parallel-req0.json",
+    "sha256": "1bfae66edbee07fa7d5346722cdfc723e4a196548a0edfc89875d83154a6a517",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/claude_parallel-req1.json",
+    "sha256": "5ccd36bb15b91fd0e4200122bf5ce794e03ce6769d034df30dd0dc2dc4f97272",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "d35c6ed9050ad60bbbb06c8e8b6771881677050d369df7e9d001df91bc251329"
+      },
+      {
+        "line": 1,
+        "sha256": "d0f8093a39182dec1806413b1f5b7d3ff565be62e1615962bfd6271f8d3a3754"
+      },
+      {
+        "line": 1,
+        "sha256": "e87b97a8f79252827fcd378160a12e3814809d395a995eeeca54a8b72a81815e"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/claude_single-req0.json",
+    "sha256": "1bfae66edbee07fa7d5346722cdfc723e4a196548a0edfc89875d83154a6a517",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/claude_single-req1.json",
+    "sha256": "dfb56d87586b4b3c81bbbb60371702c8131372865a3830a3fb539691ba0796e4",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "dee6febcf20e8091de0d50cee9f7e81b05b05bc27ba77f5612a93bb8b81a420c"
+      },
+      {
+        "line": 1,
+        "sha256": "e87b97a8f79252827fcd378160a12e3814809d395a995eeeca54a8b72a81815e"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/claude_think_tool-req1.json",
+    "sha256": "e7388b5bdc04de0b1ea83d64f2d994d1610c9a1520d52cca78c38e076e08e95a",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "495ecf417e8f0a747b86da7a35a0941efa172b70cff035557e30baf2001bbf08"
+      },
+      {
+        "line": 1,
+        "sha256": "e87b97a8f79252827fcd378160a12e3814809d395a995eeeca54a8b72a81815e"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/codex_parallel-req0.json",
+    "sha256": "1894f32eaffa630fa1da26728edb47cceff8dcc8cf6601d890233cc098738dba",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/codex_parallel-req1.json",
+    "sha256": "1a11f8ae5d5d3816fb888348cb9b26d09bc93ed04e679a3853537d7dca649fe7",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "751eb1adc2c2fcbec1e919ed433d9d64b1ef3396d1fb3454810da30ae65dbdc4"
+      },
+      {
+        "line": 1,
+        "sha256": "89215a2a7286f425375d7c862ff7abacbdcc736e7492c5c5c164948ca967b7b1"
+      },
+      {
+        "line": 1,
+        "sha256": "e87b97a8f79252827fcd378160a12e3814809d395a995eeeca54a8b72a81815e"
+      },
+      {
+        "line": 1,
+        "sha256": "d0f8093a39182dec1806413b1f5b7d3ff565be62e1615962bfd6271f8d3a3754"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/codex_resumed-req0.json",
+    "sha256": "0dbfc30a1de2c35eb67c5e1926a532eabeb12b02d237d99ddc8ec485c77bafc9",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "751eb1adc2c2fcbec1e919ed433d9d64b1ef3396d1fb3454810da30ae65dbdc4"
+      },
+      {
+        "line": 1,
+        "sha256": "e87b97a8f79252827fcd378160a12e3814809d395a995eeeca54a8b72a81815e"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "abbdece751110bd8bc2c481ffe7666bb86299d1d75c3a3cf43600467f0293a79"
+      },
+      {
+        "line": 1,
+        "sha256": "abbdece751110bd8bc2c481ffe7666bb86299d1d75c3a3cf43600467f0293a79"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/codex_single-req0.json",
+    "sha256": "1894f32eaffa630fa1da26728edb47cceff8dcc8cf6601d890233cc098738dba",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/codex_single-req1.json",
+    "sha256": "a612530218ae4666b361300974e518a179124e0e11f87f908e0273ba8abc5efd",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "1d74db61ea30541dd2c0ac07d7e59dab106b753b029a8ccf93331f82c44236ab"
+      },
+      {
+        "line": 1,
+        "sha256": "751eb1adc2c2fcbec1e919ed433d9d64b1ef3396d1fb3454810da30ae65dbdc4"
+      },
+      {
+        "line": 1,
+        "sha256": "e87b97a8f79252827fcd378160a12e3814809d395a995eeeca54a8b72a81815e"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/captured/codex_think_tool-req1.json",
+    "sha256": "ef1c95a700d26c077ddb6aeccd8a2b594ad50937f100f73a16146b9caeb610b3",
+    "fixture": true,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "d94dbf83ee6a427e0a76be205b8f77f0d3cc5ec4a16d41457d4c7087f829c628"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "2ee4e5887ffef144a6ced197417cc64724d21e1f2af9ee9234f0c9949666c314"
+      },
+      {
+        "line": 1,
+        "sha256": "495ecf417e8f0a747b86da7a35a0941efa172b70cff035557e30baf2001bbf08"
+      },
+      {
+        "line": 1,
+        "sha256": "e87b97a8f79252827fcd378160a12e3814809d395a995eeeca54a8b72a81815e"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/claude-2.1.287-field-census.json",
+    "sha256": "4d07a277b0ad11479350661874b7070f9bbebf2c215f42c5706b5644a7fb7d72",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/codex-0.156.1-field-census.json",
+    "sha256": "86a24b1160c1b7847a5ad0045d8c67eb1620e7a13479b4aae100768aaad0e90e",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/fakeLlama.mjs",
+    "sha256": "ccab64f15327e8924592022a7ff3b23d955f57260fb28447461f3e504e0d4704",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/local-engine-facade/makeTinyGguf.mjs",
+    "sha256": "b0975302cdbdecee29ae47bf126cc486b5f985c536956e2ad6fc3adfa93e4565",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/fixtures/offline-codex-cli.mjs",
+    "sha256": "c5716ebb0823ef14b8a529f6ea43f26378a8edec2053bc3613a625c2befb0aff",
+    "fixture": true,
+    "unresolved": [
+      {
+        "line": 9,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 10,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 11,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 12,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 33,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 39,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 40,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 42,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 9,
+        "sha256": "dc0dc5216068d4a9fbc50141e6176395ee98243e5a0eaf87e5c7843fcfe1dbf7"
+      },
+      {
+        "line": 10,
+        "sha256": "748dd908048556841047e23a244f663422de263fcccbac40e76f204c64287e81"
+      },
+      {
+        "line": 11,
+        "sha256": "bb8184d013a8c5d1df54a1299682a6b430a488c4d52781f3a6750fe9ae3499a2"
+      },
+      {
+        "line": 12,
+        "sha256": "aef2fae9f42c25ad27bcdd6dba8fe9799b996f1e612c070ff3e8cf15970de142"
+      },
+      {
+        "line": 33,
+        "sha256": "de4afd42caaaaa0f0d8c611dd0475d68416637f88ccd102739dace114c087746"
+      },
+      {
+        "line": 39,
+        "sha256": "fe6a63775a9753ffc611fbd7d3951d6586fc6fe78e627bc35a33707695ec76d5"
+      },
+      {
+        "line": 40,
+        "sha256": "3405cc7f467ef8ddd4e2b7cfd712687d34e7a7c25af83e8b112618d696ee8eb7"
+      },
+      {
+        "line": 42,
+        "sha256": "895624880375c1edfdb1bdf94e149b0a93970b96a897da797c3f0bf47ce6f349"
+      }
+    ]
+  },
+  {
+    "source": "tests/local-models/codevalanche-desktop-deepseek-local-harness-wiring.test.mts",
+    "sha256": "8ff46e4e955d125408c1ca24c4b9078fae36fad11b0933e62fc5455258b2a210",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 256,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 67,
+        "sha256": "47d1773466d3070d7214e7aba0f05068ad76cfdf5158520047157a4a3014d9ca"
+      },
+      {
+        "line": 99,
+        "sha256": "1a094ed4fdd1a98e9465f7ded4ca41897a7a9fa5657392c855c3f8b86adaa1d0"
+      },
+      {
+        "line": 122,
+        "sha256": "19e7c3b608de362a0d701297c8ddaae5c2488d11a46e68f199e977b86c038ba8"
+      },
+      {
+        "line": 148,
+        "sha256": "995fa1a22c79171a118590ab4cf036d99236fba29a60e8a0e71636cf59bd3b70"
+      },
+      {
+        "line": 180,
+        "sha256": "323672afc35d448facb2c9687ff284a8a877760adef1f5a64b15cdd64886c81a"
+      },
+      {
+        "line": 201,
+        "sha256": "7383bd4aa052c9016290acfb4d2abf58ba957493211e1dba5174989ba22fe73f"
+      },
+      {
+        "line": 224,
+        "sha256": "794e056d64f9dbb73a2735eed43b62afe5af5109e2170be8c92edeb6e684abed"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 256,
+        "sha256": "5f2035783fb22ea088987e3595b2610f0c44accfa893e875dbfcd2d204e3e4c0"
+      }
+    ]
+  },
+  {
+    "source": "tests/plugins/codevalanche-desktop-codex-desktop-driving-plugins.test.mts",
+    "sha256": "02d89aa217baea4909c69b74600abc4f4b3c6f08a66cc5eb6983bad633c967a0",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 54,
+        "sha256": "e48e3f993a398f25765b3828693e85a51429edbcaba4625a4f111380f8f85470"
+      },
+      {
+        "line": 55,
+        "sha256": "f2b7a3f5a0203a0652f5fbec3db494ab8f88c0d1a58f104875c487cf6a3b3edf"
+      }
+    ],
+    "reconstructed": []
+  }
+]

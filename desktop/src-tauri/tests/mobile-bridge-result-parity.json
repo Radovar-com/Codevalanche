@@ -1,0 +1,350 @@
+{
+  "valid": {
+    "state": {
+      "ok": true,
+      "status": "ready",
+      "accessEnabled": true,
+      "accessActivation": { "temporary": false, "expiresAt": null },
+      "delegation": "local-owner",
+      "port": 7788,
+      "endpoints": ["https://192.168.1.10:7788"],
+      "deviceCount": 0,
+      "lastAuditAt": null,
+      "transport": "lan",
+      "boundHost": "0.0.0.0",
+      "pairing": "available"
+    },
+    "pairing": {
+      "ok": true,
+      "code": "004213",
+      "expiresAt": 1772000200000,
+      "endpoints": ["https://192.168.1.10:7788"],
+      "qrPayload": "{\"v\":3,\"bridgeId\":\"0000000000000000\",\"tls\":{\"spkiSha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"},\"endpoints\":[\"https://192.168.1.10:7788\"],\"nonce\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"code\":\"004213\",\"expiresAt\":1772000200000}"
+    },
+    "deviceList": {
+      "ok": true,
+      "devices": [{
+        "deviceId": "dev_0123456789abcdef",
+        "name": "Owner phone",
+        "createdAt": 1772000000000,
+        "lastSeenAt": 1772000100000
+      }]
+    },
+    "revocation": {
+      "ok": true,
+      "deviceCount": 0,
+      "pushTokenRemoved": false
+    },
+    "audit": {
+      "ok": true,
+      "entries": [{
+        "schema": "codevalanche-mobile-bridge-audit-v1",
+        "at": 1772000100000,
+        "deviceId": "dev_0123456789abcdef",
+        "routeId": "device-management",
+        "outcome": "scopes_changed",
+        "previousHash": null,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }],
+      "total": 1,
+      "chainValid": true
+    },
+    "corruptAudit": {
+      "ok": false,
+      "entries": [{
+        "schema": "codevalanche-mobile-bridge-audit-v1",
+        "at": 1772000100000,
+        "deviceId": "dev_0123456789abcdef",
+        "routeId": "device-management",
+        "outcome": "scopes_changed",
+        "previousHash": null,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }],
+      "total": 1,
+      "chainValid": false,
+      "corruptIndex": 0,
+      "error": "audit_chain_invalid"
+    }
+  },
+  "validStatePorts": [1, 65535],
+  "invalidStatePorts": [0, 65536, -1, 1.5, 9007199254740992],
+  "unsafeInteger": 9007199254740992,
+  "unsafeStatePaths": [
+    ["deviceCount"],
+    ["lastAuditAt"]
+  ],
+  "unsafePairingFields": ["expiresAt"],
+  "unsafeResultPaths": {
+    "deviceList": [["devices", 0, "createdAt"], ["devices", 0, "lastSeenAt"]],
+    "revocation": [["deviceCount"]],
+    "audit": [["entries", 0, "at"], ["total"]],
+    "corruptAudit": [["entries", 0, "at"], ["total"], ["corruptIndex"]]
+  },
+  "deviceNameCases": [
+    {
+      "label": "22 CJK code units",
+      "input": [{ "text": "界", "repeat": 22 }],
+      "expected": [{ "text": "界", "repeat": 22 }],
+      "inputValid": true
+    },
+    {
+      "label": "64 CJK code units",
+      "input": [{ "text": "界", "repeat": 64 }],
+      "expected": [{ "text": "界", "repeat": 64 }],
+      "inputValid": true
+    },
+    {
+      "label": "65 CJK code units",
+      "input": [{ "text": "界", "repeat": 65 }],
+      "expected": [{ "text": "界", "repeat": 64 }],
+      "inputValid": false
+    },
+    {
+      "label": "32 emoji / 64 UTF-16 code units",
+      "input": [{ "text": "😀", "repeat": 32 }],
+      "expected": [{ "text": "😀", "repeat": 32 }],
+      "inputValid": true
+    },
+    {
+      "label": "33 emoji / 66 UTF-16 code units",
+      "input": [{ "text": "😀", "repeat": 33 }],
+      "expected": [{ "text": "😀", "repeat": 32 }],
+      "inputValid": false
+    },
+    {
+      "label": "62 ASCII plus emoji / 64 UTF-16 code units",
+      "input": [{ "text": "a", "repeat": 62 }, { "text": "😀", "repeat": 1 }],
+      "expected": [{ "text": "a", "repeat": 62 }, { "text": "😀", "repeat": 1 }],
+      "inputValid": true
+    },
+    {
+      "label": "63 ASCII plus emoji / 65 UTF-16 code units",
+      "input": [{ "text": "a", "repeat": 63 }, { "text": "😀", "repeat": 1 }],
+      "expected": [{ "text": "a", "repeat": 63 }],
+      "inputValid": false
+    },
+    {
+      "label": "31 emoji plus one ASCII / 63 UTF-16 code units",
+      "input": [{ "text": "😀", "repeat": 31 }, { "text": "a", "repeat": 1 }],
+      "expected": [{ "text": "😀", "repeat": 31 }, { "text": "a", "repeat": 1 }],
+      "inputValid": true
+    },
+    {
+      "label": "31 emoji plus two ASCII / 64 UTF-16 code units",
+      "input": [{ "text": "😀", "repeat": 31 }, { "text": "a", "repeat": 2 }],
+      "expected": [{ "text": "😀", "repeat": 31 }, { "text": "a", "repeat": 2 }],
+      "inputValid": true
+    },
+    {
+      "label": "31 emoji plus three ASCII / 65 UTF-16 code units",
+      "input": [{ "text": "😀", "repeat": 31 }, { "text": "a", "repeat": 3 }],
+      "expected": [{ "text": "😀", "repeat": 31 }, { "text": "a", "repeat": 2 }],
+      "inputValid": false
+    },
+    {
+      "label": "ASCII then 32 emoji / 65 UTF-16 code units",
+      "input": [{ "text": "a", "repeat": 1 }, { "text": "😀", "repeat": 32 }],
+      "expected": [{ "text": "a", "repeat": 1 }, { "text": "😀", "repeat": 31 }],
+      "inputValid": false
+    },
+    {
+      "label": "32 emoji then ASCII / 65 UTF-16 code units",
+      "input": [{ "text": "😀", "repeat": 32 }, { "text": "a", "repeat": 1 }],
+      "expected": [{ "text": "😀", "repeat": 32 }],
+      "inputValid": false
+    }
+  ],
+  "invalidStates": [
+    {
+      "ok": true, "status": "ready", "port": 7788,
+      "endpoints": ["https://192.168.1.10:7788"], "deviceCount": 0,
+      "lastAuditAt": null,
+      "transport": "remote", "boundHost": "0.0.0.0", "pairing": "available"
+    },
+    {
+      "ok": true, "status": "ready", "port": 7788,
+      "endpoints": ["https://192.168.1.10:7788"], "deviceCount": 0,
+      "lastAuditAt": null,
+      "transport": "unconfigured", "boundHost": "0.0.0.0", "pairing": "available"
+    },
+    {
+      "ok": true, "status": "ready", "port": 7788,
+      "endpoints": ["https://192.168.1.10:7788"], "deviceCount": 0,
+      "lastAuditAt": null,
+      "transport": "lan", "boundHost": "0.0.0.0"
+    },
+    {
+      "ok": true, "status": "ready", "port": 7788,
+      "endpoints": [], "deviceCount": 0,
+      "lastAuditAt": null,
+      "transport": "lan", "boundHost": "0.0.0.0", "pairing": "available"
+    },
+    {
+      "ok": true, "status": "ready", "port": 7788,
+      "endpoints": ["https://192.168.1.10:7788"], "deviceCount": 0,
+      "lastAuditAt": null,
+      "transport": "lan", "boundHost": "0.0.0.0", "pairing": "requires_tls"
+    },
+    { "ok": true, "status": "ready" },
+    {
+      "ok": true, "status": "disabled", "accessEnabled": false,
+      "accessActivation": { "temporary": true, "expiresAt": 1772000200000 },
+      "delegation": "local-owner", "port": 7788,
+      "endpoints": [], "deviceCount": 0,
+      "lastAuditAt": null,
+      "transport": "lan", "boundHost": "127.0.0.1", "pairing": "requires_tls"
+    },
+    {
+      "ok": true, "status": "ready", "accessEnabled": true,
+      "accessActivation": { "temporary": true, "expiresAt": null },
+      "delegation": "local-owner", "port": 7788,
+      "endpoints": ["https://192.168.1.10:7788"], "deviceCount": 0,
+      "lastAuditAt": null,
+      "transport": "lan", "boundHost": "0.0.0.0", "pairing": "available"
+    },
+    {
+      "ok": true, "status": "ready", "accessEnabled": true,
+      "accessActivation": { "temporary": false, "expiresAt": 1772000200000 },
+      "delegation": "local-owner", "port": 7788,
+      "endpoints": ["https://192.168.1.10:7788"], "deviceCount": 0,
+      "lastAuditAt": null,
+      "transport": "lan", "boundHost": "0.0.0.0", "pairing": "available"
+    }
+  ],
+  "invalidPairings": [
+    {
+      "ok": true,
+      "code": "004213",
+      "expiresAt": 1772000200000,
+      "endpoints": [],
+      "qrPayload": "{\"v\":3,\"bridgeId\":\"0000000000000000\",\"tls\":{\"spkiSha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"},\"endpoints\":[],\"nonce\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"code\":\"004213\",\"expiresAt\":1772000200000}"
+    },
+    {
+      "ok": true,
+      "code": "004213",
+      "expiresAt": 1772000200000,
+      "endpoints": ["http://192.168.1.10:7788"],
+      "qrPayload": "{}"
+    },
+    {
+      "ok": true,
+      "code": "004213",
+      "expiresAt": 1772000200000,
+      "endpoints": ["https://192.168.1.10:7788"],
+      "qrPayload": "{\"v\":3,\"bridgeId\":\"0000000000000000\",\"tls\":{\"spkiSha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"},\"endpoints\":[\"https://192.168.1.11:7788\"],\"nonce\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"code\":\"004213\",\"expiresAt\":1772000200000}"
+    },
+    { "ok": true, "code": "004213" },
+    {
+      "ok": true,
+      "code": "004213",
+      "expiresAt": 1772000200000,
+      "endpoints": ["https://192.168.1.10:7788"],
+      "qrPayload": "{\"v\":2}"
+    }
+  ],
+  "deviceManagement": {
+    "validRenameRequests": [
+      {
+        "deviceId": "dev_0123456789abcdef",
+        "name": "Kitchen iPad"
+      },
+      {
+        "deviceId": "dev_0123456789abcdef",
+        "name": "\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1\ud83d\udcf1"
+      }
+    ],
+    "invalidRenameRequests": [
+      {
+        "deviceId": "dev_0123456789abcdef",
+        "name": ""
+      },
+      {
+        "deviceId": "dev_0123456789abcdef",
+        "name": " padded "
+      },
+      {
+        "deviceId": "dev_0123456789abcdef",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "deviceId": "dev_0123456789abcdef",
+        "name": "line\nbreak"
+      },
+      {
+        "deviceId": "dev_0123456789abcdef",
+        "name": "rtl\u202ex"
+      },
+      {
+        "deviceId": "dev_ZZZZ",
+        "name": "fine"
+      },
+      {
+        "deviceId": "dev_0123456789abcdef",
+        "name": "fine",
+        "extra": true
+      }
+    ],
+    "validRenameResults": [
+      {
+        "ok": true,
+        "name": "Kitchen iPad"
+      },
+      {
+        "ok": false,
+        "error": "device_name_invalid"
+      },
+      {
+        "ok": false,
+        "error": "device_registry_rename_failed"
+      }
+    ],
+    "invalidRenameResults": [
+      {
+        "ok": true
+      },
+      {
+        "ok": true,
+        "name": "x",
+        "secret": "s"
+      },
+      {
+        "ok": true,
+        "name": "iso\u2066x"
+      },
+      {
+        "ok": false,
+        "error": "something_invented"
+      }
+    ],
+    "validRevokeAllResults": [
+      {
+        "ok": true,
+        "deviceCount": 0,
+        "revokedCount": 2,
+        "pushTokensRemoved": 1
+      },
+      {
+        "ok": false,
+        "error": "device_registry_revoke_failed"
+      }
+    ],
+    "invalidRevokeAllResults": [
+      {
+        "ok": true,
+        "deviceCount": 0,
+        "revokedCount": 2
+      },
+      {
+        "ok": true,
+        "deviceCount": 0,
+        "revokedCount": 2,
+        "pushTokensRemoved": 0,
+        "revokedDeviceIds": []
+      },
+      {
+        "ok": false,
+        "error": "device_not_found"
+      }
+    ]
+  }
+}

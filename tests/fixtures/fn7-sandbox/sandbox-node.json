@@ -1,0 +1,3593 @@
+{
+  "status": [
+    {
+      "name": "elevated and ready",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "elevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "ready"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": "elevated",
+          "readiness": "ready",
+          "state": "ready"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "elevated, update required",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "elevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "updateRequired"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": "elevated",
+          "readiness": "updateRequired",
+          "state": "updateNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "elevated, not configured",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "elevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "notConfigured"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": "elevated",
+          "readiness": "notConfigured",
+          "state": "setupNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "unelevated and ready",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "unelevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "ready"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": "unelevated",
+          "readiness": "ready",
+          "state": "setupNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "no windows section",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {},
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "notConfigured"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": null,
+          "readiness": "notConfigured",
+          "state": "setupNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "padded mode",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "  elevated \n"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "ready"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": "elevated",
+          "readiness": "ready",
+          "state": "ready"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "blank mode",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "   "
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "ready"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": null,
+          "readiness": "ready",
+          "state": "setupNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "numeric mode",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": 7
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "ready"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": null,
+          "readiness": "ready",
+          "state": "setupNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "unknown readiness",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "elevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "weird"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": "elevated",
+          "readiness": null,
+          "state": "setupNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "readiness not an object",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "elevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": "ready"
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": "elevated",
+          "readiness": null,
+          "state": "setupNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "config not an object",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": "elevated"
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "ready"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "supported": true,
+        "status": {
+          "mode": null,
+          "readiness": "ready",
+          "state": "setupNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "config/read refused",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "error": {
+                "code": -32000,
+                "message": "fixture failure"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "supported": true,
+        "error": "status_unavailable"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "name": "readiness refused",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "elevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "error": {
+                "code": -32000,
+                "message": "fixture failure"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "supported": true,
+        "error": "status_unavailable"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 3,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "initialize refused",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "error": {
+                "code": -32000,
+                "message": "fixture failure"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "supported": true,
+        "error": "status_unavailable"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the CLI exits before initialize",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "exit": true
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "supported": true,
+        "error": "status_unavailable"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the CLI never answers config/read",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "silent": true
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "supported": true,
+        "error": "status_unavailable"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "config/read",
+          "params": {}
+        }
+      ]
+    }
+  ],
+  "setup": [
+    {
+      "name": "set up",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": true
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "elevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "ready"
+              }
+            }
+          ]
+        },
+        "after": {
+          "windowsSandbox/setupStart": [
+            {
+              "method": "windowsSandbox/setupCompleted",
+              "params": {
+                "mode": "elevated",
+                "success": true,
+                "error": null
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "status": {
+          "mode": "elevated",
+          "readiness": "ready",
+          "state": "ready"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        },
+        {
+          "id": 3,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 4,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "completed before the start answer",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": true
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "elevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "ready"
+              }
+            }
+          ]
+        },
+        "before": {
+          "windowsSandbox/setupStart": [
+            {
+              "method": "windowsSandbox/setupCompleted",
+              "params": {
+                "mode": "elevated",
+                "success": true,
+                "error": null
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "status": {
+          "mode": "elevated",
+          "readiness": "ready",
+          "state": "ready"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        },
+        {
+          "id": 3,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 4,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "other notifications first",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": true
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "result": {
+                "config": {
+                  "windows": {
+                    "sandbox": "elevated"
+                  }
+                },
+                "origins": {}
+              }
+            }
+          ],
+          "windowsSandbox/readiness": [
+            {
+              "result": {
+                "status": "updateRequired"
+              }
+            }
+          ]
+        },
+        "after": {
+          "windowsSandbox/setupStart": [
+            {
+              "method": "account/updated",
+              "params": {}
+            },
+            {
+              "method": "windowsSandbox/progress",
+              "params": {
+                "success": false
+              }
+            },
+            {
+              "method": "windowsSandbox/setupCompleted",
+              "params": {
+                "mode": "elevated",
+                "success": true
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": true,
+        "status": {
+          "mode": "elevated",
+          "readiness": "updateRequired",
+          "state": "updateNeeded"
+        }
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        },
+        {
+          "id": 3,
+          "method": "config/read",
+          "params": {}
+        },
+        {
+          "id": 4,
+          "method": "windowsSandbox/readiness"
+        }
+      ]
+    },
+    {
+      "name": "not started",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": false
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "error": "setup_not_started"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "start answer without started",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {}
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "error": "setup_not_started"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "UAC declined",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": true
+              }
+            }
+          ]
+        },
+        "after": {
+          "windowsSandbox/setupStart": [
+            {
+              "method": "windowsSandbox/setupCompleted",
+              "params": {
+                "mode": "elevated",
+                "success": false,
+                "error": "  The operation was canceled by the user. "
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "error": "The operation was canceled by the user."
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "failed without a reason",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": true
+              }
+            }
+          ]
+        },
+        "after": {
+          "windowsSandbox/setupStart": [
+            {
+              "method": "windowsSandbox/setupCompleted",
+              "params": {
+                "mode": "elevated",
+                "success": false
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "error": "setup_failed"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "failed with a blank reason",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": true
+              }
+            }
+          ]
+        },
+        "after": {
+          "windowsSandbox/setupStart": [
+            {
+              "method": "windowsSandbox/setupCompleted",
+              "params": {
+                "mode": "elevated",
+                "success": false,
+                "error": "  "
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "error": "setup_failed"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "completion params not an object",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": true
+              }
+            }
+          ]
+        },
+        "after": {
+          "windowsSandbox/setupStart": [
+            {
+              "method": "windowsSandbox/setupCompleted",
+              "params": "done"
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "error": "setup_failed"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "start refused",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "error": {
+                "code": -32000,
+                "message": "fixture failure"
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "error": "setup_failed"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "status read after setup refused",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": true
+              }
+            }
+          ],
+          "config/read": [
+            {
+              "error": {
+                "code": -32000,
+                "message": "fixture failure"
+              }
+            }
+          ]
+        },
+        "after": {
+          "windowsSandbox/setupStart": [
+            {
+              "method": "windowsSandbox/setupCompleted",
+              "params": {
+                "mode": "elevated",
+                "success": true
+              }
+            }
+          ]
+        }
+      },
+      "body": {
+        "ok": false,
+        "error": "setup_failed"
+      },
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        },
+        {
+          "id": 3,
+          "method": "config/read",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "name": "the CLI exits after starting",
+      "script": {
+        "replies": {
+          "initialize": [
+            {
+              "result": {
+                "userAgent": "codex/0.162.1",
+                "codexHome": "/fixture/home"
+              }
+            }
+          ],
+          "windowsSandbox/setupStart": [
+            {
+              "result": {
+                "started": true
+              }
+            }
+          ]
+        },
+        "after": {
+          "windowsSandbox/setupStart": []
+        }
+      },
+      "body": "hung",
+      "frames": [
+        {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "clientInfo": {
+              "name": "codevalanche",
+              "title": "Codevalanche",
+              "version": "<version>"
+            },
+            "capabilities": {
+              "experimentalApi": true,
+              "requestAttestation": false
+            }
+          }
+        },
+        {
+          "method": "initialized"
+        },
+        {
+          "id": 2,
+          "method": "windowsSandbox/setupStart",
+          "params": {
+            "mode": "elevated"
+          }
+        }
+      ]
+    }
+  ],
+  "projections": [
+    {
+      "value": "elevated",
+      "readiness": "ready",
+      "status": {
+        "mode": "elevated",
+        "readiness": "ready",
+        "state": "ready"
+      }
+    },
+    {
+      "value": "elevated",
+      "readiness": "notConfigured",
+      "status": {
+        "mode": "elevated",
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "elevated",
+      "readiness": "updateRequired",
+      "status": {
+        "mode": "elevated",
+        "readiness": "updateRequired",
+        "state": "updateNeeded"
+      }
+    },
+    {
+      "value": "elevated",
+      "readiness": null,
+      "status": {
+        "mode": "elevated",
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": " elevated ",
+      "readiness": "ready",
+      "status": {
+        "mode": "elevated",
+        "readiness": "ready",
+        "state": "ready"
+      }
+    },
+    {
+      "value": " elevated ",
+      "readiness": "notConfigured",
+      "status": {
+        "mode": "elevated",
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": " elevated ",
+      "readiness": "updateRequired",
+      "status": {
+        "mode": "elevated",
+        "readiness": "updateRequired",
+        "state": "updateNeeded"
+      }
+    },
+    {
+      "value": " elevated ",
+      "readiness": null,
+      "status": {
+        "mode": "elevated",
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "unelevated",
+      "readiness": "ready",
+      "status": {
+        "mode": "unelevated",
+        "readiness": "ready",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "unelevated",
+      "readiness": "notConfigured",
+      "status": {
+        "mode": "unelevated",
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "unelevated",
+      "readiness": "updateRequired",
+      "status": {
+        "mode": "unelevated",
+        "readiness": "updateRequired",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "unelevated",
+      "readiness": null,
+      "status": {
+        "mode": "unelevated",
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "mxc",
+      "readiness": "ready",
+      "status": {
+        "mode": "mxc",
+        "readiness": "ready",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "mxc",
+      "readiness": "notConfigured",
+      "status": {
+        "mode": "mxc",
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "mxc",
+      "readiness": "updateRequired",
+      "status": {
+        "mode": "mxc",
+        "readiness": "updateRequired",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "mxc",
+      "readiness": null,
+      "status": {
+        "mode": "mxc",
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "",
+      "readiness": "ready",
+      "status": {
+        "mode": null,
+        "readiness": "ready",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "",
+      "readiness": "notConfigured",
+      "status": {
+        "mode": null,
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "",
+      "readiness": "updateRequired",
+      "status": {
+        "mode": null,
+        "readiness": "updateRequired",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "",
+      "readiness": null,
+      "status": {
+        "mode": null,
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "  ",
+      "readiness": "ready",
+      "status": {
+        "mode": null,
+        "readiness": "ready",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "  ",
+      "readiness": "notConfigured",
+      "status": {
+        "mode": null,
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "  ",
+      "readiness": "updateRequired",
+      "status": {
+        "mode": null,
+        "readiness": "updateRequired",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "  ",
+      "readiness": null,
+      "status": {
+        "mode": null,
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": null,
+      "readiness": "ready",
+      "status": {
+        "mode": null,
+        "readiness": "ready",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": null,
+      "readiness": "notConfigured",
+      "status": {
+        "mode": null,
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": null,
+      "readiness": "updateRequired",
+      "status": {
+        "mode": null,
+        "readiness": "updateRequired",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": null,
+      "readiness": null,
+      "status": {
+        "mode": null,
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": 3,
+      "readiness": "ready",
+      "status": {
+        "mode": null,
+        "readiness": "ready",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": 3,
+      "readiness": "notConfigured",
+      "status": {
+        "mode": null,
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": 3,
+      "readiness": "updateRequired",
+      "status": {
+        "mode": null,
+        "readiness": "updateRequired",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": 3,
+      "readiness": null,
+      "status": {
+        "mode": null,
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": true,
+      "readiness": "ready",
+      "status": {
+        "mode": null,
+        "readiness": "ready",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": true,
+      "readiness": "notConfigured",
+      "status": {
+        "mode": null,
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": true,
+      "readiness": "updateRequired",
+      "status": {
+        "mode": null,
+        "readiness": "updateRequired",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": true,
+      "readiness": null,
+      "status": {
+        "mode": null,
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": {
+        "x": 1
+      },
+      "readiness": "ready",
+      "status": {
+        "mode": null,
+        "readiness": "ready",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": {
+        "x": 1
+      },
+      "readiness": "notConfigured",
+      "status": {
+        "mode": null,
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": {
+        "x": 1
+      },
+      "readiness": "updateRequired",
+      "status": {
+        "mode": null,
+        "readiness": "updateRequired",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": {
+        "x": 1
+      },
+      "readiness": null,
+      "status": {
+        "mode": null,
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "<absent>",
+      "readiness": "ready",
+      "status": {
+        "mode": null,
+        "readiness": "ready",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "<absent>",
+      "readiness": "notConfigured",
+      "status": {
+        "mode": null,
+        "readiness": "notConfigured",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "<absent>",
+      "readiness": "updateRequired",
+      "status": {
+        "mode": null,
+        "readiness": "updateRequired",
+        "state": "setupNeeded"
+      }
+    },
+    {
+      "value": "<absent>",
+      "readiness": null,
+      "status": {
+        "mode": null,
+        "readiness": null,
+        "state": "setupNeeded"
+      }
+    }
+  ],
+  "threadConfig": [
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": {
+        "windows.sandbox": "elevated"
+      },
+      "asked": [
+        "/fixture/generated"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": {
+        "windows.sandbox": "elevated"
+      },
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": {
+        "windows.sandbox": "elevated"
+      },
+      "asked": [
+        "/fixture/generated"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": {
+        "windows.sandbox": "elevated"
+      },
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": {
+        "windows.sandbox": "elevated"
+      },
+      "asked": [
+        "/fixture/generated"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": {
+        "windows.sandbox": "elevated"
+      },
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/generated"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/generated"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/generated"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/generated"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/generated"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/generated"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": {
+        "windows.sandbox": "elevated"
+      },
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": [
+        {
+          "sourceHome": "/fixture/person",
+          "home": "/fixture/generated"
+        }
+      ]
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": {
+        "windows.sandbox": "elevated"
+      },
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": [
+        {
+          "sourceHome": "/fixture/person",
+          "home": "/fixture/person"
+        }
+      ]
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": [
+        {
+          "sourceHome": "/fixture/person",
+          "home": "/fixture/generated"
+        }
+      ]
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": [
+        {
+          "sourceHome": "/fixture/person",
+          "home": "/fixture/person"
+        }
+      ]
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": [
+        {
+          "sourceHome": "/fixture/person",
+          "home": "/fixture/generated"
+        }
+      ]
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": [
+        {
+          "sourceHome": "/fixture/person",
+          "home": "/fixture/person"
+        }
+      ]
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "win32",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [
+        "/fixture/person"
+      ],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "linux",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": false,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "not ready",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "linked",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "refused",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": false,
+      "result": null,
+      "asked": [],
+      "shared": []
+    },
+    {
+      "platform": "darwin",
+      "generatedHome": true,
+      "probe": "throws",
+      "share": "throws",
+      "sameHome": true,
+      "result": null,
+      "asked": [],
+      "shared": []
+    }
+  ],
+  "probe": [
+    {
+      "step": "no setup files: no spawn",
+      "answer": false,
+      "spawns": 0
+    },
+    {
+      "step": "write the marker only",
+      "spawns": 0
+    },
+    {
+      "step": "one setup file: no spawn",
+      "answer": false,
+      "spawns": 0
+    },
+    {
+      "step": "write the users file and the config",
+      "spawns": 0
+    },
+    {
+      "step": "set up and ready: one spawn",
+      "answer": true,
+      "spawns": 1
+    },
+    {
+      "step": "unchanged: remembered",
+      "answer": true,
+      "spawns": 1
+    },
+    {
+      "step": "the config changes; Codex now says update required",
+      "spawns": 1
+    },
+    {
+      "step": "a changed config asks again",
+      "answer": false,
+      "spawns": 2
+    },
+    {
+      "step": "not ready is remembered too",
+      "answer": false,
+      "spawns": 2
+    },
+    {
+      "step": "the binary changes; Codex now refuses",
+      "spawns": 2
+    },
+    {
+      "step": "a refused read answers no",
+      "answer": false,
+      "spawns": 3
+    },
+    {
+      "step": "Codex answers again",
+      "spawns": 3
+    },
+    {
+      "step": "a refusal is not remembered",
+      "answer": true,
+      "spawns": 4
+    },
+    {
+      "step": "forget remembered answers",
+      "spawns": 4
+    },
+    {
+      "step": "after a reset Codex is asked again",
+      "answer": true,
+      "spawns": 5
+    },
+    {
+      "step": "remove the users file",
+      "spawns": 5
+    },
+    {
+      "step": "a removed setup file: no spawn",
+      "answer": false,
+      "spawns": 5
+    }
+  ],
+  "share": [
+    {
+      "name": "the person's own home",
+      "result": true,
+      "entries": {
+        ".sandbox": "folder",
+        ".sandbox-secrets": "folder"
+      }
+    },
+    {
+      "name": "a fresh generated home",
+      "result": true,
+      "entries": {
+        ".sandbox": "link:person/.sandbox",
+        ".sandbox-secrets": "link:person/.sandbox-secrets"
+      }
+    },
+    {
+      "name": "one folder already present",
+      "result": true,
+      "entries": {
+        ".sandbox": "folder",
+        ".sandbox-secrets": "link:person/.sandbox-secrets"
+      }
+    },
+    {
+      "name": "the generated home is a file",
+      "result": "throws",
+      "entries": {
+        ".sandbox": "absent",
+        ".sandbox-secrets": "absent"
+      }
+    }
+  ]
+}

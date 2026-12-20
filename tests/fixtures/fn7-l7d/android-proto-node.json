@@ -1,0 +1,623 @@
+{
+  "proto": "syntax = \"proto3\";\noption java_package = \"com.android.emulator.control\";\npackage android.emulation.control;\nimport \"google/protobuf/empty.proto\";\n\n// The emulator's control service (the methods the pane calls).\nservice EmulatorController {\n  rpc getScreenshot(ImageFormat) returns (Image) {}\n  rpc streamScreenshot(ImageFormat) returns (stream Image) {}\n  rpc sendTouch(TouchEvent) returns (google.protobuf.Empty) {}\n  rpc sendKey(KeyboardEvent) returns (google.protobuf.Empty) {}\n  rpc setClipboard(ClipData) returns (google.protobuf.Empty) {}\n  rpc setPhysicalModel(PhysicalModelValue) returns (google.protobuf.Empty) {}\n  rpc setVmState(VmRunState) returns (google.protobuf.Empty) {}\n}\nmessage ImageFormat {\n  enum ImgFormat { PNG = 0; RGBA8888 = 1; RGB888 = 2; }\n  ImgFormat format = 1;\n  Rotation rotation = 2;\n  uint32 width = 3;\n  uint32 height = 4;\n  uint32 display = 5;\n  reserved 6, 7;\n}\nmessage Rotation {\n  enum SkinRotation { PORTRAIT = 0; LANDSCAPE = 1; REVERSE_PORTRAIT = 2; REVERSE_LANDSCAPE = 3; }\n  SkinRotation rotation = 1;\n  double xAxis = 2;\n  double yAxis = 3;\n  double zAxis = 4;\n}\nmessage Image {\n  ImageFormat format = 1;\n  uint32 width = 2 [deprecated = true];\n  uint32 height = 3 [deprecated = true];\n  bytes image = 4;\n  uint32 seq = 5;\n  uint64 timestampUs = 6;\n}\nmessage Touch {\n  int32 x = 1; int32 y = 2; int32 identifier = 3; int32 pressure = 4;\n  int32 touch_major = 5; int32 touch_minor = 6;\n  enum EventExpiration { EVENT_EXPIRATION_UNSPECIFIED = 0; NEVER_EXPIRE = 1; }\n  EventExpiration expiration = 7;\n}\nmessage TouchEvent { repeated Touch touches = 1; int32 display = 2; }\nmessage KeyboardEvent {\n  enum KeyCodeType { Usb = 0; Evdev = 1; XKB = 2; Win = 3; Mac = 4; }\n  enum KeyEventType { keydown = 0; keyup = 1; keypress = 2; }\n  KeyCodeType codeType = 1;\n  KeyEventType eventType = 2;\n  int32 keyCode = 3;\n  string key = 4;\n  string text = 5;\n}\nmessage ClipData { string text = 1; }\nmessage ParameterValue { repeated float data = 1 [packed = true]; }\nmessage PhysicalModelValue {\n  enum PhysicalType { POSITION = 0; ROTATION = 1; MAGNETIC_FIELD = 2; }\n  enum State { OK = 0; NO_SERVICE = -3; DISABLED = -2; UNKNOWN = -1; }\n  PhysicalType target = 1;\n  State status = 2;\n  ParameterValue value = 3;\n}\nmessage VmRunState {\n  enum RunState { UNKNOWN = 0; RUNNING = 1; RESTORE_VM = 2; PAUSED = 3; SAVE_VM = 4; SHUTDOWN = 5; TERMINATE = 7; RESET = 9; }\n  RunState state = 1;\n}\nmessage Everything {\n  double d = 1; float f = 2; int32 i32 = 3; int64 i64 = 4; uint32 u32 = 5; uint64 u64 = 6;\n  sint32 s32 = 7; sint64 s64 = 8; fixed32 x32 = 9; fixed64 x64 = 10; sfixed32 sx32 = 11; sfixed64 sx64 = 12;\n  bool b = 13; string s = 14; bytes raw = 15;\n  repeated int32 packed = 16; repeated string names = 17; repeated Touch touches = 18;\n  oneof pick { string first = 19; int32 second = 20; }\n  map<string, int32> table = 21;\n  VmRunState.RunState run = 22;\n}\n",
+  "requests": [
+    {
+      "method": "getScreenshot",
+      "request": {},
+      "verifies": true,
+      "requestType": "android.emulation.control.ImageFormat",
+      "responseType": "android.emulation.control.Image",
+      "hex": ""
+    },
+    {
+      "method": "getScreenshot",
+      "request": {
+        "format": 1,
+        "width": 360,
+        "height": 640
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.ImageFormat",
+      "responseType": "android.emulation.control.Image",
+      "hex": "080118e802208005"
+    },
+    {
+      "method": "streamScreenshot",
+      "request": {},
+      "verifies": true,
+      "requestType": "android.emulation.control.ImageFormat",
+      "responseType": "android.emulation.control.Image",
+      "hex": ""
+    },
+    {
+      "method": "sendTouch",
+      "request": {
+        "touches": [
+          {
+            "x": 10,
+            "y": -20,
+            "identifier": 1,
+            "pressure": 1
+          },
+          {
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "display": 0
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.TouchEvent",
+      "responseType": "google.protobuf.Empty",
+      "hex": "0a11080a10ecffffffffffffffff01180120010a04080010001000"
+    },
+    {
+      "method": "sendTouch",
+      "request": {
+        "touches": []
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.TouchEvent",
+      "responseType": "google.protobuf.Empty",
+      "hex": ""
+    },
+    {
+      "method": "sendKey",
+      "request": {
+        "eventType": 2,
+        "key": "GoHome"
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.KeyboardEvent",
+      "responseType": "google.protobuf.Empty",
+      "hex": "10022206476f486f6d65"
+    },
+    {
+      "method": "sendKey",
+      "request": {
+        "eventType": 2,
+        "key": "Enter"
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.KeyboardEvent",
+      "responseType": "google.protobuf.Empty",
+      "hex": "10022205456e746572"
+    },
+    {
+      "method": "sendKey",
+      "request": {
+        "codeType": 0,
+        "eventType": 0,
+        "keyCode": 224
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.KeyboardEvent",
+      "responseType": "google.protobuf.Empty",
+      "hex": "0800100018e001"
+    },
+    {
+      "method": "sendKey",
+      "request": {
+        "codeType": 0,
+        "eventType": 2,
+        "keyCode": 25
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.KeyboardEvent",
+      "responseType": "google.protobuf.Empty",
+      "hex": "080010021819"
+    },
+    {
+      "method": "setClipboard",
+      "request": {
+        "text": "héllo 😀 wörld"
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.ClipData",
+      "responseType": "google.protobuf.Empty",
+      "hex": "0a1268c3a96c6c6f20f09f98802077c3b6726c64"
+    },
+    {
+      "method": "setClipboard",
+      "request": {
+        "text": ""
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.ClipData",
+      "responseType": "google.protobuf.Empty",
+      "hex": "0a00"
+    },
+    {
+      "method": "setPhysicalModel",
+      "request": {
+        "target": 1,
+        "value": {
+          "data": [
+            0,
+            0,
+            90
+          ]
+        },
+        "interpolation": 1
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.PhysicalModelValue",
+      "responseType": "google.protobuf.Empty",
+      "hex": "08011a0e0a0c00000000000000000000b442"
+    },
+    {
+      "method": "setPhysicalModel",
+      "request": {
+        "target": 1,
+        "value": {
+          "data": [
+            0,
+            0,
+            0
+          ]
+        },
+        "interpolation": 1
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.PhysicalModelValue",
+      "responseType": "google.protobuf.Empty",
+      "hex": "08011a0e0a0c000000000000000000000000"
+    },
+    {
+      "method": "setPhysicalModel",
+      "request": {
+        "target": 1,
+        "status": -3,
+        "value": {
+          "data": [
+            0.5,
+            -1.25
+          ]
+        }
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.PhysicalModelValue",
+      "responseType": "google.protobuf.Empty",
+      "hex": "080110fdffffffffffffffff011a0a0a080000003f0000a0bf"
+    },
+    {
+      "method": "setVmState",
+      "request": {
+        "state": 5
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.VmRunState",
+      "responseType": "google.protobuf.Empty",
+      "hex": "0805"
+    },
+    {
+      "method": "setVmState",
+      "request": {
+        "state": 4
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.VmRunState",
+      "responseType": "google.protobuf.Empty",
+      "hex": "0804"
+    },
+    {
+      "method": "sendKey",
+      "request": {
+        "eventType": 9
+      },
+      "verifies": false,
+      "requestType": "android.emulation.control.KeyboardEvent",
+      "responseType": "google.protobuf.Empty"
+    },
+    {
+      "method": "sendKey",
+      "request": {
+        "eventType": 1.5
+      },
+      "verifies": false,
+      "requestType": "android.emulation.control.KeyboardEvent",
+      "responseType": "google.protobuf.Empty"
+    },
+    {
+      "method": "sendKey",
+      "request": {
+        "key": 5
+      },
+      "verifies": false,
+      "requestType": "android.emulation.control.KeyboardEvent",
+      "responseType": "google.protobuf.Empty"
+    },
+    {
+      "method": "sendTouch",
+      "request": {
+        "touches": {}
+      },
+      "verifies": false,
+      "requestType": "android.emulation.control.TouchEvent",
+      "responseType": "google.protobuf.Empty"
+    },
+    {
+      "method": "sendTouch",
+      "request": {
+        "touches": [
+          {
+            "x": "1"
+          }
+        ]
+      },
+      "verifies": false,
+      "requestType": "android.emulation.control.TouchEvent",
+      "responseType": "google.protobuf.Empty"
+    },
+    {
+      "method": "setClipboard",
+      "request": {
+        "text": null
+      },
+      "verifies": true,
+      "requestType": "android.emulation.control.ClipData",
+      "responseType": "google.protobuf.Empty",
+      "hex": ""
+    },
+    {
+      "method": "setPhysicalModel",
+      "request": {
+        "value": {
+          "data": [
+            "a"
+          ]
+        }
+      },
+      "verifies": false,
+      "requestType": "android.emulation.control.PhysicalModelValue",
+      "responseType": "google.protobuf.Empty"
+    },
+    {
+      "method": "setVmState",
+      "request": {
+        "state": 6
+      },
+      "verifies": false,
+      "requestType": "android.emulation.control.VmRunState",
+      "responseType": "google.protobuf.Empty"
+    }
+  ],
+  "messages": [
+    {
+      "request": {},
+      "verifies": true,
+      "hex": "",
+      "object": {}
+    },
+    {
+      "request": {
+        "d": 1.5,
+        "f": 0.5,
+        "i32": -1,
+        "i64": 300,
+        "u32": 4000000000,
+        "u64": 5000000000,
+        "s32": -2,
+        "s64": -3,
+        "x32": 7,
+        "x64": 8,
+        "sx32": -9,
+        "sx64": -10,
+        "b": true,
+        "s": "str",
+        "raw": {
+          "type": "Buffer",
+          "data": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      "verifies": true,
+      "hex": "09000000000000f83f150000003f18ffffffffffffffffff0120ac022880d0acf30e3080e497d012380340054d070000005108000000000000005df7ffffff61f6ffffffffffffff680172037374727a03010203",
+      "object": {
+        "d": 1.5,
+        "f": 0.5,
+        "i32": -1,
+        "i64": {
+          "low": 300,
+          "high": 0,
+          "unsigned": false
+        },
+        "u32": 4000000000,
+        "u64": {
+          "low": 705032704,
+          "high": 1,
+          "unsigned": true
+        },
+        "s32": -2,
+        "s64": {
+          "low": -3,
+          "high": -1,
+          "unsigned": false
+        },
+        "x32": 7,
+        "x64": {
+          "low": 8,
+          "high": 0,
+          "unsigned": true
+        },
+        "sx32": -9,
+        "sx64": {
+          "low": -10,
+          "high": -1,
+          "unsigned": false
+        },
+        "b": true,
+        "s": "str",
+        "raw": {
+          "base64": "AQID"
+        }
+      }
+    },
+    {
+      "request": {
+        "d": 0,
+        "f": 0,
+        "i32": 0,
+        "u32": 0,
+        "b": false,
+        "s": "",
+        "raw": {
+          "type": "Buffer",
+          "data": []
+        }
+      },
+      "verifies": true,
+      "hex": "090000000000000000150000000018002800680072007a00",
+      "object": {
+        "d": 0,
+        "f": 0,
+        "i32": 0,
+        "u32": 0,
+        "b": false,
+        "s": "",
+        "raw": {
+          "base64": ""
+        }
+      }
+    },
+    {
+      "request": {
+        "packed": [
+          1,
+          2,
+          300,
+          -1
+        ],
+        "names": [
+          "a",
+          "",
+          "ünï"
+        ],
+        "touches": [
+          {
+            "x": 1
+          },
+          {
+            "y": 2,
+            "expiration": 1
+          }
+        ]
+      },
+      "verifies": true,
+      "hex": "82010e0102ac02ffffffffffffffffff018a0101618a01008a0105c3bc6ec3af920102080192010410023801",
+      "object": {
+        "packed": [
+          1,
+          2,
+          300,
+          -1
+        ],
+        "names": [
+          "a",
+          "",
+          "ünï"
+        ],
+        "touches": [
+          {
+            "x": 1
+          },
+          {
+            "y": 2,
+            "expiration": 1
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "packed": [],
+        "names": [],
+        "touches": []
+      },
+      "verifies": true,
+      "hex": "",
+      "object": {}
+    },
+    {
+      "request": {
+        "first": "one"
+      },
+      "verifies": true,
+      "hex": "9a01036f6e65",
+      "object": {
+        "first": "one"
+      }
+    },
+    {
+      "request": {
+        "second": 2
+      },
+      "verifies": true,
+      "hex": "a00102",
+      "object": {
+        "second": 2
+      }
+    },
+    {
+      "request": {
+        "first": "one",
+        "second": 2
+      },
+      "verifies": false
+    },
+    {
+      "request": {
+        "run": 7
+      },
+      "verifies": true,
+      "hex": "b00107",
+      "object": {
+        "run": 7
+      }
+    },
+    {
+      "request": {
+        "run": 8
+      },
+      "verifies": false
+    },
+    {
+      "request": {
+        "i32": 1.5
+      },
+      "verifies": false
+    },
+    {
+      "request": {
+        "s": 1
+      },
+      "verifies": false
+    },
+    {
+      "request": {
+        "b": 1
+      },
+      "verifies": false
+    },
+    {
+      "request": {
+        "packed": "x"
+      },
+      "verifies": false
+    },
+    {
+      "request": {
+        "touches": [
+          1
+        ]
+      },
+      "verifies": false
+    }
+  ],
+  "replies": [
+    {
+      "hex": "0a0618e802208005220989504e470d0a1a0a002803",
+      "object": {
+        "format": {
+          "width": 360,
+          "height": 640
+        },
+        "image": {
+          "base64": "iVBORw0KGgoA"
+        },
+        "seq": 3
+      }
+    },
+    {
+      "hex": "10b80818e012220989504e470d0a1a0a00",
+      "object": {
+        "width": 1080,
+        "height": 2400,
+        "image": {
+          "base64": "iVBORw0KGgoA"
+        }
+      }
+    },
+    {
+      "hex": "0a150800120b080111000000000000f83f180a2014280210011802220989504e470d0a1a0a0028093094b4e4f4cb03",
+      "object": {
+        "format": {
+          "format": 0,
+          "rotation": {
+            "rotation": 1,
+            "xAxis": 1.5
+          },
+          "width": 10,
+          "height": 20,
+          "display": 2
+        },
+        "width": 1,
+        "height": 2,
+        "image": {
+          "base64": "iVBORw0KGgoA"
+        },
+        "seq": 9,
+        "timestampUs": {
+          "low": -1097262572,
+          "high": 28,
+          "unsigned": true
+        }
+      }
+    },
+    {
+      "hex": "",
+      "object": {}
+    },
+    {
+      "hex": "2807f80100",
+      "object": {
+        "seq": 7
+      }
+    },
+    {
+      "hex": "2807fa010161",
+      "object": {
+        "seq": 7
+      }
+    },
+    {
+      "hex": "2807fd0111111111",
+      "object": {
+        "seq": 7
+      }
+    },
+    {
+      "hex": "2807f9010102030405060708",
+      "object": {
+        "seq": 7
+      }
+    },
+    {
+      "hex": "10051805",
+      "object": {
+        "width": 5,
+        "height": 5
+      }
+    }
+  ],
+  "broken": [
+    {
+      "hex": "0a",
+      "note": "truncated length",
+      "decodes": false
+    },
+    {
+      "hex": "2005ff",
+      "note": "unterminated varint after seq",
+      "decodes": false
+    },
+    {
+      "hex": "22ff01",
+      "note": "bytes longer than the buffer",
+      "decodes": false
+    }
+  ]
+}

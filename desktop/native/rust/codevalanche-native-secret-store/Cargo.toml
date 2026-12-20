@@ -1,0 +1,32 @@
+[package]
+name = "codevalanche-native-secret-store"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The owner of credential custody and the provider and connection stores."
+
+[lib]
+doctest = false
+
+[features]
+# Test seams other crates' tests call (the shell's security-state tests mint a Local State).
+test-support = []
+
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-account-credential-authority = { path = "../codevalanche-account-credential-authority" }
+serde_json = { workspace = true }
+aes-gcm = { workspace = true }
+rand = { workspace = true }
+libc = { workspace = true }
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.23.1"
+sha2 = { workspace = true }
+time = { workspace = true, features = ["formatting", "parsing"] }
+url = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_Threading"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }

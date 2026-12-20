@@ -1,0 +1,23 @@
+/* A collapsible row's chevron on its label's cap-height middle
+   (components/ui/disclosure-chevron.tsx, 9 Nov 2026). The wrapper is a flex
+   item with the label's own line box, so the row's centring leaves it where
+   the label is; inside it the icon stands on the baseline and is moved by a
+   translation -- which, unlike an inline offset, is not rounded to whole pixels
+   -- until its centre is half the cap height above the baseline. The turn
+   (`rotate`) is a separate property applied inside that translation. */
+.cv-cap-icon { --cv-cap-icon-size: var(--cv-icon, 16px); display: block; flex: none; line-height: inherit; }
+.cv-cap-icon[data-size="sm"] { --cv-cap-icon-size: var(--cv-icon, 16px); }
+.cv-cap-icon > svg {
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--cv-cap-icon-size);
+  height: var(--cv-cap-icon-size);
+  vertical-align: baseline;
+  /* The icon stands on the baseline but takes no room above it: a 16px icon in a 12/18 line would otherwise
+     push that line to 21px. The wrapper stays exactly one line of its label. */
+  margin-top: calc(var(--cv-cap-icon-size) * -1);
+  /* `translate`, not `transform`: the turn is the `rotate` property, and a transform is applied inside it, so
+     a translateY written as a transform turned with the chevron and pushed an OPEN chevron sideways, leaving
+     it about 3px high. The `translate` property is applied outside the turn and stays vertical. */
+  translate: 0 calc(var(--cv-cap-icon-size) / 2 - 0.5cap);
+}

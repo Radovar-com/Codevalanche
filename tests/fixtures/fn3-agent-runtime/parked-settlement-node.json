@@ -1,0 +1,469 @@
+{
+  "source": "lib/desktop/claudeCliParkedWorkLedger.ts",
+  "kept": 32,
+  "ownPid": 20877,
+  "ownToken": "2c06a3db-8176-4b8c-8f23-efc2a0cf4308",
+  "noted": {
+    "name": "00cf0645306bcfec86a5602ff62dee8e8964ffd6.json",
+    "text": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"own-probe\",\"runId\":\"run_probe\",\"workspaceId\":null,\"conversationId\":null,\"taskCount\":1,\"ownerPid\":<pid>,\"ownerToken\":\"<token>\",\"parkedAt\":\"2026-11-02T22:11:02.403Z\",\"droppedAt\":null}",
+    "forgotten": []
+  },
+  "cases": [
+    {
+      "name": "ended_process_drops_and_traces",
+      "files": {
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"a\",\"runId\":\"run_a\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":2,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "alive": [],
+      "before": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": {
+            "runId": "run_a",
+            "taskCount": 2
+          }
+        },
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "other"
+          },
+          "dropped": null
+        }
+      ],
+      "result": {
+        "dropped": 1
+      },
+      "trace": [
+        {
+          "runId": "run_a",
+          "step": "child.background_work_dropped",
+          "details": {
+            "taskCount": 2,
+            "reason": "process_ended"
+          }
+        }
+      ],
+      "after": {
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"a\",\"runId\":\"run_a\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":2,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"<clock>\"}"
+      },
+      "afterQueries": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": {
+            "runId": "run_a",
+            "taskCount": 2
+          }
+        },
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "other"
+          },
+          "dropped": null
+        }
+      ]
+    },
+    {
+      "name": "live_other_process_is_kept",
+      "files": {
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"a\",\"runId\":\"run_a\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "alive": [
+        4242
+      ],
+      "before": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": null
+        }
+      ],
+      "result": {
+        "dropped": 0
+      },
+      "trace": [],
+      "after": {
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"a\",\"runId\":\"run_a\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "afterQueries": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": null
+        }
+      ]
+    },
+    {
+      "name": "own_token_is_never_dropped",
+      "files": {
+        "5b3975651c3cab92d044c096dc30a1c2d9525497.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"own\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":20877,\"ownerToken\":\"2c06a3db-8176-4b8c-8f23-efc2a0cf4308\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "alive": [],
+      "before": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": null
+        }
+      ],
+      "result": {
+        "dropped": 0
+      },
+      "trace": [],
+      "after": {
+        "5b3975651c3cab92d044c096dc30a1c2d9525497.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"own\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":20877,\"ownerToken\":\"2c06a3db-8176-4b8c-8f23-efc2a0cf4308\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "afterQueries": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": null
+        }
+      ]
+    },
+    {
+      "name": "same_pid_other_token_ended",
+      "files": {
+        "0967115f2813a3541eaef77de9d9d5773f1c0c04.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"same\",\"runId\":\"run_same\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":20877,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "alive": [
+        20877
+      ],
+      "before": [],
+      "result": {
+        "dropped": 1
+      },
+      "trace": [
+        {
+          "runId": "run_same",
+          "step": "child.background_work_dropped",
+          "details": {
+            "taskCount": 1,
+            "reason": "process_ended"
+          }
+        }
+      ],
+      "after": {
+        "0967115f2813a3541eaef77de9d9d5773f1c0c04.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"same\",\"runId\":\"run_same\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":20877,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"<clock>\"}"
+      },
+      "afterQueries": []
+    },
+    {
+      "name": "no_work_left_is_removed",
+      "files": {
+        "f9194e73f9e9459e3450ea10a179cdf77aafa695.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"zero\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":0,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "fa34f521b2c2ee9c4d091d8562c72ef8402e8a20.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"neg\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":-3,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "alive": [],
+      "before": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": null
+        }
+      ],
+      "result": {
+        "dropped": 0
+      },
+      "trace": [],
+      "after": {},
+      "afterQueries": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": null
+        }
+      ]
+    },
+    {
+      "name": "non_positive_pid_is_gone",
+      "files": {
+        "169b5b823c62b64ca7e5f8456a13c8d5d06f4ece.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"p0\",\"runId\":\"run_p0\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":0,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "589f2376ee2c18afc70b92a242c05ad78ee09efd.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"pn\",\"runId\":\"run_pn\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":-1,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "alive": [],
+      "before": [],
+      "result": {
+        "dropped": 2
+      },
+      "trace": [
+        {
+          "runId": "run_p0",
+          "step": "child.background_work_dropped",
+          "details": {
+            "taskCount": 1,
+            "reason": "process_ended"
+          }
+        },
+        {
+          "runId": "run_pn",
+          "step": "child.background_work_dropped",
+          "details": {
+            "taskCount": 1,
+            "reason": "process_ended"
+          }
+        }
+      ],
+      "after": {
+        "169b5b823c62b64ca7e5f8456a13c8d5d06f4ece.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"p0\",\"runId\":\"run_p0\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":0,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"<clock>\"}",
+        "589f2376ee2c18afc70b92a242c05ad78ee09efd.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"pn\",\"runId\":\"run_pn\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":-1,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"<clock>\"}"
+      },
+      "afterQueries": []
+    },
+    {
+      "name": "invalid_records_are_ignored",
+      "files": {
+        "fb04dcb6970e4c3d1873de51fd5a50d7bb46b338.json": "{\"v\":2,\"state\":\"parked\",\"sessionId\":\"v2\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "4ba69735ca53765ed6a709edb56c6ea236b7193a.json": "{\"v\":1,\"state\":\"adopted\",\"sessionId\":\"state\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "afa4568b3950cf9602b653adb9a5a87dd144a1ff.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"norun\",\"runId\":\"\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "76a7e234dc54e9c605b2cc9fdf71279526150df4.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"float\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":12.5,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "d9bece6b54283490e44c65f1ea7a95905064b6d1.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"bigpid\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":1152921504606847000,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "1a7674eb4ee78df7e1ac439a93c3fa8e3c945784.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"tok\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":7,\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "f526795c95399cea27c055c842c3d6ab018ed0fa.json": "{\"v\":1,",
+        "NOTHEX0000000000000000000000000000000000.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"nothex\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "2d711642b726b04401627ca9fbac32f5c8530fb1.json.tmp": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"tmp\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "README.txt": "not a record"
+      },
+      "alive": [],
+      "before": [],
+      "result": {
+        "dropped": 0
+      },
+      "trace": [],
+      "after": {
+        "1a7674eb4ee78df7e1ac439a93c3fa8e3c945784.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"tok\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":7,\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "2d711642b726b04401627ca9fbac32f5c8530fb1.json.tmp": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"tmp\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "4ba69735ca53765ed6a709edb56c6ea236b7193a.json": "{\"v\":1,\"state\":\"adopted\",\"sessionId\":\"state\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "76a7e234dc54e9c605b2cc9fdf71279526150df4.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"float\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":12.5,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "NOTHEX0000000000000000000000000000000000.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"nothex\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "README.txt": "not a record",
+        "afa4568b3950cf9602b653adb9a5a87dd144a1ff.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"norun\",\"runId\":\"\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "d9bece6b54283490e44c65f1ea7a95905064b6d1.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"bigpid\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":1152921504606847000,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "f526795c95399cea27c055c842c3d6ab018ed0fa.json": "{\"v\":1,",
+        "fb04dcb6970e4c3d1873de51fd5a50d7bb46b338.json": "{\"v\":2,\"state\":\"parked\",\"sessionId\":\"v2\",\"runId\":\"run_x\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "afterQueries": []
+    },
+    {
+      "name": "normalized_on_rewrite",
+      "files": {
+        "1b16b1df538ba12dc3f97edbb85caa7050d46c14.json": "{\"taskCount\":4,\"droppedAt\":5,\"parkedAt\":9,\"conversationId\":[\"c\"],\"workspaceId\":3,\"ownerToken\":\"foreign-token\",\"ownerPid\":99,\"runId\":\"run_n\",\"sessionId\":\"n\",\"state\":\"parked\",\"v\":1,\"extra\":true}"
+      },
+      "alive": [],
+      "before": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": null
+        }
+      ],
+      "result": {
+        "dropped": 1
+      },
+      "trace": [
+        {
+          "runId": "run_n",
+          "step": "child.background_work_dropped",
+          "details": {
+            "taskCount": 4,
+            "reason": "process_ended"
+          }
+        }
+      ],
+      "after": {
+        "1b16b1df538ba12dc3f97edbb85caa7050d46c14.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"n\",\"runId\":\"run_n\",\"workspaceId\":null,\"conversationId\":null,\"taskCount\":4,\"ownerPid\":99,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"\",\"droppedAt\":\"<clock>\"}"
+      },
+      "afterQueries": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": null
+        }
+      ]
+    },
+    {
+      "name": "newest_dropped_per_conversation",
+      "files": {
+        "cba06b5736faf67e54b07b561eae94395e774c51.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"old\",\"runId\":\"run_old\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-20T00:00:00.000Z\"}",
+        "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"new\",\"runId\":\"run_new\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":5,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-21T00:00:00.000Z\"}",
+        "cb3a809ba87fbdfbe5072c6e93bfda1f77d4ef28.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"pend\",\"runId\":\"run_pend\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":1234,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-19T00:00:00.000Z\",\"droppedAt\":null}",
+        "b438575374f926ffeb0e1928210b3c36ebd2da1d.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"zeroNewest\",\"runId\":\"run_z\",\"workspaceId\":\"ws\",\"conversationId\":\"conv2\",\"taskCount\":0,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-22T00:00:00.000Z\"}"
+      },
+      "alive": [],
+      "before": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": {
+            "runId": "run_new",
+            "taskCount": 5
+          }
+        },
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv2"
+          },
+          "dropped": null
+        }
+      ],
+      "result": {
+        "dropped": 1
+      },
+      "trace": [
+        {
+          "runId": "run_pend",
+          "step": "child.background_work_dropped",
+          "details": {
+            "taskCount": 1,
+            "reason": "process_ended"
+          }
+        }
+      ],
+      "after": {
+        "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"new\",\"runId\":\"run_new\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":5,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-21T00:00:00.000Z\"}",
+        "b438575374f926ffeb0e1928210b3c36ebd2da1d.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"zeroNewest\",\"runId\":\"run_z\",\"workspaceId\":\"ws\",\"conversationId\":\"conv2\",\"taskCount\":0,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-22T00:00:00.000Z\"}",
+        "cb3a809ba87fbdfbe5072c6e93bfda1f77d4ef28.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"pend\",\"runId\":\"run_pend\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":1234,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-19T00:00:00.000Z\",\"droppedAt\":\"<clock>\"}",
+        "cba06b5736faf67e54b07b561eae94395e774c51.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"old\",\"runId\":\"run_old\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-20T00:00:00.000Z\"}"
+      },
+      "afterQueries": [
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv"
+          },
+          "dropped": {
+            "runId": "run_pend",
+            "taskCount": 1
+          }
+        },
+        {
+          "query": {
+            "workspaceId": "ws",
+            "conversationId": "conv2"
+          },
+          "dropped": null
+        }
+      ]
+    },
+    {
+      "name": "retention_keeps_the_newest_32",
+      "files": {
+        "c5a8f5ef294f00cb2dfab96c234d050f116d436c.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-0\",\"runId\":\"run_0\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-01T10:00:00.000Z\"}",
+        "6b161b5f29951b512a5fac998009fab6949add90.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-1\",\"runId\":\"run_1\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-02T10:00:00.000Z\"}",
+        "75b8751479c3d9fcf0177211c4707b69b5747943.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-2\",\"runId\":\"run_2\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-03T10:00:00.000Z\"}",
+        "c73905a502d23a890866e0e67a277a83188e9c93.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-3\",\"runId\":\"run_3\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-04T10:00:00.000Z\"}",
+        "4ccbbaf8d9b77c00b60f5446c9151577ed19f186.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-4\",\"runId\":\"run_4\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-05T10:00:00.000Z\"}",
+        "1b019992545a4f24729ae3fd01e479ececc71ac6.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-5\",\"runId\":\"run_5\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-06T10:00:00.000Z\"}",
+        "be69cbb2a9f62f367d029f25487e24baa8fe664a.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-6\",\"runId\":\"run_6\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-07T10:00:00.000Z\"}",
+        "b1be9b1bd94a08d8ab2590dde3ec0c48cd85b62a.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-7\",\"runId\":\"run_7\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-08T10:00:00.000Z\"}",
+        "ff87851797676606395a73c2f59a919c5328d6f2.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-8\",\"runId\":\"run_8\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-09T10:00:00.000Z\"}",
+        "a7ed81a76ca40ad3589957fc051f19d9dede7794.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-9\",\"runId\":\"run_9\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-10T10:00:00.000Z\"}",
+        "935cc739aeadf9e9c7ac8fabb4ef35744fb491a5.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-10\",\"runId\":\"run_10\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-11T10:00:00.000Z\"}",
+        "89ed51396904138b28227961ed81a87dc190eae1.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-11\",\"runId\":\"run_11\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-12T10:00:00.000Z\"}",
+        "0f9d4f957692707543408056ba764c2f8afa0323.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-12\",\"runId\":\"run_12\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-13T10:00:00.000Z\"}",
+        "d23dc771e756c938be50bf540494ed34a1f1ab10.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-13\",\"runId\":\"run_13\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-14T10:00:00.000Z\"}",
+        "4580fbbc7894b743ec4f9436514a1a97a136520f.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-14\",\"runId\":\"run_14\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-15T10:00:00.000Z\"}",
+        "7e84c6146345f78728294446ddb08f84ed287716.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-15\",\"runId\":\"run_15\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-16T10:00:00.000Z\"}",
+        "b26a10ade9784726617e3f3688c5ae4c60d2e4c1.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-16\",\"runId\":\"run_16\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-17T10:00:00.000Z\"}",
+        "84dbe09d409280585aeca79072327fea1307bb3d.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-17\",\"runId\":\"run_17\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-18T10:00:00.000Z\"}",
+        "7a498e689ad6a7dec5f5ce4f39d42041a0f55a93.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-18\",\"runId\":\"run_18\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-19T10:00:00.000Z\"}",
+        "470c857fb7a1189bcdcbe0c34181cda285c26919.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-19\",\"runId\":\"run_19\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-20T10:00:00.000Z\"}",
+        "5b787e19042e2f0c75cd8da7d529d5e5385f8e94.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-20\",\"runId\":\"run_20\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-21T10:00:00.000Z\"}",
+        "e85ff201b308f2aa0d4bc7ae9573c827c24fee45.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-21\",\"runId\":\"run_21\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-22T10:00:00.000Z\"}",
+        "fa1da63677596d704a7d1554b266c00440498a6d.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-22\",\"runId\":\"run_22\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-23T10:00:00.000Z\"}",
+        "55c8d51cfa5d165d8a5cfe02e74e12ab648e779d.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-23\",\"runId\":\"run_23\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-24T10:00:00.000Z\"}",
+        "e0431cbf1b8c16a37946540825ebe5603648377b.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-24\",\"runId\":\"run_24\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-25T10:00:00.000Z\"}",
+        "827d59365399ba2a8f40838aed95f2eb1e0e3104.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-25\",\"runId\":\"run_25\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-26T10:00:00.000Z\"}",
+        "20b24c0150374a022338b782af569853ab194017.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-26\",\"runId\":\"run_26\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-27T10:00:00.000Z\"}",
+        "40da92fa8fc026f30c831318db5841e799d3fedd.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-27\",\"runId\":\"run_27\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-28T10:00:00.000Z\"}",
+        "377d2d11019af83c627a8ef53fc6b223b647975a.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-28\",\"runId\":\"run_28\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-01T11:00:00.000Z\"}",
+        "b5bce7fddc6f9ef5706a06a8d01cfbf17819ee80.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-29\",\"runId\":\"run_29\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-02T11:00:00.000Z\"}",
+        "b1c717e3700d996b95921f0e0cc28e734ad633e0.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-30\",\"runId\":\"run_30\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-03T11:00:00.000Z\"}",
+        "8d9b6a3abd121aab295827099a7ccc31a563bd0a.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-31\",\"runId\":\"run_31\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-04T11:00:00.000Z\"}",
+        "3956189751afc1cf0a7ed08da68bcbaa5e58dbe4.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-32\",\"runId\":\"run_32\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-05T11:00:00.000Z\"}",
+        "1b0461e3c56bace213baeb809c7d2c011160fa37.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-33\",\"runId\":\"run_33\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-06T11:00:00.000Z\"}",
+        "d9eb58e93fb0aa8b61e0f5dbae6c86ea2508b680.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"live-foreign\",\"runId\":\"run_live\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":777,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "dec7a74778491d3382ccda965fb86dec26c70dae.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"fresh-drop\",\"runId\":\"run_fresh\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":3,\"ownerPid\":778,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}"
+      },
+      "alive": [
+        777
+      ],
+      "before": [],
+      "result": {
+        "dropped": 1
+      },
+      "trace": [
+        {
+          "runId": "run_fresh",
+          "step": "child.background_work_dropped",
+          "details": {
+            "taskCount": 3,
+            "reason": "process_ended"
+          }
+        }
+      ],
+      "after": {
+        "0f9d4f957692707543408056ba764c2f8afa0323.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-12\",\"runId\":\"run_12\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-13T10:00:00.000Z\"}",
+        "1b019992545a4f24729ae3fd01e479ececc71ac6.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-5\",\"runId\":\"run_5\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-06T10:00:00.000Z\"}",
+        "1b0461e3c56bace213baeb809c7d2c011160fa37.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-33\",\"runId\":\"run_33\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-06T11:00:00.000Z\"}",
+        "20b24c0150374a022338b782af569853ab194017.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-26\",\"runId\":\"run_26\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-27T10:00:00.000Z\"}",
+        "3956189751afc1cf0a7ed08da68bcbaa5e58dbe4.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-32\",\"runId\":\"run_32\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-05T11:00:00.000Z\"}",
+        "40da92fa8fc026f30c831318db5841e799d3fedd.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-27\",\"runId\":\"run_27\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-28T10:00:00.000Z\"}",
+        "4580fbbc7894b743ec4f9436514a1a97a136520f.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-14\",\"runId\":\"run_14\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-15T10:00:00.000Z\"}",
+        "470c857fb7a1189bcdcbe0c34181cda285c26919.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-19\",\"runId\":\"run_19\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-20T10:00:00.000Z\"}",
+        "4ccbbaf8d9b77c00b60f5446c9151577ed19f186.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-4\",\"runId\":\"run_4\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-05T10:00:00.000Z\"}",
+        "55c8d51cfa5d165d8a5cfe02e74e12ab648e779d.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-23\",\"runId\":\"run_23\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-24T10:00:00.000Z\"}",
+        "5b787e19042e2f0c75cd8da7d529d5e5385f8e94.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-20\",\"runId\":\"run_20\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-21T10:00:00.000Z\"}",
+        "75b8751479c3d9fcf0177211c4707b69b5747943.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-2\",\"runId\":\"run_2\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-03T10:00:00.000Z\"}",
+        "7a498e689ad6a7dec5f5ce4f39d42041a0f55a93.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-18\",\"runId\":\"run_18\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-19T10:00:00.000Z\"}",
+        "7e84c6146345f78728294446ddb08f84ed287716.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-15\",\"runId\":\"run_15\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-16T10:00:00.000Z\"}",
+        "827d59365399ba2a8f40838aed95f2eb1e0e3104.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-25\",\"runId\":\"run_25\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-26T10:00:00.000Z\"}",
+        "84dbe09d409280585aeca79072327fea1307bb3d.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-17\",\"runId\":\"run_17\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-18T10:00:00.000Z\"}",
+        "89ed51396904138b28227961ed81a87dc190eae1.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-11\",\"runId\":\"run_11\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-12T10:00:00.000Z\"}",
+        "8d9b6a3abd121aab295827099a7ccc31a563bd0a.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-31\",\"runId\":\"run_31\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-04T11:00:00.000Z\"}",
+        "935cc739aeadf9e9c7ac8fabb4ef35744fb491a5.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-10\",\"runId\":\"run_10\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-11T10:00:00.000Z\"}",
+        "a7ed81a76ca40ad3589957fc051f19d9dede7794.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-9\",\"runId\":\"run_9\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-10T10:00:00.000Z\"}",
+        "b1be9b1bd94a08d8ab2590dde3ec0c48cd85b62a.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-7\",\"runId\":\"run_7\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-08T10:00:00.000Z\"}",
+        "b1c717e3700d996b95921f0e0cc28e734ad633e0.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-30\",\"runId\":\"run_30\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-03T11:00:00.000Z\"}",
+        "b26a10ade9784726617e3f3688c5ae4c60d2e4c1.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-16\",\"runId\":\"run_16\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-17T10:00:00.000Z\"}",
+        "b5bce7fddc6f9ef5706a06a8d01cfbf17819ee80.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-29\",\"runId\":\"run_29\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-02T11:00:00.000Z\"}",
+        "be69cbb2a9f62f367d029f25487e24baa8fe664a.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-6\",\"runId\":\"run_6\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-07T10:00:00.000Z\"}",
+        "c73905a502d23a890866e0e67a277a83188e9c93.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-3\",\"runId\":\"run_3\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-04T10:00:00.000Z\"}",
+        "d23dc771e756c938be50bf540494ed34a1f1ab10.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-13\",\"runId\":\"run_13\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-14T10:00:00.000Z\"}",
+        "d9eb58e93fb0aa8b61e0f5dbae6c86ea2508b680.json": "{\"v\":1,\"state\":\"parked\",\"sessionId\":\"live-foreign\",\"runId\":\"run_live\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":777,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":null}",
+        "dec7a74778491d3382ccda965fb86dec26c70dae.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"fresh-drop\",\"runId\":\"run_fresh\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":3,\"ownerPid\":778,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"<clock>\"}",
+        "e0431cbf1b8c16a37946540825ebe5603648377b.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-24\",\"runId\":\"run_24\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-25T10:00:00.000Z\"}",
+        "e85ff201b308f2aa0d4bc7ae9573c827c24fee45.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-21\",\"runId\":\"run_21\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-22T10:00:00.000Z\"}",
+        "fa1da63677596d704a7d1554b266c00440498a6d.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-22\",\"runId\":\"run_22\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-23T10:00:00.000Z\"}",
+        "ff87851797676606395a73c2f59a919c5328d6f2.json": "{\"v\":1,\"state\":\"dropped\",\"sessionId\":\"dropped-8\",\"runId\":\"run_8\",\"workspaceId\":\"ws\",\"conversationId\":\"conv\",\"taskCount\":1,\"ownerPid\":4242,\"ownerToken\":\"foreign-token\",\"parkedAt\":\"2026-10-29T08:00:00.000Z\",\"droppedAt\":\"2026-10-09T10:00:00.000Z\"}"
+      },
+      "afterQueries": []
+    }
+  ]
+}

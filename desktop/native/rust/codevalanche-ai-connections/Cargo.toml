@@ -1,0 +1,79 @@
+[package]
+name = "codevalanche-ai-connections"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+codevalanche-platform = { path = "../codevalanche-platform", features = ["secrets"] }
+codevalanche-redaction = { path = "../codevalanche-redaction" }
+codevalanche-settings-domain = { path = "../../../domains/settings" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { package = "codevalanche-ai-json", path = "../vendor/codevalanche-ai-json", features = ["unbounded_depth", "float_roundtrip", "arbitrary_precision"] }
+host_json = { package = "serde_json", version = "1" }
+sha2 = { workspace = true }
+rand = { workspace = true }
+chrono = { workspace = true, features = ["clock"] }
+codevalanche-process-supervisor = { path = "../process-supervisor" }
+codevalanche-account-credential-authority = { path = "../codevalanche-account-credential-authority" }
+codevalanche-native-secret-store = { path = "../codevalanche-native-secret-store" }
+codevalanche-cli-discovery = { path = "../codevalanche-cli-discovery" }
+codevalanche-harness-registry = { path = "../codevalanche-harness-registry" }
+codevalanche-engine-control = { path = "../engine-host/codevalanche-engine-control" }
+codevalanche-downloader = { path = "../downloader/codevalanche-downloader" }
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-claude-permission-bridge = { path = "../codevalanche-claude-permission-bridge" }
+codevalanche-agent-process = { path = "../codevalanche-agent-process" }
+url = "2"
+base64 = "0.23.1"
+uuid = { version = "1", features = ["v4"] }
+ureq = { version = "2.12.1", default-features = false, features = ["native-tls", "json"] }
+native-tls = "0.2"
+aes-gcm = { workspace = true }
+unicode-normalization = "0.1"
+toml = "0.8"
+subtle = "2.6.1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time", "sync", "macros"] }
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "stream", "gzip", "brotli", "deflate"] }
+futures-util = "0.3"
+bytes = "1"
+icu_collator = "=2.4.0"
+ring = { workspace = true }
+libc = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_System_Com", "Win32_System_Threading"] }
+
+[features]
+connections = ["accounts", "models", "services", "local-ai", "qualification", "gemini", "usage"]
+accounts = []
+models = ["accounts"]
+services = ["accounts"]
+gemini = []
+usage = ["accounts", "qualification"]
+local-ai = ["qualification"]
+qualification = ["accounts"]
+
+[dev-dependencies]
+codevalanche-native-host = { path = "../codevalanche-native-host" }
+tempfile = "3"
+
+[[example]]
+name = "fn2_image_bench"
+path = "../../../../scripts/fn2-image-bench.rs"
+
+[[test]]
+name = "fn2_image_oracle"
+path = "../../../../tests/chat/fn2-image-oracle.rs"
+
+## These suites drive feature-gated owners (`accounts::owned_login`, `flows`,
+## `configured`). Without the features they cannot compile, so a bare
+## `cargo test -p codevalanche-ai-connections` failed instead of running the
+## rest. The workspace run unifies `connections` and still runs both.
+[[test]]
+name = "flow_metadata_recovery"
+required-features = ["local-ai"]
+
+[[test]]
+name = "verification_deadline"
+required-features = ["accounts"]

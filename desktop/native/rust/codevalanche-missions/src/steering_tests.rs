@@ -1,0 +1,514 @@
+use super::*;
+use crate::steering::SteerOutcome;
+
+/// n10-NATIV T6c (SOL-B, RV1 N2): a native steering refusal arrives after the
+/// poll observed the end of the turn. The queued words start the next turn
+/// by themselves, once, with no retry by the owner.
+/// No threads/sleeps: the nested real engine poll fixes the interleaving.
+#[test]
+fn n10_t6c_finished_during_steer_starts_queued_words_without_owner_retry() {
+    struct Racing {
+        fake: Fake,
+        store: MissionsStore,
+        fired: std::sync::atomic::AtomicBool,
+    }
+    impl Ports for Racing {
+        fn now_ms(&self) -> i64 { self.fake.now_ms() }
+        fn create_conversation(&self,p:&Project,t:&str,k:&str)->MissionsResult<String>{self.fake.create_conversation(p,t,k)}
+        fn create_worktree(&self,p:&Project,c:&str)->MissionsResult<String>{self.fake.create_worktree(p,c)}
+        fn worktrees_supported(&self,p:&Project)->bool{self.fake.worktrees_supported(p)}
+        fn start_run(&self,p:&Project,s:&RunStart)->MissionsResult<String>{self.fake.start_run(p,s)}
+        fn observe(&self,r:&str)->Option<Observation>{self.fake.observe(r)}
+        fn steer(&self,r:&str,m:&str)->bool{self.fake.steer(r,m)}
+        fn steer_outcome(&self,r:&str,_:&str,_:&str,reconcile:bool)->SteerOutcome {
+            if reconcile { return SteerOutcome::Unknown; }
+            if !self.fired.swap(true,std::sync::atomic::Ordering::SeqCst) {
+                self.fake.finish(r);
+                // The in-flight receipt is still unknown to the polling engine.
+                self.fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+                Missions::new(self.store.clone(),Arc::new(self.fake.clone())).tick(WS).unwrap();
+            }
+            SteerOutcome::Refused
+        }
+        fn cancel(&self,r:&str){self.fake.cancel(r)}
+        fn post(&self,p:&Project,k:&str,b:&str)->MissionsResult<()>{self.fake.post(p,k,b)}
+        fn append_memory(&self,p:&Project,f:&str,l:&str)->MissionsResult<String>{self.fake.append_memory(p,f,l)}
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let (initial,fake) = setup(&dir);
+    let started = start(&initial,"sol_b_initial",1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    let before = fake.w().started.iter().filter(|(_,s)|s.role==Role::Agent).count();
+    let ports = Arc::new(Racing { fake:fake.clone(),store:initial.store.clone(),fired:Default::default() });
+    let missions = Missions::new(initial.store.clone(),ports);
+    let (_,delivery) = missions.message_agent_identified(WS,&id,"RV1 N2 exact next words",true,Some("sol_b_race")).unwrap();
+    assert_eq!(delivery,Delivery::Queued);
+    for _ in 0..3 { missions.tick(WS).unwrap(); }
+    let agent_starts = ||fake.w().started.iter().filter(|(_,s)|s.role==Role::Agent).cloned().collect::<Vec<_>>();
+    assert_eq!(agent_starts().len(),before+1,"the refused message must automatically start an AGENT turn; coordinator wakes do not count");
+    assert!(agent_starts().last().unwrap().1.prompt.contains("RV1 N2 exact next words"));
+    assert!(missions.store.pending_inbox(WS,&id).unwrap().is_empty());
+    missions.tick(WS).unwrap();
+    assert_eq!(agent_starts().len(),before+1,"later polls must not duplicate the next turn");
+}
+
+#[test]
+fn refused_correction_tool_replay_keeps_one_durable_queue_row() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap();
+    fake.w().steer_outcome = Some(SteerOutcome::Refused);
+    for _ in 0..2 {
+        let (_, delivery) = missions
+            .message_agent_identified(WS, id, "Use blue.", true, Some("same_native_tool_call"))
+            .unwrap();
+        assert_eq!(delivery, Delivery::Queued);
+    }
+    assert_eq!(missions.store.pending_inbox(WS, id).unwrap().len(), 1);
+    assert_eq!(
+        fake.w().steers.len(),
+        1,
+        "a refused row is not steered again on tool replay"
+    );
+    fake.finish("run_1");
+    missions.tick(WS).unwrap();
+    let steers = fake.w().steers.len();
+    let (_, delivery) = missions
+        .message_agent_identified(WS, id, "Use blue.", true, Some("same_native_tool_call"))
+        .unwrap();
+    assert_eq!(delivery, Delivery::Handled);
+    assert!(missions.store.pending_inbox(WS, id).unwrap().is_empty());
+    assert_eq!(
+        fake.w().steers.len(),
+        steers,
+        "queue completion keeps the original tool identity"
+    );
+}
+
+#[test]
+fn unknown_correction_survives_reopen_without_queue_cancel_restart_or_resend() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    fake.w().steer_ok = true;
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    let (_, delivery) = missions
+        .message_agent_identified(WS, &id, "Use blue.", true, Some("same_native_tool_call"))
+        .unwrap();
+    assert_eq!(delivery, Delivery::Unconfirmed);
+    assert!(missions.store.pending_inbox(WS, &id).unwrap().is_empty());
+    let starts = fake.started_len();
+    drop(missions);
+    let missions = Missions::new(open(&dir), Arc::new(fake.clone()));
+    fake.advance(10 * 60 * 60_000);
+    missions.tick(WS).unwrap();
+    let (_, delivery) = missions
+        .message_agent_identified(WS, &id, "Use blue.", true, Some("same_native_tool_call"))
+        .unwrap();
+    assert_eq!(delivery, Delivery::Unconfirmed);
+    assert_eq!(fake.w().steers.len(), 1);
+    assert!(!fake.w().steer_lookups.is_empty());
+    assert_eq!(fake.started_len(), starts);
+    assert!(fake.w().cancels.is_empty());
+    fake.w().steer_outcome = Some(SteerOutcome::Accepted);
+    missions.tick(WS).unwrap();
+    assert!(missions.store.pending_inbox(WS, &id).unwrap().is_empty());
+    assert_eq!(fake.w().steers.len(), 1);
+}
+
+#[test]
+fn an_unconfirmed_watchdog_nudge_never_cancels_or_restarts_the_work() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    start(&missions, "call_1", 1);
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    fake.advance(60 * 60_000);
+    missions.tick(WS).unwrap();
+    fake.advance(60 * 60_000);
+    missions.tick(WS).unwrap();
+    assert!(fake.w().cancels.is_empty());
+    assert_eq!(fake.started_len(), 1);
+    assert_eq!(fake.w().steers.len(), 1);
+}
+
+#[test]
+fn a_superseded_unconfirmed_correction_never_releases_old_words_to_a_new_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap();
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    missions
+        .message_agent_identified(WS, id, "Old words.", true, Some("same_call"))
+        .unwrap();
+    missions
+        .store
+        .update_agent(id, None, |a| {
+            a.run_id = Some("fresh_native_run".into());
+            Ok(())
+        })
+        .unwrap();
+    fake.set("fresh_native_run", Phase::Running, "", 1);
+    fake.w().steer_outcome = Some(SteerOutcome::Refused);
+    missions.tick(WS).unwrap();
+    assert!(missions.store.pending_inbox(WS, id).unwrap().is_empty());
+    let (_, delivery) = missions
+        .message_agent_identified(WS, id, "Old words.", true, Some("same_call"))
+        .unwrap();
+    assert_eq!(delivery, Delivery::Failed(crate::engine::NOT_DELIVERED_SUPERSEDED), "n10 F1.7: not delivered, and why");
+    assert_eq!(fake.w().steers.len(), 1);
+    assert!(
+        fake.w().steer_lookups.is_empty(),
+        "a superseded target cannot authorize recovery delivery"
+    );
+}
+
+#[test]
+fn ten_and_a_hundred_refused_corrections_keep_fifo_and_one_row_per_tool_call() {
+    for count in [10, 100] {
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, fake) = setup(&dir);
+        let started = start(&missions, "call_1", 1);
+        let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+        for n in 0..count {
+            let body = format!("Correction {n:03}.");
+            let intent = format!("tool_call_{n}");
+            for _ in 0..2 {
+                assert_eq!(
+                    missions
+                        .message_agent_identified(WS, &id, &body, true, Some(&intent))
+                        .unwrap()
+                        .1,
+                    Delivery::Queued
+                );
+            }
+        }
+        drop(missions);
+        let store = open(&dir);
+        let rows = store.pending_inbox(WS, &id).unwrap();
+        assert_eq!(rows.len(), count);
+        assert_eq!(
+            rows.iter().map(|r| r.body.clone()).collect::<Vec<_>>(),
+            (0..count).map(|n| format!("Correction {n:03}.")).collect::<Vec<_>>()
+        );
+        assert_eq!(fake.w().steers.len(), count);
+        assert!(fake.w().cancels.is_empty());
+    }
+}
+
+#[test]
+fn the_tool_calls_an_unknown_delivery_unconfirmed_and_same_identity_rejects_new_words() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap();
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    let answer = tools::call(
+        &missions,
+        WS,
+        "same_call",
+        "missions_message_agent",
+        &args(json!({"agent":id,"message":"Use blue.","mode":"correction"})),
+    );
+    assert_eq!(answer["ok"], false);
+    assert_eq!(answer["unconfirmed"], true);
+    // n10 F1.3: never "delivered_now" before the CLI confirms it.
+    assert_eq!(answer["delivery"], "queued_next_turn");
+    assert!(answer["note"].as_str().unwrap().contains("not confirmed"));
+    assert!(!answer.to_string().contains("steered into"));
+    let conflict = tools::call(
+        &missions,
+        WS,
+        "same_call",
+        "missions_message_agent",
+        &args(json!({"agent":id,"message":"Different words.","mode":"correction"})),
+    );
+    assert_eq!(conflict["ok"], false);
+    assert_eq!(fake.w().steers.len(), 1);
+}
+
+#[test]
+fn a_hundred_unknown_receipts_advance_in_bounded_slices_without_starving_later_messages() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap();
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    for n in 0..100 {
+        missions
+            .message_agent_identified(WS, id, &format!("Correction {n}."), true, Some(&format!("tool_{n}")))
+            .unwrap();
+    }
+    missions.tick(WS).unwrap();
+    assert_eq!(fake.w().steer_lookups.len(), 64);
+    missions.tick(WS).unwrap();
+    let looked_up: std::collections::HashSet<_> = fake.w().steer_lookups.clone().into_iter().collect();
+    assert_eq!(
+        looked_up.len(),
+        100,
+        "unresolved first-page rows cannot starve the next page"
+    );
+    assert_eq!(fake.w().steers.len(), 100);
+    assert!(missions.store.pending_inbox(WS, id).unwrap().is_empty());
+    assert!(fake.w().cancels.is_empty());
+}
+
+#[test]
+fn a_confirmed_correction_clears_an_older_watchdog_nudge_before_the_next_poll() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap();
+    missions
+        .store
+        .update_agent(id, None, |a| {
+            a.nudged_at_ms = Some(1);
+            Ok(())
+        })
+        .unwrap();
+    fake.w().steer_outcome = Some(SteerOutcome::Accepted);
+    assert_eq!(
+        missions
+            .message_agent_identified(WS, id, "Use blue.", true, Some("new_correction"))
+            .unwrap()
+            .1,
+        Delivery::Steered
+    );
+    missions.tick(WS).unwrap();
+    assert!(
+        fake.w().cancels.is_empty(),
+        "new confirmed words cannot inherit an expired older watchdog nudge"
+    );
+    assert_eq!(fake.started_len(), 1);
+}
+
+#[test]
+fn a_pending_receipt_blocks_only_its_exact_run_identity() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap();
+    missions
+        .store
+        .update_agent(id, None, |a| {
+            a.run_id = Some("runA1".into());
+            Ok(())
+        })
+        .unwrap();
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    missions
+        .message_agent_identified(WS, id, "Use blue.", true, Some("call"))
+        .unwrap();
+    assert!(missions.store.steer_unconfirmed(WS, id, "runA1").unwrap());
+    assert!(
+        !missions.store.steer_unconfirmed(WS, id, "run_1").unwrap(),
+        "an underscore in a run ID is literal, not a SQL wildcard"
+    );
+}
+
+#[test]
+fn concurrent_same_intent_calls_through_shared_store_dispatch_only_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    let mut threads = vec![];
+    for _ in 0..2 {
+        let engine = Missions::new(missions.store.clone(), Arc::new(fake.clone()));
+        let (barrier, id) = (barrier.clone(), id.clone());
+        threads.push(std::thread::spawn(move || {
+            barrier.wait();
+            assert_eq!(
+                engine
+                    .message_agent_identified(WS, &id, "Use blue.", true, Some("same_native_call"))
+                    .unwrap()
+                    .1,
+                Delivery::Unconfirmed
+            );
+        }));
+    }
+    for thread in threads {
+        thread.join().unwrap();
+    }
+    assert_eq!(fake.w().steers.len(), 1);
+    assert!(!fake.w().steer_lookups.is_empty());
+}
+
+fn delivery_of(answer: &Value) -> &str {
+    answer["delivery"].as_str().unwrap_or("")
+}
+
+/// n10 F1.3 / F1.4 (probe 15): `missions_message_agent` says exactly one of
+/// delivered_now (the CLI confirmed it in the running turn), queued_next_turn
+/// (it comes at the start of the next turn) or failed (with a reason). A
+/// correction the CLI did not confirm is never delivered_now.
+#[test]
+fn n10_p15_message_agent_answers_one_of_three_deliveries() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    let send = |call: &str, message: &str, mode: &str| tools::call(&missions, WS, call, "missions_message_agent", &args(json!({"agent": id, "message": message, "mode": mode})));
+    fake.w().steer_ok = true;
+    let now = send("c1", "Use blue.", "correction");
+    assert_eq!(delivery_of(&now), "delivered_now", "{now}");
+    fake.w().steer_ok = false;
+    let refused = send("c2", "Use red.", "correction");
+    assert_eq!(delivery_of(&refused), "queued_next_turn", "{refused}");
+    let queued = send("c3", "Then add tests.", "queue");
+    assert_eq!(delivery_of(&queued), "queued_next_turn", "{queued}");
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    let unknown = send("c4", "Use green.", "correction");
+    assert_eq!(delivery_of(&unknown), "queued_next_turn", "not confirmed, so not delivered_now: {unknown}");
+    assert_eq!(unknown["unconfirmed"], true);
+    fake.w().steer_outcome = None;
+    fake.set("run_coord_1", Phase::Running, "", 1);
+    fake.set("run_1", Phase::Finished, "done", 3);
+    missions.tick(WS).unwrap();
+    fake.set("run_2", Phase::Finished, "done", 4);
+    missions.tick(WS).unwrap();
+    let idle = send("c5", "One more thing.", "queue");
+    assert_eq!(delivery_of(&idle), "queued_next_turn", "{idle}");
+    for answer in [&now, &refused, &queued, &unknown, &idle] {
+        assert!(["delivered_now", "queued_next_turn"].contains(&delivery_of(answer)), "{answer}");
+    }
+}
+
+/// n10 F1.7: words that cannot reach the agent are `failed`, with the reason:
+/// its conversation was deleted by the owner (also after it had finished),
+/// or the project is archived. Nothing is queued and no turn starts.
+/// An agent the coordinator closed still reopens with a message, as before.
+#[test]
+fn n10_f1_07_failed_delivery_has_reason() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 3);
+    let ids: Vec<String> = (0..3).map(|i| started["agents"][i]["id"].as_str().unwrap().to_owned()).collect();
+    let send = |call: &str, id: &str| tools::call(&missions, WS, call, "missions_message_agent", &args(json!({"agent": id, "message": "Go on."})));
+    let working = missions.store.agent(&ids[0]).unwrap().unwrap();
+    missions.on_conversation_deleted(WS, &working.conversation_id).unwrap();
+    let starts = fake.started_len();
+    let gone = send("c1", &ids[0]);
+    assert_eq!(gone["ok"], false, "{gone}");
+    assert_eq!(delivery_of(&gone), "failed", "{gone}");
+    assert!(gone["reason"].as_str().unwrap().contains("deleted"), "{gone}");
+    assert!(missions.store.pending_inbox(WS, &ids[0]).unwrap().is_empty());
+    let closed = tools::call(&missions, WS, "c2", "missions_close_agents", &args(json!({"agents": [ids[1]], "stop_running": true})));
+    assert_eq!(closed["closed"][0]["state"], "done", "{closed}");
+    let ended = missions.store.agent(&ids[1]).unwrap().unwrap();
+    missions.on_conversation_deleted(WS, &ended.conversation_id).unwrap();
+    assert_eq!(missions.store.agent(&ids[1]).unwrap().unwrap().state, AgentState::Done, "an ended agent keeps how it ended");
+    let after = send("c3", &ids[1]);
+    assert_eq!(delivery_of(&after), "failed", "{after}");
+    assert!(after["reason"].as_str().unwrap().contains("deleted"), "{after}");
+    assert_eq!(fake.started_len(), starts, "nothing restarts into a deleted conversation");
+    fake.set("run_coord_1", Phase::Finished, "", 1);
+    missions.archive(WS).unwrap();
+    let archived = send("c4", &ids[2]);
+    assert_eq!(delivery_of(&archived), "failed", "{archived}");
+    assert!(archived["reason"].as_str().unwrap().contains("archived"), "{archived}");
+    assert_eq!(fake.started_len(), starts);
+}
+
+/// n10 F1-06 (K4.3): a correction the running turn could not take stays in
+/// the queue; that turn keeps the old revision. The turn that delivers it
+/// starts on the new one, and the agent's requirement moves with it.
+#[test]
+fn n10_f1_06_queued_correction_gets_new_revision_at_delivery() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    fake.set("run_coord_1", Phase::Running, "", 1);
+    fake.set("run_1", Phase::Running, "", 1);
+    missions.tick(WS).unwrap();
+    let turn_of = |run: &str| missions.store.agent_turns(WS, &id).unwrap().into_iter().find(|t| t.run_id == run);
+    let old = turn_of("run_1").expect("the running turn is in the ledger");
+    let rev = missions.store.agent(&id).unwrap().unwrap().requirement_rev;
+    assert_eq!(old.requirement_rev, rev);
+    fake.w().steer_ok = false;
+    let sent = tools::call(&missions, WS, "c1", "missions_message_agent", &args(json!({"agent": id, "message": "Also handle the empty case."})));
+    assert_eq!(delivery_of(&sent), "queued_next_turn", "{sent}");
+    assert_eq!(missions.store.agent(&id).unwrap().unwrap().requirement_rev, rev, "queued: no new revision yet");
+    assert_eq!(turn_of("run_1").unwrap().requirement_rev, rev);
+    fake.set("run_1", Phase::Finished, "first answer", 2);
+    missions.tick(WS).unwrap();
+    let next = missions.store.agent(&id).unwrap().unwrap();
+    let run = next.run_id.clone().unwrap();
+    assert_ne!(run, "run_1", "the queued correction started the next turn");
+    let (_, start) = fake.w().started.iter().find(|(r, _)| *r == run).cloned().unwrap();
+    assert!(start.prompt.contains("Also handle the empty case."), "{}", start.prompt);
+    assert_eq!(next.requirement_rev, rev + 1, "delivered: the requirement moves on");
+    assert_eq!(turn_of("run_1").unwrap().requirement_rev, rev, "the old turn keeps the old revision");
+    assert_eq!(turn_of(&run).expect("the new turn is in the ledger").requirement_rev, rev + 1, "the new turn has the new one");
+}
+
+/// 1.1.73.9 (Maintainer's retest P5, 23 Nov 2026): the Coordinator forwarded one
+/// message to two working agents; the app took it into both running turns,
+/// but neither agent's chat kept it, so nothing showed it had arrived. Each
+/// accepted delivery is now a row in that agent's own chat, written once,
+/// and a refused one is not (it starts the next turn, which shows it).
+#[test]
+fn a_message_taken_into_a_running_turn_is_kept_in_each_agents_chat() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 2);
+    let ids: Vec<String> = started["agents"].as_array().unwrap().iter().map(|a| a["id"].as_str().unwrap().to_owned()).collect();
+    assert_eq!(ids.len(), 2);
+    fake.w().steer_outcome = Some(SteerOutcome::Accepted);
+    for (n, id) in ids.iter().enumerate() {
+        let (_, delivery) = missions.message_agent_identified(WS, id, &format!("partea ta: P5-{n}"), true, Some(&format!("p5_{n}"))).unwrap();
+        assert_eq!(delivery, Delivery::Steered);
+        // The same tool call replayed is not a second row.
+        missions.message_agent_identified(WS, id, &format!("partea ta: P5-{n}"), true, Some(&format!("p5_{n}"))).unwrap();
+    }
+    let rows = fake.w().agent_posts.clone();
+    assert_eq!(rows.len(), 2, "one row per agent: {rows:?}");
+    for (n, id) in ids.iter().enumerate() {
+        let agent = missions.store.agent(id).unwrap().unwrap();
+        assert!(rows.iter().any(|(conversation, _, body)| *conversation == agent.conversation_id && body == &format!("partea ta: P5-{n}")), "{rows:?}");
+    }
+    fake.w().steer_outcome = Some(SteerOutcome::Refused);
+    missions.message_agent_identified(WS, &ids[0], "refused words", true, Some("p5_refused")).unwrap();
+    // SOL-24n 0012: a refused delivery waits for the next turn and shows at once as
+    // "for its next turn" (`missions-queued:`), never as a delivered row.
+    let posts = fake.w().agent_posts.clone();
+    assert_eq!(posts.len(), 3, "{posts:?}");
+    assert!(posts[2].1.starts_with(crate::engine::MISSIONS_QUEUED) && posts[2].2 == "refused words", "{posts:?}");
+}
+
+/// SOL-24n (1.1.74.15 drum-12): the Coordinator left out the mode and its
+/// correction waited for the agent's next turn while the agent worked 80 steps.
+/// With no mode, words for a working agent go into its running turn, as typing
+/// into its CLI while it works does; `queue` still waits for the next turn.
+#[test]
+fn sol_24n_a_message_without_mode_reaches_a_working_agents_running_turn() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    assert_eq!(missions.store.agent(&id).unwrap().unwrap().state, AgentState::Working);
+    fake.w().steer_ok = true;
+    let sent = tools::call(&missions, WS, "c1", "missions_message_agent", &args(json!({"agent": id, "message": "Keep going exactly as before."})));
+    assert_eq!(sent["delivery"], "delivered_now", "{sent}");
+    assert_eq!(fake.w().steers.len(), 1);
+    // An explicit queue still waits for the next turn and is not steered.
+    let queued = tools::call(&missions, WS, "c2", "missions_message_agent", &args(json!({"agent": id, "message": "After this, add tests.", "mode": "queue"})));
+    assert_eq!(queued["delivery"], "queued_next_turn", "{queued}");
+    assert_eq!(fake.w().steers.len(), 1, "a queued message is never steered");
+    // A turn that cannot take it: the words wait for the next turn, never lost.
+    fake.w().steer_ok = false;
+    let refused = tools::call(&missions, WS, "c3", "missions_message_agent", &args(json!({"agent": id, "message": "Use red."})));
+    assert_eq!(refused["delivery"], "queued_next_turn", "{refused}");
+    assert!(missions.store.pending_inbox(WS, &id).unwrap().iter().any(|r| r.body == "Use red."));
+    // What waits shows in the agent's chat at once, as the Coordinator's; what
+    // reached the turn shows as delivered, never as waiting.
+    let posts = fake.w().agent_posts.clone();
+    let waiting: Vec<&str> = posts.iter().filter(|(_, id, _)| id.starts_with(crate::engine::MISSIONS_QUEUED)).map(|(_, _, body)| body.as_str()).collect();
+    assert_eq!(waiting, ["After this, add tests.", "Use red."], "{posts:?}");
+    assert!(posts.iter().any(|(_, id, body)| id.starts_with("missions-delivered:") && body == "Keep going exactly as before."), "{posts:?}");
+}

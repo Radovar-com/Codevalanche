@@ -1,0 +1,4114 @@
+{
+  "plans": [
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [],
+        "availableSlots": 64
+      },
+      "result": {
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "deliveries": []
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "tool.started",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 2,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line2"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 3,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line3"
+            }
+          }
+        ],
+        "availableSlots": 64
+      },
+      "result": {
+        "state": {
+          "lastObservedSeq": 3,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "deliveries": [
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 1,
+              "kind": "tool.started",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line1"
+              }
+            },
+            "deliveryClass": "required"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 2,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line2"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 3,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line3"
+              }
+            },
+            "deliveryClass": "best_effort"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "tool.started",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 2,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line2"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 3,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line3"
+            }
+          }
+        ],
+        "availableSlots": 0
+      },
+      "result": {
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "deliveries": []
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 4,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 5,
+            "kind": "tool.started",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line5"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 6,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line6"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 7,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line7"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 8,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line8"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 9,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line9"
+            }
+          }
+        ],
+        "availableSlots": 1
+      },
+      "result": {
+        "state": {
+          "lastObservedSeq": 9,
+          "replayRequired": true,
+          "replayFromSeq": 5,
+          "replayThroughSeq": 9
+        },
+        "deliveries": [
+          {
+            "type": "lagged",
+            "lagged": {
+              "runId": "run-fixture",
+              "logId": "codevalanche_agent_event_log_v1",
+              "fromSeq": 5,
+              "toSeq": 9,
+              "count": 5,
+              "recovery": "durable_replay_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 4,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 5,
+            "kind": "tool.started",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line5"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 6,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line6"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 7,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line7"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 8,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line8"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 9,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line9"
+            }
+          }
+        ],
+        "availableSlots": 3
+      },
+      "result": {
+        "state": {
+          "lastObservedSeq": 9,
+          "replayRequired": true,
+          "replayFromSeq": 7,
+          "replayThroughSeq": 9
+        },
+        "deliveries": [
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 5,
+              "kind": "tool.started",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line5"
+              }
+            },
+            "deliveryClass": "required"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 6,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line6"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "lagged",
+            "lagged": {
+              "runId": "run-fixture",
+              "logId": "codevalanche_agent_event_log_v1",
+              "fromSeq": 7,
+              "toSeq": 9,
+              "count": 3,
+              "recovery": "durable_replay_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "tool.started",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 2,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line2"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 3,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line3"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 4,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line4"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 5,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line5"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 6,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line6"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 7,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line7"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 8,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line8"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 9,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line9"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 10,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line10"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 11,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line11"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 12,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line12"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 13,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line13"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 14,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line14"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 15,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line15"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 16,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line16"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 17,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line17"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 18,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line18"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 19,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line19"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 20,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line20"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 21,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line21"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 22,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line22"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 23,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line23"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 24,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line24"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 25,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line25"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 26,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line26"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 27,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line27"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 28,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line28"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 29,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line29"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 30,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line30"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 31,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line31"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 32,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line32"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 33,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line33"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 34,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line34"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 35,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line35"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 36,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line36"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 37,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line37"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 38,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line38"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 39,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line39"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 40,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line40"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 41,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line41"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 42,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line42"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 43,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line43"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 44,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line44"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 45,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line45"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 46,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line46"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 47,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line47"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 48,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line48"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 49,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line49"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 50,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line50"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 51,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line51"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 52,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line52"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 53,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line53"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 54,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line54"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 55,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line55"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 56,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line56"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 57,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line57"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 58,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line58"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 59,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line59"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 60,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line60"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 61,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line61"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 62,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line62"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 63,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line63"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 64,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line64"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 65,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line65"
+            }
+          }
+        ],
+        "availableSlots": 100
+      },
+      "result": {
+        "state": {
+          "lastObservedSeq": 65,
+          "replayRequired": true,
+          "replayFromSeq": 64,
+          "replayThroughSeq": 65
+        },
+        "deliveries": [
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 1,
+              "kind": "tool.started",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line1"
+              }
+            },
+            "deliveryClass": "required"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 2,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line2"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 3,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line3"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 4,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line4"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 5,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line5"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 6,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line6"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 7,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line7"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 8,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line8"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 9,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line9"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 10,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line10"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 11,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line11"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 12,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line12"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 13,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line13"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 14,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line14"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 15,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line15"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 16,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line16"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 17,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line17"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 18,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line18"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 19,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line19"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 20,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line20"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 21,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line21"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 22,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line22"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 23,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line23"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 24,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line24"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 25,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line25"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 26,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line26"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 27,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line27"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 28,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line28"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 29,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line29"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 30,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line30"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 31,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line31"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 32,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line32"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 33,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line33"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 34,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line34"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 35,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line35"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 36,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line36"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 37,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line37"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 38,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line38"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 39,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line39"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 40,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line40"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 41,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line41"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 42,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line42"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 43,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line43"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 44,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line44"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 45,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line45"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 46,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line46"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 47,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line47"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 48,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line48"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 49,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line49"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 50,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line50"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 51,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line51"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 52,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line52"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 53,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line53"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 54,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line54"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 55,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line55"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 56,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line56"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 57,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line57"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 58,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line58"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 59,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line59"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 60,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line60"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 61,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line61"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 62,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line62"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 63,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line63"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "lagged",
+            "lagged": {
+              "runId": "run-fixture",
+              "logId": "codevalanche_agent_event_log_v1",
+              "fromSeq": 64,
+              "toSeq": 65,
+              "count": 2,
+              "recovery": "durable_replay_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "tool.started",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 2,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line2"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 3,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line3"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 4,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line4"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 5,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line5"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 6,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line6"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 7,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line7"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 8,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line8"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 9,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line9"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 10,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line10"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 11,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line11"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 12,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line12"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 13,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line13"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 14,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line14"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 15,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line15"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 16,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line16"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 17,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line17"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 18,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line18"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 19,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line19"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 20,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line20"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 21,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line21"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 22,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line22"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 23,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line23"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 24,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line24"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 25,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line25"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 26,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line26"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 27,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line27"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 28,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line28"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 29,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line29"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 30,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line30"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 31,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line31"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 32,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line32"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 33,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line33"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 34,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line34"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 35,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line35"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 36,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line36"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 37,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line37"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 38,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line38"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 39,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line39"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 40,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line40"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 41,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line41"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 42,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line42"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 43,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line43"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 44,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line44"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 45,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line45"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 46,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line46"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 47,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line47"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 48,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line48"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 49,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line49"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 50,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line50"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 51,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line51"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 52,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line52"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 53,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line53"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 54,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line54"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 55,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line55"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 56,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line56"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 57,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line57"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 58,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line58"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 59,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line59"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 60,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line60"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 61,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line61"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 62,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line62"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 63,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line63"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 64,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line64"
+            }
+          }
+        ],
+        "availableSlots": 64
+      },
+      "result": {
+        "state": {
+          "lastObservedSeq": 64,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "deliveries": [
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 1,
+              "kind": "tool.started",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line1"
+              }
+            },
+            "deliveryClass": "required"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 2,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line2"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 3,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line3"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 4,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line4"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 5,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line5"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 6,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line6"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 7,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line7"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 8,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line8"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 9,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line9"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 10,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line10"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 11,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line11"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 12,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line12"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 13,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line13"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 14,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line14"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 15,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line15"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 16,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line16"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 17,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line17"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 18,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line18"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 19,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line19"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 20,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line20"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 21,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line21"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 22,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line22"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 23,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line23"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 24,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line24"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 25,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line25"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 26,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line26"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 27,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line27"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 28,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line28"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 29,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line29"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 30,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line30"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 31,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line31"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 32,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line32"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 33,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line33"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 34,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line34"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 35,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line35"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 36,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line36"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 37,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line37"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 38,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line38"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 39,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line39"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 40,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line40"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 41,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line41"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 42,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line42"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 43,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line43"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 44,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line44"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 45,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line45"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 46,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line46"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 47,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line47"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 48,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line48"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 49,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line49"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 50,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line50"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 51,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line51"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 52,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line52"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 53,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line53"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 54,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line54"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 55,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line55"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 56,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line56"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 57,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line57"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 58,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line58"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 59,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line59"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 60,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line60"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 61,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line61"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 62,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line62"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 63,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line63"
+              }
+            },
+            "deliveryClass": "best_effort"
+          },
+          {
+            "type": "event",
+            "event": {
+              "schema": "codevalanche.agent.event@1",
+              "runId": "run-fixture",
+              "seq": 64,
+              "kind": "tool.stdout",
+              "ts": "2026-10-29T00:00:00.000Z",
+              "payload": {
+                "toolCallId": "tool-fixture",
+                "chunk": "line64"
+              }
+            },
+            "deliveryClass": "best_effort"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 9,
+          "replayRequired": true,
+          "replayFromSeq": 7,
+          "replayThroughSeq": 9
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 10,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line10"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 11,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line11"
+            }
+          }
+        ],
+        "availableSlots": 64
+      },
+      "result": {
+        "state": {
+          "lastObservedSeq": 11,
+          "replayRequired": true,
+          "replayFromSeq": 7,
+          "replayThroughSeq": 11
+        },
+        "deliveries": []
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 2,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line2"
+            }
+          }
+        ],
+        "availableSlots": 64
+      },
+      "error": "codevalanche_agent_protocol_projection_sequence_gap:1:2"
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "other-run",
+            "seq": 1,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          }
+        ],
+        "availableSlots": 64
+      },
+      "error": "codevalanche_agent_protocol_projection_run_mismatch:run-fixture:other-run"
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "unknown.kind",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          }
+        ],
+        "availableSlots": 64
+      },
+      "error": "unknown_codevalanche_agent_event_kind:unknown.kind"
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": null,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          }
+        ],
+        "availableSlots": -1
+      },
+      "error": "codevalanche_agent_protocol_projection_invalid_capacity:-1"
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "logId": "codevalanche_agent_event_log_v1",
+        "state": {
+          "lastObservedSeq": 0,
+          "replayRequired": false,
+          "replayFromSeq": 1,
+          "replayThroughSeq": 0
+        },
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          }
+        ],
+        "availableSlots": 64
+      },
+      "error": "codevalanche_agent_protocol_projection_unexpected_replay_range"
+    }
+  ],
+  "heartbeats": [
+    {
+      "input": {
+        "runId": "run-fixture",
+        "nowMs": 1793232005000,
+        "events": []
+      },
+      "result": {
+        "runId": "run-fixture",
+        "ts": "2026-10-29T00:00:05.000Z",
+        "startedAt": null,
+        "elapsedMs": null,
+        "headSeq": 0
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "nowMs": 1793232005000,
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "run.started",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 3,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line3"
+            }
+          }
+        ]
+      },
+      "result": {
+        "runId": "run-fixture",
+        "ts": "2026-10-29T00:00:05.000Z",
+        "startedAt": "2026-10-29T00:00:00.000Z",
+        "elapsedMs": 5000,
+        "headSeq": 3
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "nowMs": 1793232005000,
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "run.started",
+            "ts": "invalid",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          },
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 2,
+            "kind": "tool.stdout",
+            "ts": "2026-10-29T00:00:00.000Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line2"
+            }
+          }
+        ]
+      },
+      "result": {
+        "runId": "run-fixture",
+        "ts": "2026-10-29T00:00:05.000Z",
+        "startedAt": null,
+        "elapsedMs": null,
+        "headSeq": 2
+      }
+    },
+    {
+      "input": {
+        "runId": "run-fixture",
+        "nowMs": 1793232005000,
+        "events": [
+          {
+            "schema": "codevalanche.agent.event@1",
+            "runId": "run-fixture",
+            "seq": 1,
+            "kind": "run.started",
+            "ts": "2026-10-30T00:00:00Z",
+            "payload": {
+              "toolCallId": "tool-fixture",
+              "chunk": "line1"
+            }
+          }
+        ]
+      },
+      "result": {
+        "runId": "run-fixture",
+        "ts": "2026-10-29T00:00:05.000Z",
+        "startedAt": "2026-10-30T00:00:00Z",
+        "elapsedMs": 0,
+        "headSeq": 1
+      }
+    }
+  ],
+  "cadence": [
+    {
+      "input": {
+        "nowMs": 10000,
+        "lastFrameAtMs": 0
+      },
+      "result": true
+    },
+    {
+      "input": {
+        "nowMs": 9999,
+        "lastFrameAtMs": 0
+      },
+      "result": false
+    },
+    {
+      "input": {
+        "nowMs": 11000,
+        "lastFrameAtMs": 2000
+      },
+      "result": false
+    },
+    {
+      "input": {
+        "nowMs": 999,
+        "lastFrameAtMs": 0,
+        "intervalMs": 500
+      },
+      "result": true
+    }
+  ]
+}

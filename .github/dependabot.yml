@@ -1,0 +1,61 @@
+# Dependency update proposals (W7-CI). Dependabot only OPENS pull requests; every proposal goes
+# through the same CI as any other change (codevalanche-ci, e2e + axe, security audit), and a
+# harness CLI version still reaches users only through the signed harness manifest after
+# qualification. Nothing here installs, merges or publishes anything by itself.
+#
+# Every committed Cargo.lock of the Rust fleet is listed; tests/codevalanche-ci-release-pipeline-
+# contract.test.mts fails when a new lockfile is committed without being added here.
+# tests/fixtures/** lockfiles are fixtures and are deliberately not watched.
+
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Helsinki
+    open-pull-requests-limit: 5
+    labels: [dependencies, npm]
+    commit-message:
+      prefix: "deps(npm)"
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directories:
+      - "/desktop/native/rust"
+      - "/desktop/src-tauri"
+      - "/desktop/src-tauri-macos-staging"
+      - "/scripts/astra126/full-chat/custody-probe"
+      - "/teste/fixtures/missions-cli"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Helsinki
+    open-pull-requests-limit: 5
+    labels: [dependencies, rust]
+    commit-message:
+      prefix: "deps(cargo)"
+    groups:
+      cargo-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Helsinki
+    open-pull-requests-limit: 5
+    labels: [dependencies, ci]
+    commit-message:
+      prefix: "ci(actions)"
+    groups:
+      github-actions:
+        patterns: ["*"]

@@ -1,0 +1,25 @@
+[package]
+name = "codevalanche-github"
+version.workspace = true
+edition.workspace = true
+
+[features]
+default = []
+probe-cli = []
+
+[dependencies]
+codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
+chrono = { workspace = true, features = ["std"] }
+regex = "1"
+sha2 = { workspace = true }
+url = "2.5"
+
+[[example]]
+name = "fn6a-github-probe"
+required-features = ["probe-cli"]
+
+[[test]]
+name = "fn6a-github-native"
+path = "../../../../tests/git/fn6a-github-native.rs"

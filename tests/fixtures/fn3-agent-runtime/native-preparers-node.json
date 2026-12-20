@@ -1,0 +1,2099 @@
+{
+ "pasted": [
+  {
+   "name": "only-paste",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "",
+    "displayPrompt": "",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "QSBsb25nIHBhc3RlCndpdGggbGluZXM="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "A long paste\nwith lines",
+    "displayPrompt": "A long paste\nwith lines",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   }
+  },
+  {
+   "name": "typed-plus-paste",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "cGFzdGVkIGJvZHk="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words\n\npasted body",
+    "displayPrompt": "typed words\n\npasted body",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   }
+  },
+  {
+   "name": "two-pastes-and-a-file-in-order",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_b",
+     "att_f",
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101501.txt",
+     "mimeType": "text/plain",
+     "kind": "document"
+    },
+    {
+     "id": "att_f",
+     "fileName": "notes.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    },
+    {
+     "id": "att_b",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "c2Vjb25k",
+    "att_b": "Zmlyc3Q="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_b",
+      "att_f",
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_b",
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words\n\nfirst\n\nsecond",
+    "displayPrompt": "typed words\n\nfirst\n\nsecond",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_f"
+    ]
+   }
+  },
+  {
+   "name": "file-only",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "report.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "mime-with-charset-and-case",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": " Text/Plain; charset=utf-8",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words\n\nx",
+    "displayPrompt": "typed words\n\nx",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   }
+  },
+  {
+   "name": "kind-image",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "image"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "kind-absent",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words\n\nx",
+    "displayPrompt": "typed words\n\nx",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   }
+  },
+  {
+   "name": "kind-null",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": null
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "name-bad-digits",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-2026101-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "name-trailing-newline",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md\n",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "name-json",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.json",
+     "mimeType": "text/plain",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "mime-html",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/html",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "summary-missing",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [],
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "bytes-missing",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a",
+     "att_b"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    },
+    {
+     "id": "att_b",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a",
+      "att_b"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a",
+      "att_b"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a",
+     "att_b"
+    ]
+   }
+  },
+  {
+   "name": "summaries-throw",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summariesThrow": true,
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "bytes-throw",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytesThrow": true,
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "question-resume",
+   "questionResume": true,
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "no-run-id",
+   "runId": "  ",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "calls": [],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "no-workspace-root",
+   "input": {
+    "workspaceRoot": " ",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [],
+   "changed": false,
+   "output": {
+    "workspaceRoot": " ",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "workspace-root-not-string",
+   "input": {
+    "workspaceRoot": 7,
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "eA=="
+   },
+   "runId": "run_1",
+   "calls": [],
+   "changed": false,
+   "output": {
+    "workspaceRoot": 7,
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   }
+  },
+  {
+   "name": "input-array",
+   "input": [
+    1
+   ],
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "runId": "run_1",
+   "calls": [],
+   "changed": false,
+   "output": [
+    1
+   ]
+  },
+  {
+   "name": "identity-invalid",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "bad id!"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "runId": "run_1",
+   "calls": [],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "bad id!"
+    ]
+   }
+  },
+  {
+   "name": "no-ids",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   },
+   "runId": "run_1",
+   "calls": [],
+   "changed": false,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   }
+  },
+  {
+   "name": "ids-trim-dedupe-batchless",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": null,
+    "attachmentIds": [
+     " att_a ",
+     "att_a",
+     ""
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "ZGVkdXBlZA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": null,
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": null,
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words\n\ndeduped",
+    "displayPrompt": "typed words\n\ndeduped",
+    "attachmentBatchId": null,
+    "attachmentIds": []
+   }
+  },
+  {
+   "name": "blank-paste-and-blank-typed",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "  ",
+    "displayPrompt": "\n",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "ICAg"
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "",
+    "displayPrompt": "",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   }
+  },
+  {
+   "name": "prompt-not-string",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": null,
+    "displayPrompt": 3,
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "cGFzdGVk"
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "pasted",
+    "displayPrompt": "pasted",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   }
+  },
+  {
+   "name": "bom-and-invalid-utf8",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words",
+    "displayPrompt": "typed words",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "77u/aGn/wyjiggo="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "typed words\n\nhi��(�\n",
+    "displayPrompt": "typed words\n\nhi��(�\n",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   }
+  },
+  {
+   "name": "unicode-space-typed",
+   "input": {
+    "workspaceRoot": "/w/root",
+    "prompt": " 　",
+    "displayPrompt": "typed",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": [
+     "att_a"
+    ]
+   },
+   "summaries": [
+    {
+     "id": "att_a",
+     "fileName": "pasted-context-20261012-101500.md",
+     "mimeType": "text/markdown",
+     "kind": "document"
+    }
+   ],
+   "bytes": {
+    "att_a": "cA=="
+   },
+   "runId": "run_1",
+   "calls": [
+    {
+     "read": "summaries",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    },
+    {
+     "read": "bytes",
+     "workspaceRoot": "/w/root",
+     "batchId": "cab_1",
+     "runId": "run_1",
+     "attachmentIds": [
+      "att_a"
+     ]
+    }
+   ],
+   "changed": true,
+   "output": {
+    "workspaceRoot": "/w/root",
+    "prompt": "p",
+    "displayPrompt": "typed\n\np",
+    "attachmentBatchId": "cab_1",
+    "attachmentIds": []
+   }
+  }
+ ],
+ "classify": [
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-20261012-101500.md",
+    "mimeType": "text/markdown",
+    "kind": "document"
+   },
+   "pasted": true
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-20261012-101500.txt",
+    "mimeType": "text/plain",
+    "kind": "document"
+   },
+   "pasted": true
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-20261012-101500.md",
+    "mimeType": "TEXT/MARKDOWN;x=1",
+    "kind": "document"
+   },
+   "pasted": true
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-20261012-101500.md",
+    "mimeType": "text/markdown",
+    "kind": "document"
+   },
+   "pasted": true
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-20261012-101500.md",
+    "mimeType": "text/markdown",
+    "kind": null
+   },
+   "pasted": false
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-20261012-101500.md",
+    "mimeType": "text/markdown",
+    "kind": "image"
+   },
+   "pasted": false
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "Pasted-context-20261012-101500.md",
+    "mimeType": "text/markdown",
+    "kind": "document"
+   },
+   "pasted": false
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-20261012-1015000.md",
+    "mimeType": "text/markdown",
+    "kind": "document"
+   },
+   "pasted": false
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-٢٠٢٦١٠١٢-101500.md",
+    "mimeType": "text/markdown",
+    "kind": "document"
+   },
+   "pasted": false
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-20261012-101500.md",
+    "mimeType": "",
+    "kind": "document"
+   },
+   "pasted": false
+  },
+  {
+   "summary": {
+    "id": "a",
+    "fileName": "pasted-context-20261012-101500.md",
+    "mimeType": ";text/plain",
+    "kind": "document"
+   },
+   "pasted": false
+  }
+ ],
+ "side": [
+  {
+   "name": "first-own-turn",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "what is this?",
+    "displayPrompt": "what is this?"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "  Main task ",
+    "messages": [
+     {
+      "role": "user",
+      "runId": "run_old",
+      "originConversationId": "conv_main"
+     },
+     {
+      "role": "assistant",
+      "runId": "run_old",
+      "originConversationId": "conv_main"
+     }
+    ]
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": true,
+   "output": {
+    "prompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from the conversation \"Main task\". You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nwhat is this?",
+    "displayPrompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from the conversation \"Main task\". You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nwhat is this?"
+   }
+  },
+  {
+   "name": "no-title",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": null,
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": true,
+   "output": {
+    "prompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from another conversation. You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nq",
+    "displayPrompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from another conversation. You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nq"
+   }
+  },
+  {
+   "name": "blank-title",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "   ",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": true,
+   "output": {
+    "prompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from another conversation. You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nq",
+    "displayPrompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from another conversation. You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nq"
+   }
+  },
+  {
+   "name": "own-answer-exists",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": [
+     {
+      "role": "user",
+      "runId": "run_old",
+      "originConversationId": "conv_main"
+     },
+     {
+      "role": "assistant",
+      "runId": "run_old",
+      "originConversationId": "conv_main"
+     },
+     {
+      "role": "assistant",
+      "runId": "run_prev"
+     }
+    ]
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "own-answer-is-this-run",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": [
+     {
+      "role": "assistant",
+      "runId": "run_1",
+      "originConversationId": null
+     }
+    ]
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": true,
+   "output": {
+    "prompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from the conversation \"M\". You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nq",
+    "displayPrompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from the conversation \"M\". You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nq"
+   }
+  },
+  {
+   "name": "own-answer-empty-origin",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": [
+     {
+      "role": "assistant",
+      "runId": "run_x",
+      "originConversationId": ""
+     }
+    ]
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "own-answer-no-run",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": [
+     {
+      "role": "assistant"
+     }
+    ]
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "not-side-chat",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "side-chat-truthy-not-true",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": "yes",
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "side-chat-no-source",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": ""
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "conversation-missing",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": null,
+    "sourceTitle": null,
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "slash-command",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "  /compact",
+    "displayPrompt": "  /compact"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [],
+   "changed": false,
+   "output": {
+    "prompt": "  /compact",
+    "displayPrompt": "  /compact"
+   }
+  },
+  {
+   "name": "slash-after-unicode-space",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "　/x",
+    "displayPrompt": "　/x"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [],
+   "changed": false,
+   "output": {
+    "prompt": "　/x",
+    "displayPrompt": "　/x"
+   }
+  },
+  {
+   "name": "blank-words",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": " ",
+    "displayPrompt": " "
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [],
+   "changed": false,
+   "output": {
+    "prompt": " ",
+    "displayPrompt": " "
+   }
+  },
+  {
+   "name": "display-empty-prompt-set",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "real",
+    "displayPrompt": ""
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [],
+   "changed": false,
+   "output": {
+    "prompt": "real",
+    "displayPrompt": ""
+   }
+  },
+  {
+   "name": "display-only",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "displayPrompt": "only display"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": true,
+   "output": {
+    "displayPrompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from the conversation \"M\". You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nonly display"
+   }
+  },
+  {
+   "name": "prompt-only",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "only prompt"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": true,
+   "output": {
+    "prompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from the conversation \"M\". You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nonly prompt"
+   }
+  },
+  {
+   "name": "prompt-blank-display-set",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "  ",
+    "displayPrompt": "shown"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": true,
+   "output": {
+    "prompt": "  ",
+    "displayPrompt": "[Codevalanche note: this is a side chat (\"btw\"), copied from the conversation \"M\". You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]\n\nshown"
+   }
+  },
+  {
+   "name": "question-resume",
+   "questionResume": true,
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "no-policy-conversation",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": ""
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "read-throws",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   },
+   "readThrows": true,
+   "runId": "run_1",
+   "reads": [
+    {
+     "workspaceId": "ws_1",
+     "conversationId": "conv_side"
+    }
+   ],
+   "changed": false,
+   "output": {
+    "prompt": "q",
+    "displayPrompt": "q"
+   }
+  },
+  {
+   "name": "input-array",
+   "policy": {
+    "workspace": {
+     "id": "ws_1",
+     "conversationId": "conv_side"
+    }
+   },
+   "input": [
+    "q"
+   ],
+   "read": {
+    "conversation": {
+     "sideChat": true,
+     "forkedFromConversationId": "conv_main"
+    },
+    "sourceTitle": "M",
+    "messages": []
+   },
+   "runId": "run_1",
+   "reads": [],
+   "changed": false,
+   "output": [
+    "q"
+   ]
+  }
+ ],
+ "notes": [
+  {
+   "title": null,
+   "note": "[Codevalanche note: this is a side chat (\"btw\"), copied from another conversation. You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]"
+  },
+  {
+   "title": "",
+   "note": "[Codevalanche note: this is a side chat (\"btw\"), copied from another conversation. You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]"
+  },
+  {
+   "title": "  ",
+   "note": "[Codevalanche note: this is a side chat (\"btw\"), copied from another conversation. You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]"
+  },
+  {
+   "title": "Main",
+   "note": "[Codevalanche note: this is a side chat (\"btw\"), copied from the conversation \"Main\". You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]"
+  },
+  {
+   "title": " Spaced title ",
+   "note": "[Codevalanche note: this is a side chat (\"btw\"), copied from the conversation \"Spaced title\". You continue that conversation's session up to the copy. Nothing you write here reaches the main conversation on its own, and what is written there after the copy does not reach you, unless the person brings it over with the side chat's buttons. You work on the same project files as the main conversation, so do not change a file it may be changing at the same time without asking. Now answer the person's message below.]"
+  }
+ ]
+}

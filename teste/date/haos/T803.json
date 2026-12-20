@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "mode": "normal",
+  "rules": [
+    { "contains": "QA_T803_RECOVER", "mode": "normal" },
+    { "contains": "QA_T803_BAD_JSON", "mode": "invalid_json" }
+  ]
+}

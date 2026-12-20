@@ -1,0 +1,384 @@
+{
+  "GET /api/codevalanche-desktop/folders": {
+    "status": 200,
+    "body": {
+      "entries": [
+        "empty"
+      ],
+      "groupLabel": "string",
+      "ok": "boolean",
+      "parentPath": "null",
+      "path": "string"
+    }
+  },
+  "GET /api/codevalanche-desktop/onboarding": {
+    "status": 200,
+    "body": {
+      "error": "null",
+      "freeDiskBytes": "number",
+      "ok": "boolean",
+      "starterModelLabel": "string",
+      "starterModelMemoryBytes": "number",
+      "starterModelMemoryKind": "string",
+      "starterModelSizeBytes": "number"
+    }
+  },
+  "GET /api/codevalanche/unread-notifications": {
+    "status": 200,
+    "body": {
+      "items": [
+        "empty"
+      ],
+      "ok": "boolean",
+      "unreadCount": "number"
+    }
+  },
+  "GET /api/codevalanche/workspaces": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "workspaces": [
+        {
+          "createdAt": "string",
+          "fidelityMode": "string",
+          "gitInitialized": "boolean",
+          "gitManagement": "string",
+          "id": "string",
+          "latestCommitSha": "null",
+          "name": "string",
+          "ownerId": "string",
+          "projectContextId": "null",
+          "reservedRole": "null",
+          "rootDir": "string",
+          "slug": "string",
+          "templateId": "string",
+          "tenantId": "string",
+          "updatedAt": "string"
+        }
+      ]
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "studioModelPreference": "null",
+      "tree": [
+        {
+          "children": [
+            {
+              "kind": "string",
+              "name": "string",
+              "path": "string",
+              "size": "number"
+            }
+          ],
+          "kind": "string",
+          "name": "string",
+          "path": "string",
+          "size": "number"
+        }
+      ],
+      "treeTruncated": "boolean",
+      "workspace": {
+        "brief": "null",
+        "createdAt": "string",
+        "fidelityMode": "string",
+        "figmaReference": "null",
+        "gitInitialized": "boolean",
+        "gitManagement": "string",
+        "id": "string",
+        "imageReference": "null",
+        "intakeCreatedAt": "string",
+        "latestCommitSha": "null",
+        "lifecycle": "string",
+        "name": "string",
+        "ownerId": "string",
+        "primarySource": "string",
+        "projectContextId": "null",
+        "reservedRole": "null",
+        "rootDir": "string",
+        "selectedDemoReference": "null",
+        "slug": "string",
+        "specReference": "null",
+        "startRequestId": "null",
+        "templateId": "string",
+        "tenantId": "string",
+        "updatedAt": "string"
+      }
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/files": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "templates": [
+        {
+          "defaultPath": "string",
+          "description": "string",
+          "id": "string",
+          "label": "string"
+        }
+      ],
+      "workspaceId": "string"
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/files/status": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "path": "string",
+      "probe": {
+        "kind": "string",
+        "sha256": "string",
+        "sizeBytes": "number",
+        "state": "string"
+      }
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/snapshots": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "retentionReceipt": "null",
+      "snapshotIndex": {
+        "retentionReceipt": "null",
+        "snapshots": [
+          {
+            "actor": "string",
+            "changedPaths": [
+              "string"
+            ],
+            "createdAt": "string",
+            "detailSha256": "string",
+            "fileCount": "number",
+            "id": "string",
+            "source": "string",
+            "summary": "string",
+            "turnId": "null",
+            "workspaceId": "string"
+          }
+        ],
+        "warnings": [
+          "empty"
+        ],
+        "workspaceId": "string"
+      },
+      "warnings": [
+        "empty"
+      ]
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/studio-files": {
+    "status": 200,
+    "body": {
+      "details": {
+        "intakeReport": {
+          "brief": {
+            "documentPath": "string",
+            "storedInManifest": "boolean",
+            "suppliedByUser": "boolean",
+            "value": "string"
+          },
+          "currentProjectShape": {
+            "componentCount": "number",
+            "contractCount": "number",
+            "contractFiles": [
+              "empty"
+            ],
+            "fileCount": "number",
+            "routeCount": "number",
+            "routeFiles": [
+              "empty"
+            ]
+          },
+          "generatedAt": "string",
+          "generationPlan": {
+            "acceptanceCriteria": [
+              "string"
+            ],
+            "expectedContractTargets": [
+              "empty"
+            ],
+            "objective": "string",
+            "primaryRouteTargets": [
+              "empty"
+            ],
+            "recommendedNextPrompts": [
+              "string"
+            ],
+            "templateDirection": "string"
+          },
+          "guardrails": [
+            "string"
+          ],
+          "intakeRole": "string",
+          "sourceOfTruth": "string",
+          "templateId": "string",
+          "workspaceId": "string",
+          "workspaceName": "string"
+        },
+        "latestReviewCompare": {
+          "base": {
+            "label": "string",
+            "snapshotId": "string",
+            "type": "string"
+          },
+          "createdAt": "string",
+          "files": [
+            {
+              "afterLineCount": "number",
+              "afterSha256": "string",
+              "beforeLineCount": "number",
+              "beforeSha256": "string",
+              "diffSha256": "string",
+              "hunks": [
+                {
+                  "header": "string",
+                  "id": "string",
+                  "lines": [
+                    {
+                      "type": "string",
+                      "value": "string"
+                    }
+                  ],
+                  "newCount": "number",
+                  "newStart": "number",
+                  "oldCount": "number",
+                  "oldStart": "number",
+                  "truncated": "boolean"
+                }
+              ],
+              "lineDelta": "number",
+              "path": "string",
+              "previewLines": [
+                {
+                  "type": "string",
+                  "value": "string"
+                }
+              ],
+              "status": "string"
+            }
+          ],
+          "summary": {
+            "addedFileCount": "number",
+            "changedFileCount": "number",
+            "modifiedFileCount": "number",
+            "removedFileCount": "number",
+            "unchangedFileCount": "number"
+          },
+          "target": {
+            "label": "string",
+            "snapshotId": "null",
+            "type": "string"
+          },
+          "workspaceId": "string"
+        },
+        "latestReviewRunId": "null",
+        "selectedFileContent": "string",
+        "selectedFileUnsupported": "null",
+        "selectedPath": "string",
+        "tree": [
+          {
+            "children": [
+              {
+                "kind": "string",
+                "name": "string",
+                "path": "string",
+                "size": "number"
+              }
+            ],
+            "kind": "string",
+            "name": "string",
+            "path": "string",
+            "size": "number"
+          }
+        ],
+        "treeTruncated": "boolean"
+      },
+      "ok": "boolean"
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/studio-panels": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "panels": {
+        "activityLedgerReport": {
+          "entries": [
+            {
+              "changedPaths": [
+                "string"
+              ],
+              "completedAt": "string",
+              "coordinationFileDiffs": [
+                "empty"
+              ],
+              "createdAt": "string",
+              "details": [
+                {
+                  "label": "string",
+                  "status": "string",
+                  "value": "string"
+                }
+              ],
+              "durationMs": "null",
+              "id": "string",
+              "kind": "string",
+              "relatedId": "null",
+              "startedAt": "null",
+              "status": "string",
+              "summary": "string",
+              "title": "string",
+              "toolName": "null",
+              "workspaceId": "string"
+            }
+          ],
+          "generatedAt": "string",
+          "sourceOfTruth": "string",
+          "summary": {
+            "agentRunCount": "number",
+            "blockedCount": "number",
+            "entryCount": "number",
+            "toolCallCount": "number",
+            "warningCount": "number",
+            "workspaceActivityCount": "number"
+          },
+          "workspaceId": "string",
+          "workspaceName": "string"
+        },
+        "latestWorkspaceSnapshotId": "string",
+        "previewSession": {
+          "error": "null",
+          "logPath": "string",
+          "pid": "null",
+          "port": "null",
+          "runtimeKind": "null",
+          "sourceEntrypoint": "null",
+          "startedAt": "null",
+          "status": "string",
+          "updatedAt": "string",
+          "url": "null",
+          "workspaceId": "string"
+        },
+        "workspaceDurability": {
+          "fileCount": "number",
+          "files": [
+            "empty"
+          ],
+          "interruptedMutation": "boolean",
+          "journalStatus": "string",
+          "runId": "null"
+        }
+      }
+    }
+  },
+  "GET /api/codevalanche/workspaces/:param/studio-ui-state": {
+    "status": 200,
+    "body": {
+      "composerDrafts": {},
+      "ok": "boolean",
+      "workspaceId": "string"
+    }
+  }
+}

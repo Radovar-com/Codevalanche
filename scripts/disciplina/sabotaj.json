@@ -1,0 +1,98 @@
+{
+  "despre": "Firele pe care proba de sabotaj le taie pe rând. Fiecare schimbă un singur loc dintr-un singur fișier și numește comanda care ar trebui să se înroșească. „defect” spune ce pățește omul dacă firul chiar se rupe. Un fir intră aici când a existat un defect real pe el sau când stă pe drumul Treptei 1. „fel”: node = se poate rula oricând, fără construire; cargo = cere compilare, deci noaptea.",
+  "fire": [
+    {
+      "id": "numarator-actualizare-nelegat",
+      "ce": "numărătorul care spune ce mai rulează înainte de actualizare",
+      "defect": "„Restart to update” e refuzat mereu (1.1.74, 1.1.75).",
+      "fel": "cargo",
+      "fisier": "desktop/src-tauri/src/native_composition/fn7.rs",
+      "cauta": "update_idle: Some(Arc::new(native_update_idle)),",
+      "pune": "update_idle: None,",
+      "comanda": ["cargo", "test", "-p", "codevalanche-desktop-shell", "native_composition::fn7"],
+      "minute": 40
+    },
+    {
+      "id": "numarator-actualizare-hop-privat",
+      "ce": "drumul intern pe care fereastra de actualizare întreabă numărătorul",
+      "defect": "„Restart to update” e refuzat deși numărătorul e legat (primul 1.1.76 final).",
+      "fel": "cargo",
+      "fisier": "desktop/src-tauri/src/proxy/forwarding.rs",
+      "cauta": "path == \"/api/codevalanche-desktop/update/idle\"",
+      "pune": "path == \"/api/codevalanche-desktop/update/idle-off\"",
+      "comanda": ["cargo", "test", "-p", "codevalanche-desktop-shell", "proxy::"],
+      "minute": 40
+    },
+    {
+      "id": "legatura-noua-nenumita",
+      "ce": "lista de legături a compoziției native",
+      "defect": "O piesă nouă rămâne nelegată fără să spună nimeni.",
+      "fel": "cargo",
+      "fisier": "desktop/src-tauri/src/fn7_host/ports.rs",
+      "cauta": "            account_v2: _,\n",
+      "pune": "",
+      "comanda": ["cargo", "test", "-p", "codevalanche-desktop-shell", "native_composition::fn7"],
+      "minute": 40
+    },
+    {
+      "id": "traducere-lipsa",
+      "ce": "propoziția în română pentru deconectarea Codex eșuată",
+      "defect": "Omul vede cheia sau textul englezesc în loc de propoziția în limba lui.",
+      "fel": "node",
+      "fisier": "lib/localization/bundles/roSettings.ts",
+      "cauta": "  \"settings.dialog.codexAuthSignOutFailed\": \"Codevalanche nu a putut face deconectarea din Codex.\",\n",
+      "pune": "",
+      "comanda": ["node", "--experimental-strip-types", "--test", "tests/settings/codevalanche-codex-auth-failure-copy.test.mts"]
+    },
+    {
+      "id": "text-englezesc-pe-ecran",
+      "ce": "alegerea propoziției după cod la refuzul conectării Codex",
+      "defect": "Motivul refuzului apare în engleză în toate limbile.",
+      "fel": "node",
+      "fisier": "app/studio/_components/CodevalancheStudioSettingsDialog.tsx",
+      "cauta": "const reasonKey = codevalancheCodexAuthFailureKey(payload.error)",
+      "pune": "const reasonKey = null as ReturnType<typeof codevalancheCodexAuthFailureKey>",
+      "comanda": ["node", "--experimental-strip-types", "--test", "tests/settings/codevalanche-codex-auth-failure-copy.test.mts"]
+    },
+    {
+      "id": "propozitie-noua-in-rust",
+      "ce": "o propoziție englezească nouă scrisă în Rust",
+      "defect": "Un text doar în engleză ajunge la om.",
+      "fel": "node",
+      "fisier": "desktop/native/rust/codevalanche-conversations/src/messages/mod.rs",
+      "cauta": "\"Conversation has been permanently deleted.\",",
+      "pune": "\"Conversation has been permanently deleted for this person.\",",
+      "comanda": ["node", "scripts/disciplina/texte-rust.mjs"]
+    },
+    {
+      "id": "cod-de-eroare-necunoscut",
+      "ce": "un cod de eroare nou pe care interfața nu îl cunoaște",
+      "defect": "Omul vede un cod sau o propoziție generală, fără să știe ce să facă.",
+      "fel": "node",
+      "fisier": "desktop/native/rust/codevalanche-ai-connections/src/accounts/codex.rs",
+      "cauta": "\"error\":\"unsupported_codex_auth_action\"",
+      "pune": "\"error\":\"codex_auth_action_not_supported_here\"",
+      "comanda": ["node", "scripts/disciplina/coduri-eroare.mjs"]
+    },
+    {
+      "id": "cerere-directa-noua",
+      "ce": "un ecran care cere date direct",
+      "defect": "Fiecare ecran își tratează singur erorile și așteptările; cifra urcă la loc.",
+      "fel": "node",
+      "fisier": "app/studio/_components/CodevalancheStudioPageHeartbeat.tsx",
+      "cauta": "    send()\n",
+      "pune": "    void fetch(\"/api/codevalanche-desktop/local-ai\")\n    send()\n",
+      "comanda": ["node", "scripts/disciplina/legi.mjs"]
+    },
+    {
+      "id": "cerere-fara-termen",
+      "ce": "o citire a diferențelor dintr-o rulare fără termen",
+      "defect": "Inspecția modificărilor poate rămâne în așteptare dacă motorul nu răspunde.",
+      "fel": "node",
+      "fisier": "app/studio/_components/codevalancheStudioRunDiffInspection.ts",
+      "cauta": "let response: Response",
+      "pune": "void fetch(agentMessageRoutes[\"runs.read\"].path(runId))\n    let response: Response",
+      "comanda": ["node", "scripts/disciplina/cereri-directe.mjs"]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+[package]
+name = "diagnostic-logging-tests"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
+codevalanche-redaction = { path = "../../../desktop/native/rust/codevalanche-redaction" }
+codevalanche-fs-journal = { path = "../../../desktop/native/rust/kernel/codevalanche-fs-journal" }
+serde_json = "1"
+time = "0.3"
+regex = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "diagnostic-log-probe"
+path = "probe.rs"
+
+# Standalone: not a member of any product workspace.
+[workspace]

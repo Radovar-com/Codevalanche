@@ -1,0 +1,11 @@
+{
+  "id": "H22",
+  "label": "CPU / RAM 16",
+  "totalRamBytes": 17179869184,
+  "availableRamBytes": 10737418240,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [],
+  "availableVramBytes": 0,
+  "shared": false,
+  "backend": "cpu"
+}

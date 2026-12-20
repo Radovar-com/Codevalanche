@@ -1,0 +1,11 @@
+{
+  "id": "H30",
+  "label": "CPU RAM pressure: 1 GiB free",
+  "totalRamBytes": 17179869184,
+  "availableRamBytes": 1073741824,
+  "codevalancheRamBytes": 536870912,
+  "gpus": [],
+  "availableVramBytes": 0,
+  "shared": false,
+  "backend": "cpu"
+}

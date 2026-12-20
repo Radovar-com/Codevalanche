@@ -1,0 +1,985 @@
+{
+ "cases": [
+  {
+   "id": "nothing-anywhere",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "asked": false,
+   "card": null,
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": false
+    }
+   ]
+  },
+  {
+   "id": "parent-claude-outside-home",
+   "entries": [
+    {
+     "path": "w/repo/nested",
+     "kind": "dir"
+    },
+    {
+     "path": "w/repo/.claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "w/repo/nested",
+   "home": "h",
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": true
+    }
+   ]
+  },
+  {
+   "id": "own-mcp-json",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "dir"
+    },
+    {
+     "path": "w/repo/.mcp.json",
+     "kind": "file"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": true
+    }
+   ]
+  },
+  {
+   "id": "claude-file-not-folder",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "dir"
+    },
+    {
+     "path": "w/repo/.claude",
+     "kind": "file"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": true
+    }
+   ]
+  },
+  {
+   "id": "dangling-symlink",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "dir"
+    },
+    {
+     "path": "w/repo/.claude",
+     "kind": "symlink",
+     "target": "missing"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": true
+    }
+   ]
+  },
+  {
+   "id": "home-claude-only",
+   "entries": [
+    {
+     "path": "h/source/app",
+     "kind": "dir"
+    },
+    {
+     "path": "h/.claude/projects",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "h/source/app",
+   "home": "h",
+   "asked": false,
+   "card": null,
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": false
+    }
+   ]
+  },
+  {
+   "id": "above-home-mcp",
+   "entries": [
+    {
+     "path": "h/source/app",
+     "kind": "dir"
+    },
+    {
+     "path": ".mcp.json",
+     "kind": "file"
+    },
+    {
+     "path": "h/.mcp.json",
+     "kind": "file"
+    }
+   ],
+   "workspace": "h/source/app",
+   "home": "h",
+   "asked": false,
+   "card": null,
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": false
+    }
+   ]
+  },
+  {
+   "id": "inside-home-project-claude",
+   "entries": [
+    {
+     "path": "h/source/app",
+     "kind": "dir"
+    },
+    {
+     "path": "h/source/.claude",
+     "kind": "dir"
+    },
+    {
+     "path": "h/.claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "h/source/app",
+   "home": "h",
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": true
+    }
+   ]
+  },
+  {
+   "id": "workspace-is-home",
+   "entries": [
+    {
+     "path": "h/.mcp.json",
+     "kind": "file"
+    },
+    {
+     "path": "h/.claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "h",
+   "home": "h",
+   "asked": false,
+   "card": null,
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": false
+    }
+   ]
+  },
+  {
+   "id": "config-dir-excluded",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "dir"
+    },
+    {
+     "path": "w/.claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "configDir": "w/.claude",
+   "asked": false,
+   "card": null,
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": false
+    }
+   ]
+  },
+  {
+   "id": "config-dir-padded",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "dir"
+    },
+    {
+     "path": "w/.claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "configDir": "  w/.claude\t",
+   "asked": false,
+   "card": null,
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": false
+    }
+   ]
+  },
+  {
+   "id": "config-dir-blank",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "dir"
+    },
+    {
+     "path": "w/.claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "configDir": "   ",
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": true
+    }
+   ]
+  },
+  {
+   "id": "config-dir-but-mcp-beside",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "dir"
+    },
+    {
+     "path": "w/.claude",
+     "kind": "dir"
+    },
+    {
+     "path": "w/.mcp.json",
+     "kind": "file"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "configDir": "w/.claude",
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": true
+    }
+   ]
+  },
+  {
+   "id": "config-dir-elsewhere",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "dir"
+    },
+    {
+     "path": "w/repo/.claude",
+     "kind": "dir"
+    },
+    {
+     "path": "c/.claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "configDir": "c/.claude",
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": true
+    }
+   ]
+  },
+  {
+   "id": "unnormalized-workspace",
+   "entries": [
+    {
+     "path": "w/repo/a",
+     "kind": "dir"
+    },
+    {
+     "path": "w/repo/.mcp.json",
+     "kind": "file"
+    }
+   ],
+   "workspace": "w/repo/a/../a/./",
+   "home": "h",
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": true
+    }
+   ]
+  },
+  {
+   "id": "unnormalized-home",
+   "entries": [
+    {
+     "path": "h/source/app",
+     "kind": "dir"
+    },
+    {
+     "path": ".claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "h/source/app",
+   "home": "h/./sub/../",
+   "asked": false,
+   "card": null,
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": false
+    }
+   ]
+  },
+  {
+   "id": "workspace-is-a-file",
+   "entries": [
+    {
+     "path": "w/repo",
+     "kind": "file"
+    },
+    {
+     "path": "w/.claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "asked": false,
+   "card": null,
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": false
+    }
+   ]
+  },
+  {
+   "id": "abort-after-answer",
+   "entries": [
+    {
+     "path": "w/repo/.claude",
+     "kind": "dir"
+    }
+   ],
+   "workspace": "w/repo",
+   "home": "h",
+   "abortAfterAnswer": true,
+   "asked": true,
+   "card": {
+    "requestId": "claude_repository_trust_<uuid>",
+    "questions": [
+     {
+      "id": "repositoryTrust",
+      "header": "Folder trust",
+      "multiSelect": false,
+      "allowOther": false,
+      "prompt": "Trust this folder's Claude configuration for this run? Project and parent-folder settings can run hooks, start MCP servers and pre-approve tools. Choose Ignore to run without repository settings or hooks.",
+      "options": [
+       {
+        "id": "ignore",
+        "label": "Ignore repository settings"
+       },
+       {
+        "id": "trust",
+        "label": "Trust folder for this run"
+       }
+      ]
+     }
+    ]
+   },
+   "runs": [
+    {
+     "answer": [],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust",
+      "ignore"
+     ],
+     "trusted": false
+    },
+    {
+     "answer": [
+      "trust"
+     ],
+     "trusted": false
+    }
+   ]
+  }
+ ]
+}

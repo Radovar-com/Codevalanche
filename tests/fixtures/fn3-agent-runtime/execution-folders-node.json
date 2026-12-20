@@ -1,0 +1,469 @@
+{
+ "otherId": "<other>",
+ "cases": [
+  {
+   "name": "new-folder-registers-a-workspace",
+   "folders": [
+    "<root>/extra one"
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": true,
+    "workspaceRoot": "<root>/primary",
+    "additionalFolderPaths": [
+     "<root>/extra one"
+    ]
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "same-folder-again-restores-it",
+   "folders": [
+    " <root>/extra one/ ",
+    "<root>/extra one"
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": true,
+    "workspaceRoot": "<root>/primary",
+    "additionalFolderPaths": [
+     "<root>/extra one"
+    ]
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "registered-folder",
+   "folders": [
+    "<root>/other"
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": true,
+    "workspaceRoot": "<root>/primary",
+    "additionalFolderPaths": [
+     "<root>/other"
+    ]
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "primary-is-dropped",
+   "folders": [
+    "<root>/primary/",
+    "<root>/primary"
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": true,
+    "workspaceRoot": "<root>/primary",
+    "additionalFolderPaths": []
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "symlink-resolves-to-its-target",
+   "folders": [
+    "<root>/link"
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": true,
+    "workspaceRoot": "<root>/primary",
+    "additionalFolderPaths": [
+     "<root>/target"
+    ]
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "target",
+     "rootDir": "<root>/target",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "two-folders-keep-their-order",
+   "folders": [
+    "<root>/other",
+    "<root>/extra one"
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": true,
+    "workspaceRoot": "<root>/primary",
+    "additionalFolderPaths": [
+     "<root>/other",
+     "<root>/extra one"
+    ]
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "target",
+     "rootDir": "<root>/target",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "blank-entries-skipped",
+   "folders": [
+    "  ",
+    ""
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": true,
+    "workspaceRoot": "<root>/primary",
+    "additionalFolderPaths": []
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "target",
+     "rootDir": "<root>/target",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "relative-refused",
+   "folders": [
+    "relative/x"
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": false,
+    "message": "An execution folder must be an absolute directory."
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "target",
+     "rootDir": "<root>/target",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "missing-refused",
+   "folders": [
+    "<root>/missing"
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": false,
+    "message": "ENOENT"
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "target",
+     "rootDir": "<root>/target",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "file-refused",
+   "folders": [
+    "<root>/afile"
+   ],
+   "conversationId": "<conversation>",
+   "result": {
+    "ok": false,
+    "message": "An execution folder must exist."
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "target",
+     "rootDir": "<root>/target",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "unknown-conversation-refused",
+   "folders": [
+    "<root>/other"
+   ],
+   "conversationId": "conv_missing",
+   "result": {
+    "ok": false,
+    "message": "A materialized conversation is required before choosing its execution checkout."
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "target",
+     "rootDir": "<root>/target",
+     "templateId": "general_code_project"
+    }
+   ]
+  },
+  {
+   "name": "bad-conversation-id-refused",
+   "folders": [
+    "<root>/other"
+   ],
+   "conversationId": "bad id",
+   "result": {
+    "ok": false,
+    "message": "A materialized conversation is required before choosing its execution checkout."
+   },
+   "workspaces": [
+    {
+     "name": "extra one",
+     "rootDir": "<root>/extra one",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Other",
+     "rootDir": "<root>/other",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "Primary",
+     "rootDir": "<root>/primary",
+     "templateId": "general_code_project"
+    },
+    {
+     "name": "target",
+     "rootDir": "<root>/target",
+     "templateId": "general_code_project"
+    }
+   ]
+  }
+ ],
+ "keys": [
+  {
+   "value": "C:/Users/x/",
+   "key": "c:\\users\\x"
+  },
+  {
+   "value": "c:\\Users\\X\\\\",
+   "key": "c:\\users\\x"
+  },
+  {
+   "value": "\\\\server\\share/",
+   "key": "\\\\server\\share"
+  },
+  {
+   "value": "/home/x//",
+   "key": "/home/x"
+  },
+  {
+   "value": " /home/x ",
+   "key": "/home/x"
+  },
+  {
+   "value": "/Home/X",
+   "key": "/Home/X"
+  },
+  {
+   "value": "D:",
+   "key": "d:"
+  }
+ ],
+ "normalized": [
+  {
+   "paths": [
+    "/a",
+    "/a/",
+    " /a ",
+    "/b",
+    "",
+    "  "
+   ],
+   "primary": "/b",
+   "result": [
+    "/a"
+   ]
+  },
+  {
+   "paths": [
+    "C:/A",
+    "c:\\a",
+    "C:\\B\\"
+   ],
+   "primary": null,
+   "result": [
+    "C:/A",
+    "C:\\B\\"
+   ]
+  },
+  {
+   "paths": [
+    "/x"
+   ],
+   "result": [
+    "/x"
+   ]
+  }
+ ]
+}

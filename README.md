@@ -1,15 +1,125 @@
-# Codevalanche
+<p align="center">
+  <a href="https://codevalanche.com"><img src="docs/media/readme/banner.webp" alt="Codevalanche: your AI coding agents, in one calm place" width="100%"></a>
+</p>
 
-Codevalanche is a fast, faithful desktop front-end for the AI coding tools you
-already use: Claude Code, Codex, Gemini CLI and local models (llama.cpp). It
-shows what those tools do, in one place: conversations, projects, a browser
-panel, a terminal, voice input, and a phone that works as a remote.
+<p align="center">
+  <a href="https://github.com/Radovar-com/codevalanche-desktop-releases/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Radovar-com/codevalanche-desktop-releases?label=release&color=6cc0cb&labelColor=1a1a16&style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-6cc0cb?labelColor=1a1a16&style=flat-square"></a>
+  <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20Linux-e08a5c?labelColor=1a1a16&style=flat-square">
+  <img alt="17 languages" src="https://img.shields.io/badge/languages-17-7cc79a?labelColor=1a1a16&style=flat-square">
+  <a href="https://github.com/Radovar-com/Codevalanche/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Radovar-com/Codevalanche?color=f2f1ea&labelColor=1a1a16&style=flat-square"></a>
+</p>
 
-- Website and downloads: https://codevalanche.com
-- Releases: [GitHub Releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases)
-- Platforms: Windows 11 and Linux. A macOS port is staged but not shipped.
+<p align="center">
+  <a href="https://codevalanche.com"><b>Website</b></a> ·
+  <a href="https://github.com/Radovar-com/codevalanche-desktop-releases/releases/latest"><b>Download</b></a> ·
+  <a href="docs/BUILDING.md"><b>Build from source</b></a> ·
+  <a href="CONTRIBUTING.md"><b>Contribute</b></a> ·
+  <a href="https://x.com/Codevalanche"><b>Follow on X</b></a>
+</p>
 
-## What is in this repository
+---
+
+**Codevalanche** is a fast, faithful desktop front-end for the AI coding tools you already use: **Claude Code, Codex, Gemini CLI and local models** (llama.cpp). It does not replace your agents. It gives them one calm place to work, shows you exactly what they do, and lets you decide what stays.
+
+Your projects stay where they are on your PC. Your conversations and code go straight from your computer to the AI provider you picked, or never leave it when you use a local model.
+
+<p align="center">
+  <img src="docs/media/readme/workspace.webp" alt="The Codevalanche workspace: a project with three tasks and an agent's finished turn" width="100%">
+</p>
+
+## Download
+
+| Platform | Package | |
+|---|---|---|
+| **Windows 11** (x64) | `Codevalanche-Setup-1.1.87.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.87/Codevalanche-Setup-1.1.87.exe) |
+| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.87-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.87/codevalanche_1.1.87-1_amd64.deb) |
+
+Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.87/SHA256SUMS.txt). The app updates itself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
+
+## What it does
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🧭 Projects with a Coordinator
+Describe the goal once. A Coordinator splits the work, starts one agent per task, runs them in parallel and reports back in plain words. You can write to any agent directly at any time.
+
+</td>
+<td width="50%" valign="top">
+
+<img src="docs/media/readme/coordinator.webp" alt="A Coordinator starting two agents in parallel">
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<img src="docs/media/readme/review-changes.webp" alt="Reviewing an agent's changes as a diff beside the conversation">
+
+</td>
+<td width="50%" valign="top">
+
+### 🔍 Every change, before it stays
+Read each file an agent touched as a diff, right beside the conversation. Stage, discard or undo a whole turn. Branches, history and commits live in the same panel.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### ✋ You approve what runs
+Commands and file edits wait for you, with a clear risk label. Allow once, allow for the session, or deny.
+
+<img src="docs/media/readme/approval.webp" alt="A terminal command waiting for approval">
+
+</td>
+<td width="50%" valign="top">
+
+### 🔑 Every AI account in one place
+Sign in to your agents, add your own keys, keep several accounts per provider and see how much of each plan is left before it resets.
+
+<img src="docs/media/readme/limits.webp" alt="Plan limits with reset times">
+
+</td>
+</tr>
+</table>
+
+**And more:**
+
+- 🎙️ **Talk with your agent.** A natural voice that ships with the app, answers sooner and stops the moment you cut in. Offline dictation for writing.
+- 🖥️ **Local models.** Run models on your own machine with llama.cpp, including models that read images. Nothing leaves your PC.
+- 📄 **Pages.** Agents write living documents you can comment on, tweak and accept change by change, then export as Markdown.
+- 🖱️ **Computer use.** Let an agent operate desktop apps for you, and step aside the moment you move the mouse.
+- 🌐 **Built-in browser and terminal**, side by side with the conversation.
+- 📱 **Your phone as a remote**, over an encrypted relay.
+- 🌍 **17 languages** and four themes, light and dark.
+
+<p align="center">
+  <img src="docs/media/readme/projects.webp" alt="The projects overview" width="100%">
+</p>
+
+## Why open source
+
+Codevalanche sits between you and the agents that work inside your projects. An app in that position should not ask for blind trust. With the code public, every claim we make (what leaves your computer, what the optional reports contain, how approvals work) can be checked against the code that makes it true. Read more in our [privacy notes](PRIVACY.md) and on [radovar.com](https://radovar.com/press/codevalanche-open-source/).
+
+## Build from source
+
+You need Node.js **24.18.1** (pinned in `.node-version`), npm 11.16 and Rust stable (MSVC on Windows; GNU toolchain plus the Tauri packages on Linux).
+
+```bash
+npm ci
+npm run dev                          # development server
+npm run desktop:tauri:build:windows  # Windows installer (unsigned)
+npm run desktop:tauri:build:linux    # Linux packages
+npm run verifica:schimbarea          # tests affected by your change
+```
+
+Full instructions, including the voice and dictation inputs and keeping personal paths out of a build, are in [**docs/BUILDING.md**](docs/BUILDING.md).
+
+<details>
+<summary><b>What is in this repository</b></summary>
 
 This source distribution includes the desktop client, test suites, local
 development infrastructure and selected service components. The hosted
@@ -33,94 +143,20 @@ test services and credentials. See [network behavior](PRIVACY.md).
 
 The internal route study and its private Rust prototype are omitted. The standalone study scripts require separately supplied benchmark inputs. Phone bridge tests use the current Rust workspace.
 
-## Build from source
-
-On Windows, use a short checkout path or enable long paths in Git for this checkout.
-
-Requirements: Node.js **24.18.1** (pinned in `.node-version`), npm 11.16,
-Rust stable with the MSVC toolchain on Windows (or the GNU toolchain plus the
-Tauri Linux packages on Linux).
-
-```
-npm ci
-npm run dev                          # development server
-npm run build                        # production Next.js build
-npm run desktop:tauri:build:windows  # Windows installer (unsigned)
-npm run desktop:tauri:build:linux    # Linux packages
-npm run verifica:schimbarea          # tests affected by your change
-```
-
-Rust tests: `cargo test --locked` inside `desktop/src-tauri/` and
-`desktop/native/rust/`.
-
-### Windows voice inputs and local full build
-
-Use a clean checkout in a short, neutral path. Some generated JavaScript can
-embed the checkout location. To keep personal directories out of Rust diagnostics
-in the Windows x64 binaries, set the following in a fresh PowerShell session.
-Adjust the path map for custom Cargo homes. Check the resulting files before
-sharing a build.
-
-```powershell
-$env:RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$env:USERPROFILE=C:\build-user"
-```
-
-The large voice inputs are separate from this source snapshot. Prepare the
-Supertonic bundle with [the bundle builder](scripts/voice/make-natural-voice-bundle.py).
-Set `CODEVALANCHE_NATURAL_VOICE_BUNDLE_SOURCE` to the verified
-`supertonic-3-fp16-2` directory. Observe the model license in the notices.
-
-For offline dictation, use [whisper.cpp v1.9.2](https://github.com/ggml-org/whisper.cpp/tree/306c88f4d1286aec1bf96e544632897886af5501).
-From an x64 MSVC developer shell with Ninja and Vulkan SDK 1.4.363.0, use a
-new directory containing the pinned checkout named `source`. The reference
-build used MSVC 19.44.35228.0 and the following PowerShell commands.
-
-```powershell
-$root = (Get-Location).Path
-$env:CL = "/experimental:deterministic /pathmap:$($root.Replace('\','/'))=src /pathmap:$root=src /Brepro"
-$env:LINK = "/Brepro"
-cmake -S source -B clean -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON `
-  -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_VULKAN=ON `
-  -DWHISPER_SDL2=OFF -DWHISPER_CURL=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=ON `
-  -DFETCHCONTENT_FULLY_DISCONNECTED=ON
-cmake --build clean --parallel 2 --target whisper-server ggml-vulkan
-Rename-Item -LiteralPath clean/bin/ggml-vulkan.dll -NewName whisper-gpu-vulkan.dll
-$env:CODEVALANCHE_WHISPER_SERVER_VENDOR_DIR = (Resolve-Path clean/bin).Path
-Remove-Item Env:CL, Env:LINK
-```
-
-The [acquisition script](scripts/fetch-whisper-server-binary.mjs) checks all
-14 files. A local ZIP supplied through `CODEVALANCHE_WHISPER_SERVER_VENDOR_ZIP`
-must also match the archive hash. Toolchain differences may change the hashes.
-Investigate differences before using a new build. The full Windows profile
-can then be built from the project root with
-`node scripts/build-codevalanche-desktop-tauri-windows.mjs --payload full`.
-
-### Optional local tooling
-
-The standard build commands above do not require the following release-lab resources.
-The playlist candidate script takes a PackageCacheRoot pointing to a separately verified native package cache.
-The Windows foundation candidate requires an absolute CODEVALANCHE_CANDIDATE_ROOT on the checkout drive,
-a CARGO_TARGET_DIR set to its _build or _build2 subdirectory, and local build-tools/BASTON.txt and build-tools/BASTON-2.txt slot files.
-It also needs a locally supplied build-tools/guard/run_guarded_build.py process supervisor. These resources are outside the source distribution.
-Interactive Windows probes share the codevalanche-ui-probe.lock file under Local AppData. Use a dedicated test environment.
+</details>
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and
-[SECURITY.md](SECURITY.md) for security reports (never in public issues).
-Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Bug reports, fixes, translations and documentation are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+🔒 Found a security problem? Please report it privately to **security@radovar.com** or through GitHub's [private vulnerability reporting](https://github.com/Radovar-com/Codevalanche/security/advisories/new), never in a public issue. See [SECURITY.md](SECURITY.md).
 
 ## Network access and releases
 
-A configured desktop checks for updates automatically, even if automatic
-downloads are off. See [privacy and optional reporting](PRIVACY.md).
-Local builds are for development. The [code signing policy](CODE_SIGNING_POLICY.md)
-describes the proposed process and [maintainer responsibilities](MAINTAINERS.md).
-This repository's workflows do not sign or publish releases.
+A configured desktop checks for updates automatically, even if automatic downloads are off. Error reports and usage statistics stay off until you turn them on. See [privacy and optional reporting](PRIVACY.md). Local builds are for development; the [code signing policy](CODE_SIGNING_POLICY.md) and [maintainer responsibilities](MAINTAINERS.md) describe how official releases are made. This repository's workflows do not sign or publish releases.
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party
-components keep their own licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-The Codevalanche name and logo are trademarks: [TRADEMARKS.md](TRADEMARKS.md).
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party components keep their own licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The Codevalanche name and logo are trademarks: [TRADEMARKS.md](TRADEMARKS.md).
+
+<p align="center"><sub>Made by <a href="https://radovar.com">Radovar</a>, makers of Codevalanche.</sub></p>

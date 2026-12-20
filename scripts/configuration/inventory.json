@@ -39428,11 +39428,6 @@
           "usage": "CI"
         },
         {
-          "file": "README.md",
-          "line": 47,
-          "usage": "oameni/documentație"
-        },
-        {
           "file": "app/studio/_components/containers/codevalancheStudioUiStateOverrideRunCases.ts",
           "line": 64,
           "usage": "cod"
@@ -39481,6 +39476,11 @@
           "file": "desktop/src-tauri/src/commands/authorities/fixtures/pty-redaction/parity.json",
           "line": 1889,
           "usage": "EXE/build"
+        },
+        {
+          "file": "docs/BUILDING.md",
+          "line": 12,
+          "usage": "oameni/documentație"
         },
         {
           "file": "next.config.mjs",
@@ -39786,7 +39786,7 @@
         },
         {
           "file": "README.md",
-          "line": 46,
+          "line": 113,
           "usage": "oameni/documentație"
         },
         {
@@ -39798,6 +39798,11 @@
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/local_turn_parked_yields_engine.rs",
           "line": 67,
           "usage": "harness/test"
+        },
+        {
+          "file": "docs/BUILDING.md",
+          "line": 11,
+          "usage": "oameni/documentație"
         },
         {
           "file": "lib/desktop/codevalancheDesktopPreviewTools.ts",
@@ -40407,7 +40412,12 @@
         },
         {
           "file": "README.md",
-          "line": 48,
+          "line": 114,
+          "usage": "oameni/documentație"
+        },
+        {
+          "file": "docs/BUILDING.md",
+          "line": 13,
           "usage": "oameni/documentație"
         },
         {
@@ -40438,7 +40448,12 @@
       "references": [
         {
           "file": "README.md",
-          "line": 49,
+          "line": 115,
+          "usage": "oameni/documentație"
+        },
+        {
+          "file": "docs/BUILDING.md",
+          "line": 14,
           "usage": "oameni/documentație"
         }
       ]
@@ -40786,7 +40801,7 @@
         },
         {
           "file": "README.md",
-          "line": 50,
+          "line": 116,
           "usage": "oameni/documentație"
         },
         {
@@ -40963,6 +40978,11 @@
           "file": "desktop/src-tauri/README.md",
           "line": 10,
           "usage": "EXE/build"
+        },
+        {
+          "file": "docs/BUILDING.md",
+          "line": 15,
+          "usage": "oameni/documentație"
         },
         {
           "file": "docs/KNOWN-DEFECTS.md",
@@ -42048,7 +42068,7 @@
       "references": [
         {
           "file": "README.md",
-          "line": 32,
+          "line": 142,
           "usage": "oameni/documentație"
         },
         {
@@ -44259,7 +44279,7 @@
       "references": [
         {
           "file": "README.md",
-          "line": 32,
+          "line": 142,
           "usage": "oameni/documentație"
         },
         {
@@ -46411,7 +46431,7 @@
       "references": [
         {
           "file": "README.md",
-          "line": 32,
+          "line": 142,
           "usage": "oameni/documentație"
         },
         {
@@ -56518,7 +56538,7 @@
       "references": [
         {
           "file": "README.md",
-          "line": 32,
+          "line": 142,
           "usage": "oameni/documentație"
         },
         {
@@ -59874,11 +59894,6 @@
           "usage": "CI"
         },
         {
-          "file": "README.md",
-          "line": 97,
-          "usage": "oameni/documentație"
-        },
-        {
           "file": "desktop/native/rust/codevalanche-account-credential-authority/README.md",
           "line": 7,
           "usage": "oameni/documentație"
@@ -59942,6 +59957,11 @@
           "file": "desktop/src-tauri/src/commands/authorities/pinned_satellites.rs",
           "line": 15,
           "usage": "EXE/build"
+        },
+        {
+          "file": "docs/BUILDING.md",
+          "line": 62,
+          "usage": "oameni/documentație"
         },
         {
           "file": "lib/desktop/codevalancheDesktopMvpReadiness.ts",
@@ -60504,7 +60524,7 @@
       "references": [
         {
           "file": "README.md",
-          "line": 32,
+          "line": 142,
           "usage": "oameni/documentație"
         },
         {
@@ -68844,8 +68864,8 @@
       "file": "scripts/fetch-whisper-server-binary.mjs",
       "references": [
         {
-          "file": "README.md",
-          "line": 92,
+          "file": "docs/BUILDING.md",
+          "line": 57,
           "usage": "oameni/documentație"
         },
         {
@@ -70442,7 +70462,7 @@
       "references": [
         {
           "file": "README.md",
-          "line": 32,
+          "line": 142,
           "usage": "oameni/documentație"
         },
         {
@@ -76297,7 +76317,7 @@
       "references": [
         {
           "file": "README.md",
-          "line": 32,
+          "line": 142,
           "usage": "oameni/documentație"
         },
         {

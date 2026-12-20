@@ -49,7 +49,14 @@ async function open(route) {
   const response = await page.goto(`${origin}${route}`, { waitUntil: 'domcontentloaded' })
   assert.equal(response.status(), 200)
   const editor = page.locator('textarea[data-codevalanche-keyboard-surface="composer"]')
-  await editor.fill('Bundle benchmark typing probe', { timeout: 60_000 })
+  try {
+    await editor.fill('Bundle benchmark typing probe', { timeout: 60_000 })
+  } catch (error) {
+    // Say what the page showed instead of the composer, so a failed run explains itself.
+    const shown = await page.evaluate(() => ({ url: location.href, text: document.body?.innerText.slice(0, 1500) ?? '' }))
+    console.error('Studio page without a usable composer:', JSON.stringify({ ...shown, pageErrors: errors }, null, 1))
+    throw error
+  }
   assert.equal(await editor.inputValue(), 'Bundle benchmark typing probe')
   const typingMs = await page.evaluate(() => performance.now())
   await editor.fill('')

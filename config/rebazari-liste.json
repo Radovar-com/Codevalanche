@@ -55,6 +55,39 @@
     "arhitectura",
     "canale-agent"
    ]
+  },
+  {
+   "revizie": "fae9b89ff6c027ea6b77a3edb066949e5f96e974",
+   "versiune": "1.1.87 (sursa publică, liste pornite din nou)",
+   "motiv": "Commitul în care listele au fost scrise din nou după sursa publicată. Reperele fixe din istoricul privat trimit aici; de aici înainte listele pot doar să scadă.",
+   "liste": [
+    "catch-gol",
+    "once-lock",
+    "default-compunere",
+    "unsafe-safety",
+    "rust-fara-panica",
+    "asteptari-fixe",
+    "polling",
+    "scrieri-directe",
+    "constructoare-rust",
+    "porniri-shell",
+    "legi",
+    "stari-react",
+    "knip",
+    "configurare",
+    "contracte",
+    "relay-node",
+    "taskuri-preview",
+    "taskuri-preview-proxy",
+    "taskuri-preview-spatiu",
+    "serde-disc",
+    "texte-rust",
+    "coduri-eroare",
+    "organizare",
+    "tokenuri",
+    "arhitectura",
+    "canale-agent"
+   ]
   }
  ]
 }

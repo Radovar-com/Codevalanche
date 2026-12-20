@@ -3,3 +3,9 @@ contact_links:
   - name: Security vulnerability
     url: https://github.com/Radovar-com/Codevalanche/security/advisories/new
     about: Report security problems privately, never in a public issue.
+  - name: Questions and ideas
+    url: https://github.com/Radovar-com/Codevalanche/discussions
+    about: Ask a question or share an idea with the community.
+  - name: Product guide
+    url: https://codevalanche.com/docs/
+    about: How to use Codevalanche.

@@ -68,7 +68,13 @@ export function bazaRebazata(repo, baza, gard) {
   if (!baza || /^0+$/u.test(baza)) return false
   let revizie
   try { revizie = execFileSync('git', ['rev-parse', '--verify', '--end-of-options', `${baza}^{commit}`], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { return false }
-  return intrari(repo).some(r => r.revizie === revizie && Array.isArray(r.liste) && r.liste.includes(gard))
+  if (intrari(repo).some(r => r.revizie === revizie && Array.isArray(r.liste) && r.liste.includes(gard))) return true
+  // A base older than the public restart of the lists does not judge them: they started again after it.
+  if (!pornireDinNouPermisa(repo, gard)) return false
+  const reper = reperDinDepozit(repo, '0'.repeat(40))
+  if (!/^[a-f0-9]{40}$/u.test(reper) || reper === revizie) return false
+  const r = spawnSync('git', ['merge-base', '--is-ancestor', revizie, reper], { cwd: repo, encoding: 'utf8' })
+  return r.status === 0
 }
 
 /** Cheia unui avertisment: fără numere de rând și fără cifre care se mișcă la fiecare editare. */
@@ -223,6 +229,14 @@ export function reperDinDepozit(repo, rev) {
   return ales
 }
 
+/** The public rebase, when that commit is the one that wrote the list again; otherwise the list keeps its whole history. */
+function reperCareScrieLista(repo, cale) {
+  const reper = reperDinDepozit(repo, '0'.repeat(40))
+  if (!/^[a-f0-9]{40}$/u.test(reper) || /^0+$/u.test(reper)) return undefined
+  const atinse = spawnSync('git', ['diff-tree', '--no-commit-id', '--name-only', '-r', '--root', reper, '--', cale], { cwd: repo, encoding: 'utf8' })
+  return atinse.status === 0 && atinse.stdout.trim() ? reper : undefined
+}
+
 export function verificaIstoriculListei({ repo, cale, lista, baza, initiala: reper, limite, reperInitialPentruBaza = false }) {
   const initiala = reper === undefined ? undefined : reperDinDepozit(repo, reper)
   const git = (argv, input) => execFileSync('git', ['--no-replace-objects', '--no-lazy-fetch', ...argv],
@@ -339,7 +353,7 @@ async function main(argv) {
   // Lists with no fixed anchor read their whole history; in the public repository that history starts again
   // at the newest registered rebase that names the list.
   const initiala = gard === 'configurare' ? INITIALA_CONFIGURARE : gard === 'contracte' ? INITIALA_CONTRACTE
-    : pornireDinNouPermisa(repo, gard) ? reperDinDepozit(repo, '0'.repeat(40)) : undefined
+    : pornireDinNouPermisa(repo, gard) ? reperCareScrieLista(repo, `scripts/disciplina/garduri/${gard}.json`) : undefined
   if (!lista && initiala) { console.error(`OPRIT: lista gardului „${gard}” cu reper lipsește sau este invalidă.`); return 1 }
   if (!lista && !scrie) { console.error(`OPRIT: gardul „${gard}” nu are listă (${path.relative(repo, fisier)}); scrieți-o o dată cu --scrie.`); return 1 }
   // O listă pornită din nou de la baza comparației nu se judecă față de ea.

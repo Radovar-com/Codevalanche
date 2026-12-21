@@ -25,6 +25,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 150
     steps:
+      # Some test fixtures have paths longer than Windows' default 260 characters.
+      - name: Allow long paths in git
+        run: git config --system core.longpaths true
+
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false

@@ -188,7 +188,7 @@ fn read_dacl_of(path: &Path, kind: Kind) -> Result<Descriptor, AclError> {
         if !sddl.starts_with("D:") {
             return Err(AclError::ReadFailed);
         }
-        Ok(Descriptor::from_system(sddl))
+        Ok(Descriptor { dacl: expand_domain_aliases(&sddl) })
     }
 }
 

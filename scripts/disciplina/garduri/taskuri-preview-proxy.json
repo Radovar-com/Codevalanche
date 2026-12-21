@@ -1,8 +1,8 @@
 {
  "schema": "codevalanche.disciplina-taskuri-preview-proxy@1",
- "revizieInitiala": "9aa8b95015602c8ebc970aa26dd6140163b246a2",
+ "revizieInitiala": "e65b25110b44da4cba78317262b752216a9bf334",
  "apeluri": {
-  "desktop/native/rust/codevalanche-workspace-preview/src/proxy.rs|spawn|2f523a820cfe9f3789d8": 1,
-  "desktop/native/rust/codevalanche-workspace-preview/src/proxy.rs|spawn|3c7a614046627e02b356": 1
+  "desktop/native/rust/codevalanche-workspace-preview/src/proxy.rs|spawn|6963786c67b362f829f4": 1,
+  "desktop/native/rust/codevalanche-workspace-preview/src/proxy.rs|spawn|8d061c710dba941f7f4e": 1
  }
 }

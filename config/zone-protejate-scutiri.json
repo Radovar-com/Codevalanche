@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "aprobare": "Maintainer, 11 dec 2026: aprobare unică, ca istoric, pentru commiturile de mai jos (în firul proiectului, 07:38Z: „da aprob tot”). Maintainer, 12 dec 2026, 19:16 Helsinki, PREDARE-4L (17 perechi pe 16 revizii din 1.1.83.2) · „Da, aprob aceste 17 și înregistrarea lor”.",
+  "aprobare": "Maintainer, 11 dec 2026: aprobare unică, ca istoric, pentru commiturile de mai jos (în firul proiectului, 07:38Z: „da aprob tot”). Maintainer, 12 dec 2026, 19:16 Helsinki, PREDARE-4L (17 perechi pe 16 revizii din 1.1.83.2) · „Da, aprob aceste 17 și înregistrarea lor”. Maintainer, 21 dec 2026, 06:59Z, în firul proiectului: „aprob tot” (schimbările din depozitul public la listele rebazate și la verificarea tokenurilor de design).",
   "commituri": [
     {
       "rev": "ff397a76079ec9f3cb43db97c508cda3f2987251",
@@ -283,6 +283,19 @@
       "rev": "71b029ccd82c2eae1e1cb69f4dfb135a271ad051",
       "zone": [
         "auth-sesiune-csp"
+      ]
+    },
+    {
+      "rev": "fae9b89ff6c027ea6b77a3edb066949e5f96e974",
+      "zone": [
+        "design-tokens",
+        "rebazari-liste"
+      ]
+    },
+    {
+      "rev": "edb36f6ad7444f9c637cb68d470a68beb6abf179",
+      "zone": [
+        "rebazari-liste"
       ]
     }
   ]

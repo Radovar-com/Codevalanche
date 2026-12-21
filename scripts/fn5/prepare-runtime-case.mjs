@@ -7,6 +7,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { recordRuntimeUnitArtifact } from './runtime-artifact.mjs'
+import { getEnvironment } from '../../lib/config/environment.ts'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 

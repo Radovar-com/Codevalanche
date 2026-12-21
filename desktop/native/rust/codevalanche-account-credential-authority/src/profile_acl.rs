@@ -758,7 +758,10 @@ mod tests {
 
         assert_eq!(
             harden_directory(&scratch.0, "bridge-tls"),
-            Ok(Outcome::Hardened)
+            Ok(Outcome::Hardened),
+            "sid {sid}; descriptor after: {:?}; listing after: {:?}",
+            read_descriptor(&directory),
+            icacls_listing(&directory),
         );
 
         // (a) The operator's own view: no sandbox entry, nothing inherited.

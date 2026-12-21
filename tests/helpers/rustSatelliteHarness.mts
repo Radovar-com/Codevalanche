@@ -957,6 +957,15 @@ function normalizeCargoBuildPolicy(satellite: RustSatellite): NormalizedCargoBui
       allFeatures = true
       continue
     }
+    if (argument === "--bin") {
+      // Selects one binary of the package; it does not widen the package scope or its features.
+      const value = args[index + 1]
+      if (!value || String(value).startsWith("-")) {
+        fail(`${satellite.id}: cargoBuildArgs ${argument} is missing its binary name.`)
+      }
+      index += 1
+      continue
+    }
     fail(`${satellite.id}: unsupported cargoBuildArgs argument ${JSON.stringify(argument)}.`)
   }
   if (packageScopes.length > 1) {

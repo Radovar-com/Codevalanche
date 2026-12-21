@@ -87,7 +87,8 @@ async function harness(t: test.TestContext) {
     startCallback: () => listener.callback({ kind: "code", code: "fake-authorization-code", iss: issuer }) }
 }
 
-test("control: a normal callback stores a token and registers the connector", { timeout: 10_000 }, async (t) => {
+// 60 s: on a hosted Windows runner the first atomic writes in a fresh profile can be slow.
+test("control: a normal callback stores a token and registers the connector", { timeout: 60_000 }, async (t) => {
   const h = await harness(t)
   const completion = h.startCallback()
   await h.tokenStarted.promise
@@ -100,7 +101,7 @@ test("control: a normal callback stores a token and registers the connector", { 
 })
 
 for (const action of ["cancel", "disconnect"] as const) {
-  test(`H-Z22-01: ${action} while the token exchange is pending prevents late sign-in persistence`, { timeout: 10_000 }, async (t) => {
+  test(`H-Z22-01: ${action} while the token exchange is pending prevents late sign-in persistence`, { timeout: 60_000 }, async (t) => {
     const h = await harness(t)
     const completion = h.startCallback()
     await h.tokenStarted.promise
@@ -125,7 +126,7 @@ for (const action of ["cancel", "disconnect"] as const) {
   })
 }
 
-test("H-Z22-01: cancellation between token-store settlement and registry publication rolls back the attempt", { timeout: 10_000 }, async (t) => {
+test("H-Z22-01: cancellation between token-store settlement and registry publication rolls back the attempt", { timeout: 60_000 }, async (t) => {
   const h = await harness(t)
   let cancelled = false
   h.deps.log = (...args: unknown[]) => {

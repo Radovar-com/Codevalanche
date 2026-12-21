@@ -22,6 +22,13 @@ async function open(route) {
   await context.addCookies([{ name: 'codevalanche_session', url: origin, httpOnly: true, sameSite: 'Lax',
     value: `${payload}.${crypto.createHmac('sha256', secret).update(payload).digest('base64url')}` }])
   const page = await context.newPage()
+  // The desktop shell (Rust) answers the session read; `next start` alone has no such route. The benchmark
+  // measures the Studio bundle, so it answers that one read with the local session it signed above.
+  await page.route('**/api/codevalanche/auth/session', route => route.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, session: { tenantId: claims.tenantId, userId: claims.userId, displayName: claims.displayName,
+      email: claims.email, avatarUrl: null, authProvider: claims.provider, identitySource: claims.source,
+      entitlementsSource: claims.source, sourceVersion: null, globalRoles: [], projectRoles: {}, apps: [],
+      requestId: 'studio-bundle', identityAdapter: 'desktop-cookie', enterpriseRequired: false } }) }))
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const chunks = new Map()
@@ -49,7 +56,14 @@ async function open(route) {
   const response = await page.goto(`${origin}${route}`, { waitUntil: 'domcontentloaded' })
   assert.equal(response.status(), 200)
   const editor = page.locator('textarea[data-codevalanche-keyboard-surface="composer"]')
-  await editor.fill('Bundle benchmark typing probe', { timeout: 60_000 })
+  try {
+    await editor.fill('Bundle benchmark typing probe', { timeout: 60_000 })
+  } catch (error) {
+    // Say what the page showed instead of the composer, so a failed run explains itself.
+    const shown = await page.evaluate(() => ({ url: location.href, text: document.body?.innerText.slice(0, 1500) ?? '' }))
+    console.error('Studio page without a usable composer:', JSON.stringify({ ...shown, pageErrors: errors }, null, 1))
+    throw error
+  }
   assert.equal(await editor.inputValue(), 'Bundle benchmark typing probe')
   const typingMs = await page.evaluate(() => performance.now())
   await editor.fill('')

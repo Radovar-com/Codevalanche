@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { execFileSync, spawnSync } from "node:child_process"
+import { spawnSync } from "node:child_process"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { createHash } from "node:crypto"
 import test from "node:test"
@@ -12,18 +12,20 @@ import * as validators from "../generated/companionValidators.js"
 import { buildCompanionArtifacts, writeOrCheckCompanionArtifacts } from "../../../scripts/generate-companion-contracts.mjs"
 
 const root = fileURLToPath(new URL("../../..", import.meta.url))
-const producerCommit = "540b077c1b56abb9fd55bb1187d50321d75e7593"
+const producerCommit = "540b077c1b56abb9fd55bb1187d50321d75e7593" // the producer fixture below was taken from this commit
 const scratch = mkdtempSync(path.join(tmpdir(), "companion-s1-p3-"))
 test.after(() => rmSync(scratch, { recursive: true, force: true }))
 // Load the actual announced TS producer/readers with their real portable dependencies.
 const relative = "lib/agent/codevalancheAgentRunEventsPage.ts"
-const source = execFileSync("git", ["show", `${producerCommit}:${relative}`], { cwd: root, encoding: "utf8" })
+// The public repository has no private history: the producer as it was at that commit ships as a fixture.
+const legacy = name => readFileSync(new URL(`./fixtures/legacy/${name}`, import.meta.url), "utf8")
+const source = legacy("codevalancheAgentRunEventsPage.540b077c.ts.txt")
 const emitted = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
   .replace(/from "\.\/([^"]+)"/g, (_, dependency) => `from ${JSON.stringify(pathToFileURL(path.join(root, "lib/agent", dependency)).href)}`)
 const producerFile = path.join(scratch, "producer.mjs")
 writeFileSync(producerFile, emitted)
 const producer = await import(pathToFileURL(producerFile))
-const detailSource = execFileSync("git", ["show", `${producerCommit}:app/api/codevalanche-desktop/agent/runs/_runEventDetail.ts`], { cwd: root, encoding: "utf8" })
+const detailSource = legacy("_runEventDetail.540b077c.ts.txt")
 const detailEmitted = ts.transpileModule(detailSource, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
   .replace(/from "[^"]*codevalancheAgentPlatformKernel\.ts"/g, `from ${JSON.stringify(pathToFileURL(path.join(root, "lib/agent/codevalancheAgentEventLogValidation.ts")).href)}`)
   .replace(/from "[^"]*codevalancheAgentRunEventsPage\.ts"/g, `from ${JSON.stringify(pathToFileURL(producerFile).href)}`)
@@ -114,7 +116,7 @@ test("S1 P3 capability advertisement derives once and decoding retains future ve
   const old = { workspaces: [] }
   const current = { ...old, companionProtocol: advertised }
   // Four source compatibility cells: old readers ignore the additive field; new readers accept absence.
-  const oldSchema = JSON.parse(execFileSync("git", ["show", "1c1c6756ba6de06b383058a4a6cbc2f5b2a58394:desktop/bridge/companionProtocol.schema.json"], { cwd: root, encoding: "utf8" }))
+  const oldSchema = JSON.parse(legacy("companionProtocol.schema.1c1c6756.json"))
   assert.equal(oldSchema.$defs.CompanionOptionsResponse.properties.companionProtocol, undefined)
   const oldDecoder = new Ajv({ strict: false }).compile({ ...oldSchema, $ref: "#/$defs/CompanionOptionsResponse" })
   for (const [client, decode] of [["old", oldDecoder], ["new", validators.validateCompanionOptionsResponse]]) {

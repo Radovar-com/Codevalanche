@@ -1,4 +1,5 @@
 {
-  "initialJsBytes": 4238190,
-  "measurement": "Uncompressed unique JavaScript response bodies through five seconds after usable composer; cold Chromium context; 400 persisted messages."
+  "initialJsBytes": 7108624,
+  "measurement": "Uncompressed unique JavaScript response bodies through five seconds after usable composer; cold Chromium context; 400 persisted messages.",
+  "baseline": "Maintainer, 21 Dec 2026 (\"da aprob tot\"): the 1.1.87 public source measures 7,108,624 bytes on GitHub's runner; that becomes the ceiling so it cannot grow, and shrinking it back toward 4,238,190 is separate work."
 }

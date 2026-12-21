@@ -96,7 +96,10 @@ function main(argv) {
   const mostenire = linii(git(['log', '--reverse', '--first-parent', '--full-history', '--diff-merges=first-parent',
     '--diff-filter=A', '--format=%H', 'HEAD', '--', POLITICA]))[0]
   if (!mostenire) throw new Error('commitul care pornește politica zonelor lipsește')
-  const baza = git(['rev-parse', mostenire + '^1']).trim()
+  // In the public repository the policy arrives with the root commit (the initial source release), which has no
+  // parent: that commit is the starting state, and only the commits after it are judged.
+  const parinteMostenire = git(['rev-list', '--parents', '-n', '1', mostenire]).trim().split(' ')[1]
+  const baza = parinteMostenire ?? mostenire
   const revizii = linii(git(['rev-list', '--parents', '--reverse', '--topo-order', baza + '..HEAD']))
     .map(linie => linie.split(' '))
   const bloburi = bloburiPolitica(git, ['HEAD', mostenire, ...revizii.flat()])

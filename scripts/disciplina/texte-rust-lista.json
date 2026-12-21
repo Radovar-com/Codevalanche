@@ -166,7 +166,6 @@
    "Use the native runtime compatibility defaults",
    "ZCode accepted this prompt and then refused to start a turn for it.",
    "ZCode accepted this prompt but never started a turn for it.",
-   "ZCode asked a question without wording it.",
    "ZCode asked to leave plan mode and start making changes.",
    "ZCode closed this session before the turn finished.",
    "ZCode could not confirm cleanup of this task's owned process tree.",
@@ -176,6 +175,9 @@
    "ZCode stopped this turn at its budget limit before finishing the work.",
    "ZCode stopped this turn at its maximum number of steps before finishing the work.",
    "ZCode stopped this turn at its maximum number of tool calls before finishing the work."
+  ],
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/zcode/interactions.rs": [
+   "ZCode asked a question without wording it."
   ],
   "desktop/native/rust/codevalanche-agent-runtime/src/http/input.rs": [
    "Unknown native Agent input schema."
@@ -219,6 +221,7 @@
    "Chat attachment index could not be parsed.",
    "Chat attachment index could not be parsed.",
    "Chat attachment index workspace mismatch.",
+   "Chat attachment was not found.",
    "Native attachment resolution requires a run id.",
    "Studio chat attachments support PNG, JPEG, WebP, SVG, PDF, DOCX, TXT, JSON, and Markdown files.",
    "Workspace path is not allowed.",
@@ -483,7 +486,6 @@
    "The run was cancelled before this tool started."
   ],
   "desktop/native/rust/codevalanche-agent-runtime/src/sse/pump.rs": [
-   "Invalid native stream cursor.",
    "Invalid native stream cursor."
   ],
   "desktop/native/rust/codevalanche-agent-runtime/src/steps/state.rs": [
@@ -543,6 +545,8 @@
   "desktop/native/rust/codevalanche-agent-runtime/src/workspace/turns.rs": [
    "Files changed since this turn.",
    "The files could not be restored yet.",
+   "Turn journal is unavailable.",
+   "Turn journal is unavailable.",
    "Turn journal is unavailable.",
    "Turn journal is unavailable.",
    "Turn journal is unavailable.",
@@ -667,7 +671,6 @@
    "The current model is in use.",
    "The discovered artifact coordinates are incomplete.",
    "The discovered model register could not be saved.",
-   "The discovered model register could not be saved.",
    "The discovered model register has an unsupported format.",
    "The discovered model register is unreadable.",
    "The download job owner is busy.",
@@ -703,7 +706,6 @@
    "The GGUF file path must be absolute.",
    "The model catalog is unreadable.",
    "The model folder could not be opened.",
-   "The model folder could not be opened.",
    "The model store contains a redirected or linked path.",
    "The model store path is redirected.",
    "The model store path is unavailable.",
@@ -711,7 +713,6 @@
    "Unsupported Local AI action."
   ],
   "desktop/native/rust/codevalanche-ai-connections/src/local_ai/runtime_packs.rs": [
-   "Another runtime-pack operation is in progress.",
    "Another runtime-pack operation is in progress.",
    "Codex is in use; the runtime was not changed.",
    "Runtime pack revisions are monotonic; the current runtime was preserved.",
@@ -724,7 +725,6 @@
    "The existing runtime activation has an unsupported revision.",
    "The packaged runtime metadata or desktop state root is unavailable.",
    "The runtime pack could not be activated.",
-   "The runtime pack could not be downloaded and activated.",
    "The runtime pack could not be downloaded and activated.",
    "This runtime pack is not approved for on-demand installation."
   ],
@@ -914,6 +914,9 @@
   "desktop/native/rust/codevalanche-claude-adapter/src/transport.rs": [
    "The harness reported a transport error with no detail."
   ],
+  "desktop/native/rust/codevalanche-claude-permission-bridge/src/host.rs": [
+   "Page arguments must be an object."
+  ],
   "desktop/native/rust/codevalanche-claude-permission-bridge/src/lib.rs": [
    "Ambiguous HTTP response trailer",
    "Ambiguous or invalid HTTP response framing",
@@ -1076,10 +1079,6 @@
    "Invalid conversation page cursor.",
    "Invalid conversation page cursor.",
    "Invalid conversation page cursor.",
-   "Invalid conversation page cursor.",
-   "Invalid conversation page cursor.",
-   "Invalid conversation page cursor.",
-   "Invalid conversation page limit.",
    "Invalid conversation page limit.",
    "Invalid conversation page limit.",
    "Invalid conversation search request.",
@@ -1383,11 +1382,6 @@
    "The repository contains characters that are not valid in a GitHub owner or repository name.",
    "The target directory must be a single safe path segment."
   ],
-  "desktop/native/rust/codevalanche-github/src/watch.rs": [
-   "Find the cause of each failure, fix it, run the same checks locally where possible, commit and push to the same branch.",
-   "Instructions from the user for this fix (follow these exactly):",
-   "Report every change and every blocker you could not resolve."
-  ],
   "desktop/native/rust/codevalanche-missions/src/approvals.rs": [
    "A result is succeeded, failed or unknown.",
    "An approval belongs to one run.",
@@ -1413,7 +1407,10 @@
    "Give wrong (the exact words from your earlier message) and correction (what is true now)."
   ],
   "desktop/native/rust/codevalanche-missions/src/cross.rs": [
-   "The verifier could not be started."
+   "Cannot confirm this agent's access.",
+   "Give agent (the id of the agent whose result is checked) and model (another model than its own).",
+   "The verifier could not be started.",
+   "This call already started another agent."
   ],
   "desktop/native/rust/codevalanche-missions/src/decisions.rs": [
    "Another request took this one's place.",
@@ -1428,6 +1425,7 @@
    "Run a discovered project coordination operation with the arguments specified by its schema."
   ],
   "desktop/native/rust/codevalanche-missions/src/engine.rs": [
+   "Recovery is not complete.",
    "The original run is still awaiting reconciliation.",
    "This card is not in the project any more.",
    "This card was already handled.",
@@ -1490,12 +1488,18 @@
   "desktop/native/rust/codevalanche-missions/src/merge/step0.rs": [
    "The repository's git folder could not be read."
   ],
+  "desktop/native/rust/codevalanche-missions/src/merge/team.rs": [
+   "Verify this member again with the project's test command to check the combined result."
+  ],
   "desktop/native/rust/codevalanche-missions/src/mission_finish.rs": [
    "Reopen the mission to start another turn.",
    "This mission is stopped or archived; there is nothing to finish."
   ],
   "desktop/native/rust/codevalanche-missions/src/owner_notices.rs": [
    "There is no such notice in this project."
+  ],
+  "desktop/native/rust/codevalanche-missions/src/project_commands.rs": [
+   "Review the current project command."
   ],
   "desktop/native/rust/codevalanche-missions/src/questions.rs": [
    "That option is not on the card.",
@@ -1520,6 +1524,9 @@
    "This model cannot run agents right now.",
    "This model does not offer that setting.",
    "This model is not in the current list."
+  ],
+  "desktop/native/rust/codevalanche-missions/src/restore.rs": [
+   "Awaiting an owner turn."
   ],
   "desktop/native/rust/codevalanche-missions/src/result_library.rs": [
    "Give a result ID from the library list.",
@@ -1585,7 +1592,6 @@
    "Give agent (its id).",
    "Give agent (its id).",
    "Give agent (its id).",
-   "Give agent (the id of the agent whose result is checked) and model (another model than its own).",
    "Give agent, title and body for the native agent's draft PR request.",
    "Give agents: a list of agent ids to close.",
    "Give question: what the owner should decide, in one or two sentences.",
@@ -1604,6 +1610,8 @@
   "desktop/native/rust/codevalanche-missions/src/verify.rs": [
    "Say in one sentence what failed, or why you could not check it (note).",
    "The app does not know this project's folder on this PC, so it cannot run the check.",
+   "The project check is no longer available.",
+   "The test folder is outside the team checkout.",
    "This check request was already answered."
   ],
   "desktop/native/rust/codevalanche-missions/src/visits.rs": [
@@ -1611,7 +1619,8 @@
   ],
   "desktop/native/rust/codevalanche-missions/src/wake_batches.rs": [
    "A wake carries at least one event.",
-   "That wake batch is not known."
+   "That wake batch is not known.",
+   "The coordinator has already taken this update."
   ],
   "desktop/native/rust/codevalanche-missions/src/watch.rs": [
    "That is your own conversation; name another conversation of the project."
@@ -1659,6 +1668,34 @@
    "Invalid usage primitive array.",
    "Invalid usage response body.",
    "Invalid usage runtime primitive."
+  ],
+  "desktop/native/rust/codevalanche-phone-bridge/src/push.rs": [
+   "A run is waiting for your answer.",
+   "A run is waiting for your decision.",
+   "The agent completed its run.",
+   "The agent could not finish its run.",
+   "The agent has a question"
+  ],
+  "desktop/native/rust/codevalanche-phone-bridge/src/relay/crypto.rs": [
+   "Codevalanche companion opaque relay v1"
+  ],
+  "desktop/native/rust/codevalanche-phone-bridge/src/relay/stores.rs": [
+   "CREATE TABLE IF NOT EXISTS companionCounters (roomId TEXT NOT NULL,deviceId TEXT NOT NULL,epoch INTEGER NOT NULL,direction TEXT NOT NULL,sequence INTEGER NOT NULL,PRIMARY KEY(roomId,deviceId,epoch,direction))",
+   "CREATE TABLE IF NOT EXISTS relayEpochs(roomId TEXT NOT NULL,deviceId TEXT NOT NULL,kind TEXT NOT NULL,fingerprint TEXT NOT NULL,epoch INTEGER NOT NULL,active INTEGER NOT NULL,PRIMARY KEY(roomId,deviceId))",
+   "Codevalanche companion QR route v1"
+  ],
+  "desktop/native/rust/codevalanche-phone-bridge/src/web_remote/keys.rs": [
+   "Codevalanche web remote proof v1"
+  ],
+  "desktop/native/rust/codevalanche-phone-bridge/src/web_remote/pairing_code.rs": [
+   "Codevalanche web remote commitment v1",
+   "Codevalanche web remote matching code v2"
+  ],
+  "desktop/native/rust/codevalanche-phone-bridge/src/web_remote/service.rs": [
+   "Codevalanche web remote host v1"
+  ],
+  "desktop/native/rust/codevalanche-phone-bridge/src/web_remote/tests_binding.rs": [
+   "Continue the saved task."
   ],
   "desktop/native/rust/codevalanche-projects/src/claude_trust.rs": [
    "Request body is not valid JSON."
@@ -1788,7 +1825,6 @@
    "The original branch name is invalid.",
    "There are no changes to commit.",
    "This Git operation requires its native GitHub or AI owner.",
-   "This action belongs to the project folder, not to the agent's copy.",
    "This branch and the current one share no history.",
    "This repository has no commit yet, so there is no committed state to restore the index to.",
    "This workspace is already a Git repository.",
@@ -1808,7 +1844,8 @@
   ],
   "desktop/native/rust/codevalanche-projects/src/git_validation.rs": [
    "The Git request has a field that is too long or the wrong shape.",
-   "The Git request has a field that is too long."
+   "The Git request has a field that is too long.",
+   "This action belongs to the project folder, not to the agent's copy."
   ],
   "desktop/native/rust/codevalanche-projects/src/git_worktree_source.rs": [
    "Local copy data is missing.",
@@ -1861,6 +1898,78 @@
    "The filesystem reported an implausible capacity.",
    "The filesystem reported an implausible free-space figure."
   ],
+  "desktop/native/rust/codevalanche-projects/src/pages.rs": [
+   "Choose a UTF-8 HTML text file.",
+   "Choose a regular HTML file in the working folder.",
+   "Reopen this project before publishing a page.",
+   "The page body is empty.",
+   "The page check does not describe this document.",
+   "The page exceeds the 2 MiB size limit.",
+   "This page could not be found in this project.",
+   "This project has reached its limit of 200 pages."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_boards.rs": [
+   "Check the board fields.",
+   "Check the board notes and group names.",
+   "Check the board request.",
+   "Check the board title, frames and notes.",
+   "Choose a frame on this board.",
+   "Choose a position for the new frame.",
+   "Choose independent pages, a name and a valid size for each frame.",
+   "Save this frame before duplicating it.",
+   "The board request was already used for another change."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_boards_publish.rs": [
+   "Check the board arguments.",
+   "Choose an independent HTML file, name and dimensions for each frame.",
+   "The board files together exceed 8 MiB."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_boards_store.rs": [
+   "A board batch allows 8 MiB total and must fit the project's page limit.",
+   "Check the content of each board page.",
+   "Choose a title and a nonempty UTF-8 HTML document of up to 2 MiB.",
+   "This project has reached its board limit."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_catalog.rs": [
+   "This conversation still exists."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_draft.rs": [
+   "This page has a different pending edit."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_export.rs": [
+   "The exported page is too large."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_location.rs": [
+   "The page store location already contains other files."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_person.rs": [
+   "Choose a nonempty UTF-8 HTML document.",
+   "Choose an existing page version.",
+   "The request needs its own identifier.",
+   "This version is no longer kept."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_request.rs": [
+   "Choose an HTML file inside the working folder.",
+   "Keep the version summary within 200 characters.",
+   "Page arguments must be text.",
+   "Publication needs a conversation, agent, run and tool call.",
+   "The publication contains an unknown argument.",
+   "This tool call was already used for another publication.",
+   "This turn has reached its limit of six publications.",
+   "Use a title of two to four words, up to 60 characters."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_store.rs": [
+   "The retained version list could not be verified.",
+   "The saved page could not be verified.",
+   "This page opens in a newer version of the app."
+  ],
+  "desktop/native/rust/codevalanche-projects/src/pages_threads.rs": [
+   "The comment request is not valid.",
+   "The comment's place on the page is not valid.",
+   "This page has reached its limit of 500 comment threads.",
+   "This thread has reached its limit of 200 comments.",
+   "Write a comment of at most 4000 characters."
+  ],
   "desktop/native/rust/codevalanche-projects/src/preferences.rs": [
    "Codevalanche Studio preferences belong to a different workspace.",
    "Invalid workspace update request"
@@ -1903,6 +2012,10 @@
    "Attachment file name is required.",
    "Invalid workspace attachment index."
   ],
+  "desktop/native/rust/codevalanche-projects/src/registry_conversation_deletions.rs": [
+   "Invalid archive deletion record.",
+   "Stale workspace deletion record."
+  ],
   "desktop/native/rust/codevalanche-projects/src/registry_creation.rs": [
    "Adopted existing local workspace.",
    "Codevalanche moved workspace recovery found a registry root mismatch.",
@@ -1921,6 +2034,10 @@
   "desktop/native/rust/codevalanche-projects/src/registry_migration.rs": [
    "Legacy external Codevalanche metadata has no workspace manifest."
   ],
+  "desktop/native/rust/codevalanche-projects/src/registry_restored_attachments.rs": [
+   "Chat attachment was not found.",
+   "Chat attachment was not found."
+  ],
   "desktop/native/rust/codevalanche-projects/src/registry_services.rs": [
    "The native Automation service must inspect this project's scheduled work before deletion.",
    "The native Automation service must retire this project's scheduled work before deletion."
@@ -1934,13 +2051,9 @@
    "A selected match no longer addresses the same text; run the search again.",
    "A selected match no longer addresses the same text; run the search again.",
    "Invalid glob pattern list: unbalanced braces or character class.",
-   "Invalid glob pattern list: unbalanced braces or character class.",
    "Invalid search and replace request",
    "Invalid search and replace request",
    "Invalid search and replace request",
-   "Invalid workspace search request",
-   "Invalid workspace search request",
-   "Invalid workspace search request",
    "Invalid workspace search request",
    "Secret, credential, and internal workspace state files cannot be replaced.",
    "Selected matches overlap in this file; narrow the query and search again.",
@@ -1963,8 +2076,7 @@
    "Invalid search and replace request",
    "Invalid search and replace request",
    "Invalid search and replace request",
-   "Invalid selective hunk apply request.",
-   "Invalid workspace search request"
+   "Invalid selective hunk apply request."
   ],
   "desktop/native/rust/codevalanche-projects/src/snapshots.rs": [
    "Checkpoint runtime sources are not available from their native owner.",
@@ -2040,6 +2152,7 @@
    "Invalid Studio UI state update.",
    "Projects route not found.",
    "The conversation draft changed.",
+   "Unreadable draft recovery state.",
    "Unreadable draft recovery state."
   ],
   "desktop/native/rust/codevalanche-projects/src/studio_validation.rs": [
@@ -2220,7 +2333,6 @@
    "Git filter configuration could not be verified.",
    "GitHub request authority changed.",
    "GitHub returned invalid JSON",
-   "GitHub returned invalid JSON",
    "Sign in to GitHub before reading pull requests (gh auth login).",
    "The Git working tree no longer matches this workspace.",
    "The GitHub CLI did not answer within",
@@ -2241,7 +2353,6 @@
    "Pull request watch owner is unavailable.",
    "Pull request watch owner is unavailable.",
    "Pull request watch owner is unavailable.",
-   "Pull request watch owner is unavailable.",
    "The watch belongs to another profile.",
    "The watch profile scope is invalid.",
    "The watch profile scope must be absolute."
@@ -2255,7 +2366,6 @@
   ],
   "desktop/native/rust/codevalanche-workspace-preview/src/lib.rs": [
    "Browser preview start requires a one-time approval.",
-   "Codevalanche workspace root identity changed.",
    "Invalid preview action request",
    "Preview browser-session authority is not available.",
    "Preview human-control authority is not available.",
@@ -2275,6 +2385,7 @@
    "Preview request too large."
   ],
   "desktop/native/rust/codevalanche-workspace-preview/src/registered.rs": [
+   "Codevalanche workspace root identity changed.",
    "The preview project folder is not inside this workspace."
   ],
   "desktop/native/rust/codevalanche-workspace-preview/src/runtime.rs": [
@@ -2282,6 +2393,9 @@
    "Preview dependency installation failed.",
    "Preview did not become reachable within 90 seconds.",
    "Static preview did not become reachable within 10 seconds."
+  ],
+  "desktop/native/rust/codevalanche-workspace-preview/src/runtime/isolation.rs": [
+   "Preview isolation is unavailable."
   ],
   "desktop/native/rust/codevalanche-workspace-publishing/src/lib.rs": [
    "Request body is not valid JSON."
@@ -2342,6 +2456,10 @@
    "The Computer Use application grant store is malformed.",
    "The Computer Use application grant store version is unsupported."
   ],
+  "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/host_errors.rs": [
+   "The Computer Use session is not active.",
+   "The requested application window is no longer available."
+  ],
   "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/input.rs": [
    "Computer Use refuses system-wide or secure-attention shortcuts.",
    "This physical key requires the location-aware input consumer and cleanup ledger."
@@ -2360,11 +2478,9 @@
    "Computer Use requires approval for this application.",
    "Native Computer Use still owns a session or unresolved admission.",
    "The Computer Use application rule does not exist.",
-   "The Computer Use session is not active.",
    "The Computer Use session no longer has an applicable application grant.",
    "The action target does not match the approved session target.",
    "The action was derived from a stale Computer Use observation.",
-   "The requested application window is no longer available.",
    "This Computer Use host already owns an active session."
   ],
   "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/macos.rs": [
@@ -2419,27 +2535,32 @@
    "Computer Use coordinates are outside the observed window.",
    "Computer Use refused input because another window owns the foreground.",
    "Computer Use refuses password input or an unverifiable password state.",
+   "Could not start window capture.",
    "Human input state cannot be verified on the current input desktop.",
    "Input ownership is unavailable.",
    "Input ownership is unavailable.",
    "Native control entropy unavailable.",
    "Native input authority has been withdrawn.",
    "Native input generation was fenced before injection.",
-   "Print Screen captures the whole screen, including windows Computer Use may not see; it is never sent.",
    "The approved Windows application target changed.",
    "The person's held gesture has priority over agent input.",
    "The target keyboard layout changed before input.",
+   "UI Automation current value",
    "UI Automation invoke pattern",
    "UI Automation set value",
    "UI Automation tree walker",
    "UI Automation value pattern",
    "UI Automation window observation",
    "Unsupported native input event.",
+   "Window capture did not complete.",
    "Windows UI Automation has already shut down."
   ],
   "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows_coordinates.rs": [
    "Pointer coordinate exceeds the virtual desktop range.",
    "Windows virtual desktop dimensions are unavailable."
+  ],
+  "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows_gestures.rs": [
+   "Print Screen captures the whole screen, including windows Computer Use may not see; it is never sent."
   ],
   "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows_screenshot.rs": [
    "Computer Use refuses capture of a window marked private.",
@@ -2700,6 +2821,18 @@
   "desktop/src-tauri/src/native_composition/agents_tools_computer.rs": [
    "Computer Use was cancelled before dispatch."
   ],
+  "desktop/src-tauri/src/native_composition/agents_tools_pages.rs": [
+   "Choose a board in this project.",
+   "Choose a page in this project.",
+   "Choose a page in this project.",
+   "Choose a page in this project.",
+   "Choose a positive whole-number version.",
+   "Choose an HTML file in the working folder.",
+   "Page arguments must be an object.",
+   "Set resolve to true or false.",
+   "The page tool received an unknown argument.",
+   "This page tool is unavailable."
+  ],
   "desktop/src-tauri/src/native_composition/agents_tools_peer.rs": [
    "Projects are not running in this app, so there are no steps to tick."
   ],
@@ -2708,12 +2841,23 @@
    "Integers must be within the safe integer range.",
    "Invalid input: expected int, received number"
   ],
+  "desktop/src-tauri/src/native_composition/agents_tools_progressive.rs": [
+   "Inspect automations and runs.",
+   "Inspect windows and interact with desktop apps.",
+   "Interact with the Android simulator.",
+   "Navigate, inspect and control browser tabs.",
+   "Publish, check and discuss project pages and boards.",
+   "Query or change Supabase data.",
+   "Read tasks and coordinate with peers.",
+   "Schedule and cancel reminders and monitors.",
+   "Start, inspect, stop and publish previews."
+  ],
   "desktop/src-tauri/src/native_composition/agents_tools_supabase.rs": [
    "This operation was aborted"
   ],
   "desktop/src-tauri/src/native_composition/fn4_conversation_mutation.rs": [
-   "AI tools' own records of deleted chats removed",
-   "Conversation changed since this retention action was planned: it holds queued prompts."
+   "Conversation changed since this retention action was planned: it holds queued prompts.",
+   "Local provider bindings and verified copies of deleted chats processed"
   ],
   "desktop/src-tauri/src/native_composition/fn4_run_evidence.rs": [
    "The accepted prompt is temporarily unavailable."
@@ -2742,7 +2886,11 @@
    "The checkout receipt could not be saved."
   ],
   "desktop/src-tauri/src/native_composition/missions_ports.rs": [
+   "Cannot confirm verifier access.",
    "The agent's conversation could not be created."
+  ],
+  "desktop/src-tauri/src/native_composition/missions_restore.rs": [
+   "Recovery evidence is unavailable."
   ],
   "desktop/src-tauri/src/native_composition/missions_routines.rs": [
    "The existing automation engine is not available."
@@ -2758,6 +2906,13 @@
    "Native project quiescence is unavailable.",
    "OpenAI transcription works only while an OpenAI model is selected.",
    "The native cloud transcription owner is unavailable."
+  ],
+  "desktop/src-tauri/src/native_composition/page_checker/capture.rs": [
+   "Choose a saved page version and a valid viewport.",
+   "The page could not be captured."
+  ],
+  "desktop/src-tauri/src/native_composition/page_checker/mod.rs": [
+   "The page exceeds the 2 MiB document limit."
   ],
   "desktop/src-tauri/src/native_composition/projects.rs": [
    "This Git operation requires its native GitHub or AI owner."
@@ -2810,6 +2965,17 @@
   ],
   "desktop/src-tauri/src/native_route_extensions/agents.rs": [
    "Browser access to app-private workspace roots is refused."
+  ],
+  "desktop/src-tauri/src/native_route_extensions/artifacts.rs": [
+   "The browser could not open the page.",
+   "The project clock is unavailable."
+  ],
+  "desktop/src-tauri/src/native_route_extensions/artifacts_page_export.rs": [
+   "The page theme could not be verified."
+  ],
+  "desktop/src-tauri/src/native_route_extensions/artifacts_scope.rs": [
+   "The requested artifact scope is invalid.",
+   "This file is no longer available."
   ],
   "desktop/src-tauri/src/native_route_extensions/missions.rs": [
    "Missions are not composed.",

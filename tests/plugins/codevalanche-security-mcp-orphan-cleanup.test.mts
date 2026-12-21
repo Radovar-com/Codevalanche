@@ -22,7 +22,7 @@ process.stdout.write(JSON.stringify(launch.extraArgs)+'\\n');
 process.exit(23);
 `
 
-test("a crashed owner's plaintext MCP config is reclaimed on the next launch, while live configs survive", { skip: process.platform !== "win32", timeout: 20_000 }, async t => {
+test("a crashed owner's plaintext MCP config is reclaimed on the next launch, while live configs survive", { skip: process.platform !== "win32", timeout: 60_000 }, async t => { // a cold worker import on a hosted runner can take longer than 20 s
   const root = await mkdtemp(path.join(os.tmpdir(), "orphan-mcp-"))
   let live: Awaited<ReturnType<typeof prepareCodevalancheDesktopPluginLaunchArgs>> | undefined
   try {

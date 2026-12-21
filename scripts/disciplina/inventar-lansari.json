@@ -24,9 +24,11 @@
   "job-sidecar-node": "Rulează în serverul Node, pornit de aplicație în Job-ul kill-on-close al sidecar-ului: ieșirea sau căderea aplicației îl oprește cu tot ce a pornit.",
   "job-propriu": "Codul își face singur un Job kill-on-close pentru copilul lui.",
   "supravietuieste-intentionat": "Trebuie să trăiască după aplicație (instalatorul, repornirea aplicației, un program sau o adresă deschisă pentru utilizator).",
-  "interactiv-utilizator": "Un program pe care utilizatorul l-a cerut deschis, cu fereastra lui; nu e un proces al unui agent."
+  "interactiv-utilizator": "Un program pe care utilizatorul l-a cerut deschis, cu fereastra lui; nu e un proces al unui agent.",
+  "se-opreste-cu-pipa": "Copilul citește stdin de la aplicație și se oprește singur când țeava se rupe: ieșirea sau căderea aplicației îl încheie."
  },
  "ocoliri": [
+  { "fisier": "desktop/native/rust/codevalanche-conversations/src/voice/media_focus.rs", "apel": "directa", "numar": 1, "categorie": "se-opreste-cu-pipa", "dovada": "desktop/native/rust/codevalanche-conversations/src/voice/media_focus.rs:113" },
   { "fisier": "desktop/native/rust/codevalanche-conversations/src/voice/process.rs", "apel": "directa", "numar": 1, "categorie": "job-propriu", "dovada": "desktop/native/rust/codevalanche-conversations/src/voice/process.rs:642" },
   { "fisier": "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows.rs", "apel": "directa", "numar": 2, "categorie": "supravietuieste-intentionat", "dovada": "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows.rs:885" },
   { "fisier": "desktop/src-tauri/src/commands/authorities/update_handoff_installer_launch.rs", "apel": "spawn_outside_package", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/native/rust/process-supervisor/tests/p34_package_breakaway.rs" },

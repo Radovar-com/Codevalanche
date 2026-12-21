@@ -1,6 +1,6 @@
 {
  "despre": "Cod nefolosit moștenit, văzut de knip. Lista poate doar să scadă.",
- "total": 7376,
+ "total": 7372,
  "numaiInTesteSiScripturi": 1616,
  "priviri": {
   "produs": {
@@ -225,7 +225,7 @@
     "lib/projects/codevalancheProjectsNativeTurnObligations.ts",
     "lib/runtime/codevalancheStageObservations.ts"
    ],
-   "exporturi": 4156,
+   "exporturi": 4154,
    "dependente": 27
   },
   "tot": {
@@ -248,7 +248,7 @@
     "tools/design-review/git-review-fixture.tsx",
     "tools/design-review/navigation-fixture.tsx"
    ],
-   "exporturi": 2845,
+   "exporturi": 2843,
    "dependente": 112
   }
  }

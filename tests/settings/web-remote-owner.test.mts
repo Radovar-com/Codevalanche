@@ -1,33 +1,36 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseWebRemoteOwnerResult } from '../app/studio/_components/codevalancheWebRemoteOwnerClient.ts'
-import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from './_helpers/codevalancheChromiumComponentBundle.mts'
+import { requestCodevalancheWebRemote } from '../../app/studio/_components/codevalancheWebRemoteOwnerClient.ts'
+import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from '../_helpers/codevalancheChromiumComponentBundle.mts'
+
+// The PC answers through the same request the Settings screen makes.
+const answer = (body: unknown) => requestCodevalancheWebRemote(undefined, async () => Response.json(body))
 
 const state = { available: true, enabled: true, relay: 'connected', pending: [], matching: [], browsers: [] }
 const invitation = { code: 'A0HZ-79JK', expiresAt: Date.now() + 60000 }
 const browser = { requestId: 'aa55ccdd-abcd-4444-9999-123456789012', browser: 'Safari', os: 'macOS' }
 const match = { ...browser, code: '015026', expiresAt: invitation.expiresAt }
 
-test('PC accepts the displayed invitation from open-pairing and no legacy relay credentials', () => {
+test('PC accepts the displayed invitation from open-pairing and no legacy relay credentials', async () => {
   const valid = { ok: true, state, invitation }
-  assert.deepEqual(parseWebRemoteOwnerResult(valid), valid)
+  assert.deepEqual(await answer(valid), valid)
   for (const bad of [
     { v: 1, url: 'wss://example.invalid', nonce: '0'.repeat(64), expiresAt: invitation.expiresAt },
     { ...invitation, code: 'A0IZ-79JK' }, { ...invitation, code: '015026' }, { ...invitation, code: 'ABCD-EFGH!' },
     { ...invitation, expiresAt: null }, { ...invitation, nonce: '0'.repeat(64) },
-  ]) assert.equal(parseWebRemoteOwnerResult({ ...valid, invitation: bad }).ok, false)
+  ]) assert.equal((await answer({ ...valid, invitation: bad })).ok, false)
 })
 
-test('PC validates matching and confirmed requests before rendering either list', () => {
-  const read = (update: object) => parseWebRemoteOwnerResult({ ok: true, state: { ...state, ...update } }).ok
-  assert.ok(read({ matching: [match] }))
-  assert.ok(read({ pending: [match] }))
+test('PC validates matching and confirmed requests before rendering either list', async () => {
+  const read = async (update: object) => (await answer({ ok: true, state: { ...state, ...update } })).ok
+  assert.ok(await read({ matching: [match] }))
+  assert.ok(await read({ pending: [match] }))
   for (const key of ['pending', 'matching']) {
     for (const malformed of [undefined, null, {}, [null], [{ ...match, code: 'A0HZ-79JK' }], [{ ...match, os: '' }]]) {
-      assert.equal(read({ [key]: malformed }), false)
+      assert.equal(await read({ [key]: malformed }), false)
     }
   }
-  assert.equal(read({ matching: [match, match], pending: [match, match] }), false)
+  assert.equal(await read({ matching: [match, match], pending: [match, match] }), false)
 })
 
 test('Settings shows the invitation from the PC, checks the matching code and allows revocation', async t => {

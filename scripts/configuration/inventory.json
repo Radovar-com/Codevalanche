@@ -2348,7 +2348,7 @@
       "reads": [
         {
           "file": "desktop/src-tauri/build.rs",
-          "line": 93,
+          "line": 58,
           "key": "CARGO_CFG_WINDOWS",
           "kind": "native-read",
           "fallback": null
@@ -5439,14 +5439,14 @@
       "reads": [
         {
           "file": "desktop/src-tauri/build.rs",
-          "line": 186,
+          "line": 151,
           "key": "CODEVALANCHE_DESKTOP_INSTALL_IDENTITY",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/src-tauri/build.rs",
-          "line": 196,
+          "line": 161,
           "key": "CODEVALANCHE_DESKTOP_INSTALL_IDENTITY",
           "kind": "native-read",
           "fallback": null
@@ -9679,14 +9679,14 @@
       "reads": [
         {
           "file": "desktop/src-tauri/tests/live_registration.rs",
-          "line": 278,
+          "line": 272,
           "key": "CODEVALANCHE_LIVE_RUNTIME_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/src-tauri/tests/live_registration.rs",
-          "line": 782,
+          "line": 633,
           "key": "CODEVALANCHE_LIVE_RUNTIME_DIR",
           "kind": "native-read",
           "fallback": null
@@ -9702,7 +9702,7 @@
       "reads": [
         {
           "file": "desktop/src-tauri/tests/live_registration.rs",
-          "line": 646,
+          "line": 564,
           "key": "CODEVALANCHE_LIVE_WORKSPACE_ID",
           "kind": "native-read",
           "fallback": null
@@ -10284,7 +10284,7 @@
       "reads": [
         {
           "file": "desktop/src-tauri/build.rs",
-          "line": 184,
+          "line": 149,
           "key": "CODEVALANCHE_MISSION_LAB_PROFILES",
           "kind": "native-read",
           "fallback": null
@@ -11292,7 +11292,7 @@
         },
         {
           "file": "tests/helpers/rustSatelliteHarness.mts",
-          "line": 1424,
+          "line": 1433,
           "key": "CODEVALANCHE_RUST_CARGO",
           "kind": "read",
           "fallback": null
@@ -12199,7 +12199,7 @@
         },
         {
           "file": "tests/helpers/rustSatelliteHarness.mts",
-          "line": 1546,
+          "line": 1555,
           "key": "CODEVALANCHE_TEST_CARGO_TARGET_DIR",
           "kind": "read",
           "fallback": null
@@ -15637,7 +15637,7 @@
       "reads": [
         {
           "file": "desktop/bridge/__tests__/companion-contract-sol-s1-p3.test.mjs",
-          "line": 144,
+          "line": 146,
           "key": "COMPANION_P3_MOBILE_ROOT",
           "kind": "read",
           "fallback": null
@@ -18050,7 +18050,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 1107,
+          "line": 1129,
           "key": "FN3_AGENT_HELPER",
           "kind": "native-read",
           "fallback": null
@@ -18162,21 +18162,21 @@
         },
         {
           "file": "desktop/src-tauri/src/native_composition/agents_e2e_tests.rs",
-          "line": 156,
+          "line": 162,
           "key": "FN3_AGENT_HELPER",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/src-tauri/src/native_composition/agents_e2e_tests.rs",
-          "line": 1223,
+          "line": 1310,
           "key": "FN3_AGENT_HELPER",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/src-tauri/src/native_composition/agents_e2e_tests.rs",
-          "line": 1272,
+          "line": 1373,
           "key": "FN3_AGENT_HELPER",
           "kind": "native-read",
           "fallback": null
@@ -19382,7 +19382,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 1110,
+          "line": 1132,
           "key": "FN3_METADATA_FAKE_CLI",
           "kind": "native-read",
           "fallback": null
@@ -19664,7 +19664,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 1116,
+          "line": 1138,
           "key": "FN3_SYSTEM_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -20354,56 +20354,56 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 413,
+          "line": 421,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 586,
+          "line": 608,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 673,
+          "line": 695,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 774,
+          "line": 796,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 822,
+          "line": 844,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 997,
+          "line": 1019,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 1101,
+          "line": 1123,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/desktop_metadata.rs",
-          "line": 1192,
+          "line": 1214,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -26525,7 +26525,7 @@
         },
         {
           "file": "tests/helpers/rustSatelliteHarness.mts",
-          "line": 1494,
+          "line": 1503,
           "key": "NODE_ENV",
           "kind": "read",
           "fallback": "production"
@@ -32339,7 +32339,7 @@
       "reads": [
         {
           "file": "scripts/measure-studio-bundle.mjs",
-          "line": 79,
+          "line": 93,
           "key": "STUDIO_BENCH_MINUTES",
           "kind": "read",
           "fallback": "10"
@@ -38970,7 +38970,7 @@
     },
     {
       "file": "tests/helpers/rustSatelliteHarness.mts",
-      "line": 1497,
+      "line": 1506,
       "key": null,
       "kind": "dynamic",
       "fallback": null
@@ -40189,17 +40189,17 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-canonical-nightly.yml",
-          "line": 81,
+          "line": 89,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 212,
+          "line": 224,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 275,
+          "line": 295,
           "usage": "CI"
         },
         {
@@ -40264,7 +40264,7 @@
         },
         {
           "file": "tests/gate/astra76-user-messages.test.mts",
-          "line": 82,
+          "line": 86,
           "usage": "harness/test"
         }
       ]
@@ -40275,17 +40275,22 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-desktop-crossplatform-build.yml",
-          "line": 45,
+          "line": 49,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-desktop-crossplatform-build.yml",
-          "line": 81,
+          "line": 89,
+          "usage": "CI"
+        },
+        {
+          "file": ".github/workflows/codevalanche-windows-signpath.yml",
+          "line": 64,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/release.yml",
-          "line": 215,
+          "line": 235,
           "usage": "CI"
         }
       ]
@@ -40397,17 +40402,22 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-desktop-crossplatform-build.yml",
-          "line": 43,
+          "line": 47,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-desktop-crossplatform-build.yml",
-          "line": 79,
+          "line": 87,
+          "usage": "CI"
+        },
+        {
+          "file": ".github/workflows/codevalanche-windows-signpath.yml",
+          "line": 61,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/release.yml",
-          "line": 209,
+          "line": 229,
           "usage": "CI"
         },
         {
@@ -40640,7 +40650,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 103,
+          "line": 107,
           "usage": "CI"
         },
         {
@@ -40681,7 +40691,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-canonical-nightly.yml",
-          "line": 88,
+          "line": 96,
           "usage": "CI"
         },
         {
@@ -40706,62 +40716,57 @@
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 116,
+          "line": 120,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 124,
+          "line": 128,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 131,
+          "line": 135,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 138,
+          "line": 142,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 144,
+          "line": 148,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 158,
+          "line": 162,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 165,
+          "line": 169,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 167,
+          "line": 171,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 223,
+          "line": 235,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 289,
+          "line": 309,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 374,
-          "usage": "CI"
-        },
-        {
-          "file": ".github/workflows/release.yml",
-          "line": 72,
+          "line": 402,
           "usage": "CI"
         },
         {
@@ -40776,17 +40781,22 @@
         },
         {
           "file": ".github/workflows/release.yml",
-          "line": 118,
+          "line": 84,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/release.yml",
-          "line": 143,
+          "line": 126,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/release.yml",
-          "line": 171,
+          "line": 155,
+          "usage": "CI"
+        },
+        {
+          "file": ".github/workflows/release.yml",
+          "line": 187,
           "usage": "CI"
         },
         {
@@ -41309,37 +41319,37 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 8,
+          "line": 9,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 90,
+          "line": 117,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 311,
+          "line": 546,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 594,
+          "line": 1015,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 596,
+          "line": 1016,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 613,
+          "line": 1040,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 618,
+          "line": 1041,
           "usage": "cod"
         },
         {
@@ -41401,17 +41411,37 @@
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 243,
+          "line": 297,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 256,
+          "line": 310,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 272,
+          "line": 326,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3222,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3223,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3250,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3251,
           "usage": "cod"
         },
         {
@@ -41432,8 +41462,43 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 1463,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3015,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3127,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3128,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3129,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3130,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3131,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 89,
+          "line": 90,
           "usage": "cod"
         }
       ],
@@ -41480,12 +41545,12 @@
         },
         {
           "file": "scripts/design-tokens/check.mjs",
-          "line": 120,
+          "line": 122,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 260,
+          "line": 314,
           "usage": "cod"
         },
         {
@@ -41543,11 +41608,6 @@
         {
           "file": "desktop/bridge/__tests__/companion-contract-sol-s1.test.mjs",
           "line": 44,
-          "usage": "harness/test"
-        },
-        {
-          "file": "desktop/bridge/__tests__/companion-contract-sol-s1.test.mjs",
-          "line": 58,
           "usage": "harness/test"
         },
         {
@@ -41632,7 +41692,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-phone-bridge/src/compose/web_remote.rs",
-          "line": 20,
+          "line": 25,
           "usage": "cod"
         },
         {
@@ -41922,47 +41982,77 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 441,
+          "line": 785,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 594,
+          "line": 1014,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 595,
+          "line": 1015,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 596,
+          "line": 1016,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 597,
+          "line": 1017,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 598,
+          "line": 1018,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 599,
+          "line": 1019,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1739,
+          "line": 1020,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1740,
+          "line": 1021,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 1022,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3132,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3133,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3134,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3135,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3136,
           "usage": "cod"
         },
         {
@@ -42728,17 +42818,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 8,
+          "line": 15,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 31,
+          "line": 38,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 68,
+          "line": 167,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/organizare.json",
+          "line": 170,
           "usage": "cod"
         },
         {
@@ -43848,7 +43943,7 @@
         },
         {
           "file": "tests/git/codevalanche-studio-navigation-isolation.test.mts",
-          "line": 73,
+          "line": 75,
           "usage": "harness/test"
         },
         {
@@ -44058,17 +44153,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 240,
+          "line": 395,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 596,
+          "line": 1016,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 739,
+          "line": 1162,
           "usage": "cod"
         }
       ],
@@ -44150,22 +44245,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 45,
+          "line": 42,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 90,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 601,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 602,
+          "line": 117,
           "usage": "cod"
         },
         {
@@ -44226,42 +44311,77 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 46,
+          "line": 43,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 47,
+          "line": 44,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 417,
+          "line": 153,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 486,
+          "line": 720,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 495,
+          "line": 848,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1074,
+          "line": 876,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1175,
+          "line": 1223,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1747,
+          "line": 1649,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3143,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3144,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3145,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3146,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3147,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3148,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3149,
           "usage": "cod"
         }
       ],
@@ -44270,8 +44390,14 @@
     },
     {
       "file": "scripts/astra102/inventory-routes.mjs",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3153,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
@@ -44939,17 +45065,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 8,
+          "line": 15,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 31,
+          "line": 38,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 68,
+          "line": 167,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/organizare.json",
+          "line": 170,
           "usage": "cod"
         },
         {
@@ -46059,7 +46190,7 @@
         },
         {
           "file": "tests/git/codevalanche-studio-navigation-isolation.test.mts",
-          "line": 73,
+          "line": 75,
           "usage": "harness/test"
         },
         {
@@ -46221,17 +46352,37 @@
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 243,
+          "line": 297,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 256,
+          "line": 310,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 272,
+          "line": 326,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3222,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3223,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3250,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3251,
           "usage": "cod"
         },
         {
@@ -46253,7 +46404,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1749,
+          "line": 3151,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3152,
           "usage": "cod"
         }
       ],
@@ -46314,42 +46470,77 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 46,
+          "line": 43,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 47,
+          "line": 44,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 417,
+          "line": 153,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 486,
+          "line": 720,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 495,
+          "line": 848,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1074,
+          "line": 876,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1175,
+          "line": 1223,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1747,
+          "line": 1649,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3143,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3144,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3145,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3146,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3147,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3148,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3149,
           "usage": "cod"
         }
       ],
@@ -46366,7 +46557,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1756,
+          "line": 3162,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3163,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3164,
           "usage": "cod"
         }
       ],
@@ -46407,7 +46608,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 48,
+          "line": 45,
           "usage": "cod"
         }
       ],
@@ -47091,17 +47292,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 8,
+          "line": 15,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 31,
+          "line": 38,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 68,
+          "line": 167,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/organizare.json",
+          "line": 170,
           "usage": "cod"
         },
         {
@@ -48211,7 +48417,7 @@
         },
         {
           "file": "tests/git/codevalanche-studio-navigation-isolation.test.mts",
-          "line": 73,
+          "line": 75,
           "usage": "harness/test"
         },
         {
@@ -55968,7 +56174,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 468,
+          "line": 824,
           "usage": "cod"
         },
         {
@@ -55995,12 +56201,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/catch-gol.json",
-          "line": 437,
+          "line": 443,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1748,
+          "line": 3150,
           "usage": "cod"
         }
       ],
@@ -56017,12 +56223,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/catch-gol.json",
-          "line": 438,
+          "line": 444,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1737,
+          "line": 3073,
           "usage": "cod"
         },
         {
@@ -56084,17 +56290,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 49,
+          "line": 46,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 943,
+          "line": 832,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1754,
+          "line": 3160,
           "usage": "cod"
         },
         {
@@ -56148,17 +56354,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 240,
+          "line": 395,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 596,
+          "line": 1016,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 739,
+          "line": 1162,
           "usage": "cod"
         }
       ],
@@ -56181,6 +56387,11 @@
         {
           "file": "scripts/astra131/run-native-census.mjs",
           "line": 25,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 153,
           "usage": "cod"
         }
       ],
@@ -56212,7 +56423,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 50,
+          "line": 47,
           "usage": "cod"
         },
         {
@@ -56308,7 +56519,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1436,
+          "line": 2339,
           "usage": "cod"
         }
       ],
@@ -56345,7 +56556,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 51,
+          "line": 48,
           "usage": "cod"
         }
       ],
@@ -56397,67 +56608,67 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 26,
+          "line": 36,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 38,
+          "line": 50,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 46,
+          "line": 59,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 145,
+          "line": 237,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 311,
+          "line": 546,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 421,
+          "line": 866,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 491,
+          "line": 1223,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1028,
+          "line": 1499,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1039,
+          "line": 1512,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1074,
+          "line": 1618,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1145,
+          "line": 1648,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1174,
+          "line": 1650,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1750,
+          "line": 3154,
           "usage": "cod"
         },
         {
@@ -56479,27 +56690,37 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 52,
+          "line": 49,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 240,
+          "line": 153,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 596,
+          "line": 395,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 600,
+          "line": 1016,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1755,
+          "line": 1463,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 1585,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3161,
           "usage": "cod"
         }
       ],
@@ -56521,12 +56742,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 53,
+          "line": 50,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1755,
+          "line": 153,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3161,
           "usage": "cod"
         }
       ],
@@ -57198,17 +57424,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 8,
+          "line": 15,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 31,
+          "line": 38,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 68,
+          "line": 167,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/organizare.json",
+          "line": 170,
           "usage": "cod"
         },
         {
@@ -58318,7 +58549,7 @@
         },
         {
           "file": "tests/git/codevalanche-studio-navigation-isolation.test.mts",
-          "line": 73,
+          "line": 75,
           "usage": "harness/test"
         },
         {
@@ -58475,22 +58706,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1741,
+          "line": 3137,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1742,
+          "line": 3138,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1743,
+          "line": 3139,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1744,
+          "line": 3140,
           "usage": "cod"
         }
       ],
@@ -58532,27 +58763,27 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 54,
+          "line": 51,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 64,
+          "line": 61,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 90,
+          "line": 117,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 425,
+          "line": 727,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1745,
+          "line": 3141,
           "usage": "cod"
         },
         {
@@ -58621,12 +58852,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 55,
+          "line": 52,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1746,
+          "line": 3142,
           "usage": "cod"
         },
         {
@@ -58719,7 +58950,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 56,
+          "line": 53,
           "usage": "cod"
         }
       ],
@@ -58748,62 +58979,62 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 57,
+          "line": 54,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 92,
+          "line": 89,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 145,
+          "line": 237,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 417,
+          "line": 720,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 421,
+          "line": 800,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 450,
+          "line": 848,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 486,
+          "line": 866,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 491,
+          "line": 1223,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1039,
+          "line": 1512,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1074,
+          "line": 1618,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1145,
+          "line": 1648,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1174,
+          "line": 1650,
           "usage": "cod"
         },
         {
@@ -58835,87 +59066,97 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 58,
+          "line": 55,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 145,
+          "line": 237,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 417,
+          "line": 720,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 421,
+          "line": 800,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 450,
+          "line": 848,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 486,
+          "line": 866,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 491,
+          "line": 1223,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 962,
+          "line": 1391,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 963,
+          "line": 1392,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1074,
+          "line": 1618,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1145,
+          "line": 1646,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1172,
+          "line": 1647,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1173,
+          "line": 1648,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1174,
+          "line": 1650,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1751,
+          "line": 3155,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1752,
+          "line": 3156,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1753,
+          "line": 3157,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3158,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3159,
           "usage": "cod"
         }
       ],
@@ -58944,22 +59185,27 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 59,
+          "line": 56,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 486,
+          "line": 848,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 600,
+          "line": 1463,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1039,
+          "line": 1512,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 1585,
           "usage": "cod"
         }
       ],
@@ -58971,7 +59217,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 60,
+          "line": 57,
           "usage": "cod"
         },
         {
@@ -59230,7 +59476,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 61,
+          "line": 58,
           "usage": "cod"
         }
       ],
@@ -59247,22 +59493,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 62,
+          "line": 59,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 90,
+          "line": 117,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1039,
+          "line": 1223,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1074,
+          "line": 1512,
           "usage": "cod"
         }
       ],
@@ -59279,7 +59525,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 63,
+          "line": 60,
           "usage": "cod"
         }
       ],
@@ -59339,22 +59585,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1741,
+          "line": 3137,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1742,
+          "line": 3138,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1743,
+          "line": 3139,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1744,
+          "line": 3140,
           "usage": "cod"
         }
       ],
@@ -59396,27 +59642,27 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 54,
+          "line": 51,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 64,
+          "line": 61,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 90,
+          "line": 117,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 425,
+          "line": 727,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1745,
+          "line": 3141,
           "usage": "cod"
         },
         {
@@ -59489,6 +59735,26 @@
           "usage": "EXE/build"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3165,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3166,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3167,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3168,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/release/foundation-candidate.mjs",
           "line": 147,
           "usage": "EXE/build"
@@ -59517,12 +59783,12 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1757,
+          "line": 3169,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1758,
+          "line": 3170,
           "usage": "cod"
         },
         {
@@ -59544,7 +59810,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 65,
+          "line": 62,
           "usage": "cod"
         }
       ],
@@ -59571,7 +59837,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 66,
+          "line": 63,
           "usage": "cod"
         }
       ],
@@ -59637,6 +59903,16 @@
           "usage": "oameni/documentație"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3171,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3172,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/motor-node-reachability.mjs",
           "line": 121,
           "usage": "cod"
@@ -59658,7 +59934,7 @@
         },
         {
           "file": "tests/web-remote-locales-mounted.test.mts",
-          "line": 44,
+          "line": 45,
           "usage": "harness/test"
         },
         {
@@ -59803,6 +60079,11 @@
           "usage": "EXE/build"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3173,
+          "usage": "cod"
+        },
+        {
           "file": "tests/local-models/codevalanche-desktop-engine-host-packaging.test.mts",
           "line": 124,
           "usage": "harness/test"
@@ -59860,6 +60141,11 @@
           "file": "scripts/codevalanche-desktop-tauri-build-steps.mjs",
           "line": 3,
           "usage": "EXE/build"
+        },
+        {
+          "file": "scripts/disciplina/garduri/configurare.json",
+          "line": 64,
+          "usage": "cod"
         },
         {
           "file": "tests/shared/codevalanche-desktop-linux-package.test.mts",
@@ -59940,12 +60226,12 @@
         },
         {
           "file": "desktop/src-tauri/build.rs",
-          "line": 84,
+          "line": 49,
           "usage": "EXE/build"
         },
         {
           "file": "desktop/src-tauri/build.rs",
-          "line": 192,
+          "line": 157,
           "usage": "EXE/build"
         },
         {
@@ -60015,7 +60301,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 67,
+          "line": 65,
           "usage": "cod"
         },
         {
@@ -60223,7 +60509,7 @@
         },
         {
           "file": ".github/workflows/process-supervisor-native.yml",
-          "line": 58,
+          "line": 62,
           "usage": "CI"
         },
         {
@@ -60461,13 +60747,34 @@
     },
     {
       "file": "scripts/check-acp-protocol-corpus.mts",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3174,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Verificare sau calificare; vezi referințele"
     },
     {
       "file": "scripts/check-codevalanche-accounts-migration-lineage.mts",
       "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3175,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3176,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3177,
+          "usage": "cod"
+        },
         {
           "file": "scripts/testing/verification-suites.json",
           "line": 975,
@@ -60510,6 +60817,11 @@
     {
       "file": "scripts/check-studio-bundle.mjs",
       "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3178,
+          "usage": "cod"
+        },
         {
           "file": "scripts/run-studio-bundle-benchmark.mjs",
           "line": 49,
@@ -61174,17 +61486,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 8,
+          "line": 15,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 31,
+          "line": 38,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 68,
+          "line": 167,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/organizare.json",
+          "line": 170,
           "usage": "cod"
         },
         {
@@ -62294,7 +62611,7 @@
         },
         {
           "file": "tests/git/codevalanche-studio-navigation-isolation.test.mts",
-          "line": 73,
+          "line": 75,
           "usage": "harness/test"
         },
         {
@@ -62431,6 +62748,26 @@
       "file": "scripts/ci/check-documentation.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3179,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3180,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3181,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3182,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/testing/verification-suites.json",
           "line": 1014,
           "usage": "cod"
@@ -62443,8 +62780,38 @@
       "file": "scripts/ci/codevalanche-external-health-check.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3183,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3184,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3185,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3186,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3187,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3188,
+          "usage": "cod"
+        },
+        {
           "file": "tests/updates/codevalanche-ci-release-pipeline-contract.test.mts",
-          "line": 182,
+          "line": 197,
           "usage": "EXE/build"
         }
       ],
@@ -62511,7 +62878,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1759,
+          "line": 3189,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3190,
           "usage": "cod"
         }
       ],
@@ -62580,7 +62952,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-evals.yml",
-          "line": 60,
+          "line": 64,
           "usage": "CI"
         },
         {
@@ -62590,7 +62962,42 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1760,
+          "line": 3191,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3192,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3193,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3194,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3195,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3196,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3197,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3198,
           "usage": "cod"
         }
       ],
@@ -62608,6 +63015,16 @@
         {
           "file": "scripts/ci/local-ci-inputs.mjs",
           "line": 31,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3199,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3200,
           "usage": "cod"
         },
         {
@@ -62704,7 +63121,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1039,
+          "line": 1512,
           "usage": "cod"
         }
       ],
@@ -62831,6 +63248,16 @@
           "file": "scripts/build-codevalanche-desktop-tauri-windows.mjs",
           "line": 79,
           "usage": "EXE/build"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3201,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3202,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -62967,12 +63394,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 68,
+          "line": 66,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1761,
+          "line": 3203,
           "usage": "cod"
         },
         {
@@ -63132,6 +63559,21 @@
         {
           "file": "scripts/codevalanche-desktop-elf.mjs",
           "line": 2,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3204,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3205,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3206,
           "usage": "cod"
         },
         {
@@ -63436,6 +63878,11 @@
           "usage": "EXE/build"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3207,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/harness-manifest/verify.mjs",
           "line": 6,
           "usage": "harness/test"
@@ -63586,6 +64033,11 @@
     {
       "file": "scripts/codevalanche-desktop-standalone-path-policy.mjs",
       "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3208,
+          "usage": "cod"
+        },
         {
           "file": "scripts/stage-next-standalone-static.mjs",
           "line": 19,
@@ -63807,6 +64259,16 @@
           "file": "scripts/build-codevalanche-desktop-tauri-linux.mjs",
           "line": 48,
           "usage": "EXE/build"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3209,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3210,
+          "usage": "cod"
         },
         {
           "file": "tests/shared/codevalanche-desktop-linux-package.test.mts",
@@ -64081,7 +64543,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1762,
+          "line": 3211,
           "usage": "cod"
         },
         {
@@ -64143,7 +64605,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1763,
+          "line": 3212,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3213,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3214,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3215,
           "usage": "cod"
         },
         {
@@ -64200,7 +64677,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1764,
+          "line": 3216,
           "usage": "cod"
         },
         {
@@ -64305,6 +64782,11 @@
         {
           "file": "scripts/codevalanche-dev.mjs",
           "line": 120,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3217,
           "usage": "cod"
         }
       ],
@@ -64472,6 +64954,11 @@
       "file": "scripts/codevalanche-instrumentation-trace-policy.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3218,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/stage-next-standalone-static.mjs",
           "line": 20,
           "usage": "EXE/build"
@@ -64486,6 +64973,11 @@
         {
           "file": "scripts/codevalanche-client-route-census.mjs",
           "line": 29,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3219,
           "usage": "cod"
         }
       ],
@@ -64502,7 +64994,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 69,
+          "line": 67,
           "usage": "cod"
         },
         {
@@ -64534,7 +65026,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 70,
+          "line": 68,
           "usage": "cod"
         },
         {
@@ -64591,7 +65083,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 71,
+          "line": 69,
           "usage": "cod"
         },
         {
@@ -64694,7 +65186,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1765,
+          "line": 3220,
           "usage": "cod"
         },
         {
@@ -64968,7 +65460,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1375,
+          "line": 2125,
           "usage": "cod"
         }
       ],
@@ -65021,8 +65513,13 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/disciplina/garduri/configurare.json",
+          "line": 70,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1766,
+          "line": 3221,
           "usage": "cod"
         },
         {
@@ -65170,17 +65667,37 @@
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 243,
+          "line": 297,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 256,
+          "line": 310,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 272,
+          "line": 326,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3222,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3223,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3250,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3251,
           "usage": "cod"
         },
         {
@@ -65202,7 +65719,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1767,
+          "line": 3224,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3225,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3226,
           "usage": "cod"
         },
         {
@@ -65254,12 +65781,12 @@
         },
         {
           "file": "scripts/design-tokens/check.mjs",
-          "line": 120,
+          "line": 122,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 260,
+          "line": 314,
           "usage": "cod"
         },
         {
@@ -65343,17 +65870,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 75,
+          "line": 74,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 909,
+          "line": 3227,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1159,
+          "line": 3228,
           "usage": "cod"
         }
       ],
@@ -65412,12 +65939,12 @@
         },
         {
           "file": "scripts/design-tokens/check.mjs",
-          "line": 120,
+          "line": 122,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 260,
+          "line": 314,
           "usage": "cod"
         },
         {
@@ -65481,6 +66008,11 @@
           "file": "scripts/contracts/generate-message-contract.mjs",
           "line": 5,
           "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3229,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -65496,7 +66028,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1768,
+          "line": 3230,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3231,
           "usage": "cod"
         },
         {
@@ -65628,7 +66165,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1769,
+          "line": 3232,
           "usage": "cod"
         },
         {
@@ -65667,6 +66204,11 @@
           "file": "scripts/contracts/generate-message-contract.mjs",
           "line": 6,
           "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3233,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -65692,7 +66234,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 73,
+          "line": 74,
           "usage": "cod"
         },
         {
@@ -65734,12 +66276,27 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 72,
+          "line": 71,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3234,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3235,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3236,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 95,
+          "line": 96,
           "usage": "cod"
         },
         {
@@ -66018,7 +66575,12 @@
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 269,
+          "line": 323,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/configurare.json",
+          "line": 72,
           "usage": "cod"
         },
         {
@@ -66027,13 +66589,33 @@
           "usage": "cod"
         },
         {
-          "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 74,
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3237,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1772,
+          "line": 3252,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3253,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3254,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3255,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3256,
           "usage": "cod"
         },
         {
@@ -66092,17 +66674,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 75,
+          "line": 74,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 909,
+          "line": 3227,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1159,
+          "line": 3228,
           "usage": "cod"
         }
       ],
@@ -66120,11 +66702,6 @@
         {
           "file": "scripts/contracts/run-status-copies.mjs",
           "line": 30,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 458,
           "usage": "cod"
         }
       ],
@@ -66145,23 +66722,68 @@
           "usage": "cod"
         },
         {
-          "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 459,
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3238,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1770,
+          "line": 3239,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1771,
+          "line": 3240,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3241,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3242,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3243,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3244,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3245,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3246,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3247,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3248,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3249,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 75,
+          "line": 76,
           "usage": "cod"
         }
       ],
@@ -66344,17 +66966,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 59,
+          "line": 74,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1039,
+          "line": 1512,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 90,
+          "line": 91,
           "usage": "cod"
         },
         {
@@ -66421,17 +67043,37 @@
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 243,
+          "line": 297,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 256,
+          "line": 310,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 272,
+          "line": 326,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3222,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3223,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3250,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3251,
           "usage": "cod"
         },
         {
@@ -66483,12 +67125,12 @@
         },
         {
           "file": "scripts/design-tokens/check.mjs",
-          "line": 120,
+          "line": 122,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 260,
+          "line": 314,
           "usage": "cod"
         },
         {
@@ -66562,7 +67204,12 @@
       "references": [
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 269,
+          "line": 323,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/configurare.json",
+          "line": 72,
           "usage": "cod"
         },
         {
@@ -66571,13 +67218,33 @@
           "usage": "cod"
         },
         {
-          "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 74,
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3237,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1772,
+          "line": 3252,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3253,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3254,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3255,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3256,
           "usage": "cod"
         },
         {
@@ -66614,17 +67281,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 75,
+          "line": 74,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 909,
+          "line": 3227,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1159,
+          "line": 3228,
           "usage": "cod"
         }
       ],
@@ -66645,8 +67312,13 @@
           "usage": "harness/test"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3257,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 101,
+          "line": 102,
           "usage": "cod"
         }
       ],
@@ -66658,22 +67330,32 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1039,
+          "line": 1512,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1172,
+          "line": 1646,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1173,
+          "line": 1647,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3258,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3259,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 91,
+          "line": 92,
           "usage": "cod"
         }
       ],
@@ -66684,13 +67366,18 @@
       "file": "scripts/disciplina/asteptari-fixe.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3260,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 1010,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 57,
+          "line": 58,
           "usage": "cod"
         }
       ],
@@ -66702,7 +67389,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 76,
+          "line": 75,
           "usage": "cod"
         },
         {
@@ -66733,6 +67420,11 @@
           "file": "scripts/disciplina/biblioteci.mjs",
           "line": 12,
           "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/biblioteci.test.mjs",
+          "line": 6,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -66742,8 +67434,23 @@
       "file": "scripts/disciplina/biblioteci.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/biblioteci.test.mjs",
+          "line": 4,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3261,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3262,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 72,
+          "line": 73,
           "usage": "cod"
         }
       ],
@@ -66751,11 +67458,22 @@
       "purpose": "Verifică offline lockfile-urile de produs, versiunile fixate, sumele de control, versiunile multiple și avizele revizuite."
     },
     {
+      "file": "scripts/disciplina/biblioteci.test.mjs",
+      "references": [],
+      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "purpose": "Testele regulii de inventar a bibliotecilor: dublurile și combinațiile Cargo trebuie să fie revizuite în biblioteci.json."
+    },
+    {
       "file": "scripts/disciplina/cale-setari.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3263,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 44,
+          "line": 45,
           "usage": "cod"
         }
       ],
@@ -66766,8 +67484,28 @@
       "file": "scripts/disciplina/canale-agent.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3264,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3265,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3266,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3267,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 63,
+          "line": 64,
           "usage": "cod"
         }
       ],
@@ -66778,13 +67516,18 @@
       "file": "scripts/disciplina/catch-gol.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3268,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 301,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 38,
+          "line": 39,
           "usage": "cod"
         }
       ],
@@ -66800,8 +67543,18 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3269,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3270,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 58,
+          "line": 59,
           "usage": "cod"
         },
         {
@@ -66846,13 +67599,13 @@
       "file": "scripts/disciplina/clippy-pilot.mjs",
       "references": [
         {
-          "file": "scripts/disciplina/node-ci.mjs",
-          "line": 5,
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3271,
           "usage": "cod"
         },
         {
-          "file": "scripts/disciplina/poarta.mjs",
-          "line": 46,
+          "file": "scripts/disciplina/node-ci.mjs",
+          "line": 5,
           "usage": "cod"
         },
         {
@@ -66899,6 +67652,11 @@
           "file": "scripts/disciplina/poarta.mjs",
           "line": 55,
           "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/poarta.mjs",
+          "line": 56,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -66940,13 +67698,18 @@
       "file": "scripts/disciplina/coduri-eroare.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3272,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 178,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 34,
+          "line": 35,
           "usage": "cod"
         },
         {
@@ -66978,7 +67741,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 67,
+          "line": 68,
           "usage": "cod"
         }
       ],
@@ -66995,7 +67758,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 40,
+          "line": 41,
           "usage": "cod"
         }
       ],
@@ -67029,7 +67792,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 64,
+          "line": 65,
           "usage": "cod"
         }
       ],
@@ -67055,6 +67818,26 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3273,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3274,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3275,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3276,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 463,
           "usage": "cod"
@@ -67071,7 +67854,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 60,
+          "line": 61,
           "usage": "cod"
         },
         {
@@ -67122,6 +67905,16 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3277,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3278,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/knip.mjs",
           "line": 24,
           "usage": "cod"
@@ -67153,7 +67946,17 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 104,
+          "line": 19,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/poarta.mjs",
+          "line": 105,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/porniri-shell.mjs",
+          "line": 3,
           "usage": "cod"
         },
         {
@@ -67261,7 +68064,7 @@
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 308,
+          "line": 366,
           "usage": "cod"
         }
       ],
@@ -67797,6 +68600,11 @@
           "file": "scripts/disciplina/porniri-shell.json",
           "line": 62,
           "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/porniri-shell.json",
+          "line": 68,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -67806,8 +68614,13 @@
       "file": "scripts/disciplina/inventar-lansari.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3279,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/porniri-shell.mjs",
-          "line": 10,
+          "line": 11,
           "usage": "cod"
         }
       ],
@@ -67819,7 +68632,22 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1773,
+          "line": 3280,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3281,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3282,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3283,
           "usage": "cod"
         },
         {
@@ -67829,7 +68657,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 107,
+          "line": 108,
           "usage": "cod"
         },
         {
@@ -67862,6 +68690,51 @@
       "file": "scripts/disciplina/legi.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3284,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3285,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3286,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3287,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3288,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3289,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3290,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3291,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3292,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/identitati-import.test.mjs",
           "line": 5,
           "usage": "cod"
@@ -67873,7 +68746,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 32,
+          "line": 33,
           "usage": "cod"
         },
         {
@@ -67900,7 +68773,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 385,
+          "line": 413,
           "usage": "CI"
         },
         {
@@ -67909,8 +68782,33 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3293,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3294,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3295,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3296,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3297,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 97,
+          "line": 98,
           "usage": "cod"
         }
       ],
@@ -67921,8 +68819,13 @@
       "file": "scripts/disciplina/motor-node-reachability.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3298,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 43,
+          "line": 44,
           "usage": "cod"
         }
       ],
@@ -67934,7 +68837,7 @@
       "references": [
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 71,
+          "line": 72,
           "usage": "cod"
         }
       ],
@@ -67945,13 +68848,18 @@
       "file": "scripts/disciplina/once-lock.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3299,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 485,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 39,
+          "line": 40,
           "usage": "cod"
         }
       ],
@@ -68011,6 +68919,16 @@
         {
           "file": "scripts/contracts/run-status-copies.mjs",
           "line": 8,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3300,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3301,
           "usage": "cod"
         },
         {
@@ -68077,7 +68995,7 @@
         },
         {
           "file": "scripts/disciplina/porniri-shell.mjs",
-          "line": 13,
+          "line": 14,
           "usage": "cod"
         }
       ],
@@ -68109,7 +69027,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 66,
+          "line": 67,
           "usage": "cod"
         }
       ],
@@ -68148,22 +69066,47 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 77,
+          "line": 76,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1774,
+          "line": 3302,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1775,
+          "line": 3303,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1776,
+          "line": 3304,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3305,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3306,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3307,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3308,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3309,
           "usage": "cod"
         },
         {
@@ -68217,7 +69160,32 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1777,
+          "line": 3310,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3311,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3312,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3313,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3314,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3315,
           "usage": "cod"
         },
         {
@@ -68232,7 +69200,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 35,
+          "line": 36,
           "usage": "cod"
         },
         {
@@ -68248,13 +69216,18 @@
       "file": "scripts/disciplina/reincercari.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3316,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/garduri/reincercari.json",
           "line": 2,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 59,
+          "line": 60,
           "usage": "cod"
         }
       ],
@@ -68265,13 +69238,18 @@
       "file": "scripts/disciplina/relay-node.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3317,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 1041,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 42,
+          "line": 43,
           "usage": "cod"
         }
       ],
@@ -68282,13 +69260,18 @@
       "file": "scripts/disciplina/rust-fara-panica.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3318,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 515,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 45,
+          "line": 46,
           "usage": "cod"
         }
       ],
@@ -68339,6 +69322,21 @@
       "file": "scripts/disciplina/sabotaj.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3319,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3320,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3321,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 901,
           "usage": "cod"
@@ -68379,7 +69377,7 @@
       "references": [
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 99,
+          "line": 100,
           "usage": "cod"
         },
         {
@@ -68420,6 +69418,11 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3322,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 986,
           "usage": "cod"
@@ -68436,12 +69439,12 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 65,
+          "line": 66,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/porniri-shell.mjs",
-          "line": 9,
+          "line": 10,
           "usage": "cod"
         },
         {
@@ -68482,13 +69485,18 @@
       "file": "scripts/disciplina/serde-disc.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3323,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 106,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 56,
+          "line": 57,
           "usage": "cod"
         }
       ],
@@ -68499,13 +69507,33 @@
       "file": "scripts/disciplina/sigurante-panouri.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3324,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3325,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3326,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3327,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 474,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 88,
+          "line": 89,
           "usage": "cod"
         },
         {
@@ -68521,8 +69549,18 @@
       "file": "scripts/disciplina/stare-studio.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 1479,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3328,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 81,
+          "line": 82,
           "usage": "cod"
         }
       ],
@@ -68533,8 +69571,18 @@
       "file": "scripts/disciplina/stari-react.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3329,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3330,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 61,
+          "line": 62,
           "usage": "cod"
         }
       ],
@@ -68619,13 +69667,13 @@
       "file": "scripts/disciplina/taskuri-preview.mjs",
       "references": [
         {
-          "file": "scripts/disciplina/legi.json",
-          "line": 1063,
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3331,
           "usage": "cod"
         },
         {
-          "file": "scripts/disciplina/poarta.mjs",
-          "line": 68,
+          "file": "scripts/disciplina/legi.json",
+          "line": 1063,
           "usage": "cod"
         },
         {
@@ -68636,6 +69684,11 @@
         {
           "file": "scripts/disciplina/poarta.mjs",
           "line": 70,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/poarta.mjs",
+          "line": 71,
           "usage": "cod"
         }
       ],
@@ -68683,13 +69736,18 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3332,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 167,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 33,
+          "line": 34,
           "usage": "cod"
         },
         {
@@ -68720,13 +69778,18 @@
       "file": "scripts/disciplina/unsafe-safety.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3333,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/legi.json",
           "line": 504,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 41,
+          "line": 42,
           "usage": "cod"
         }
       ],
@@ -68754,8 +69817,33 @@
       "file": "scripts/disciplina/verdict-motor.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3334,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3335,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3336,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3337,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3338,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 83,
+          "line": 84,
           "usage": "cod"
         }
       ],
@@ -68767,12 +69855,17 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1778,
+          "line": 3339,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1779,
+          "line": 3340,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3341,
           "usage": "cod"
         },
         {
@@ -68816,7 +69909,7 @@
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 36,
+          "line": 37,
           "usage": "cod"
         }
       ],
@@ -68828,7 +69921,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1780,
+          "line": 3342,
           "usage": "cod"
         },
         {
@@ -68874,6 +69967,26 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3343,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3344,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3345,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3346,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/prepare-codevalanche-whisper-server-package.mjs",
           "line": 11,
           "usage": "cod"
@@ -68902,7 +70015,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 954,
+          "line": 1383,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3347,
           "usage": "cod"
         },
         {
@@ -68930,6 +70048,21 @@
         {
           "file": "docs/fitness/baseline-20261009.json",
           "line": 30,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3348,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3349,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3350,
           "usage": "cod"
         },
         {
@@ -68998,12 +70131,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/catch-gol.json",
-          "line": 439,
+          "line": 445,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 250,
+          "line": 406,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3351,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3352,
           "usage": "cod"
         }
       ],
@@ -69020,7 +70163,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 78,
+          "line": 77,
           "usage": "cod"
         }
       ],
@@ -69054,11 +70197,6 @@
       "file": "scripts/fn3/actors-verify.mjs",
       "references": [
         {
-          "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 79,
-          "usage": "cod"
-        },
-        {
           "file": "scripts/maintainer-rules-check.ps1",
           "line": 74,
           "usage": "cod"
@@ -69077,7 +70215,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 80,
+          "line": 78,
           "usage": "cod"
         }
       ],
@@ -69106,7 +70244,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1785,
+          "line": 149,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3353,
           "usage": "cod"
         }
       ],
@@ -69123,12 +70266,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 779,
+          "line": 798,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1044,
+          "line": 1202,
           "usage": "cod"
         }
       ],
@@ -69145,7 +70288,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 81,
+          "line": 79,
           "usage": "cod"
         }
       ],
@@ -69162,7 +70305,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 649,
+          "line": 1075,
           "usage": "cod"
         }
       ],
@@ -69172,6 +70315,21 @@
     {
       "file": "scripts/fn3/codex-recordings.mjs",
       "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3354,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3355,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3356,
+          "usage": "cod"
+        },
         {
           "file": "tests/agents/fn3a-codex-notices-reference.mts",
           "line": 2,
@@ -69208,7 +70366,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 82,
+          "line": 80,
           "usage": "cod"
         }
       ],
@@ -69230,7 +70388,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1786,
+          "line": 3357,
           "usage": "cod"
         }
       ],
@@ -69259,17 +70417,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 83,
+          "line": 81,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 954,
+          "line": 798,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1044,
+          "line": 1383,
           "usage": "cod"
         },
         {
@@ -69296,7 +70454,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 84,
+          "line": 82,
           "usage": "cod"
         }
       ],
@@ -69310,11 +70468,6 @@
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/e3_4_gemini_capacity.rs",
           "line": 6,
           "usage": "harness/test"
-        },
-        {
-          "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 85,
-          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -69366,27 +70519,27 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 86,
+          "line": 83,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 954,
+          "line": 798,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1044,
+          "line": 1383,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1785,
+          "line": 3353,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1786,
+          "line": 3357,
           "usage": "cod"
         },
         {
@@ -69403,27 +70556,27 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 87,
+          "line": 84,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 769,
+          "line": 798,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 954,
+          "line": 1192,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1044,
+          "line": 1383,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1786,
+          "line": 3357,
           "usage": "cod"
         },
         {
@@ -69462,12 +70615,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 88,
+          "line": 85,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1785,
+          "line": 3353,
           "usage": "cod"
         },
         {
@@ -69570,12 +70723,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 89,
+          "line": 86,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1793,
+          "line": 3362,
           "usage": "cod"
         }
       ],
@@ -69592,7 +70745,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1793,
+          "line": 3362,
           "usage": "cod"
         }
       ],
@@ -69614,7 +70767,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 112,
+          "line": 150,
           "usage": "cod"
         }
       ],
@@ -69638,8 +70791,13 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 281,
+          "line": 301,
           "usage": "CI"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3358,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -69650,17 +70808,22 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 14,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 90,
+          "line": 87,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1792,
+          "line": 3359,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3360,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3361,
           "usage": "cod"
         },
         {
@@ -69801,12 +70964,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 91,
+          "line": 88,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1785,
+          "line": 3353,
           "usage": "cod"
         }
       ],
@@ -69819,6 +70982,11 @@
         {
           "file": "scripts/astra102/inventory-routes.mjs",
           "line": 5,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3153,
           "usage": "cod"
         }
       ],
@@ -69835,62 +71003,62 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 57,
+          "line": 54,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 92,
+          "line": 89,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 145,
+          "line": 237,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 417,
+          "line": 720,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 421,
+          "line": 800,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 450,
+          "line": 848,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 486,
+          "line": 866,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 491,
+          "line": 1223,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1039,
+          "line": 1512,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1074,
+          "line": 1618,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1145,
+          "line": 1648,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1174,
+          "line": 1650,
           "usage": "cod"
         }
       ],
@@ -69919,12 +71087,12 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 877,
+          "line": 1305,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1785,
+          "line": 3353,
           "usage": "cod"
         },
         {
@@ -69946,12 +71114,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 323,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1782,
+          "line": 568,
           "usage": "cod"
         }
       ],
@@ -69966,8 +71129,19 @@
     },
     {
       "file": "scripts/fn8a/visual-contract.mjs",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3363,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3364,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
@@ -69975,12 +71149,12 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 93,
+          "line": 90,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1794,
+          "line": 3365,
           "usage": "cod"
         }
       ],
@@ -69989,8 +71163,19 @@
     },
     {
       "file": "scripts/gate/canonical-phase-checkpoint-port.mjs",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3366,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3367,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Verificare sau calificare; vezi referințele"
     },
     {
@@ -70033,6 +71218,81 @@
         {
           "file": "lib/ui/codevalanche-app-icon.ts",
           "line": 17,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3368,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3369,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3370,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3371,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3372,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3373,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3374,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3375,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3376,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3377,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3378,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3379,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3380,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3381,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3382,
           "usage": "cod"
         },
         {
@@ -70206,7 +71466,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/catch-gol.json",
-          "line": 440,
+          "line": 446,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3383,
           "usage": "cod"
         }
       ],
@@ -70301,7 +71566,7 @@
         },
         {
           "file": "desktop/bridge/__tests__/companion-contract-sol-s1-p3.test.mjs",
-          "line": 151,
+          "line": 153,
           "usage": "harness/test"
         },
         {
@@ -70370,7 +71635,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 148,
+          "line": 152,
           "usage": "CI"
         },
         {
@@ -70400,6 +71665,16 @@
         {
           "file": "app/vitrina/colors.json/route.ts",
           "line": 10,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3384,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3385,
           "usage": "cod"
         }
       ],
@@ -71122,17 +72397,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 8,
+          "line": 15,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 31,
+          "line": 38,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 68,
+          "line": 167,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/organizare.json",
+          "line": 170,
           "usage": "cod"
         },
         {
@@ -72242,7 +73522,7 @@
         },
         {
           "file": "tests/git/codevalanche-studio-navigation-isolation.test.mts",
-          "line": 73,
+          "line": 75,
           "usage": "harness/test"
         },
         {
@@ -72371,8 +73651,49 @@
     },
     {
       "file": "scripts/harness-manifest/assemble-pins.mjs",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3386,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3387,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3388,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3389,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3390,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3391,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3392,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3393,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
@@ -72439,6 +73760,16 @@
           "usage": "EXE/build"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3171,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3172,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/motor-node-reachability.mjs",
           "line": 121,
           "usage": "cod"
@@ -72460,7 +73791,7 @@
         },
         {
           "file": "tests/web-remote-locales-mounted.test.mts",
-          "line": 44,
+          "line": 45,
           "usage": "harness/test"
         },
         {
@@ -72507,22 +73838,22 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1795,
+          "line": 3394,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1796,
+          "line": 3395,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1797,
+          "line": 3396,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1798,
+          "line": 3397,
           "usage": "cod"
         },
         {
@@ -72560,6 +73891,21 @@
     {
       "file": "scripts/harness-manifest/qualify-codex-pack.mjs",
       "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3398,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3399,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3400,
+          "usage": "cod"
+        },
         {
           "file": "scripts/harness-manifest/assemble-pins.mjs",
           "line": 95,
@@ -72635,12 +73981,12 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1799,
+          "line": 3401,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 86,
+          "line": 87,
           "usage": "cod"
         },
         {
@@ -73123,8 +74469,14 @@
     },
     {
       "file": "scripts/local-performance/analyze.mjs",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3402,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
@@ -73137,12 +74489,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/catch-gol.json",
-          "line": 441,
+          "line": 447,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1800,
+          "line": 3403,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3404,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3405,
           "usage": "cod"
         }
       ],
@@ -73171,12 +74533,12 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 964,
+          "line": 1393,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1062,
+          "line": 1535,
           "usage": "cod"
         },
         {
@@ -73196,6 +74558,16 @@
     {
       "file": "scripts/localization/check.mts",
       "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3406,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3407,
+          "usage": "cod"
+        },
         {
           "file": "scripts/disciplina/legi.json",
           "line": 157,
@@ -73255,12 +74627,12 @@
         },
         {
           "file": "scripts/design-tokens/check.mjs",
-          "line": 120,
+          "line": 122,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 260,
+          "line": 314,
           "usage": "cod"
         },
         {
@@ -73381,7 +74753,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1039,
+          "line": 1512,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3408,
           "usage": "cod"
         },
         {
@@ -73398,7 +74775,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 94,
+          "line": 91,
           "usage": "cod"
         },
         {
@@ -73436,6 +74813,36 @@
         {
           "file": "scripts/compare-codevalanche-desktop-performance.mjs",
           "line": 39,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3410,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3411,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3412,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3413,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3414,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3415,
           "usage": "cod"
         },
         {
@@ -73536,7 +74943,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 95,
+          "line": 92,
           "usage": "cod"
         },
         {
@@ -73583,12 +74990,37 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 96,
+          "line": 93,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1801,
+          "line": 153,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3416,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3417,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3418,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3419,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3420,
           "usage": "cod"
         },
         {
@@ -73605,7 +75037,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 97,
+          "line": 94,
           "usage": "cod"
         },
         {
@@ -73631,8 +75063,14 @@
     },
     {
       "file": "scripts/operations/account-queue-capacity.mjs",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3421,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
@@ -73679,6 +75117,11 @@
       "file": "scripts/phone-bridge-e2e/fake-engine.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 1647,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/phone-bridge-e2e-probe.mjs",
           "line": 29,
           "usage": "cod"
@@ -73690,6 +75133,21 @@
     {
       "file": "scripts/phone-bridge-e2e/host-adapter.mjs",
       "references": [
+        {
+          "file": "scripts/disciplina/garduri/configurare.json",
+          "line": 95,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3424,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3425,
+          "usage": "cod"
+        },
         {
           "file": "scripts/phone-bridge-e2e-probe.mjs",
           "line": 9,
@@ -73717,6 +75175,26 @@
     {
       "file": "scripts/phone-bridge-e2e/qr.mjs",
       "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3426,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3427,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3428,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3429,
+          "usage": "cod"
+        },
         {
           "file": "scripts/phone-bridge-e2e-probe.mjs",
           "line": 26,
@@ -73799,22 +75277,27 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1802,
+          "line": 3431,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1803,
+          "line": 3432,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1804,
+          "line": 3433,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1805,
+          "line": 3434,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3435,
           "usage": "cod"
         },
         {
@@ -73824,7 +75307,7 @@
         },
         {
           "file": "scripts/disciplina/porniri-shell.mjs",
-          "line": 8,
+          "line": 9,
           "usage": "cod"
         },
         {
@@ -73922,7 +75405,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 437,
+          "line": 323,
           "usage": "cod"
         },
         {
@@ -73978,6 +75461,21 @@
           "usage": "EXE/build"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3436,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3437,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3438,
+          "usage": "cod"
+        },
+        {
           "file": "tests/shared/codevalanche-desktop-linux-package.test.mts",
           "line": 26,
           "usage": "harness/test"
@@ -74003,6 +75501,21 @@
           "file": "scripts/codevalanche-desktop-tauri-payload.mjs",
           "line": 145,
           "usage": "EXE/build"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3439,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3440,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3441,
+          "usage": "cod"
         },
         {
           "file": "scripts/harness-manifest/qualify-codex-pack.mjs",
@@ -74328,17 +75841,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 98,
+          "line": 96,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1806,
+          "line": 3442,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1807,
+          "line": 3443,
           "usage": "cod"
         },
         {
@@ -74484,17 +75997,12 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 99,
+          "line": 97,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1808,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1809,
+          "line": 3444,
           "usage": "cod"
         },
         {
@@ -74764,32 +76272,32 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1810,
+          "line": 3445,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1811,
+          "line": 3446,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1812,
+          "line": 3447,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1813,
+          "line": 3448,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1814,
+          "line": 3449,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1815,
+          "line": 3450,
           "usage": "cod"
         },
         {
@@ -74858,32 +76366,32 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1816,
+          "line": 3451,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1817,
+          "line": 3452,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1818,
+          "line": 3453,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1819,
+          "line": 3454,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1820,
+          "line": 3455,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1821,
+          "line": 3456,
           "usage": "cod"
         },
         {
@@ -74910,7 +76418,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1822,
+          "line": 3457,
           "usage": "cod"
         },
         {
@@ -74942,7 +76450,12 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1114,
+          "line": 1587,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3458,
           "usage": "cod"
         }
       ],
@@ -74973,6 +76486,11 @@
           "file": "next.config.mjs",
           "line": 392,
           "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3459,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -74998,7 +76516,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 100,
+          "line": 98,
           "usage": "cod"
         },
         {
@@ -75309,17 +76827,17 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 101,
+          "line": 99,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1823,
+          "line": 3460,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1824,
+          "line": 3461,
           "usage": "cod"
         },
         {
@@ -75400,17 +76918,17 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 102,
+          "line": 100,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1825,
+          "line": 3462,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1826,
+          "line": 3463,
           "usage": "cod"
         },
         {
@@ -75806,6 +77324,11 @@
           "usage": "CI"
         },
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3464,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/release/production-readiness-internal.mjs",
           "line": 21,
           "usage": "EXE/build"
@@ -75831,6 +77354,11 @@
           "file": "scripts/build-codevalanche-desktop-tauri-windows.mjs",
           "line": 135,
           "usage": "EXE/build"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3465,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -75948,6 +77476,11 @@
       "file": "scripts/resurse/missing-project.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/configurare.json",
+          "line": 101,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/resurse/resurse-bench.ps1",
           "line": 185,
           "usage": "cod"
@@ -75977,17 +77510,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 108,
+          "line": 102,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 131,
+          "line": 109,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 166,
+          "line": 133,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/configurare.json",
+          "line": 169,
           "usage": "cod"
         },
         {
@@ -76147,8 +77685,24 @@
     },
     {
       "file": "scripts/resurse/sends.ts",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/configurare.json",
+          "line": 103,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 905,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3466,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
@@ -76173,6 +77727,16 @@
       "file": "scripts/resurse/turn-metrics.ts",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 587,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 1427,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/resurse/turn-metrics.test.ts",
           "line": 3,
           "usage": "cod"
@@ -76192,7 +77756,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 161,
+          "line": 165,
           "usage": "CI"
         },
         {
@@ -76203,6 +77767,26 @@
         {
           "file": "scripts/ci/run-local-ci.mjs",
           "line": 39,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3467,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3468,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3469,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3470,
           "usage": "cod"
         },
         {
@@ -76241,7 +77825,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 103,
+          "line": 104,
           "usage": "cod"
         },
         {
@@ -76293,7 +77877,7 @@
         },
         {
           "file": "tests/helpers/rustSatelliteHarness.mts",
-          "line": 1331,
+          "line": 1340,
           "usage": "harness/test"
         }
       ],
@@ -76977,17 +78561,22 @@
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 8,
+          "line": 15,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 31,
+          "line": 38,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 68,
+          "line": 167,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/organizare.json",
+          "line": 170,
           "usage": "cod"
         },
         {
@@ -78097,7 +79686,7 @@
         },
         {
           "file": "tests/git/codevalanche-studio-navigation-isolation.test.mts",
-          "line": 73,
+          "line": 75,
           "usage": "harness/test"
         },
         {
@@ -78264,12 +79853,12 @@
         },
         {
           "file": "scripts/design-tokens/check.mjs",
-          "line": 120,
+          "line": 122,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 260,
+          "line": 314,
           "usage": "cod"
         },
         {
@@ -78346,6 +79935,11 @@
           "file": "scripts/ci/local-ci-steps.mjs",
           "line": 10,
           "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3471,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -78362,7 +79956,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 104,
+          "line": 105,
           "usage": "cod"
         },
         {
@@ -78423,7 +80017,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1392,
+          "line": 2173,
           "usage": "cod"
         },
         {
@@ -78624,8 +80218,14 @@
     },
     {
       "file": "scripts/start-keycloak-dev.mjs",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3472,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
@@ -78687,6 +80287,11 @@
       "file": "scripts/super-regression/lib/census.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3473,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/super-regression/drill.mjs",
           "line": 23,
           "usage": "cod"
@@ -78738,6 +80343,16 @@
     {
       "file": "scripts/super-regression/lib/exec.mjs",
       "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3474,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3475,
+          "usage": "cod"
+        },
         {
           "file": "scripts/gate/canonical-phase-checkpoints.mjs",
           "line": 12,
@@ -78791,6 +80406,11 @@
       "file": "scripts/super-regression/lib/levels.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3476,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/super-regression/lib/exec.mjs",
           "line": 95,
           "usage": "cod"
@@ -78839,7 +80459,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/organizare.json",
-          "line": 15,
+          "line": 22,
           "usage": "cod"
         },
         {
@@ -78882,6 +80502,21 @@
       "file": "scripts/super-regression/lib/proof-gates.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3477,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3478,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3479,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/super-regression/drill.mjs",
           "line": 25,
           "usage": "cod"
@@ -78911,6 +80546,11 @@
         {
           "file": "scripts/codevalanche-ui-annotation-seed.mts",
           "line": 514,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3480,
           "usage": "cod"
         },
         {
@@ -78993,8 +80633,14 @@
     },
     {
       "file": "scripts/super-regression/prune-baseline.mjs",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3481,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
@@ -79036,17 +80682,22 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 14,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 90,
+          "line": 87,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1792,
+          "line": 3359,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3360,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3361,
           "usage": "cod"
         },
         {
@@ -79137,8 +80788,24 @@
     },
     {
       "file": "scripts/test-affected.mjs",
-      "references": [],
-      "status": "BĂNUIALĂ: fără referințe statice; păstrat pentru oameni/consumatori externi",
+      "references": [
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3482,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3483,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3484,
+          "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
       "purpose": "Verificare sau calificare; vezi referințele"
     },
     {
@@ -79146,7 +80813,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 105,
+          "line": 106,
           "usage": "cod"
         },
         {
@@ -79225,6 +80892,16 @@
       "file": "scripts/test-uncovered.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3485,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3486,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/fn5/run.mjs",
           "line": 136,
           "usage": "cod"
@@ -79291,7 +80968,7 @@
       "references": [
         {
           "file": "scripts/disciplina/gard-nou.mjs",
-          "line": 249,
+          "line": 303,
           "usage": "cod"
         }
       ],
@@ -79328,7 +81005,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1827,
+          "line": 3487,
           "usage": "cod"
         },
         {
@@ -79491,8 +81168,18 @@
       "file": "scripts/testing/montate.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3488,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3489,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/disciplina/poarta.mjs",
-          "line": 37,
+          "line": 38,
           "usage": "cod"
         },
         {
@@ -79556,6 +81243,16 @@
       "file": "scripts/testing/proba-regresie-cargo.mjs",
       "references": [
         {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3490,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3491,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/testing/proba-regresie.mjs",
           "line": 223,
           "usage": "cod"
@@ -79602,7 +81299,12 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 106,
+          "line": 107,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3492,
           "usage": "cod"
         },
         {
@@ -79663,12 +81365,12 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1828,
+          "line": 3493,
           "usage": "cod"
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1829,
+          "line": 3494,
           "usage": "cod"
         },
         {
@@ -79695,7 +81397,12 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/configurare.json",
-          "line": 107,
+          "line": 108,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3495,
           "usage": "cod"
         },
         {
@@ -79737,7 +81444,7 @@
         },
         {
           "file": "tests/gate/astra76-user-messages.test.mts",
-          "line": 74,
+          "line": 78,
           "usage": "harness/test"
         },
         {
@@ -79848,7 +81555,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 146,
+          "line": 150,
           "usage": "CI"
         },
         {
@@ -79900,7 +81607,32 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1830,
+          "line": 3496,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3497,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3498,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3499,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3500,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3501,
           "usage": "cod"
         },
         {
@@ -79949,7 +81681,7 @@
       "references": [
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1831,
+          "line": 3502,
           "usage": "cod"
         },
         {
@@ -79972,7 +81704,7 @@
       "references": [
         {
           "file": ".github/workflows/release.yml",
-          "line": 212,
+          "line": 232,
           "usage": "CI"
         }
       ],
@@ -79991,6 +81723,31 @@
           "file": "scripts/build-codevalanche-desktop-tauri-windows.mjs",
           "line": 703,
           "usage": "EXE/build"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3503,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3504,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3505,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3506,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3507,
+          "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
@@ -80104,6 +81861,16 @@
           "file": "scripts/codevalanche-client-route-census.mjs",
           "line": 4,
           "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3508,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3509,
+          "usage": "cod"
         }
       ],
       "status": "referințe găsite",
@@ -80115,6 +81882,11 @@
         {
           "file": "package.json",
           "line": 24,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/disciplina/garduri/contracte.json",
+          "line": 3510,
           "usage": "cod"
         }
       ],
@@ -80173,17 +81945,22 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-desktop-crossplatform-build.yml",
-          "line": 39,
+          "line": 43,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-desktop-crossplatform-build.yml",
-          "line": 75,
+          "line": 83,
           "usage": "CI"
         },
         {
           "file": ".github/workflows/codevalanche-desktop-crossplatform-build.yml",
-          "line": 102,
+          "line": 114,
+          "usage": "CI"
+        },
+        {
+          "file": ".github/workflows/codevalanche-windows-signpath.yml",
+          "line": 51,
           "usage": "CI"
         }
       ],
@@ -80426,7 +82203,7 @@
         },
         {
           "file": "scripts/disciplina/garduri/contracte.json",
-          "line": 1832,
+          "line": 3511,
           "usage": "cod"
         },
         {

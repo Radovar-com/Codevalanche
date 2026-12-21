@@ -1,12 +1,20 @@
 import assert from "node:assert/strict"
 import path from "node:path"
 import test, { type TestContext } from "node:test"
+import type { Page } from "@playwright/test"
 import {
   buildCodevalancheChromiumBundle,
   CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
   CODEVALANCHE_TEST_REPO_ROOT,
   openCodevalancheChromiumBundle,
 } from "../_helpers/codevalancheChromiumComponentBundle.mts"
+
+// The page asks the test to move Playwright's virtual clock forward, so a
+// quiet window or a poll step inside one page.evaluate takes no real time and a
+// loaded runner cannot stretch or shrink it.
+async function driveVirtualClock(page: Page) {
+  await page.exposeFunction("__advanceClock", (ms: number) => page.clock.runFor(ms))
+}
 
 async function mountBadgeFixture(t: TestContext, options: { sourceRevision?: string; fakeClock?: boolean } = {}) {
   const script = await buildCodevalancheChromiumBundle({
@@ -312,19 +320,21 @@ async function mountBadgeFixture(t: TestContext, options: { sourceRevision?: str
 }
 
 test("50 distinct messages across 2 open projects + idle: eliminates redundant post-read and post-confirmed-completion unread reads", async (t) => {
-  const { page, errors } = await mountBadgeFixture(t)
+  const { page, errors } = await mountBadgeFixture(t, { fakeClock: true })
+  await driveVirtualClock(page)
 
   const result = await page.evaluate(async () => {
     const lab = (window as any).__lab
+    const advance = (ms: number) => (window as any).__advanceClock(ms) as Promise<void>
     const waitIdle = async (ms = 25) => {
-      await new Promise((r) => setTimeout(r, ms))
+      await advance(ms)
     }
     const waitUntil = async (pred: () => boolean, timeoutMs = 4000) => {
-      const deadline = performance.now() + timeoutMs
-      while (performance.now() < deadline) {
+      for (let waited = 0; waited < timeoutMs; waited += 2) {
         if (pred()) return
-        await new Promise((r) => setTimeout(r, 2))
+        await advance(2)
       }
+      if (pred()) return
       throw new Error("Timed out waiting for condition")
     }
 
@@ -500,16 +510,21 @@ test("50 distinct messages across 2 open projects + idle: eliminates redundant p
 })
 
 test("edge cases: other project, two windows (BroadcastChannel), events ms apart, in-flight read without resurrection, late stale responses", async (t) => {
-  const { page, errors } = await mountBadgeFixture(t)
+  const { page, errors } = await mountBadgeFixture(t, { fakeClock: true })
+  await driveVirtualClock(page)
 
   const report = await page.evaluate(async () => {
     const lab = (window as any).__lab
+    const advance = (ms: number) => (window as any).__advanceClock(ms) as Promise<void>
+    const waitIdle = async (ms = 25) => {
+      await advance(ms)
+    }
     const waitUntil = async (pred: () => boolean, timeoutMs = 4000) => {
-      const deadline = performance.now() + timeoutMs
-      while (performance.now() < deadline) {
+      for (let waited = 0; waited < timeoutMs; waited += 2) {
         if (pred()) return
-        await new Promise((r) => setTimeout(r, 2))
+        await advance(2)
       }
+      if (pred()) return
       throw new Error("Timed out waiting for condition")
     }
 
@@ -557,7 +572,7 @@ test("edge cases: other project, two windows (BroadcastChannel), events ms apart
     await lab.mutateRead("ws-beta", "conv-b1", { id: "cwa-b1", order: "2026-12-20T10:01:00.000Z|1|cwa-b1" })
     await waitUntil(() => lab.metrics.lastBadge === 1)
     releasePrePatchGet()
-    await new Promise((r) => setTimeout(r, 30))
+    await waitIdle(30)
     const afterInFlightRead = {
       count: lab.metrics.lastBadge,
       ids: lab.metrics.latestItems.map((i: any) => i.conversationId),
@@ -585,7 +600,7 @@ test("edge cases: other project, two windows (BroadcastChannel), events ms apart
         },
       },
     }))
-    await new Promise((r) => setTimeout(r, 30))
+    await waitIdle(30)
     const afterStaleReadReceipt = {
       count: lab.metrics.lastBadge,
       actId: lab.metrics.latestItems[0]?.lastActivityId,

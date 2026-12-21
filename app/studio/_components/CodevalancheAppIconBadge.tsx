@@ -80,10 +80,9 @@ function createNativeBadgeUpdater() {
       applied = null
       type Icon = { setBadge?: (count: number) => Promise<CodevalancheDesktopAppIconBadgeResult> }
       const host = (globalThis as unknown as { codevalancheDesktop?: { appIcon?: Icon } }).codevalancheDesktop
-      try {
-        const result = await host?.appIcon?.setBadge?.(count)
-        if (result?.ok && result.applied && result.count === count) applied = count
-      } catch { /* Retry on the next report if the bridge was interrupted. */ }
+      // An interrupted bridge confirms nothing, so the next report writes the badge again.
+      const result = await Promise.resolve(host?.appIcon?.setBadge?.(count)).catch(() => null)
+      if (result?.ok && result.applied && result.count === count) applied = count
     })
   }
 }

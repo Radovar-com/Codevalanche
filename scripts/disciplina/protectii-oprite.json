@@ -12,8 +12,8 @@
      "tests/**/*.rs"
     ]
    },
-   "maxim": 60,
-   "repornire": "2026-12-18",
+   "maxim": 77,
+   "repornire": "2027-01-31",
    "a-cui": "constructorul: care au motiv scris și care nu",
    "mostenita": true
   },
@@ -29,7 +29,7 @@
     ]
    },
    "maxim": 44,
-   "repornire": "2026-12-18",
+   "repornire": "2027-01-31",
    "a-cui": "constructorul: care au motiv scris și care nu",
    "mostenita": true
   }

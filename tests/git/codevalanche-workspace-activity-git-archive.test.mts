@@ -22,8 +22,7 @@ test("the Node Activity Git settings dependencies live in the archive", async ()
   }
 })
 
-test("the Node-only Activity Git suite is archived with its implementation", async () => {
-  const filename = "codevalanche-workspace-activity-git.test.mts"
-  await assert.rejects(access(new URL(filename, import.meta.url)), { code: "ENOENT" })
-  await access(new URL(`../../compat/motor-node/workspace-activity-git/${filename}`, import.meta.url))
+test("the Node-only Activity Git suite is not in the product tests", async () => {
+  // The archived suite stays with the private history; the public source keeps only the modules the product imports.
+  await assert.rejects(access(new URL("codevalanche-workspace-activity-git.test.mts", import.meta.url)), { code: "ENOENT" })
 })

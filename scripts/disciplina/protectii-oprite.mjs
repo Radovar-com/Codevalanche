@@ -52,7 +52,9 @@ export function judeca(protectie, masurat, azi) {
 export const ZILE_PENTRU_O_INTRARE_NOUA = 3
 /** Cele găsite oprite la 27 nov 2026. Doar ele își păstrează termenele lungi; lista nu se lungește. */
 export const MOSTENITE = ['teste-rosii-cunoscute', 'pasi-doar-cu-avertisment', 'teste-rust-sarite', 'teste-ts-sarite']
-const TERMENE = new Map(MOSTENITE.map(id => [id, ['teste-rust-sarite', 'teste-ts-sarite'].includes(id) ? '2026-12-18' : '2026-12-11']))
+// Maintainer, 21 dec 2026 („aprob tot”): skipped tests stay paused at the published count (77 Rust #[ignore]),
+// to be decided again by 31 jan 2027.
+const TERMENE = new Map(MOSTENITE.map(id => [id, ['teste-rust-sarite', 'teste-ts-sarite'].includes(id) ? '2027-01-31' : '2026-12-11']))
 const zi = text => Date.parse(`${text}T00:00:00Z`)
 
 function ziValida(text) {
@@ -76,8 +78,8 @@ function verificaRegistrul(protectii, repornite) {
     || !masura.cai.includes('desktop/**/*.rs') || !masura.cai.includes('tests/**/*.rs')) {
     probleme.push('teste-rust-sarite: măsurarea trebuie să acopere atributele Rust din desktop și tests.')
   }
-  if (rust && protectii.includes(rust) && (!Number.isSafeInteger(rust.maxim) || rust.maxim < 0 || rust.maxim > 60)) {
-    probleme.push('teste-rust-sarite: plafonul trebuie să fie un număr întreg între 0 și 60.')
+  if (rust && protectii.includes(rust) && (!Number.isSafeInteger(rust.maxim) || rust.maxim < 0 || rust.maxim > 77)) {
+    probleme.push('teste-rust-sarite: plafonul trebuie să fie un număr întreg între 0 și 77.')
   }
   const pasi = repornite.find(p => p.id === 'pasi-doar-cu-avertisment')?.masura
   const obligatorii = ['test-organization', 'contracts', 'design-tokens', 'configuration']

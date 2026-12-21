@@ -125,7 +125,8 @@ for (const workspace of plan.workspaces) {
     cwd: workspaceDir,
     encoding: "utf8",
     windowsHide: true,
-    timeout: 20 * 60_000,
+    // A cold release build of the whole workspace on a hosted Windows runner takes longer than 20 minutes.
+    timeout: 60 * 60_000,
   })
   const tests = {
     ...parseCargoTestOutput(`${testResult.stdout ?? ""}\n${testResult.stderr ?? ""}`),

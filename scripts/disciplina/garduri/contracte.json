@@ -1,6 +1,6 @@
 {
  "despre": "Avertismentele gardului „contracte” moștenite. Lista poate doar să scadă.",
- "total": 3522,
+ "total": 3520,
  "avertismente": {
   "app/_components/CenterControls.tsx:N, components/ui/input.tsx:N definesc CenterSearchInputProps/InputProps de mai multe ori cu forme diferite (BĂNUIALĂ); păstrați sursa unică și înlocuiți copiile cu reexporturi.": 1,
   "app/_components/CodevalancheLoadingSkeletons.tsx:N exportă CodevalancheLocalServersSkeleton fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
@@ -604,7 +604,6 @@
   "app/studio/_components/codevalancheVoiceTranscribeUpload.ts:N exportă CODEVALANCHE_VOICE_UPLOAD_MAX_CLIP_MS fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "app/studio/_components/codevalancheVoiceTranscribeUpload.ts:N exportă CODEVALANCHE_VOICE_UPLOAD_MIN_CLIP_MS fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "app/studio/_components/codevalancheVoiceTranscribeUpload.ts:N exportă CodevalancheVoiceUploadPiece fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
-  "app/studio/_components/codevalancheWebRemoteOwnerClient.ts:N exportă parseWebRemoteOwnerResult fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "app/studio/_components/codevalancheWebRemoteOwnerClient.ts:N, desktop/src-tauri/src/native_route_web_remote.rs:N definesc /api/codevalanche-desktop/web-remote de mai multe ori (BĂNUIALĂ); păstrați sursa unică și înlocuiți copiile cu reexporturi.": 1,
   "app/studio/_components/codevalancheWorkingVerbModel.ts:N exportă CodevalancheWorkingVerbStretchInput fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "app/studio/_components/codevalancheWorkingVerbModel.ts:N exportă orderCodevalancheWorkingVerbs fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
@@ -2445,7 +2444,6 @@
   "lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts:N exportă CODEVALANCHE_HARNESS_SEMANTIC_EVENT_SCHEMA fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/codevalancheDesktopHostContract.ts:N exportă CODEVALANCHE_DESKTOP_HOST_SCHEMA_INTEGRATION_MANIFEST fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/codevalancheDesktopHostContract.ts:N exportă CodevalancheDesktopAppIconBadgeRequest fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
-  "lib/desktop/codevalancheDesktopHostContract.ts:N exportă CodevalancheDesktopAppIconBadgeResult fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/codevalancheDesktopHostContract.ts:N exportă CodevalancheDesktopWorkspaceEditorListResult fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/codevalancheDesktopHostContract.ts:N exportă isCodevalancheDesktopMenuKeymapGetResult fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/codevalancheDesktopHostContract.ts:N exportă isCodevalancheDesktopMenuKeymapSetRequest fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,

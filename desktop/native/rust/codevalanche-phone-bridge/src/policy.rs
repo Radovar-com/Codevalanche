@@ -119,6 +119,13 @@ pub struct Route {
     query: Option<QueryReader>,
 }
 
+impl Route {
+    /// The desktop path of a route whose upstream takes no parameters.
+    pub fn fixed_upstream_path(&self) -> Option<String> {
+        self.upstream.as_ref().map(|build| build(&Params::default()))
+    }
+}
+
 impl std::fmt::Debug for Route {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Route").field("id", &self.id).field("kind", &self.kind).field("method", &self.method).finish()

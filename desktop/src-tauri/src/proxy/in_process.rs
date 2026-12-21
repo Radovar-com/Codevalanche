@@ -159,7 +159,7 @@ async fn serve(context: Arc<ProxyContext>, call: NativeCall) -> Result<NativeRep
         &path,
         policy::should_inject_launch_token(&path),
     );
-    if call.browser_catalog && call.method == Method::GET && call.path == "/api/codevalanche-desktop/agent/companion" {
+    if call.browser_catalog && call.method == Method::GET && call.path == crate::native_route_extensions::agents::COMPANION {
         effective.insert(WEB_CATALOG, http::HeaderValue::from_static("1"));
     }
     if let Some((id, scope)) = call.command.as_ref().filter(|_| call.method == Method::POST) {

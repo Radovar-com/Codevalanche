@@ -124,6 +124,12 @@ test("the URL decides which conversation is on screen, so Back and Forward move 
     const state = { switch: undefined as unknown, pending: undefined as unknown, navigation: undefined as unknown }
     const requestTicket = { current: 0 }
     let aborted = 0
+    const summaries = [
+      { id: "cwc_1", archived: false, updatedAt: "t1" },
+      { id: "cwc_2", archived: false, updatedAt: "t2" },
+      { id: "cwc_archived", archived: true, updatedAt: "t3" },
+    ]
+    const revisions = new Map(summaries.map(row => [row.id, "rev"]))
     new Function(
       "useEffect", "serverSelected", "routeConversationId", "clientConversationSwitch",
       "pendingConversationSlice", "pendingConversationNavigation",
@@ -131,20 +137,18 @@ test("the URL decides which conversation is on screen, so Back and Forward move 
       "conversationRequestTicketRef", "conversationRequestAbortRef",
       "setClientConversationSwitch", "setPendingConversationSlice", "setPendingConversationNavigation",
       "buildCodevalancheStudioConversationRevision", "buildStudioConversationResourceKey",
-      "isDraftWorkspaceConversationId", js,
+      "isDraftWorkspaceConversationId", "conversationRevisions", "resolveTargetConversationMeta",
+      "invalidatedConversationsRef", js,
     )(
       (fn: () => void) => fn(),
       {
         workspace: { id: "cws_a" },
         selectedConversationId: input.serverConversationId,
-        conversationSummaries: [
-          { id: "cwc_1", archived: false, updatedAt: "t1" },
-          { id: "cwc_2", archived: false, updatedAt: "t2" },
-          { id: "cwc_archived", archived: true, updatedAt: "t3" },
-        ],
+        conversationSummaries: summaries,
       },
       input.routeConversationId,
-      input.switchTo ? { conversationId: input.switchTo } : null,
+      // The shell keys every switch it opens; a switch to the shown conversation carries that key.
+      input.switchTo ? { conversationId: input.switchTo, key: "key" } : null,
       input.pending ? { conversationId: input.switchTo, slice: {} } : null,
       input.pending ? { workspaceId: "cws_a", conversationId: input.switchTo, title: "Pending" } : null,
       { tenantId: "acct", userId: "user" },
@@ -158,6 +162,14 @@ test("the URL decides which conversation is on screen, so Back and Forward move 
       () => "rev",
       () => "key",
       (id: string) => id === "draft",
+      revisions,
+      // Mirrors resolveTargetConversationMeta for a project with no live or clicked metadata.
+      (workspaceId: string, conversationId: string) => {
+        const serverSummary = workspaceId === "cws_a" ? summaries.find(row => row.id === conversationId) ?? null : null
+        const revision = revisions.get(conversationId) ?? "absent"
+        return { serverSummary, serverRevision: revision, revision, archived: Boolean(serverSummary?.archived), deleted: false, invalidated: false }
+      },
+      { current: new Set<string>() },
     )
     return { calls, state, requestTicket, aborted }
   }

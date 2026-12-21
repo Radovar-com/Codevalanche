@@ -265,6 +265,39 @@ pub struct Descriptor {
 }
 
 impl Descriptor {
+    /// A `D:` line as Windows wrote it, with the accounts of this machine's own
+    /// domain spelled as SIDs. SDDL abbreviates some of them (the built-in
+    /// Administrator is `LA`), and every check here compares an entry with the
+    /// `S-1-…` SID the process runs as; universal aliases such as `BU` stay.
+    fn from_system(dacl: String) -> Self {
+        let mut expanded = String::with_capacity(dacl.len());
+        let mut rest = dacl.as_str();
+        while let Some(start) = rest.find('(') {
+            let Some(length) = rest[start..].find(')') else {
+                break;
+            };
+            let body = &rest[start + 1..start + length];
+            let (head, alias) = body.rsplit_once(';').unwrap_or(("", body));
+            let literal = (alias.len() == 2 && alias.bytes().all(|b| b.is_ascii_uppercase()))
+                .then(|| win32::literal_sid(alias))
+                .flatten()
+                .filter(|sid| sid.starts_with("S-1-5-21-"));
+            expanded.push_str(&rest[..start + 1]);
+            match literal {
+                Some(sid) => {
+                    expanded.push_str(head);
+                    expanded.push(';');
+                    expanded.push_str(&sid);
+                }
+                None => expanded.push_str(body),
+            }
+            expanded.push(')');
+            rest = &rest[start + length + 1..];
+        }
+        expanded.push_str(rest);
+        Self { dacl: expanded }
+    }
+
     /// The `D:` line, for comparison and for the operator's own eyes.
     pub fn dacl(&self) -> &str {
         &self.dacl
@@ -536,9 +569,7 @@ pub fn parse_saved_descriptor(path: &Path) -> Result<Descriptor, AclError> {
     text.lines()
         .map(str::trim)
         .find(|line| line.starts_with("D:"))
-        .map(|dacl| Descriptor {
-            dacl: dacl.to_owned(),
-        })
+        .map(|dacl| Descriptor::from_system(dacl.to_owned()))
         .ok_or(AclError::ReadFailed)
 }
 
@@ -601,6 +632,9 @@ pub fn icacls_listing(path: &Path) -> Option<String> {
 
 #[cfg(test)]
 mod coverage_tests;
+
+#[cfg(test)]
+mod alias_tests;
 
 #[cfg(test)]
 mod tests {

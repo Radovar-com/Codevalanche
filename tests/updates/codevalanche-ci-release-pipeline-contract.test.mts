@@ -168,7 +168,7 @@ const SIGNPATH_WORKFLOW = "codevalanche-windows-signpath.yml"
 function signpathWorkflowWithoutItsAllowances(text: string) {
   const uploads = text.match(/uses: actions\/upload-artifact@[0-9a-f]{40}/gu) ?? []
   assert.equal(uploads.length, 2, "the SignPath workflow uploads the unsigned and the signed installer only")
-  const secrets = text.match(/secrets\s*[.\[][^\n]*/gu) ?? []
+  const secrets = text.match(/secrets\s*[.\[][^\r\n]*/gu) ?? []
   assert.deepEqual(secrets, ["secrets.SIGNPATH_API_TOKEN }}"], "the SignPath workflow reads only the SignPath token")
   return text
     .replace(/uses: actions\/upload-artifact@[0-9a-f]{40}/gu, "uses: allowed")

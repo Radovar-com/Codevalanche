@@ -163,11 +163,26 @@ test("the eval set runs when the model list or a CLI pin changes, with simulated
   assert.doesNotMatch(text, /--mode live|secrets\.|upload-artifact/u)
 })
 
+const SIGNPATH_WORKFLOW = "codevalanche-windows-signpath.yml"
+
+function signpathWorkflowWithoutItsAllowances(text: string) {
+  const uploads = text.match(/uses: actions\/upload-artifact@[0-9a-f]{40}/gu) ?? []
+  assert.equal(uploads.length, 2, "the SignPath workflow uploads the unsigned and the signed installer only")
+  const secrets = text.match(/secrets\s*[.\[][^\n]*/gu) ?? []
+  assert.deepEqual(secrets, ["secrets.SIGNPATH_API_TOKEN }}"], "the SignPath workflow reads only the SignPath token")
+  return text
+    .replace(/uses: actions\/upload-artifact@[0-9a-f]{40}/gu, "uses: allowed")
+    .replace(/secrets\.SIGNPATH_API_TOKEN/gu, "allowed")
+}
+
 test("workflows have no production credentials, upload steps or write permissions", () => {
   const names = readdirSync(path.join(REPO_ROOT, ".github/workflows")).filter(name => /\.ya?ml$/u.test(name))
   for (const name of names) {
-    const { text, workflow } = readWorkflow(".github/workflows/" + name)
+    const { text: rawText, workflow } = readWorkflow(".github/workflows/" + name)
     assert.deepEqual(workflow.permissions, { contents: "read" }, name)
+    // The SignPath workflow is the one exception: it uploads the installer it
+    // builds as an artifact and hands SignPath its own API token. Nothing else.
+    const text = name === SIGNPATH_WORKFLOW ? signpathWorkflowWithoutItsAllowances(rawText) : rawText
     assert.doesNotMatch(text, /:\s*write\b|secrets\s*[.\[]|upload-artifact|download-artifact|gh release|git push|--publish\b|--mode live|external-health-check|actions\/workflows\/[^\n]*\/enable/iu, name)
     for (const step of allSteps(workflow)) {
       if (!step.uses) continue

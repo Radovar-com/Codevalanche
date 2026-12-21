@@ -53,6 +53,11 @@ jobs:
       - name: Prepare local voices
         run: node --experimental-strip-types scripts/verify-codevalanche-natural-voice.mts --download
 
+      # Some native packages build with --offline, so their crates must be in
+      # the cargo cache first (a developer PC already has them).
+      - name: Fetch Rust crates for the native packages
+        run: cargo fetch --locked --manifest-path desktop/native/rust/Cargo.toml
+
       - name: Build the Windows installer
         env:
           CODEVALANCHE_DESKTOP_BUILD_LABEL: stable-${{ github.sha }}

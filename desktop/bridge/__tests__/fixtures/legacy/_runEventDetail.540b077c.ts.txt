@@ -1,0 +1,68 @@
+import { createHash } from "node:crypto"
+
+import type { CodevalancheAgentEvent } from "../../../../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { validateCodevalancheAgentEventLog } from "../../../../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import {
+  CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_CHUNK_MAX_BYTES,
+  CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_ENCODING,
+  measureCodevalancheAgentUtf8Bytes,
+  readCodevalancheAgentPublicRunEvent,
+  readCodevalancheAgentRunJournalLogId,
+  type CodevalancheAgentRunEventDetailChunk,
+  type CodevalancheAgentRunEventRef,
+} from "../../../../../lib/agent/codevalancheAgentRunEventsPage.ts"
+
+/**
+ * P3: ONE EVENT OF A RUN, AS EXACT BYTES, IN CHUNKS (`GET .../events/detail`).
+ *
+ * The answer to the gap a page named (`gap.reason = "detail_required"`): the
+ * event's JSON exactly as the events read answers it -- the same verified log,
+ * the same public observation (`readCodevalancheAgentPublicRunEvent`, the text
+ * pass every agent API answer takes), never the raw journal -- as UTF-8 bytes
+ * from `offset`, base64, with `nextOffset`, the total, and a SHA-256 of the
+ * whole so the reader can prove what it rebuilt. Each answer's whole JSON stays
+ * within 256 KiB: the chunk is sized from the answer's own envelope.
+ *
+ * READ-ONLY. Unlike `list_events` it does not settle an interrupted run first:
+ * it reads, validates and answers, nothing more. The route asks the run's
+ * authorization before this is reached, exactly as the events route does.
+ * Nothing is cached between chunks: each chunk is recomputed from the log, so
+ * no second store of the run exists.
+ */
+export function answerCodevalancheDesktopAgentEventDetail(input: {
+  requestId: string
+  runId: string
+  events: readonly CodevalancheAgentEvent[]
+  seq: number
+  offset: number
+  /** The journal the page's gap named; null when it named none. */
+  journalLogId: string | null
+}): { status: number; body: Record<string, unknown> } {
+  const { requestId, runId, events, seq, offset } = input
+  const refuse = (status: number, error: string) => ({ status, body: { requestId, ok: false, runId, error } })
+  if (events.length === 0) return refuse(404, "run_not_found")
+  const validation = validateCodevalancheAgentEventLog(events)
+  if (!validation.ok) return refuse(409, "invalid_codevalanche_agent_event_log")
+  const event = events.find((candidate) => candidate.seq === seq)
+  if (!event) return refuse(404, "event_not_found")
+  const journalLogId = readCodevalancheAgentRunJournalLogId(events)
+  if ((journalLogId ?? null) !== input.journalLogId) return refuse(409, "detail_identity_mismatch")
+  const bytes = Buffer.from(JSON.stringify(readCodevalancheAgentPublicRunEvent(event)), "utf8")
+  if (offset >= bytes.length) return refuse(400, "detail_offset_invalid")
+  const ref: CodevalancheAgentRunEventRef = { ...(journalLogId ? { journalLogId } : {}), runId, seq }
+  const sha256 = createHash("sha256").update(bytes).digest("hex")
+  const largest = Number.MAX_SAFE_INTEGER
+  const envelope = measureCodevalancheAgentUtf8Bytes(JSON.stringify({
+    requestId, ok: true, runId,
+    detail: { v: 1, ref, offset: largest, nextOffset: largest, totalBytes: largest, complete: false, sha256, encoding: CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_ENCODING, chunk: "" },
+  }))
+  // Base64 is 4 characters per 3 bytes, none of them escaped in JSON.
+  const room = Math.floor((CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_CHUNK_MAX_BYTES - envelope) / 4) * 3
+  if (room < 1) return refuse(400, "detail_identity_too_long")
+  const nextOffset = Math.min(bytes.length, offset + room)
+  const detail: CodevalancheAgentRunEventDetailChunk = {
+    v: 1, ref, offset, nextOffset, totalBytes: bytes.length, complete: nextOffset === bytes.length, sha256,
+    encoding: CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_ENCODING, chunk: bytes.subarray(offset, nextOffset).toString("base64"),
+  }
+  return { status: 200, body: { requestId, ok: true, runId, detail } }
+}

@@ -48,7 +48,10 @@ function resolveCargo() {
 }
 
 function outputTail(result) {
-  return `${result.stdout ?? ""}\n${result.stderr ?? ""}`.split(/\r?\n/u).slice(-12).join("\n")
+  const lines = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.split(/\r?\n/u)
+  // The names and panic messages of failing tests, so a hosted run says what failed, not only how many.
+  const failures = lines.filter(line => /^---- |panicked at|^test .* FAILED$|STATUS_|exit code: /u.test(line)).slice(0, 60)
+  return [...failures, ...lines.slice(-12)].join("\n")
 }
 
 const cargo = resolveCargo()

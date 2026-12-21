@@ -468,9 +468,15 @@ test("unchanged return A -> B -> A retains loaded older pages (80 -> 200), scrol
   await page.evaluate(() => (globalThis as any).__app.requestOlder())
   await waitFor(page, () => (globalThis as any).__app?.state().entryCount === 200)
   // Reveal earlier locally loaded turns without triggering requestWhole (stays at 200/1000)
+  // Each step waits for the window to actually grow, and stops once every loaded entry is on screen.
   for (let i = 0; i < 6; i += 1) {
+    const shown = await page.evaluate(() => {
+      const s = (globalThis as any).__app.state()
+      return { rendered: s.renderedCount, loaded: s.entryCount }
+    })
+    if (shown.rendered >= shown.loaded) break
     await page.evaluate(() => (globalThis as any).__app.showEarlier())
-    await page.waitForTimeout(30)
+    await page.waitForFunction((before: number) => (globalThis as any).__app.state().renderedCount > before, shown.rendered, { timeout: 8000 })
   }
   const scrolled = await page.evaluate(() => (globalThis as any).__app.scrollToMessage("A-m-850"))
   assert.equal(scrolled, true, "older message A-m-850 must be rendered and scrollable")

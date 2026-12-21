@@ -419,7 +419,8 @@ async function mountApp(page: Page, bundle: string, config: { countA: number; in
   await page.addScriptTag({ content: bundle })
   await page.waitForFunction(() => (globalThis as { __ready?: boolean }).__ready === true)
   await page.waitForSelector('[data-testid="studio-chat-message-assistant"]', { state: "attached", timeout: 15_000 })
-  await page.waitForTimeout(250)
+  await page.waitForSelector('[data-testid="composer-input"]', { state: "attached", timeout: 15_000 })
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
   assert.deepEqual(errors, [], `unexpected mount errors: ${errors.join(" | ")}`)
 }
 
@@ -442,7 +443,7 @@ test("row isolation: streaming ticks updating desktopAgentRunHistory and typing 
       g.__countRenders = true
       for (let i = 0; i < 10; i += 1) {
         g.__driver.streamTick(` chunk_${i}`, 2000 + i * 500)
-        await new Promise((r) => setTimeout(r, 0))
+        await new Promise((r) => requestAnimationFrame(() => r(undefined)))
       }
       g.__countRenders = false
       return {

@@ -55,6 +55,7 @@ const ENTRY = `
     failNextSlice: false,
     delaySliceFor: null,
     delayedResolvers: [],
+    delayedSettled: [],
     sliceReads: [],
     workspaces: {
       "ws-1": { id: "ws-1", name: "Alpha", rootDir: "C:/ws-1", templateId: "general_code_project", createdAt: "2026-12-01T00:00:00.000Z" },
@@ -134,6 +135,7 @@ const ENTRY = `
           server.delayedResolvers.push(resolve);
           init?.signal?.addEventListener("abort", () => resolve());
         });
+        server.delayedSettled.push(cid);
         if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
       }
       if (server.failNextSlice) {
@@ -255,6 +257,7 @@ const ENTRY = `
         historyStatus: owner.conversationHistoryLoad.status,
         olderRemaining: owner.conversationHistoryLoad.olderRemaining,
         sliceReads: [...server.sliceReads],
+        delayedSettled: [...server.delayedSettled],
         bootError,
         routerPushes: [...routerPushes],
         storeSize: owner.conversationStoreRef.current?.entries.size ?? 0,
@@ -391,6 +394,12 @@ async function waitFor(page: any, predicate: () => boolean, timeoutMs = 5000) {
   await page.waitForFunction(predicate, undefined, { timeout: timeoutMs })
 }
 
+// Two painted frames: whatever a settled request or a click scheduled has been
+// committed and drawn by then, so a "never shows X" check reads the outcome.
+async function afterTwoFrames(page: any) {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+}
+
 test("same-project return A -> B -> A shows latest version once after add, edit, or delete (and handles delayed switch, account change, revocation, archive, delete)", async (t) => {
   const script = await buildCodevalancheChromiumBundle({
     entry: ENTRY,
@@ -416,8 +425,8 @@ test("same-project return A -> B -> A shows latest version once after add, edit,
     h.mutateAdd("ws-1", "conv-A", "NEW_ADDED_REPLY_V2")
     h.clickConversation("conv-A")
   })
-  await waitFor(page, () => (globalThis as any).__harness.state().conversationId === "conv-A")
-  await page.waitForTimeout(150)
+  await waitFor(page, () => (globalThis as any).__harness.state().lastBody === "NEW_ADDED_REPLY_V2")
+  await afterTwoFrames(page)
   const afterAdd = await page.evaluate(() => (globalThis as any).__harness.state())
   assert.equal(afterAdd.lastBody, "NEW_ADDED_REPLY_V2", "returning A -> B -> A must show the newly added message on A")
   assert.equal(afterAdd.sliceReads.filter((r: any) => r.cid === "conv-A").length, 1, "must fetch the new revision of A exactly once")
@@ -460,7 +469,8 @@ test("same-project return A -> B -> A shows latest version once after add, edit,
     h.setDelaySliceFor(null)
     h.releaseDelayed()
   })
-  await page.waitForTimeout(150)
+  await waitFor(page, () => (globalThis as any).__harness.state().delayedSettled.includes("conv-B"))
+  await afterTwoFrames(page)
   const afterDelayed = await page.evaluate(() => (globalThis as any).__harness.state())
   assert.equal(afterDelayed.conversationId, "conv-A", "delayed response for B must never overwrite A")
   assert.notEqual(afterDelayed.lastBody, "DELAYED_B_BODY")
@@ -534,7 +544,7 @@ test("same-project return A -> B -> A shows latest version once after add, edit,
     h.mutateDeleteConversation("ws-1", "conv-B")
     h.clickConversation("conv-B")
   })
-  await page.waitForTimeout(100)
+  await afterTwoFrames(page)
   const afterDeleteConv = await page.evaluate(() => (globalThis as any).__harness.state())
   assert.notEqual(afterDeleteConv.lastBody, "BG_AGENT_DONE_IN_B", "deleted conversation must never be served from client cache")
 

@@ -32,8 +32,7 @@ const HIDDEN: &[&str] = &[
 /// Reviewed launches: (file, the launch line, why it opens no console window).
 const REVIEWED: &[(&str, &str, &str)] = &[
     ("codevalanche-projects/src/git.rs", "let mut cmd = Command::new(&executable);", "spawn_background starts it after setting Git's environment and streams"),
-    ("codevalanche-platform/src/external.rs", "Command::new(explorer)", "SystemRoot explorer.exe: window program"),
-    ("codevalanche-platform/src/external.rs", "Command::new(uri_opener(super::CURRENT)?)", "non-Windows desktop handlers"),
+    ("codevalanche-phone-bridge/src/policy/dispatch.rs", "Command::new(id, format!(\"device:{device}\"))", "the bridge's own command record, not a process"),
     ("codevalanche-ai-connections/src/accounts/login_launch.rs", "let mut command = Command::new(program);", "#[cfg(unix)]"),
     ("codevalanche-device-preview/src/ios/simulator.rs", "std::process::Command::new(file)", "macOS only"),
     ("computer-use/codevalanche-computer-use-host/src/windows.rs", "Command::new(explorer)", "explorer.exe: a window program"),
@@ -41,8 +40,6 @@ const REVIEWED: &[(&str, &str, &str)] = &[
     ("process-supervisor/src/turn_guardian.rs", "std::process::Command::new(&launch.executable)", "unix: process_group"),
     ("src-tauri/src/contained_process_guardian.rs", "let mut command = Command::new(helper);", "unix: inherited descriptors"),
     ("src-tauri/src/platform/contained_process.rs", "Command::new(executable)", "#[cfg(not(windows))]"),
-    ("codevalanche-platform/src/external.rs", "Command::new(\"explorer.exe\")", "explorer.exe: a window program"),
-    ("codevalanche-platform/src/external.rs", "Command::new(\"xdg-open\")", "Linux only"),
     ("codevalanche-ai-connections/src/codex_metadata.rs", "Command::new(executable)", "spawned by OwnedProcess::spawn further down"),
     ("src-tauri/src/commands/authorities/install_rollback_recovery.rs", "let mut command = std::process::Command::new(&launch.program);", "the recovery executor: spawn_outside_package_held with DETACHED_PROCESS, no console"),
     ("codevalanche-ai-connections/src/models/zcode.rs", "Command::new(node)", "spawned by OwnedProcess::spawn further down"),

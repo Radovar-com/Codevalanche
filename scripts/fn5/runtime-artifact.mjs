@@ -21,6 +21,7 @@ export function recordRuntimeUnitArtifact(root, log) {
   const artifact = records.find(value => value.reason === 'compiler-artifact' && value.target?.name === 'codevalanche_browser_runtime' && value.profile?.test === true && value.executable)
   if (!artifact) throw new Error('Cargo did not identify the native Runtime unit-test executable.')
   const result = { executable: artifact.executable, sha256: createHash('sha256').update(fs.readFileSync(artifact.executable)).digest('hex'), sourceSha256: runtimeSourceFingerprint(root) }
+  fs.mkdirSync(path.join(root, 'audit/FN-5/verification'), { recursive: true })
   fs.writeFileSync(path.join(root, 'audit/FN-5/verification/runtime-unit-artifact.json'), JSON.stringify(result, null, 2) + '\n')
   return result
 }

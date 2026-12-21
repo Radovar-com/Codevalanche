@@ -1,0 +1,68 @@
+name: Bug report
+description: Something in Codevalanche does not work as expected.
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please leave out passwords, API keys, private paths and other people's data.
+        **Security problems go to a [private report](https://github.com/Radovar-com/Codevalanche/security/advisories/new), never here.**
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you see? Screenshots help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a project
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Codevalanche version
+      description: Settings > About
+      placeholder: "1.1.87"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux (Debian / Ubuntu)
+        - Linux (other)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: AI tool involved
+      multiple: true
+      options:
+        - Claude Code
+        - Codex
+        - Gemini CLI
+        - Local model (llama.cpp)
+        - Other or none
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error text
+      description: Paste any error message. It will be shown as code.
+      render: text

@@ -1,0 +1,300 @@
+[
+  {
+    "name": "string root",
+    "body": "oops",
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [],
+          "message": "Invalid input: expected object, received string"
+        }
+      ]
+    }
+  },
+  {
+    "name": "number root",
+    "body": 42,
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [],
+          "message": "Invalid input: expected object, received number"
+        }
+      ]
+    }
+  },
+  {
+    "name": "boolean root",
+    "body": true,
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [],
+          "message": "Invalid input: expected object, received boolean"
+        }
+      ]
+    }
+  },
+  {
+    "name": "renderer null",
+    "body": {
+      "rendererPreferences": null
+    },
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [
+            "rendererPreferences"
+          ],
+          "message": "Invalid input: expected record, received null"
+        }
+      ]
+    }
+  },
+  {
+    "name": "renderer array",
+    "body": {
+      "rendererPreferences": []
+    },
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [
+            "rendererPreferences"
+          ],
+          "message": "Invalid input: expected record, received array"
+        }
+      ]
+    }
+  },
+  {
+    "name": "renderer invalid known value and unknown valid value",
+    "body": {
+      "rendererPreferences": {
+        "theme": 42,
+        "unknown": "x"
+      }
+    },
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [
+            "rendererPreferences",
+            "theme"
+          ],
+          "message": "Invalid input: expected string, received number"
+        }
+      ]
+    }
+  },
+  {
+    "name": "renderer invalid unknown value",
+    "body": {
+      "rendererPreferences": {
+        "unknown": 42
+      }
+    },
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [
+            "rendererPreferences",
+            "unknown"
+          ],
+          "message": "Invalid input: expected string, received number"
+        }
+      ]
+    }
+  },
+  {
+    "name": "renderer unknown null removal",
+    "body": {
+      "rendererPreferences": {
+        "unknown": null
+      }
+    },
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "custom",
+          "path": [
+            "rendererPreferences"
+          ],
+          "message": "Unknown renderer preference."
+        }
+      ]
+    }
+  },
+  {
+    "name": "model array",
+    "body": {
+      "lastModelPreference": []
+    },
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [
+            "lastModelPreference"
+          ],
+          "message": "Invalid input: expected object, received array"
+        }
+      ]
+    }
+  },
+  {
+    "name": "fields fail in schema order",
+    "body": {
+      "rendererPreferences": null,
+      "sidebarOrganizerState": [],
+      "sidebarCollapsed": 0,
+      "collapsedProjectIds": [
+        null,
+        " "
+      ],
+      "lastModelPreference": {}
+    },
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [
+            "lastModelPreference",
+            "modelId"
+          ],
+          "message": "Invalid input: expected string, received undefined"
+        },
+        {
+          "code": "invalid_type",
+          "path": [
+            "collapsedProjectIds",
+            0
+          ],
+          "message": "Invalid input: expected string, received null"
+        },
+        {
+          "code": "too_small",
+          "path": [
+            "collapsedProjectIds",
+            1
+          ],
+          "message": "Too small: expected string to have >=1 characters"
+        },
+        {
+          "code": "invalid_type",
+          "path": [
+            "sidebarCollapsed"
+          ],
+          "message": "Invalid input: expected boolean, received number"
+        },
+        {
+          "code": "invalid_type",
+          "path": [
+            "sidebarOrganizerState"
+          ],
+          "message": "Invalid input: expected string, received array"
+        },
+        {
+          "code": "invalid_type",
+          "path": [
+            "rendererPreferences"
+          ],
+          "message": "Invalid input: expected record, received null"
+        }
+      ]
+    }
+  },
+  {
+    "name": "model invalid effort",
+    "body": {
+      "lastModelPreference": {
+        "modelId": "ok",
+        "reasoningEffort": false
+      }
+    },
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [
+            "lastModelPreference",
+            "reasoningEffort"
+          ],
+          "message": "Invalid input: expected string, received boolean"
+        }
+      ]
+    }
+  },
+  {
+    "name": "organizer numeric",
+    "body": {
+      "sidebarOrganizerState": 42
+    },
+    "status": 400,
+    "cacheControl": "no-store, max-age=0",
+    "response": {
+      "ok": false,
+      "error": "Invalid Studio UI state update.",
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": [
+            "sidebarOrganizerState"
+          ],
+          "message": "Invalid input: expected string, received number"
+        }
+      ]
+    }
+  }
+]

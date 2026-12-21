@@ -31,6 +31,13 @@ const INITIALA_CONTRACTE = '0a48a87dbce6245b2aa6602f60ee398c188a7086'
  */
 export function esteRebazareInainte(repo, veche, curenta) {
   if (!veche || !curenta || veche === curenta || !rebazareInregistrata(repo, curenta)) return false
+  // The public repository starts at one commit with no parent: a list anchored before it points at history
+  // this repository does not have. A registered rebase at that root covers every such older anchor.
+  const exista = spawnSync('git', ['cat-file', '-e', veche + '^{commit}'], { cwd: repo, encoding: 'utf8' })
+  if (exista.status !== 0) {
+    const parinti = spawnSync('git', ['rev-list', '--parents', '-n', '1', curenta], { cwd: repo, encoding: 'utf8' })
+    return parinti.status === 0 && parinti.stdout.trim().split(' ').length === 1
+  }
   const r = spawnSync('git', ['merge-base', '--is-ancestor', veche, curenta], { cwd: repo, encoding: 'utf8' })
   if (r.error) throw r.error
   if (r.status !== 0 && r.status !== 1) throw new Error(r.stderr.trim() || 'istoricul reviziei inițiale este incomplet')
@@ -61,7 +68,14 @@ export function bazaRebazata(repo, baza, gard) {
   if (!baza || /^0+$/u.test(baza)) return false
   let revizie
   try { revizie = execFileSync('git', ['rev-parse', '--verify', '--end-of-options', `${baza}^{commit}`], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { return false }
-  return intrari(repo).some(r => r.revizie === revizie && Array.isArray(r.liste) && r.liste.includes(gard))
+  if (intrari(repo).some(r => r.revizie === revizie && Array.isArray(r.liste) && r.liste.includes(gard))) return true
+  // A base that does not yet contain the public restart of the lists does not judge them: they
+  // started again after it (an older base, or a main that moved on in parallel before the restart landed).
+  if (!pornireDinNouPermisa(repo, gard)) return false
+  const reper = reperDinDepozit(repo, '0'.repeat(40))
+  if (!/^[a-f0-9]{40}$/u.test(reper) || reper === revizie) return false
+  const r = spawnSync('git', ['merge-base', '--is-ancestor', reper, revizie], { cwd: repo, encoding: 'utf8' })
+  return r.status === 1
 }
 
 /** Cheia unui avertisment: fără numere de rând și fără cifre care se mișcă la fiecare editare. */
@@ -185,7 +199,47 @@ function verificaDeLaReper({ git, initiala, cale, citeste, verifica }) {
   return la(git(['rev-parse', 'HEAD']))
 }
 
-export function verificaIstoriculListei({ repo, cale, lista, baza, initiala, limite, reperInitialPentruBaza = false }) {
+/**
+ * A fixed anchor from the private history does not exist in the public repository, which starts at one commit
+ * with no parent. Its place goes to the newest registered rebase in HEAD's history, as long as the oldest commit of
+ * that history (the public root) is registered too; otherwise the anchor stays as it is and the usual checks reject it.
+ */
+/**
+ * `--porneste-din-nou`: write a list from the current state even when it grows. Allowed only in a repository
+ * whose single root commit is a registered rebase that names the list (the public source release); the rebase
+ * after the lists are rewritten is registered the same way, and from there the lists can only shrink again.
+ */
+export function pornireDinNouPermisa(repo, nume) {
+  const radacini = spawnSync('git', ['rev-list', '--max-parents=0', 'HEAD'], { cwd: repo, encoding: 'utf8' })
+  const unice = radacini.status === 0 ? radacini.stdout.trim().split(/\s+/u).filter(Boolean) : []
+  return unice.length === 1 && intrari(repo).some(r => r.revizie === unice[0] && Array.isArray(r.liste) && r.liste.includes(nume))
+}
+
+export function reperDinDepozit(repo, rev) {
+  if (!rev || spawnSync('git', ['cat-file', '-e', rev + '^{commit}'], { cwd: repo }).status === 0) return rev
+  const git = argv => spawnSync('git', argv, { cwd: repo, encoding: 'utf8' })
+  const radacini = git(['rev-list', '--max-parents=0', 'HEAD'])
+  const unice = radacini.status === 0 ? radacini.stdout.trim().split(/\s+/u).filter(Boolean) : []
+  if (unice.length !== 1 || !rebazareInregistrata(repo, unice[0])) return rev
+  let ales = unice[0], adancime = 1
+  for (const { revizie } of intrari(repo)) {
+    if (git(['merge-base', '--is-ancestor', revizie, 'HEAD']).status !== 0) continue
+    const numar = Number(git(['rev-list', '--count', revizie]).stdout.trim())
+    if (numar > adancime) { ales = revizie; adancime = numar }
+  }
+  return ales
+}
+
+/** The public rebase, when that commit is the one that wrote the list again; otherwise the list keeps its whole history. */
+function reperCareScrieLista(repo, cale) {
+  const reper = reperDinDepozit(repo, '0'.repeat(40))
+  if (!/^[a-f0-9]{40}$/u.test(reper) || /^0+$/u.test(reper)) return undefined
+  const atinse = spawnSync('git', ['diff-tree', '--no-commit-id', '--name-only', '-r', '--root', reper, '--', cale], { cwd: repo, encoding: 'utf8' })
+  return atinse.status === 0 && atinse.stdout.trim() ? reper : undefined
+}
+
+export function verificaIstoriculListei({ repo, cale, lista, baza, initiala: reper, limite, reperInitialPentruBaza = false }) {
+  const initiala = reper === undefined ? undefined : reperDinDepozit(repo, reper)
   const git = (argv, input) => execFileSync('git', ['--no-replace-objects', '--no-lazy-fetch', ...argv],
     { cwd: repo, input, encoding: 'utf8', maxBuffer: 32 << 20 }).trim()
   if (git(['rev-parse', '--is-shallow-repository']) !== 'false') throw new Error('istoricul listei este incomplet')
@@ -295,8 +349,12 @@ async function main(argv) {
   const repo = path.resolve(opt('repo') ?? path.join(aici, '../..'))
   const fisier = path.join(aici, 'garduri', `${gard}.json`)
   const lista = existsSync(fisier) ? JSON.parse(readFileSync(fisier, 'utf8')).avertismente : null
-  const scrie = rest.includes('--scrie')
-  const initiala = gard === 'configurare' ? INITIALA_CONFIGURARE : gard === 'contracte' ? INITIALA_CONTRACTE : undefined
+  const porneste = rest.includes('--porneste-din-nou') && pornireDinNouPermisa(repo, gard)
+  const scrie = rest.includes('--scrie') || porneste
+  // Lists with no fixed anchor read their whole history; in the public repository that history starts again
+  // at the newest registered rebase that names the list.
+  const initiala = gard === 'configurare' ? INITIALA_CONFIGURARE : gard === 'contracte' ? INITIALA_CONTRACTE
+    : pornireDinNouPermisa(repo, gard) ? reperCareScrieLista(repo, `scripts/disciplina/garduri/${gard}.json`) : undefined
   if (!lista && initiala) { console.error(`OPRIT: lista gardului „${gard}” cu reper lipsește sau este invalidă.`); return 1 }
   if (!lista && !scrie) { console.error(`OPRIT: gardul „${gard}” nu are listă (${path.relative(repo, fisier)}); scrieți-o o dată cu --scrie.`); return 1 }
   // O listă pornită din nou de la baza comparației nu se judecă față de ea.
@@ -310,7 +368,7 @@ async function main(argv) {
       verificaIstoriculListei({ repo, cale, lista: listaBucle, baza, limite: limiteBucle })
     }
     acum = numara(await GARDURI[gard](repo, baza))
-    if (lista) verificaIstoriculListei({
+    if (lista && !porneste) verificaIstoriculListei({
       repo: path.join(aici, '../..'),
       cale: `scripts/disciplina/garduri/${gard}.json`,
       lista, baza,
@@ -325,7 +383,7 @@ async function main(argv) {
   }
   const total = Object.values(acum).reduce((a, b) => a + b, 0)
   if (scrie) {
-    if (lista && compara(acum, lista).noi.length) {
+    if (lista && !porneste && compara(acum, lista).noi.length) {
       console.error(`OPRIT: lista gardului „${gard}” poate doar să scadă; ${compara(acum, lista).noi.length} avertismente sunt noi. Reparați-le înainte de a actualiza lista.`)
       return 1
     }

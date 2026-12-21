@@ -35,7 +35,9 @@ test("workspace atomic publication belongs solely to the Rust filesystem substra
   assert.match(request, /FsSweepAtomicTemps/u)
   assert.match(capability, /HostRequest::FsSweepAtomicTemps[\s\S]*KernelCapability::WorkspaceWrite/u)
   assert.match(kernels, /sweep_atomic_temp_files/u)
-  assert.match(sweepKernel, /FILE_ATTRIBUTE_REPARSE_POINT/u)
+  // The sweep refuses links and reparse points through the platform journal crate's sweep_link.
+  assert.match(sweepKernel, /codevalanche_fs_journal_platform::sweep_link/u)
+  assert.match(await readFile("desktop/native/rust/codevalanche-platform/journal/src/lib.rs", "utf8"), /FILE_ATTRIBUTE_REPARSE_POINT/u)
   assert.match(sweepKernel, /\.creator-contained-fs-partial-/u)
   await assert.rejects(access("lib/codevalanche/workspace/workspaceAtomicTempSweep.ts"), { code: "ENOENT" })
 })

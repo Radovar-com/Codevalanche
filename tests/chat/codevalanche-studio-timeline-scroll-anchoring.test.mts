@@ -354,12 +354,13 @@ test("the side-effect owner resets anchor identity on workspace or conversation 
 })
 
 test("jump to latest stays a keyboard-operable button wired to the scroll owner", async () => {
-  const panelSource = readCodevalancheStudioChatPanelSource()
-  assert.match(
-    panelSource,
-    /type="button"\s*\n\s*onClick=\{\(\) => input\.onScrollToBottom\("smooth"\)\}\s*\n\s*aria-label=\{newBelow \? undefined : studioT\("studio\.core\.scrollToLatestMessage"\)\}\s+data-testid="studio-chat-scroll-to-latest"[^]*?\{newBelow \? <span>\{studioT\("studio\.core\.seeWhatsNew"\)\}<\/span> : null\}[^]*?<\/Button>/,
-    "the jump affordance is a real button with an accessible name",
-  )
+  const view = await fs.readFile("app/studio/_components/CodevalancheStudioChatTranscriptView.tsx", "utf8")
+  assert.match(view, /const label = studioT\(newBelow \? "studio\.core\.seeWhatsNew" : "studio\.core\.scrollToLatestMessage"\)/,
+    "the jump affordance names itself in both states")
+  assert.match(view, /<Button[^>]*?type="button"\s+onClick=\{onReturn\}\s+aria-label=\{label\}\s+data-testid="studio-chat-scroll-to-latest"/,
+    "the jump affordance is a real button with an accessible name")
+  assert.match(view, /<ReturnToLatest [^>]*onReturn=\{\(\) => input\.onScrollToBottom\("smooth"\)\}/,
+    "the jump affordance is wired to the scroll owner")
 })
 
 test("mounted scroll owner follows child-only growth, respects reader detachment and switches threads", async () => {

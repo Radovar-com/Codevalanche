@@ -48,7 +48,11 @@ function resolveCargo() {
 }
 
 function outputTail(result) {
-  return `${result.stdout ?? ""}\n${result.stderr ?? ""}`.split(/\r?\n/u).slice(-12).join("\n")
+  const lines = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.split(/\r?\n/u)
+  // The names and panic messages of failing tests, so a hosted run says what failed, not only how many.
+  const failures = lines.flatMap((line, i) => /panicked at/u.test(line) ? lines.slice(i, i + 4)
+    : /^test .* FAILED$|STATUS_|exit code: /u.test(line) ? [line] : []).slice(0, 120)
+  return [...failures, ...lines.slice(-12)].join("\n")
 }
 
 const cargo = resolveCargo()
@@ -125,7 +129,8 @@ for (const workspace of plan.workspaces) {
     cwd: workspaceDir,
     encoding: "utf8",
     windowsHide: true,
-    timeout: 20 * 60_000,
+    // A cold release build of the whole workspace on a hosted Windows runner takes longer than 20 minutes.
+    timeout: 60 * 60_000,
   })
   const tests = {
     ...parseCargoTestOutput(`${testResult.stdout ?? ""}\n${testResult.stderr ?? ""}`),

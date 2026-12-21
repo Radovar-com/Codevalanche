@@ -255,6 +255,11 @@
    "plafon": 8,
    "suprasarcina": "asteapta",
    "motiv": "Corpul HTTP nativ livrează bucăți de 64 KiB prin blocking_send pe fir dedicat până la închiderea clientului."
+  },
+  "desktop/native/rust/codevalanche-agent-durable-writer/src/worker.rs|std::sync::mpsc::sync_channel|0d484c3cf92ee8ca07c4": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul unic pentru fiecare eveniment dintr-un grup Append (worker.rs): un mesaj pe canal, citit prin Ticket."
   }
  }
 }

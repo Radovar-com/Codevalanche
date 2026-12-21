@@ -1,10 +1,15 @@
 {
  "despre": "Scrieri directe moștenite per fișier, operație și amprentă a argumentelor. Lista poate doar să scadă.",
  "apeluri": {
-  "desktop/native/rust/engine-host/codevalanche-engine-control/src/artifact_lease.rs|OpenOptions::open|b553744642f99cae466a": 1,
-  "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime/planning.rs|write|e90abe84d3312b1d5c1e": 1,
-  "desktop/native/rust/engine-host/codevalanche-engine-host/src/main/diagnostics.rs|OpenOptions::open|a31d6a2dd170a653f223": 1,
-  "desktop/native/rust/engine-host/codevalanche-engine-host/src/main/diagnostics.rs|rename|84ea053e2b98c5ce8fb7": 1,
+  "desktop/native/rust/codevalanche-phone-bridge/src/audit.rs|OpenOptions::open|9e3956e270c9abba00ff": 1,
+  "desktop/native/rust/codevalanche-phone-bridge/src/pairing/refusals.rs|OpenOptions::open|be1240a893b830b80a00": 1,
+  "desktop/native/rust/codevalanche-phone-bridge/src/pairing/refusals.rs|rename|33c9192be128056c479f": 1,
+  "desktop/native/rust/codevalanche-phone-bridge/src/push.rs|OpenOptions::open|d6b6ed7ab1dc1783335e": 1,
+  "desktop/native/rust/codevalanche-phone-bridge/src/registry/durable.rs|OpenOptions::open|ac350dd434601460e0da": 1,
+  "desktop/native/rust/codevalanche-phone-bridge/src/registry/durable.rs|rename|31c45cf5c3a1af8a8d03": 1,
+  "desktop/native/rust/codevalanche-phone-bridge/src/relay/owner.rs|OpenOptions::open|3ae2645fc9b3a63a9d9e": 1,
+  "desktop/native/rust/codevalanche-phone-bridge/src/web_remote/active.rs|OpenOptions::open|82103d12162ac568fb4c": 1,
+  "desktop/native/rust/codevalanche-phone-bridge/src/web_remote/active.rs|rename|1f3f4632b9d2e0885824": 1,
   "desktop/native/rust/kernel/codevalanche-text-core/examples/patch-target-relay.rs|OpenOptions::open|74d3b1a62c9282e3cdd2": 1,
   "desktop/native/rust/process-supervisor/src/main.rs|WriteFile|07af3dde6469ff61b637": 1,
   "desktop/native/rust/pty-host/codevalanche-pty-host/src/conpty.rs|WriteFile|a94be9c5428388b8cd2c": 1

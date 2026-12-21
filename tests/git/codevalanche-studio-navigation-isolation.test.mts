@@ -28,10 +28,12 @@ test("pending navigation keeps the old chat inert and its composer read-only unt
     ts.forEachChild(node, visit)
   }
   visit(tree)
+  // The wrapper reads `chatCovered`, which the shell derives from the same navigation and board flags.
+  const covered = /const chatCovered = [^\n]+/u.exec(source)?.[0] ?? ""
   // 544b5c136 (new bar): an open Projects/Conversations board also covers the chat, so the wrapper is
   // inert while it is shown; these cases are about navigation, with no board over the chat.
   const evaluate = new Function("isOpeningWorkspace", "isOpeningConversation", "selectedConversationArchived", "studioT", "CODEVALANCHE_ARCHIVED_CONVERSATION_READ_ONLY_NOTICE_KEY", "boardCoversChat",
-    ts.transpileModule(`return {readOnly:(${readOnlyExpression}),inert:(${inertExpression})}`, {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)
+    ts.transpileModule(`${covered}\nreturn {readOnly:(${readOnlyExpression}),inert:(${inertExpression})}`, {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)
   for (const [workspace, conversation] of [[true,false], [false,true]]) {
     const view = evaluate(workspace, conversation, false, (key: string) => key, "archived", false)
     assert.equal(view.inert, true)

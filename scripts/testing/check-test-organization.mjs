@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readCensus } from '../super-regression/lib/census.mjs'
@@ -13,7 +13,10 @@ export function inspectOrganization(root) {
   const report = inventory(root, { details: false })
   const read = file => JSON.parse(readFileSync(path.join(root, file), 'utf8'))
   const exceptions = read('scripts/testing/organization-exceptions.json')
-  const history = exceptionHistory(root, read('audit/ASTRA-113/exceptions-initial.json'))
+  // The private repository kept its first exception list under audit/; the public one starts from the list it shipped with.
+  const initial = existsSync(path.join(root, 'audit/ASTRA-113/exceptions-initial.json'))
+    ? read('audit/ASTRA-113/exceptions-initial.json') : exceptions
+  const history = exceptionHistory(root, initial)
   if (!history.verified) throw new Error('Lipsește istoricul excepțiilor de organizare.')
   const additions = addedExceptions(history.allowed, exceptions)
   if (additions.length) throw new Error(`Excepții noi de organizare: ${additions.join(', ')}`)

@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { numara, verificaIstoriculListei } from './gard-nou.mjs'
+import { numara, pornireDinNouPermisa, verificaIstoriculListei } from './gard-nou.mjs'
 import { randuriFaraTeste } from './texte-rust.mjs'
 
 const aici = path.dirname(fileURLToPath(import.meta.url))
@@ -119,7 +119,7 @@ function main(argv) {
   const { coduri, cunoscute } = masurat
   const necunoscute = [...coduri.keys()].filter(cod => !cunoscute.has(cod)).sort()
   const { noi, iesite } = compara(necunoscute, lista)
-  if (argv.includes('--scrie-lista') && !noi.length) {
+  if (argv.includes('--scrie-lista') && (!noi.length || (argv.includes('--porneste-din-nou') && pornireDinNouPermisa(REPO_LISTA, 'coduri-eroare')))) {
     // Trierea făcută de mână se păstrează: `pentruOm` rămâne submulțimea codurilor care mai sunt pe listă.
     const pentruOm = (document.pentruOm ?? []).filter(cod => necunoscute.includes(cod))
     writeFileSync(FISIER_LISTA, JSON.stringify({

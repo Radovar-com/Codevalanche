@@ -21,6 +21,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
+      - name: Allow long paths on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --system core.longpaths true
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
@@ -50,6 +54,10 @@ jobs:
       CODEVALANCHE_DESKTOP_WINDOWS_ARCH: arm64
     timeout-minutes: 120
     steps:
+      - name: Allow long paths on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --system core.longpaths true
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
@@ -84,6 +92,10 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
+      - name: Allow long paths on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --system core.longpaths true
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false

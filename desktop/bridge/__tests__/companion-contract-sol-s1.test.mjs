@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { spawnSync, execFileSync } from "node:child_process"
+import { spawnSync } from "node:child_process"
 import test from "node:test"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
@@ -55,7 +55,7 @@ test("S1 generated structural guards preserve legacy normalization, trimming and
   const dir = mkdtempSync(path.join(tmpdir(), "companion-contract-s1-legacy-"))
   try {
     const file = path.join(dir, "legacy-policy.mjs")
-    writeFileSync(file, execFileSync("git", ["show", "cb2520aa4beb1d369d00bad6cdaba0f8b7a90e00:desktop/bridge/policy.mjs"], { cwd: root }))
+    writeFileSync(file, readFileSync(new URL("./fixtures/legacy/policy.cb2520aa.mjs.txt", import.meta.url)))
     const old = await import(pathToFileURL(file))
     const current = await import("../policy.mjs")
     const cases = {

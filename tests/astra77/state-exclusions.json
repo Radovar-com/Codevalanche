@@ -66,12 +66,6 @@
     "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
   },
   {
-    "file": "app/studio/_components/CodevalancheStudioComposerEnvironmentPicker.tsx",
-    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
-    "count": 1,
-    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
-  },
-  {
     "file": "app/studio/_components/CodevalancheStudioNativePermissionPicker.tsx",
     "hash": "ef35ca48da2ecca33a57506f7053a756ffd06ccf287f4d8edc3125907ef3a375",
     "count": 1,
@@ -258,12 +252,6 @@
     "reason": "Livrat în 1.1.83, de trecut pe starea comună: Vitrina (galeria de pictograme, categoria proiect) afișează un spinner scris de mână în locul listei cât se încarcă."
   },
   {
-    "file": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
-    "hash": "562906e01200b2abf3f8ee5149e1371388f3650d08dba86128712774db5feb66",
-    "count": 1,
-    "reason": "Etichetă de rezultat al unui pas de agent (reîncercat cu succes / căutare fără potriviri), nu listă goală."
-  },
-  {
     "file": "app/studio/_components/CodevalancheAgentTurnActivity.tsx",
     "hash": "2f53335cc4738781e1a8e099194d3af0cf52e80a43c41b4866a526ecfeba3eb0",
     "count": 1,
@@ -382,5 +370,65 @@
     "hash": "f644bbba9f8f0c5f0eb8cca324492cd4ede0fb1b66860a4f43b6ab2f83fe2182",
     "count": 1,
     "reason": "Marcaj de stare pentru o imagine în curs de generare (cadru de imagine, nu listă); glifa se rotește doar cât durează generarea."
+  },
+  {
+    "file": "app/studio/settings/_components/AiConnectionsSubscriptionUsage.tsx",
+    "hash": "a251a4a56a631a1d7bb81ce1a42aaf7a51030af10dfb132f3659e2fd0589be20",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/settings/_components/CodevalancheDesktopImportSection.tsx",
+    "hash": "22924548209180c56e27e1b4df2d12670207263925f4ed4568876db29765367c",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/AgentHandoffSources.tsx",
+    "hash": "d6d7aaa2dd0a1a3fbef1371ae89958b1b0fb544fa29138860816233f9372dfc8",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioArtifactTable.tsx",
+    "hash": "6d0740c27dab1355b47d8c7c174a01bb8b30c46a7399887903f326c38b5a58ea",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioBoard.tsx",
+    "hash": "aa3d8102102de55761e51543d9163b1ea5bbf2b9987138c9138fdb840ab93186",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioPageComments.tsx",
+    "hash": "948e195e5046cc53acaeb0d28893c456e4fa1d6deacc874a1b36f1ef3831e46b",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioPageEditor.tsx",
+    "hash": "cebfdc06b03ae5dfef2054d398f0e026f24e65a6116758e5a06dbae110f6dc33",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioSidebarHostPressureNotice.tsx",
+    "hash": "56b207b566fb4d35a6924d26f9423b7ef22b60f5ec60d2f59907b9f5dd4ff7c6",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/CodevalancheStudioTurnUndoSelection.tsx",
+    "hash": "e27d1a1a4ca9e95dbd05e235533dcaae18c4232dd5735e08d761506e2f0e76f2",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
+  },
+  {
+    "file": "app/studio/_components/WorkComparison.tsx",
+    "hash": "69f84a1832c236ce8f7c0c33744cb3b19639428d767ba742a73e1859125bfd1c",
+    "count": 1,
+    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
   }
 ]

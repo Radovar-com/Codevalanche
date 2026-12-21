@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // P34: launches outside the common Windows process entry points can only decrease.
+import { bazaRebazata } from './gard-nou.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -530,7 +531,8 @@ function main(argv) {
   if (plafon.schema !== SCHEMA) throw new Error('Versiunea plafonului de porniri directe este necunoscută')
   const baza = opt('--fata-de')
   let vechi
-  if (baza && !/^0+$/u.test(baza) && git(repo, ['ls-tree', baza, '--', LISTA]).length) {
+  // A base the lists started again after (config/rebazari-liste.json) does not judge the ceiling.
+  if (baza && !/^0+$/u.test(baza) && !bazaRebazata(repo, baza, 'porniri-shell') && git(repo, ['ls-tree', baza, '--', LISTA]).length) {
     const registru = JSON.parse(git(repo, ['show', baza + ':' + LISTA], { encoding: 'utf8' }))
     if (registru.schema !== SCHEMA) throw new Error('Versiunea plafonului de bază este necunoscută')
     vechi = registru.plafon

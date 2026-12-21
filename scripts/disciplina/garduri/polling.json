@@ -1,5 +1,5 @@
 {
- "revizieInitiala": "5fbf4f69c9fbe06b93db4a89de088c9051c647a5",
+ "revizieInitiala": "e65b25110b44da4cba78317262b752216a9bf334",
  "apeluri": {
   "app/studio/_components/CodevalancheStudioCompanionGames.tsx|setInterval|18472a9ab75901e2567f": 1,
   "app/studio/_components/CodevalancheStudioConversationPullRequestBar.tsx|setInterval|cf52082c4ced33eb51e2": 1,
@@ -21,6 +21,8 @@
   "lib/agent/codevalancheAgentRunWorkerLeaseAwaitable.ts|setInterval|20a9283787f739ce0738": 1,
   "lib/codevalanche/workspace/workspaceProcessTree.ts|setInterval|6664ec2e7306c15ca202": 1,
   "lib/desktop/codevalancheDesktopComputerUseHost.ts|setInterval|bc64380b5f73a6139645": 1,
-  "lib/desktop/codevalancheDesktopLiveStatePublisher.ts|setInterval|bfd34a3c2a9c586326d2": 1
+  "lib/desktop/codevalancheDesktopLiveStatePublisher.ts|setInterval|bfd34a3c2a9c586326d2": 1,
+  "lib/desktop/codevalancheHostLoad.ts|setInterval|3309e2ed89237c9129df": 1,
+  "lib/desktop/codevalancheHostLoad.ts|setInterval|5ea47558b40fa36f0847": 1
  }
 }

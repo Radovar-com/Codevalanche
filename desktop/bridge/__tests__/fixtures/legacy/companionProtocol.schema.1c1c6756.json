@@ -1,0 +1,2902 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "codevalanche:companion:1",
+  "companionBridgeProtocolVersion": 1,
+  "x-wire-routes": {
+    "health": {
+      "request": "CompanionEmptyRequest",
+      "response": "CompanionHealthResponse"
+    },
+    "pair": {
+      "request": "CompanionPairRequest",
+      "response": "CompanionPairResponse"
+    },
+    "runs": {
+      "request": "CompanionEmptyRequest",
+      "response": "CompanionRunsResponse"
+    },
+    "run-events": {
+      "request": "CompanionEventsQuery",
+      "response": "CompanionEventsResponse"
+    },
+    "run-stream": {
+      "request": "CompanionEventsQuery",
+      "response": "CompanionAgentEvent"
+    },
+    "attachment": {
+      "request": "CompanionEmptyRequest",
+      "response": "CompanionBinaryAttachment"
+    },
+    "companion-options": {
+      "request": "CompanionEmptyRequest",
+      "response": "CompanionOptionsResponse"
+    },
+    "companion-models": {
+      "request": "CompanionEmptyRequest",
+      "response": "CompanionModelsResponse"
+    },
+    "companion-permissions": {
+      "request": "CompanionPermissionsQuery",
+      "response": "CompanionPermissionsResponse"
+    },
+    "companion-admission-receipt": {
+      "request": "CompanionAdmissionScope",
+      "response": "CompanionAdmissionReceipt"
+    },
+    "companion-voice": {
+      "request": "CompanionVoiceRequest",
+      "response": "CompanionVoiceResponse"
+    },
+    "companion-run-steer": {
+      "request": "CompanionSteerRequest",
+      "response": "CompanionOperationResponse"
+    },
+    "companion-run-start": {
+      "request": "CompanionRunStartRequest",
+      "response": "CompanionOperationResponse"
+    },
+    "companion-attachment": {
+      "request": "CompanionAttachmentRequest",
+      "response": "CompanionAttachmentResponse"
+    },
+    "companion-run-cancel": {
+      "request": "CompanionRunCancelRequest",
+      "response": "CompanionOperationResponse"
+    },
+    "companion-question": {
+      "request": "CompanionQuestionRequest",
+      "response": "CompanionOperationResponse"
+    },
+    "companion-run-recover": {
+      "request": "CompanionRecoveryRequest",
+      "response": "CompanionOperationResponse"
+    },
+    "companion-run-approval": {
+      "request": "CompanionNativeApprovalRequest",
+      "response": "CompanionOperationResponse"
+    },
+    "push-token": {
+      "request": "CompanionPushTokenRequest",
+      "response": "PushTokenWriteResult"
+    },
+    "audit": {
+      "request": "CompanionEmptyRequest",
+      "response": "CompanionAuditResponse"
+    }
+  },
+  "$defs": {
+    "CompanionRunId": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    },
+    "CompanionOpaqueId": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9:_./-]{1,256}$"
+    },
+    "CompanionApprovalId": {
+      "type": "string",
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9_-]{1,160}$"
+    },
+    "CompanionWorkspaceId": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:_.-]{1,128}$"
+    },
+    "CompanionConnectionId": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:_.@-]{1,128}$"
+    },
+    "CompanionWorkspaceRoot": {
+      "type": "string",
+      "maxLength": 1024,
+      "minLength": 1,
+      "pattern": "^(?:[A-Za-z]:[\\\\/]|/(?![\\\\/]))"
+    },
+    "CompanionHarnessId": {
+      "type": "string",
+      "enum": [
+        "claude-code",
+        "codex",
+        "deepseek-harness",
+        "grok",
+        "gemini-cli",
+        "zcode"
+      ],
+      "x-typescript-type": "string"
+    },
+    "CompanionNativePermissionContractId": {
+      "type": "string",
+      "enum": [
+        "claude-code",
+        "codex",
+        "zcode"
+      ]
+    },
+    "CompanionRecoveryDecision": {
+      "type": "string",
+      "enum": [
+        "continue",
+        "verify",
+        "repeat",
+        "stop"
+      ]
+    },
+    "CompanionApprovalDecision": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "reject"
+      ]
+    },
+    "CompanionNativeApprovalDecision": {
+      "type": "string",
+      "enum": [
+        "allow-once",
+        "deny"
+      ]
+    },
+    "CompanionNativeApprovalScope": {
+      "type": "string",
+      "enum": [
+        "fs.write",
+        "remote.execute",
+        "terminal.exec",
+        "network",
+        "plugin.execute"
+      ]
+    },
+    "CompanionRunStatus": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "running",
+        "waiting_approval",
+        "waiting_user_input",
+        "interrupted",
+        "cancel_requested",
+        "cancelled",
+        "finished",
+        "failed"
+      ]
+    },
+    "CompanionModelChoice": {
+      "type": "object",
+      "properties": {
+        "connectionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9:_.@-]{1,128}$"
+        },
+        "driverId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]{1,64}$"
+        },
+        "modelId": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9:_./-]{1,256}$"
+        },
+        "harnessId": {
+          "$ref": "#/$defs/CompanionHarnessId"
+        },
+        "harnessConnectionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9:_.@-]{1,128}$"
+        }
+      },
+      "required": [
+        "connectionId",
+        "driverId",
+        "modelId"
+      ],
+      "additionalProperties": false
+    },
+    "CompanionNativePermissionIdentity": {
+      "type": "object",
+      "properties": {
+        "contractId": {
+          "$ref": "#/$defs/CompanionNativePermissionContractId"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[^\\s\\u0000-\\u001f\\u007f](?:[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f])?$"
+        }
+      },
+      "required": [
+        "contractId",
+        "value"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionRunStartInput": {
+      "type": "object",
+      "properties": {
+        "workspaceRoot": {
+          "$ref": "#/$defs/CompanionWorkspaceRoot"
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 16384,
+          "minLength": 1
+        },
+        "modelId": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9:_./-]{1,256}$"
+        },
+        "admissionKey": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "conversationId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9:_./-]{1,256}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasoningEffort": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 32,
+              "pattern": "^[a-z-]{1,32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modelChoice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompanionModelChoice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nativePermission": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompanionNativePermissionIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attachmentBatchId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9_-]{1,96}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attachmentIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9_-]{1,96}$"
+          },
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "workspaceRoot",
+        "prompt",
+        "modelId"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionRunResumeInput": {
+      "type": "object",
+      "properties": {
+        "workspaceRoot": {
+          "$ref": "#/$defs/CompanionWorkspaceRoot"
+        },
+        "resumeRunId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        }
+      },
+      "required": [
+        "workspaceRoot",
+        "resumeRunId"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionRunStartRequest": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CompanionRunStartInput"
+        },
+        {
+          "$ref": "#/$defs/CompanionRunResumeInput"
+        }
+      ]
+    },
+    "CompanionRunCancelRequest": {
+      "type": "object",
+      "properties": {
+        "autoCancelIfSafe": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "CompanionQuestionAnswer": {
+      "type": "object",
+      "properties": {
+        "selectedOptionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[A-Za-z0-9_-]{1,160}$"
+          },
+          "maxItems": 16
+        },
+        "freeText": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [],
+      "additionalProperties": true,
+      "anyOf": [
+        {
+          "required": [
+            "selectedOptionIds"
+          ],
+          "type": "object"
+        },
+        {
+          "required": [
+            "freeText"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "CompanionQuestionAnswers": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 16,
+      "propertyNames": {
+        "type": "string",
+        "maxLength": 160,
+        "pattern": "^[A-Za-z0-9_-]{1,160}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/CompanionQuestionAnswer"
+      }
+    },
+    "CompanionQuestionRequest": {
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_-]{1,160}$"
+        },
+        "answers": {
+          "$ref": "#/$defs/CompanionQuestionAnswers"
+        }
+      },
+      "required": [
+        "requestId",
+        "answers"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionNativeApprovalRequest": {
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "type": "string",
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_-]{1,160}$"
+        },
+        "scope": {
+          "$ref": "#/$defs/CompanionNativeApprovalScope"
+        },
+        "protocolVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "approvalId",
+        "scope"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionRecoveryRequest": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/CompanionRecoveryDecision"
+        },
+        "displayPrompt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "protocolVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionSteerRequest": {
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 16384,
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "messageId",
+        "message"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionAttachmentRequest": {
+      "type": "object",
+      "properties": {
+        "workspaceRoot": {
+          "$ref": "#/$defs/CompanionWorkspaceRoot"
+        },
+        "batchId": {
+          "type": "string",
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9_-]{1,96}$"
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1
+        },
+        "contentBase64": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "workspaceRoot",
+        "batchId",
+        "fileName",
+        "mimeType",
+        "contentBase64"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionVoicePreference": {
+      "type": "string",
+      "enum": [
+        "local",
+        "auto",
+        "provider"
+      ]
+    },
+    "CompanionVoiceRequest": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "probe"
+            },
+            "preference": {
+              "$ref": "#/$defs/CompanionVoicePreference"
+            },
+            "modelId": {
+              "$ref": "#/$defs/CompanionOpaqueId"
+            }
+          },
+          "required": [
+            "action",
+            "preference",
+            "modelId"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "transcribe"
+            },
+            "preference": {
+              "$ref": "#/$defs/CompanionVoicePreference"
+            },
+            "modelId": {
+              "$ref": "#/$defs/CompanionOpaqueId"
+            },
+            "durationMs": {
+              "$ref": "#/$defs/CompanionVoiceTranscribeDuration"
+            },
+            "contentBase64": {
+              "$ref": "#/$defs/CompanionVoiceTranscribeAudio"
+            }
+          },
+          "required": [
+            "action",
+            "preference",
+            "modelId",
+            "durationMs",
+            "contentBase64"
+          ],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "CompanionVoiceResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "detectedLanguage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "engine": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "providerId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "destination": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasonCode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startsOnDemand": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "CompanionAdmissionScope": {
+      "type": "object",
+      "properties": {
+        "admissionKey": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "workspaceRoot": {
+          "$ref": "#/$defs/CompanionWorkspaceRoot"
+        },
+        "conversationId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9:_./-]{1,256}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "admissionKey",
+        "workspaceRoot",
+        "conversationId"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionAdmissionReceipt": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "admissionKey": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "workspaceRoot": {
+          "$ref": "#/$defs/CompanionWorkspaceRoot"
+        },
+        "conversationId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9:_./-]{1,256}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "not_found",
+            "accepted"
+          ]
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "admissionKey",
+        "workspaceRoot",
+        "status"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionPairRequest": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "$ref": "#/$defs/CompanionPairingCode"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "nonce": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "nonce"
+          ],
+          "additionalProperties": true
+        }
+      ],
+      "not": {
+        "required": [
+          "code",
+          "nonce"
+        ],
+        "type": "object"
+      }
+    },
+    "CompanionPairResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deviceSecret": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "deviceId",
+        "deviceSecret"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionPairingEnvelope": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 3
+        },
+        "bridgeId": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "tls": {
+          "type": "object",
+          "properties": {
+            "spkiSha256": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "spkiSha256"
+          ],
+          "additionalProperties": false
+        },
+        "endpoints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https://"
+          },
+          "minItems": 1
+        },
+        "nonce": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expiresAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "v",
+        "bridgeId",
+        "tls",
+        "endpoints",
+        "nonce",
+        "expiresAt"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionHealthResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "service": {
+          "const": "codevalanche-bridge"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "writes": {
+          "type": "boolean"
+        },
+        "pairingOpen": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok",
+        "service",
+        "readOnly",
+        "writes",
+        "pairingOpen"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionErrorResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ok",
+        "error"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionOperationResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompanionRunId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nextRunId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "detached": {
+          "type": "boolean"
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "projection": {
+          "type": "object",
+          "properties": {
+            "runId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": true
+        },
+        "error": {
+          "type": "string"
+        },
+        "requestId": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "CompanionRunStartResult": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "detached": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "runId",
+        "detached"
+      ],
+      "additionalProperties": false
+    },
+    "CompanionRunRecoveryOutcome": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "handed_off"
+            },
+            "nextRunId": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            }
+          },
+          "required": [
+            "kind",
+            "nextRunId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "decided"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "detached"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "CompanionMessageAttachment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "image",
+            "document"
+          ]
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "user",
+            "agent"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "fileName",
+        "mimeType",
+        "sizeBytes",
+        "kind"
+      ],
+      "additionalProperties": true
+    },
+    "UploadedCompanionAttachment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "image",
+            "document"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "batchId",
+        "fileName",
+        "mimeType",
+        "sizeBytes",
+        "kind"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionAttachmentResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "attachment": {
+          "$ref": "#/$defs/CompanionUploadedAttachmentWire"
+        }
+      },
+      "required": [
+        "attachment"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionWorkspace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "rootDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "rootDir"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionConversationMessage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "user",
+            "assistant"
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "modelId": {
+          "type": "string"
+        },
+        "outcome": {
+          "const": "failed"
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionMessageAttachment"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "body",
+        "createdAt",
+        "modelId"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionConversation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "lastRunId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modelId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionConversationMessage"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "title",
+        "updatedAt",
+        "lastRunId",
+        "modelId",
+        "messages"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionOptionsResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "workspaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionWorkspaceWire"
+          }
+        },
+        "conversations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionConversationWire"
+          }
+        },
+        "defaults": {
+          "type": "object",
+          "properties": {
+            "workspaceRoot": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "modelId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "workspaces"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionOptions": {
+      "type": "object",
+      "properties": {
+        "workspaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionWorkspace"
+          }
+        },
+        "conversations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionConversation"
+          }
+        },
+        "defaultWorkspaceRoot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "defaultModelId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bridgeFingerprint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bridgeLongPolled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "workspaces",
+        "conversations",
+        "defaultWorkspaceRoot",
+        "defaultModelId"
+      ],
+      "additionalProperties": false
+    },
+    "CompanionNativePermissionOption": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "label",
+        "description"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionNativePermissionContract": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/CompanionNativePermissionContractId"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "external-harness",
+            "local-runtime"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "defaultValue": {
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionNativePermissionOption"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "defaultValue",
+        "options"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionModelAccountConnection": {
+      "type": "object",
+      "properties": {
+        "connectionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alias": {
+          "type": "string"
+        },
+        "isActive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "connectionId",
+        "profileId",
+        "alias",
+        "isActive"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionConnection": {
+      "type": "object",
+      "properties": {
+        "connectionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "driverId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accountRef": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "connectionId",
+        "driverId",
+        "accountRef"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionModel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "modelChoice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompanionModelChoice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nativePermissionContract": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompanionNativePermissionContract"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accountConnections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionModelAccountConnection"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "provider",
+        "modelChoice",
+        "accountConnections"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionModelCatalog": {
+      "type": "object",
+      "properties": {
+        "models": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionModel"
+          }
+        },
+        "defaultModelId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionConnection"
+          }
+        }
+      },
+      "required": [
+        "models",
+        "defaultModelId",
+        "connections"
+      ],
+      "additionalProperties": false
+    },
+    "CompanionModelWireOption": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "modelChoice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompanionModelChoice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nativePermissionContract": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompanionNativePermissionContractWire"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionModelAccountConnectionWire"
+          }
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionModelsResponse": {
+      "type": "object",
+      "properties": {
+        "models": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionModelWireOption"
+          }
+        },
+        "defaultModelId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionConnectionWire"
+          }
+        }
+      },
+      "required": [
+        "models"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionPermissionsQuery": {
+      "type": "object",
+      "properties": {
+        "workspaceRoot": {
+          "$ref": "#/$defs/CompanionWorkspaceRoot"
+        },
+        "modelId": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9:_./-]{1,256}$"
+        },
+        "harnessId": {
+          "$ref": "#/$defs/CompanionNativePermissionContractId"
+        },
+        "connectionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9:_.@-]{1,128}$"
+        }
+      },
+      "required": [
+        "workspaceRoot",
+        "modelId",
+        "harnessId",
+        "connectionId"
+      ],
+      "additionalProperties": false
+    },
+    "CompanionPermissionsResponse": {
+      "type": "object",
+      "properties": {
+        "harnessId": {
+          "$ref": "#/$defs/CompanionNativePermissionContractId"
+        },
+        "providerSupported": {
+          "type": "boolean"
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "allowed": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "allowed"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "harnessId",
+        "providerSupported",
+        "profiles"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionPushTokenPlatform": {
+      "type": "string",
+      "enum": [
+        "ios",
+        "android"
+      ]
+    },
+    "CompanionPushTokenRequest": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "revoke"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "register"
+            },
+            "platform": {
+              "$ref": "#/$defs/CompanionPushTokenPlatform"
+            },
+            "token": {
+              "$ref": "#/$defs/CompanionPushToken"
+            }
+          },
+          "required": [
+            "action",
+            "platform",
+            "token"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PushTokenWriteResult": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "registered": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok",
+        "registered"
+      ],
+      "additionalProperties": false
+    },
+    "CompanionJsonValue": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionJsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CompanionJsonValue"
+          }
+        }
+      ]
+    },
+    "CompanionAgentEvent": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "runId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ts": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "payloadV": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "payload": {
+          "$ref": "#/$defs/CompanionJsonValue"
+        }
+      },
+      "required": [
+        "v",
+        "runId",
+        "seq",
+        "ts",
+        "kind",
+        "payloadV",
+        "payload"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionRunSummary": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "$ref": "#/$defs/CompanionRunStatus"
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finishedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "workspaceRoot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modelId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "runId"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionRunsResponse": {
+      "type": "object",
+      "properties": {
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionRunSummary"
+          }
+        }
+      },
+      "required": [
+        "runs"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionRunControl": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/CompanionRunStatus"
+        },
+        "revision": {
+          "type": "object",
+          "properties": {
+            "eventCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "lastSeq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "eventCount",
+            "lastSeq"
+          ],
+          "additionalProperties": false
+        },
+        "attempt": {
+          "type": "object",
+          "properties": {
+            "retryOfRunId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "toolCalls": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "unsettledToolCallIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "retryOfRunId",
+            "toolCalls",
+            "unsettledToolCallIds"
+          ],
+          "additionalProperties": false
+        },
+        "pending": {
+          "type": "object",
+          "properties": {
+            "approvalIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "userQuestion": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "toolCallId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "answered",
+                        "resuming",
+                        "resumed",
+                        "cancelled",
+                        "timed_out"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "requestId",
+                    "toolCallId",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "externalDiffApprovalIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "recovery": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "uncertainToolCallId": {
+                      "type": "string"
+                    },
+                    "lastDecision": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/CompanionRecoveryDecision"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "handoffRunId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "uncertainToolCallId",
+                    "lastDecision",
+                    "handoffRunId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "approvalIds",
+            "userQuestion",
+            "externalDiffApprovalIds",
+            "recovery"
+          ],
+          "additionalProperties": false
+        },
+        "cancelRequested": {
+          "type": "boolean"
+        },
+        "terminal": {
+          "type": "boolean"
+        },
+        "finishedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failedReason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "degradedEvents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "v",
+        "runId",
+        "status",
+        "revision",
+        "attempt",
+        "pending",
+        "cancelRequested",
+        "terminal",
+        "finishedAt",
+        "failedReason",
+        "degradedEvents"
+      ],
+      "additionalProperties": false
+    },
+    "CompanionEventsResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionReadableAgentEvent"
+          }
+        },
+        "control": {
+          "$ref": "#/$defs/CompanionRunControl"
+        },
+        "state": {
+          "$ref": "#/$defs/CompanionJsonValue"
+        }
+      },
+      "required": [
+        "events"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionEventsPage": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "afterSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextAfterSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "headSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionAgentEvent"
+          },
+          "maxItems": 128
+        },
+        "gap": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "const": "detail_required"
+            },
+            "journalLogId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "runId": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "reason",
+            "journalLogId",
+            "runId",
+            "seq"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "runId",
+        "afterSeq",
+        "nextAfterSeq",
+        "headSeq",
+        "complete",
+        "events"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionEventDetail": {
+      "type": "object",
+      "properties": {
+        "journalLogId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextOffset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "chunk": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "journalLogId",
+        "runId",
+        "seq",
+        "offset",
+        "nextOffset",
+        "complete",
+        "chunk"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionEventsQuery": {
+      "type": "object",
+      "properties": {
+        "afterSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "projection": {
+          "const": "control"
+        },
+        "wait": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "CompanionAuditResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "chainValid": {
+          "type": "boolean"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionAuditEntry"
+          }
+        }
+      },
+      "required": [
+        "ok",
+        "chainValid",
+        "entries"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionEmptyRequest": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": true
+    },
+    "CompanionBinaryAttachment": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+    },
+    "CompanionVoiceTranscribeDuration": {
+      "type": "number",
+      "minimum": 300,
+      "maximum": 30000
+    },
+    "CompanionVoiceTranscribeAudio": {
+      "type": "string",
+      "maxLength": 1281000,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    },
+    "CompanionReadableAgentEvent": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "runId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ts": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "payloadV": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "payload": {
+          "$ref": "#/$defs/CompanionJsonValue"
+        }
+      },
+      "required": [
+        "runId",
+        "seq",
+        "ts",
+        "kind"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionPushToken": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^(?:Exponent|Expo)PushToken\\[[A-Za-z0-9_-]{1,180}\\]$"
+    },
+    "CompanionPairingCode": {
+      "pattern": "^[0-9]{6}$",
+      "type": "string",
+      "maxLength": 6
+    },
+    "CompanionWorkspaceWire": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/CompanionWorkspace/properties/id"
+        },
+        "name": {
+          "$ref": "#/$defs/CompanionWorkspace/properties/name"
+        },
+        "rootDir": {
+          "$ref": "#/$defs/CompanionWorkspace/properties/rootDir"
+        },
+        "slug": {
+          "$ref": "#/$defs/CompanionWorkspace/properties/slug"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/CompanionWorkspace/properties/updatedAt"
+        }
+      },
+      "required": [
+        "id",
+        "rootDir"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionConversationMessageWire": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/CompanionConversationMessage/properties/id"
+        },
+        "role": {
+          "$ref": "#/$defs/CompanionConversationMessage/properties/role"
+        },
+        "body": {
+          "$ref": "#/$defs/CompanionConversationMessage/properties/body"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/CompanionConversationMessage/properties/createdAt"
+        },
+        "modelId": {
+          "$ref": "#/$defs/CompanionConversationMessage/properties/modelId"
+        },
+        "outcome": {
+          "$ref": "#/$defs/CompanionConversationMessage/properties/outcome"
+        },
+        "attachments": {
+          "$ref": "#/$defs/CompanionConversationMessage/properties/attachments"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "body",
+        "createdAt"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionConversationWire": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/CompanionConversation/properties/id"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/CompanionConversation/properties/workspaceId"
+        },
+        "title": {
+          "$ref": "#/$defs/CompanionConversation/properties/title"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/CompanionConversation/properties/updatedAt"
+        },
+        "lastRunId": {
+          "$ref": "#/$defs/CompanionConversation/properties/lastRunId"
+        },
+        "modelId": {
+          "$ref": "#/$defs/CompanionConversation/properties/modelId"
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionConversationMessageWire"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "title"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionModelAccountConnectionWire": {
+      "type": "object",
+      "properties": {
+        "connectionId": {
+          "$ref": "#/$defs/CompanionModelAccountConnection/properties/connectionId"
+        },
+        "profileId": {
+          "$ref": "#/$defs/CompanionModelAccountConnection/properties/profileId"
+        },
+        "alias": {
+          "$ref": "#/$defs/CompanionModelAccountConnection/properties/alias"
+        },
+        "isActive": {
+          "$ref": "#/$defs/CompanionModelAccountConnection/properties/isActive"
+        }
+      },
+      "required": [
+        "connectionId",
+        "profileId"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionConnectionWire": {
+      "type": "object",
+      "properties": {
+        "connectionId": {
+          "$ref": "#/$defs/CompanionConnection/properties/connectionId"
+        },
+        "driverId": {
+          "$ref": "#/$defs/CompanionConnection/properties/driverId"
+        },
+        "accountRef": {
+          "$ref": "#/$defs/CompanionConnection/properties/accountRef"
+        }
+      },
+      "required": [
+        "connectionId",
+        "driverId"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionNativePermissionOptionWire": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/CompanionNativePermissionOption/properties/value"
+        },
+        "label": {
+          "$ref": "#/$defs/CompanionNativePermissionOption/properties/label"
+        },
+        "description": {
+          "$ref": "#/$defs/CompanionNativePermissionOption/properties/description"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionNativePermissionContractWire": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/CompanionNativePermissionContract/properties/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/CompanionNativePermissionContract/properties/kind"
+        },
+        "label": {
+          "$ref": "#/$defs/CompanionNativePermissionContract/properties/label"
+        },
+        "defaultValue": {
+          "$ref": "#/$defs/CompanionNativePermissionContract/properties/defaultValue"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionNativePermissionOptionWire"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "defaultValue",
+        "options"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionUploadedAttachmentWire": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/UploadedCompanionAttachment/properties/id"
+        },
+        "batchId": {
+          "$ref": "#/$defs/UploadedCompanionAttachment/properties/batchId"
+        },
+        "fileName": {
+          "$ref": "#/$defs/UploadedCompanionAttachment/properties/fileName"
+        },
+        "mimeType": {
+          "$ref": "#/$defs/UploadedCompanionAttachment/properties/mimeType"
+        },
+        "sizeBytes": {
+          "$ref": "#/$defs/UploadedCompanionAttachment/properties/sizeBytes"
+        },
+        "kind": {
+          "$ref": "#/$defs/UploadedCompanionAttachment/properties/kind"
+        }
+      },
+      "required": [
+        "id",
+        "batchId"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionVoiceInput": {
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "probe",
+            "transcribe"
+          ]
+        },
+        "preference": {
+          "$ref": "#/$defs/CompanionVoicePreference"
+        },
+        "modelId": {
+          "$ref": "#/$defs/CompanionOpaqueId"
+        },
+        "contentBase64": {
+          "$ref": "#/$defs/CompanionVoiceTranscribeAudio"
+        },
+        "durationMs": {
+          "$ref": "#/$defs/CompanionVoiceTranscribeDuration"
+        }
+      },
+      "type": "object",
+      "required": [
+        "action",
+        "preference",
+        "modelId"
+      ],
+      "additionalProperties": false
+    },
+    "CompanionAuditEntry": {
+      "properties": {
+        "at": {
+          "type": "number"
+        },
+        "routeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runId": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "at",
+        "routeId",
+        "outcome"
+      ],
+      "additionalProperties": true
+    },
+    "CompanionAuditRead": {
+      "properties": {
+        "chainValid": {
+          "type": "boolean"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompanionAuditEntry"
+          }
+        }
+      },
+      "type": "object",
+      "required": [
+        "chainValid",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "CompanionAuditEntryReceive": {
+      "additionalProperties": true,
+      "type": "object",
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/CompanionJsonValue"
+        },
+        "routeId": {
+          "$ref": "#/$defs/CompanionAuditEntry/properties/routeId"
+        },
+        "outcome": {
+          "$ref": "#/$defs/CompanionAuditEntry/properties/outcome"
+        },
+        "runId": {
+          "$ref": "#/$defs/CompanionJsonValue"
+        },
+        "decision": {
+          "$ref": "#/$defs/CompanionJsonValue"
+        }
+      },
+      "required": [
+        "at",
+        "routeId",
+        "outcome"
+      ]
+    },
+    "CompanionAuditReceiveResponse": {
+      "additionalProperties": true,
+      "type": "object",
+      "properties": {
+        "ok": {
+          "$ref": "#/$defs/CompanionJsonValue"
+        },
+        "chainValid": {
+          "$ref": "#/$defs/CompanionJsonValue"
+        },
+        "entries": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/CompanionJsonValue"
+              },
+              "type": "array",
+              "maxItems": 0
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/CompanionJsonValue"
+              },
+              "contains": {
+                "$ref": "#/$defs/CompanionAuditEntryReceive"
+              },
+              "type": "array",
+              "minItems": 1
+            }
+          ]
+        }
+      },
+      "required": [
+        "entries"
+      ]
+    },
+    "CompanionRecoveryInput": {
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "decision"
+      ],
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/CompanionRunId"
+        },
+        "decision": {
+          "$ref": "#/$defs/CompanionRecoveryDecision"
+        },
+        "displayPrompt": {
+          "$ref": "#/$defs/CompanionRecoveryRequest/properties/displayPrompt"
+        }
+      },
+      "type": "object"
+    },
+    "CompanionNativeApprovalInput": {
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "approvalId",
+        "scope",
+        "decision"
+      ],
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/CompanionRunId"
+        },
+        "approvalId": {
+          "$ref": "#/$defs/CompanionApprovalId"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "decision": {
+          "$ref": "#/$defs/CompanionNativeApprovalDecision"
+        }
+      },
+      "type": "object"
+    },
+    "CompanionApprovalInput": {
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "approvalId",
+        "decision"
+      ],
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/CompanionRunId"
+        },
+        "approvalId": {
+          "$ref": "#/$defs/CompanionApprovalId"
+        },
+        "decision": {
+          "$ref": "#/$defs/CompanionApprovalDecision"
+        }
+      },
+      "type": "object"
+    },
+    "CompanionPermissionsInput": {
+      "additionalProperties": false,
+      "required": [
+        "workspaceRoot",
+        "modelId",
+        "harnessId",
+        "connectionId"
+      ],
+      "properties": {
+        "workspaceRoot": {
+          "$ref": "#/$defs/CompanionPermissionsQuery/properties/workspaceRoot"
+        },
+        "modelId": {
+          "$ref": "#/$defs/CompanionPermissionsQuery/properties/modelId"
+        },
+        "harnessId": {
+          "type": "string"
+        },
+        "connectionId": {
+          "$ref": "#/$defs/CompanionPermissionsQuery/properties/connectionId"
+        }
+      },
+      "type": "object"
+    },
+    "CompanionAdmissionResult": {
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "runId"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/CompanionAdmissionReceipt/properties/status"
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompanionRunId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    }
+  }
+}

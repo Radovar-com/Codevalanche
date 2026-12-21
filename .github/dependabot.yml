@@ -21,6 +21,10 @@ updates:
     labels: [dependencies, npm]
     commit-message:
       prefix: "deps(npm)"
+    # Major upgrades are taken deliberately by a maintainer, not proposed automatically.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
@@ -41,6 +45,9 @@ updates:
     labels: [dependencies, rust]
     commit-message:
       prefix: "deps(cargo)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       cargo-minor-and-patch:
         update-types: [minor, patch]

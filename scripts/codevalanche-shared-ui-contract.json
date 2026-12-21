@@ -300,6 +300,23 @@
       },
       "reviewedLine": 549,
       "authority": "AGENTS.md and the 25 Nov 2026 approved Carbon focus presentation described in PICKER_ROW_CLASS."
+    },
+    {
+      "id": "page-ask-bar-ringless-field",
+      "path": "app/studio/_components/CodevalancheStudioPageAskBar.tsx",
+      "context": "Page ask bar: the text field inside its rounded composer pill",
+      "reason": "The field sits inside the pill form, which carries the visible ring; the field itself drops its own ring so the bar does not show two. As shipped in 1.1.87.",
+      "kind": "domain-composite",
+      "mounting": "module-reachable",
+      "selector": {
+        "tag": "Textarea",
+        "owner": "CodevalancheStudioPageAskBar",
+        "fingerprint": "554e4cd0cc29366066c99c0b19db52050812e98853530570cbc3f20f110e98b3",
+        "occurrence": 1,
+        "contextFingerprint": "129b257f295762c844d4addcb302a73db12f134c8ab933397993646ac2aefa41"
+      },
+      "reviewedLine": 62,
+      "authority": "Recorded with the public source restart, 21 Dec 2026: the 1.1.87 presentation as shipped."
     }
   ],
   "canonicalAdapters": [],

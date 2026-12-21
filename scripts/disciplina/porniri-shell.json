@@ -2,6 +2,12 @@
  "schema": "codevalanche.disciplina-porniri-shell@2",
  "plafon": [
   {
+   "fisier": "desktop/native/rust/codevalanche-conversations/src/voice/media_focus.rs",
+   "porniri": 1,
+   "shell": 0,
+   "motiv": "Validat cu categorie și dovadă în scripts/disciplina/inventar-lansari.json"
+  },
+  {
    "fisier": "desktop/native/rust/codevalanche-conversations/src/voice/process.rs",
    "porniri": 1,
    "shell": 0,

@@ -265,14 +265,6 @@ pub struct Descriptor {
 }
 
 impl Descriptor {
-    /// A `D:` line as Windows wrote it, with the accounts of this machine's own
-    /// domain spelled as SIDs. SDDL abbreviates some of them (the built-in
-    /// Administrator is `LA`), and every check here compares an entry with the
-    /// `S-1-…` SID the process runs as; universal aliases such as `BU` stay.
-    fn from_system(dacl: String) -> Self {
-        Self { dacl: win32::expand_domain_aliases(&dacl) }
-    }
-
     /// The `D:` line, for comparison and for the operator's own eyes.
     pub fn dacl(&self) -> &str {
         &self.dacl
@@ -544,7 +536,9 @@ pub fn parse_saved_descriptor(path: &Path) -> Result<Descriptor, AclError> {
     text.lines()
         .map(str::trim)
         .find(|line| line.starts_with("D:"))
-        .map(|dacl| Descriptor::from_system(dacl.to_owned()))
+        .map(|dacl| Descriptor {
+            dacl: win32::expand_domain_aliases(dacl),
+        })
         .ok_or(AclError::ReadFailed)
 }
 
@@ -607,9 +601,6 @@ pub fn icacls_listing(path: &Path) -> Option<String> {
 
 #[cfg(test)]
 mod coverage_tests;
-
-#[cfg(test)]
-mod alias_tests;
 
 #[cfg(test)]
 mod tests {

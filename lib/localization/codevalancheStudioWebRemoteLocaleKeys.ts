@@ -14,6 +14,7 @@ export const CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS = [
   "webRemote.sendUnknown", "webRemote.working", "webRemote.theme", "webRemote.light", "webRemote.dark",
   "webRemote.language", "webRemote.setupRequired", "webRemote.pairingNotice", "webRemote.pairingCode",
   "webRemote.codeHelp", "webRemote.compareHelp", "webRemote.codesMatch", "webRemote.confirmInBrowser", "webRemote.codeInvalid",
+  "webRemote.stop", "webRemote.stopRequested", "webRemote.runUnknown",
   "webRemote.partFailed", "webRemote.tryAgain",
 ] as const
 export type CodevalancheStudioWebRemoteLocaleKey = typeof CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS[number]

@@ -118,6 +118,80 @@ fn a_streamed_burst_commits_in_groups_and_the_run_still_finishes_last() {
     drop(temp);
 }
 
+/// One Claude result already carries its stream record and telemetry together.
+/// Measure the writer inside the actor so that lifecycle commits do not count.
+#[test]
+fn claude_result_and_telemetry_share_one_durable_commit_before_the_turn_closes() {
+    use codevalanche_agent_runtime::{JournalConfig, RuntimeStore};
+    use std::sync::OnceLock;
+
+    #[derive(Default)]
+    struct ClaudeReply {
+        store: OnceLock<Arc<RuntimeStore>>,
+        commits: Arc<OnceLock<u64>>,
+    }
+    impl ActorFactory for ClaudeReply {
+        fn start(&self, resources: ActorResources, _: NativeActorPlan) -> AgentResult<RunningActor> {
+            let (handle, inbox) = controls::control_channel(4);
+            let (done, completion) = std::sync::mpsc::channel();
+            let store = self.store.get().unwrap().clone();
+            let commits = self.commits.clone();
+            std::thread::spawn(move || {
+                let _inbox = inbox;
+                let mut collector = codevalanche_claude_adapter::Collector::new(json!({}));
+                collector.ingest_stdout(&format!("{}\n", json!({
+                    "type":"result", "subtype":"success", "is_error":false,
+                    "session_id":"11111111-1111-4111-8111-111111111111",
+                    "result":"done", "num_turns":1, "usage":{"input_tokens":1,"output_tokens":2}
+                })));
+                let snapshot = collector.snapshot();
+                let events = snapshot["events"].as_array().unwrap();
+                let pair = events.windows(2).find(|p| {
+                    p[0]["content"]["type"] == "result"
+                        && p[1]["content"]["format"] == "codevalanche.claude_cli.run_telemetry.v1"
+                }).expect("one result frame produces both records");
+                let before = store.durable_commits();
+                let mut acknowledged = 0;
+                resources.sink.commit_batch(pair.to_vec(), &mut |n| acknowledged += n).unwrap();
+                assert_eq!(acknowledged, 2);
+                commits.set(store.durable_commits() - before).unwrap();
+                done.send(ActorCompletion {
+                    closure_confirmed: true, answered_at_stop: false, failure: None,
+                }).unwrap();
+            });
+            Ok(RunningActor { handle, completion })
+        }
+    }
+
+    let actor = Arc::new(ClaudeReply::default());
+    let (temp, runtime, ctx, id, _) = support::execution_fixture(actor.clone(), false);
+    assert!(actor.store.set(runtime.store.clone()).is_ok());
+    runtime.execute(&ctx, &id).unwrap();
+    settle(&runtime, &ctx, &id);
+    let events = runtime.store.read_run(&id).unwrap();
+    let records: Vec<_> = events.iter().filter(|e| e["kind"] == "evidence.added")
+        .filter_map(|e| serde_json::from_str::<Value>(e["payload"]["content"].as_str()?).ok())
+        .filter(|v| v["type"] == "result" || v["format"] == "codevalanche.claude_cli.run_telemetry.v1")
+        .collect();
+    assert_eq!(records.len(), 2);
+    assert_eq!(records[0]["type"], "result");
+    assert_eq!(records[1]["format"], "codevalanche.claude_cli.run_telemetry.v1");
+    assert_eq!(events.last().unwrap()["kind"], "run.finished");
+    assert_stream_in_order(&events, 0);
+    runtime.store.drain_for_shutdown().unwrap();
+    assert_eq!(actor.commits.get(), Some(&1), "one frame must need only one durable commit");
+    drop(runtime);
+    drop(actor);
+    let reopened = RuntimeStore::open(JournalConfig {
+        root_dir: temp.path().join("journal"),
+        owner_id: "fixture-owner".into(),
+        external_key: None,
+        created_at: "2026-10-28T13:00:00.000Z".into(),
+    }).unwrap();
+    assert_eq!(reopened.read_run(&id).unwrap(), events);
+    reopened.drain_for_shutdown().unwrap();
+}
+
 #[test]
 fn stop_during_a_grouped_stream_is_still_committed_after_every_earlier_piece() {
     let streamed = Arc::new(Mutex::new(0));

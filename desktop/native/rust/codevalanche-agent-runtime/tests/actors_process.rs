@@ -9,11 +9,36 @@ use serde_json::{json, Value};
 use std::{sync::Arc, time::Duration};
 #[test]
 fn claude_keeps_draining_while_native_human_request_is_pending() {
+    use actors::{ActorEventSink, ActorResult};
+    use codevalanche_agent_runtime::AgentResult;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct ObserveResult(Arc<support::Sink>, AtomicUsize);
+    impl ActorEventSink for ObserveResult {
+        fn commit(&self, event: Value) -> AgentResult<()> {
+            self.0.commit(event)
+        }
+        fn result(&self, result: ActorResult) -> AgentResult<()> {
+            self.0.result(result)
+        }
+        fn commit_batch(&self, events: Vec<Value>, durable: &mut dyn FnMut(usize)) -> AgentResult<()> {
+            if events.windows(2).any(|p| {
+                p[0]["content"]["type"] == "result"
+                    && p[1]["content"]["format"] == "codevalanche.claude_cli.run_telemetry.v1"
+            }) {
+                self.1.fetch_add(1, Ordering::Relaxed);
+            }
+            self.0.commit_batch(events, durable)
+        }
+    }
+
     let temp = support::temporary();
     let (runner, _, release) = support::runner();
     release.send(true).unwrap();
     let sink = Arc::new(support::Sink::default());
-    let resources = support::resources(temp.path(), runner, sink.clone());
+    let observed = Arc::new(ObserveResult(sink.clone(), AtomicUsize::new(0)));
+    let mut resources = support::resources(temp.path(), runner, sink.clone());
+    resources.sink = observed.clone();
     let actor = actors::claude::spawn(
         resources,
         actors::claude::ClaudeRun {
@@ -73,6 +98,7 @@ fn claude_keeps_draining_while_native_human_request_is_pending() {
     ));
     assert!(!private[0].answer.is_empty());
     assert!(!actor.handle.is_alive());
+    assert_eq!(observed.1.load(Ordering::Relaxed), 1, "one complete Claude result batch");
 }
 #[test]
 fn codex_real_session_journals_request_before_response_and_projects_tail() {

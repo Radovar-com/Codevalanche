@@ -19,6 +19,7 @@ pub mod adapter;
 pub mod binding;
 pub mod crypto;
 pub mod owner;
+pub mod peer;
 pub mod reconnect;
 pub mod runtime;
 pub mod stores;
@@ -110,6 +111,13 @@ pub trait RelayDispatcher: Send + Sync {
 /// The private registry snapshot of relay key descriptors (devices + live QR).
 pub trait RelayDeviceSource: Send + Sync {
     fn get_devices(&self) -> BoxFuture<Result<Vec<crypto::RelayDescriptor>, String>>;
+
+    fn peers(&self) -> BoxFuture<Result<Vec<peer::Peer>, String>> {
+        let devices = self.get_devices();
+        Box::pin(async move {
+            devices.await?.iter().map(|d| peer::Peer::companion(d).map_err(|e| e.code().to_owned())).collect()
+        })
+    }
 }
 
 pub(crate) fn same_channel(a: &Arc<dyn RelayChannel>, b: &Arc<dyn RelayChannel>) -> bool {

@@ -85,7 +85,7 @@ impl PhonePolicy for FakePolicy {
         for key in ["workspaceRoot", "prompt", "modelId"] {
             out.insert(key.into(), json!(object.get(key)?.as_str().filter(|s| !s.is_empty())?));
         }
-        for key in ["conversationId", "resumeRunId"] {
+        for key in ["conversationId", "resumeRunId", "workspaceId"] {
             if let Some(v) = object.get(key) {
                 out.insert(key.into(), json!(v.as_str()?));
             }

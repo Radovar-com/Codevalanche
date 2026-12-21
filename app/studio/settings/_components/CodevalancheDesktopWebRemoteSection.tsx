@@ -3,20 +3,20 @@
 import { useEffect, useState } from "react"
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime"
 import { formatCodevalancheSettingsRelativeTime } from "@/lib/localization/codevalancheSettingsLocalization"
-import { useCodevalanchePhoneCompanionEnabled } from "../../_components/useCodevalanchePhoneCompanionFeature"
+import remoteDefaults from "@/lib/desktop/codevalancheFeatureFlagDefaults.json"
 import { useCodevalancheWebRemoteStatus, mutateCodevalancheWebRemote } from "../../_components/useCodevalancheWebRemoteStatus"
 import type { WebRemoteInvitation, WebRemoteOwnerCommand } from "@/lib/desktop/codevalancheDesktopWebRemoteContracts"
 import { CodevalancheDesktopWebRemoteView } from "./CodevalancheDesktopWebRemoteView"
 
 export function CodevalancheDesktopWebRemoteSection() {
-  const enabled = useCodevalanchePhoneCompanionEnabled()
+  const enabled = remoteDefaults.webRemote === true
   const status = useCodevalancheWebRemoteStatus(enabled)
   const { translator } = useCodevalancheLocalization()
   const [invitation, setInvitation] = useState<WebRemoteInvitation | null>(null)
   useEffect(() => {
     if (!invitation) return
     const timer = setTimeout(() => setInvitation(null), Math.max(0, invitation.expiresAt - Date.now()))
-    // The status hook's own five-second read shows the matching code once the browser types it;
+    // The shared status refresh shows the matching code once the browser types it;
     // a faster poll here broke the Studio rule that I/O never polls more often than every five seconds.
     return () => { clearTimeout(timer) }
   }, [invitation])

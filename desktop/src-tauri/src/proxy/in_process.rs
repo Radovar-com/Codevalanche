@@ -18,6 +18,10 @@ use http_body_util::Full;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
+/// A local provenance marker for the one shared read. A window, phone or
+/// network request cannot select the owner-approved browser catalog.
+pub(crate) const WEB_CATALOG: &str = "x-codevalanche-native-web-catalog";
+
 /// One native call.
 #[derive(Clone, Debug)]
 pub(crate) struct NativeCall {
@@ -28,6 +32,7 @@ pub(crate) struct NativeCall {
     /// `/agent/runs...` and `/agent/admissions/receipt` carry the message
     /// contract generation, as `nativeProxy.mjs` sent it.
     pub message_route: bool,
+    pub browser_catalog: bool,
     /// The bridge's command id and its sender scope, set after the native
     /// headers are built (nothing else is accepted here).
     pub command: Option<(String, String)>,
@@ -154,6 +159,9 @@ async fn serve(context: Arc<ProxyContext>, call: NativeCall) -> Result<NativeRep
         &path,
         policy::should_inject_launch_token(&path),
     );
+    if call.browser_catalog && call.method == Method::GET && call.path == "/api/codevalanche-desktop/agent/companion" {
+        effective.insert(WEB_CATALOG, http::HeaderValue::from_static("1"));
+    }
     if let Some((id, scope)) = call.command.as_ref().filter(|_| call.method == Method::POST) {
         if let (Ok(id), Ok(scope)) = (http::HeaderValue::from_str(id), http::HeaderValue::from_str(scope)) {
             effective.insert(forwarding::COMMAND_ID_HEADER, id);

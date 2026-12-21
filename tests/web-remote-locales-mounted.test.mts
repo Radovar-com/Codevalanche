@@ -19,9 +19,10 @@ const extraScreens = ['settingsOff', 'settingsApproved', 'prompt', 'error'] as c
 const expectedKeys = { mfa: 'webRemote.mfaHelp', pairing: 'webRemote.codeHelp', matching: 'webRemote.compareHelp', waiting: 'webRemote.waitingHelp', home: 'webRemote.conversations', offline: 'webRemote.offlineHelp', error: 'webRemote.rateLimited', settingsOff: 'webRemote.offHelp', settingsApproved: 'webRemote.approvedBrowsers', prompt: 'webRemote.newBrowser' } as const
 const literalAgentMessage = '<img src=x onerror="window.__agentExecuted=true"> **PC agent output** [link](javascript:alert(1))'
 
-test('all 17 static bundles contain the complete 69-key inventory and preserve every placeholder', async () => {
+test('all 17 static bundles contain the complete 72-key inventory and preserve every placeholder', async () => {
   assert.equal(WEB_REMOTE_LOCALES.length, 17)
-  assert.equal(CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS.length, 69)
+  assert.equal(CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS.length, 72)
+  for (const key of ["webRemote.stop", "webRemote.stopRequested", "webRemote.runUnknown"] as const) assert.ok(CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS.includes(key))
   assert.deepEqual([...WEB_REMOTE_LOCALES].sort(), Object.keys(localeFiles).sort())
   for (const [locale, file] of Object.entries(localeFiles)) {
     const module = await import('../lib/localization/bundles/' + file + 'WebRemote.ts')

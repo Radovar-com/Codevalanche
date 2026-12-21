@@ -1,11 +1,9 @@
-//! Port of `createWebRemoteAccountVerifier` (web-remote/account.mjs): the
-//! desktop asks the existing account Edge Function who a browser's token
-//! belongs to, on every admission, with no cache. The HTTP client is the
-//! host's ([`AccountHttp`]); this module owns the request shape and the
-//! strict reading of the answer. `buildWebRemoteAccountIdentity` runs in the
-//! Edge Function, not on the desktop, and is not ported.
+//! Verify each browser credential against the existing account authority.
+//! The service authenticates the bearer and checks its active session. Bind
+//! that fresh reply to this request before reading the matching token's
+//! assurance level. No cached identity can authorize another admission.
 use super::authority::{AccountError, AccountIdentity, AccountVerifier};
-use super::codec::{exact, is_safe_integer, BoxFuture, Clock, Fail, Signal};
+use super::codec::{exact, is_safe_integer, random_uuid, unb64, BoxFuture, Clock, Fail, Signal};
 use serde_json::Value;
 use std::sync::Arc;
 use std::time::Duration;
@@ -45,6 +43,7 @@ fn uuid(value: &Value) -> bool {
 
 pub struct AccountVerifierHttp {
     url: String,
+    issuer: String,
     publishable_key: String,
     http: Arc<dyn AccountHttp>,
     clock: Arc<dyn Clock>,
@@ -70,33 +69,47 @@ impl AccountVerifierHttp {
         let mut href = url;
         href.set_query(None);
         href.set_fragment(None);
-        Ok(Self { url: href.to_string(), publishable_key: publishable_key.into(), http, clock })
+        let issuer = format!("{}/auth/v1", href.origin().ascii_serialization());
+        Ok(Self { url: href.to_string(), issuer, publishable_key: publishable_key.into(), http, clock })
     }
 
-    /// The strict reading of a 200 answer.
-    fn identity(&self, bytes: &[u8], signal: &Signal) -> Option<AccountIdentity> {
-        let text = std::str::from_utf8(bytes).ok()?;
-        let identity: Value = serde_json::from_str(text).ok()?;
+    fn identity(&self, bytes: &[u8], signal: &Signal, request_id: &str, token: &str) -> Option<AccountIdentity> {
+        let reply: Value = serde_json::from_slice(bytes).ok()?;
+        let data = &reply["data"];
+        if !exact(&reply, &["apiVersion", "requestId", "ok", "data"])
+            || reply["apiVersion"] != 2 || reply["requestId"] != request_id || reply["ok"] != true
+            || !exact(data, &["userId", "sessionId", "policyVersion", "qualified", "verifiedFactorCount",
+                "credentialChangedAt", "recoveryOnly", "sessionActive"])
+            || data["qualified"] != true || data["sessionActive"] != true || data["recoveryOnly"] != false
+            || !(data["credentialChangedAt"].is_null() || data["credentialChangedAt"].is_string())
+            || is_safe_integer(&data["policyVersion"])? <= 0
+            || !uuid(&data["userId"]) || !uuid(&data["sessionId"])
+        {
+            return None;
+        }
+        let factors = is_safe_integer(&data["verifiedFactorCount"])?;
+        let mut parts = token.split('.');
+        let segments = [parts.next()?, parts.next()?, parts.next()?];
+        if parts.next().is_some() || segments.iter().any(|part| {
+            part.is_empty() || !part.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+        }) {
+            return None;
+        }
+        let claims: Value = serde_json::from_slice(&unb64(segments[1])?).ok()?;
+        let aal = claims["aal"].as_str()?;
         let now = self.clock.now_ms();
-        let expires_at = is_safe_integer(&identity["expiresAt"])?;
-        let aal = identity["aal"].as_str()?;
-        let mfa = identity["mfaRequired"].as_bool()?;
-        let valid = exact(&identity, &["version", "scope", "userId", "sessionId", "aal", "mfaRequired", "expiresAt"])
-            && identity["version"] == 1
-            && identity["scope"] == "web-remote"
-            && uuid(&identity["userId"])
-            && uuid(&identity["sessionId"])
-            && matches!(aal, "aal1" | "aal2")
-            && !(mfa && aal != "aal2")
-            && expires_at > 0
-            && expires_at > now
-            && expires_at <= now + 60_000
-            && !signal.is_aborted();
-        valid.then(|| AccountIdentity {
-            user_id: identity["userId"].as_str().unwrap_or_default().into(),
-            session_id: identity["sessionId"].as_str().unwrap_or_default().into(),
-            expires_at,
-            mfa_required: Some(mfa),
+        let expiry = is_safe_integer(&claims["exp"])?.checked_mul(1000)?;
+        if claims["iss"] != self.issuer || claims["sub"] != data["userId"] || claims["session_id"] != data["sessionId"]
+            || factors < 0 || !matches!(aal, "aal1" | "aal2") || (factors > 0 && aal != "aal2")
+            || now <= 0 || expiry <= now || expiry > 9_007_199_254_740_991 || signal.is_aborted()
+        {
+            return None;
+        }
+        Some(AccountIdentity {
+            user_id: data["userId"].as_str()?.into(),
+            session_id: data["sessionId"].as_str()?.into(),
+            expires_at: expiry.min(now.checked_add(60_000)?),
+            mfa_required: Some(factors > 0),
             aal: aal.into(),
         })
     }
@@ -110,8 +123,9 @@ impl AccountVerifierHttp {
             ("apikey", self.publishable_key.clone()),
             ("Authorization", format!("Bearer {token}")),
         ];
-        let body = r#"{"action":"get-web-remote-identity"}"#;
-        let answer = tokio::time::timeout(TIMEOUT, self.http.post(&self.url, &headers, body, MAX_BODY, signal.clone()))
+        let request_id = random_uuid();
+        let body = serde_json::json!({"apiVersion":2, "action":"remote.policy.evidence", "requestId":request_id}).to_string();
+        let answer = tokio::time::timeout(TIMEOUT, self.http.post(&self.url, &headers, &body, MAX_BODY, signal.clone()))
             .await
             .map_err(|_| AccountError::Unavailable)?
             .map_err(|()| AccountError::Unavailable)?;
@@ -125,7 +139,7 @@ impl AccountVerifierHttp {
         if bytes.len() > MAX_BODY {
             return Err(AccountError::Required);
         }
-        self.identity(&bytes, &signal).ok_or(AccountError::Required)
+        self.identity(&bytes, &signal, &request_id, token).ok_or(AccountError::Required)
     }
 }
 
@@ -168,7 +182,18 @@ mod tests {
             if let Ok(mut seen) = self.seen.lock() {
                 seen.push((url.into(), headers.to_vec(), body.into()));
             }
-            Box::pin(async move { (self.answer)() })
+            Box::pin(async move {
+                let mut reply = (self.answer)()?;
+                if let Ok(bytes) = &mut reply.body {
+                    let mut value: Value = serde_json::from_slice(bytes).unwrap_or_default();
+                    if value["requestId"] == "echo" {
+                        let request: Value = serde_json::from_str(body).map_err(|_| ())?;
+                        value["requestId"] = request["requestId"].clone();
+                        *bytes = value.to_string().into_bytes();
+                    }
+                }
+                Ok(reply)
+            })
         }
     }
 
@@ -176,7 +201,20 @@ mod tests {
         Ok(HttpAnswer { status, content_type: Some("application/json".into()), body: Ok(value.to_string().into_bytes()) })
     }
     fn valid() -> Value {
-        json!({"version":1,"scope":"web-remote","userId":USER,"sessionId":SESSION,"aal":"aal2","mfaRequired":true,"expiresAt":1_060_000})
+        json!({"apiVersion":2,"requestId":"echo","ok":true,"data":{
+            "userId":USER,"sessionId":SESSION,"policyVersion":1,"qualified":true,
+            "verifiedFactorCount":1,"credentialChangedAt":null,"recoveryOnly":false,"sessionActive":true
+        }})
+    }
+
+    fn token(overrides: Value) -> String {
+        let mut claims = json!({"iss":"https://account.invalid/auth/v1","sub":USER,"session_id":SESSION,"exp":2000,"aal":"aal2"});
+        if let Some(fields) = overrides.as_object() {
+            for (name, value) in fields {
+                claims[name] = value.clone();
+            }
+        }
+        format!("e30.{}.fixture", super::super::codec::b64(claims.to_string().as_bytes()))
     }
     fn verifier(answer: impl Fn() -> std::result::Result<HttpAnswer, ()> + Send + Sync + 'static) -> (AccountVerifierHttp, Seen) {
         let seen: Seen = Arc::default();
@@ -188,11 +226,19 @@ mod tests {
     #[tokio::test]
     async fn desktop_checks_the_configured_existing_edge_function_not_browser_claims() {
         let (verify, seen) = verifier(|| json_answer(200, valid()));
-        assert_eq!(verify.check("real-access-token", Signal::new()).await.map(|i| i.user_id).ok().as_deref(), Some(USER));
+        let credential = token(json!({}));
+        let identity = verify.check(&credential, Signal::new()).await.ok();
+        assert_eq!(identity.as_ref().map(|i| i.user_id.as_str()), Some(USER));
+        assert_eq!(identity.as_ref().map(|i| i.expires_at), Some(1_060_000));
+        assert_eq!(identity.and_then(|i| i.mfa_required), Some(true));
+        assert!(verify.check(&credential, Signal::new()).await.is_ok());
         let seen = seen.lock().map(|s| s.clone()).unwrap_or_default();
         assert_eq!(seen[0].0, "https://account.invalid/functions/v1/codevalanche-account");
-        assert!(seen[0].1.contains(&("Authorization", "Bearer real-access-token".into())));
-        assert_eq!(seen[0].2, r#"{"action":"get-web-remote-identity"}"#);
+        assert!(seen[0].1.contains(&("Authorization", format!("Bearer {credential}"))));
+        let body = serde_json::from_str::<Value>(&seen[0].2).unwrap_or_default();
+        assert!(uuid(&body["requestId"]));
+        assert_eq!(body, json!({"action":"remote.policy.evidence","apiVersion":2,"requestId":body["requestId"]}));
+        assert_ne!(seen[0].2, seen[1].2);
     }
 
     #[tokio::test]
@@ -209,25 +255,43 @@ mod tests {
         ] {
             let cell = Mutex::new(Some(answer));
             let (verify, _) = verifier(move || cell.lock().ok().and_then(|mut a| a.take()).unwrap_or(Err(())));
-            assert_eq!(verify.check("token", Signal::new()).await.err(), Some(AccountError::Required));
+            assert_eq!(verify.check(&token(json!({})), Signal::new()).await.err(), Some(AccountError::Required));
         }
     }
 
     #[tokio::test]
     async fn only_server_attested_mfa_bounded_expiry_and_canonical_uuids_cross_the_boundary() {
         for (key, value) in [
-            ("mfaRequired", json!("false")),
-            ("aal", json!("aal1")),
-            ("userId", json!("spoofed")),
-            ("expiresAt", json!(1_000_000)),
-            ("expiresAt", json!(2_000_000)),
-            ("scope", json!("account")),
+            ("verifiedFactorCount", json!("1")), ("verifiedFactorCount", json!(-1)),
+            ("verifiedFactorCount", Value::Null), ("sessionActive", json!(false)),
+            ("qualified", json!(false)), ("policyVersion", json!(0)), ("recoveryOnly", json!(true)),
+            ("userId", json!("spoofed")), ("sessionId", json!(USER)), ("extra", json!(true)),
         ] {
+            let mut invalid = valid();
+            invalid["data"][key] = value;
+            let (verify, _) = verifier(move || json_answer(200, invalid.clone()));
+            assert_eq!(verify.check(&token(json!({})), Signal::new()).await.err(), Some(AccountError::Required), "{key}");
+        }
+        for (key,value) in [("apiVersion",json!(1)), ("requestId",json!("old")), ("ok",json!(false))] {
             let mut invalid = valid();
             invalid[key] = value;
             let (verify, _) = verifier(move || json_answer(200, invalid.clone()));
-            assert_eq!(verify.check("token", Signal::new()).await.err(), Some(AccountError::Required), "{key}");
+            assert_eq!(verify.check(&token(json!({})), Signal::new()).await.err(), Some(AccountError::Required));
         }
+        let (verify, _) = verifier(|| json_answer(200, valid()));
+        for patch in [
+            json!({"sub":SESSION}), json!({"session_id":USER}), json!({"exp":1000}), json!({"aal":"aal1"}),
+            json!({"aal":"unexpected"}), json!({"exp":"2000"}), json!({"iss":"https://other.invalid/auth/v1"}),
+        ] {
+            assert_eq!(verify.check(&token(patch), Signal::new()).await.err(), Some(AccountError::Required));
+        }
+        let (verify, _) = verifier(|| {
+            let mut none = valid();
+            none["data"]["verifiedFactorCount"] = json!(0);
+            json_answer(200, none)
+        });
+        let result = verify.check(&token(json!({"aal":"aal1","exp":1010})), Signal::new()).await;
+        assert_eq!(result.map(|i| (i.mfa_required, i.expires_at)), Ok((Some(false),1_010_000)));
     }
 
     #[tokio::test]

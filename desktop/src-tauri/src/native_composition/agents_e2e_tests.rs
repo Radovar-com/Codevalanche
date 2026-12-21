@@ -40,7 +40,7 @@ const RUNS: &str = "/api/codevalanche-desktop/agent/runs";
 /// CLI no longer has the resumed session) or `ratelimit` (init, then the
 /// API's 429 as an error result); `engine_dies` and `engine_refuses` are the
 /// managed engine's transport retries (L5c). A `--mcp-config` that names a file is
-/// copied beside it; `init-extra` is spliced into the init frame (its
+/// captured by launch and argument position; `init-extra` is spliced into the init frame (its
 /// `mcp_servers`).
 const FAKE_CLAUDE: &str = r#"#!/bin/sh
 dir=${0%/*}
@@ -48,25 +48,28 @@ case "$1" in
   --version|-v) echo "2.1.200 (Claude Code)"; exit 0 ;;
   --help|-h) echo "Usage: claude [options]"; echo "  --replay-user-messages  Re-emit user messages"; exit 0 ;;
 esac
-mode=answer
-[ -f "$dir/mode" ] && IFS= read -r mode < "$dir/mode"
-echo "$*" >> "$dir/args"
+# Inventory probes and interactive launches can interleave. Only a user frame
+# attributes this launch to a turn. Keep the original argument boundaries.
+launch=$(mktemp -d "$dir/launch.XXXXXX") || exit 1
+printf '%s\0' "$@" > "$launch/argv"
 session=22222222-2222-4222-8222-222222222222
 model=fixture-model
 mcp=
+configs=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --session-id|--resume) session=$2; shift ;;
     --model) model=$2; shift ;;
-    --mcp-config) mcp=$2; [ -f "$2" ] && cp "$2" "$dir/mcp-config.json" && printf '%s\n' "$2" > "$dir/mcp-config-path"; shift ;;
+    --mcp-config)
+      mcp=$2
+      configs=$((configs + 1))
+      [ -f "$2" ] && cp "$2" "$launch/mcp-$configs.json"
+      shift ;;
   esac
   shift
 done
-echo "$session" >> "$dir/sessions"
-echo "$model" >> "$dir/models"
-pwd >> "$dir/cwds"
 # L5a: the launch environment the CLI was given (synthetic values only).
-env | sort > "$dir/env"
+env | sort > "$launch/env"
 turn=0
 while IFS= read -r line; do
   case "$line" in
@@ -77,7 +80,10 @@ while IFS= read -r line; do
       ;;
     *'"type":"user"'*)
       turn=$((turn + 1))
+      mode=answer
+      [ -f "$dir/mode" ] && IFS= read -r mode < "$dir/mode"
       printf '%s\n' "$line" >> "$dir/inputs"
+      printf '%s %s %s\n' "$launch" "$turn" "$mode" >> "$dir/turns"
       case "$mode" in
         fail) echo "fixture provider failure" >&2; exit 3 ;;
         gone) echo "No conversation found with session ID: $session" >&2; exit 1 ;;
@@ -358,7 +364,7 @@ fn fake_local_server() -> (u16, Arc<std::sync::Mutex<Vec<String>>>) {
 }
 
 fn set_mode(world: &World, mode: &str) {
-    std::fs::write(world.fake_dir.join("mode"), mode).unwrap();
+    std::fs::write(world.fake_dir.join("mode"), format!("{mode}\n")).unwrap();
 }
 
 #[cfg(unix)]
@@ -712,6 +718,80 @@ fn fn4(world: &World) -> codevalanche_conversations::Context {
     })
 }
 
+/// One accepted user frame, even when the process lives across turns.
+struct CliTurn {
+    launch: PathBuf,
+    number: usize,
+    args: Vec<String>,
+}
+
+impl CliTurn {
+    fn values(&self, flag: &str) -> Vec<&str> {
+        self.args.iter().enumerate().filter(|(_, arg)| *arg == flag).map(|(i, _)| self.args[i + 1].as_str()).collect()
+    }
+
+    fn option(&self, flag: &str) -> &str {
+        let values = self.values(flag);
+        assert_eq!(values.len(), 1, "expected exactly one {flag}");
+        assert!(!values[0].is_empty());
+        values[0]
+    }
+
+    fn session(&self) -> &str {
+        if self.args.iter().any(|arg| arg == "--resume") {
+            assert!(self.values("--session-id").is_empty());
+            self.option("--resume")
+        } else {
+            self.option("--session-id")
+        }
+    }
+
+    fn env(&self) -> BTreeMap<String, String> {
+        std::fs::read_to_string(self.launch.join("env")).unwrap().lines()
+            .filter_map(|line| line.split_once('=')).map(|(k, v)| (k.to_owned(), v.to_owned())).collect()
+    }
+}
+
+fn turn_count(dir: &Path) -> usize {
+    match std::fs::read_to_string(dir.join("turns")) {
+        Ok(log) => log.lines().count(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => 0,
+        Err(e) => panic!("read CLI turns: {e}"),
+    }
+}
+
+fn only_turn(world: &World, before: usize, mode: &str) -> CliTurn {
+    let log = std::fs::read_to_string(world.fake_dir.join("turns")).unwrap();
+    assert_eq!(log.lines().count(), before + 1, "expected exactly one new user frame");
+    let mut fields = log.lines().last().unwrap().rsplitn(3, ' ');
+    assert_eq!(fields.next(), Some(mode));
+    let number = fields.next().unwrap().parse().unwrap();
+    let launch = PathBuf::from(fields.next().unwrap());
+    assert_eq!(launch.parent(), Some(world.fake_dir.as_path()));
+    let argv = std::fs::read_to_string(launch.join("argv")).unwrap();
+    let args = argv.split_terminator('\0').map(str::to_owned).collect();
+    CliTurn { launch, number, args }
+}
+
+fn stream_turn(world: &World, run: &str, mode: &str) -> (Value, CliTurn) {
+    let before = turn_count(&world.fake_dir);
+    let response = post(world, &format!("{RUNS}/{run}/run/stream"), json!({}));
+    assert_eq!(response.status, 200);
+    let finished = settle(world, run, terminal);
+    (finished, only_turn(world, before, mode))
+}
+
+/// Retire the idle process through the same owner as conversation close.
+/// The stored session must survive for the next process to resume.
+fn close_idle_agent(world: &World, conversation: &str) {
+    let context = codevalanche_agent_runtime::AgentContext {
+        projects: fn4(world).projects,
+        request_id: format!("conversation-closed-{conversation}"),
+        now: now_iso(),
+    };
+    assert_eq!(world.runtime().cancel_conversation_runs(&context, &world.workspace, conversation, "user"), 0);
+}
+
 /// The user frames the fake CLI received, in order.
 fn cli_inputs(world: &World) -> Vec<Value> {
     std::fs::read_to_string(world.fake_dir.join("inputs"))
@@ -755,21 +835,29 @@ fn terminal(state: &Value) -> bool {
     matches!(state["status"].as_str(), Some("finished" | "failed" | "cancelled" | "interrupted"))
 }
 
-/// The run's terminal record in the canonical journal.
+/// A shared journal can contain many runs. The id and the evidence must
+/// belong to the same event. Secret checks still cover every journal file.
+fn journal_contains(dir: &Path, matches: &impl Fn(&str) -> bool) -> bool {
+    std::fs::read_dir(dir).unwrap().any(|entry| {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            return journal_contains(&path, matches);
+        }
+        let bytes = std::fs::read(path).unwrap();
+        matches(&String::from_utf8_lossy(&bytes))
+    })
+}
+
 fn journal_mentions(world: &World, run: &str, needle: &str) -> bool {
-    fn walk(dir: &Path, run: &str, needle: &str) -> bool {
-        std::fs::read_dir(dir).into_iter().flatten().flatten().any(|entry| {
-            let path = entry.path();
-            if path.is_dir() {
-                return walk(&path, run, needle);
-            }
-            std::fs::read(&path)
-                .ok()
-                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-                .is_some_and(|text| text.contains(run) && text.contains(needle))
+    journal_contains(&world.journal, &|text| {
+        text.lines().any(|line| {
+            line.contains(needle) && serde_json::from_str::<Value>(line).is_ok_and(|event| event["runId"] == run)
         })
-    }
-    walk(&world.journal, run, needle)
+    })
+}
+
+fn assert_not_logged(world: &World, secret: &str) {
+    assert!(!journal_contains(&world.journal, &|text| text.contains(secret)), "a credential reached the journal");
 }
 
 const CHILD: &str = "FN3_E2E_CHILD";
@@ -841,13 +929,14 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     // 3. Cancel mid-run: the provider never answers; the run ends cancelled.
     set_mode(&world, "hang");
     let (hung, _) = start(&world, Some(&conversation), "e2e-cancel", "Wait forever");
+    let before_cancel = turn_count(&world.fake_dir);
     let watcher = {
         let target = format!("{RUNS}/{hung}/run/stream");
         let world = &world;
         std::thread::scope(|scope| {
             let streamed = scope.spawn(move || post(world, &target, json!({})));
             settle(world, &hung, |s| s["status"] == "running" && s["toolCalls"].to_string().contains("running"));
-            std::thread::sleep(Duration::from_millis(300));
+            settle(world, &hung, |_| turn_count(&world.fake_dir) > before_cancel);
             let cancelled = post(world, &format!("{RUNS}/{hung}/cancel"), json!({"reason":"user_cancelled"}));
             assert!(cancelled.status < 300, "cancel: {}", cancelled.body);
             streamed.join().unwrap()
@@ -857,22 +946,31 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     let finished = settle(&world, &hung, terminal);
     assert_eq!(finished["status"], "cancelled", "{finished}");
 
-    // 4. The provider exits non-zero: the run fails with a code, no hang.
+    let cancelled_turn = only_turn(&world, before_cancel, "hang");
+
+    // 4. Exit before the next init on a reused, already bound session.
     set_mode(&world, "fail");
     let (failing, _) = start(&world, Some(&conversation), "e2e-fail", "Fail please");
     let begun = Instant::now();
-    let streamed = post(&world, &format!("{RUNS}/{failing}/run/stream"), json!({}));
-    assert_eq!(streamed.status, 200);
-    let finished = settle(&world, &failing, terminal);
+    let (finished, reused) = stream_turn(&world, &failing, "fail");
     assert!(begun.elapsed() < Duration::from_secs(30));
+    assert_eq!(reused.launch, cancelled_turn.launch);
+    assert_eq!(reused.number, cancelled_turn.number + 1);
     assert_eq!(finished["status"], "failed", "{finished}");
-    assert!(
-        finished.to_string().contains("error") || finished.to_string().contains("code"),
-        "a coded failure: {finished}"
-    );
-    // L1b: filed as the incumbent files it: the CLI exited before binding its
-    // session, so the verdict is the collector's identity refusal.
-    assert!(journal_mentions(&world, &failing, "claude_cli_stream_identity_required"), "the incumbent code: {finished}");
+    assert_eq!(finished["failedReason"], "claude_cli_external_agent_failed", "{finished}");
+    assert!(journal_mentions(&world, &failing, "claude_cli_external_agent_failed"));
+
+    // L1b: the same exit before the first init must still refuse missing identity.
+    let (fresh_run, _) = start(&world, None, "e2e-fresh-fail", "Fail before binding");
+    let begun = Instant::now();
+    let (finished, fresh) = stream_turn(&world, &fresh_run, "fail");
+    assert!(begun.elapsed() < Duration::from_secs(30));
+    assert_ne!(fresh.launch, reused.launch);
+    assert_eq!(fresh.number, 1);
+    assert_ne!(fresh.session(), reused.session());
+    assert_eq!(finished["status"], "failed", "{finished}");
+    assert_eq!(finished["failedReason"], "claude_cli_stream_identity_required", "{finished}");
+    assert!(journal_mentions(&world, &fresh_run, "claude_cli_stream_identity_required"));
     // N1-02: a resumed session the CLI no longer has is named so.
     set_mode(&world, "gone");
     let (gone, _) = start(&world, Some(&conversation), "e2e-gone", "Session gone");
@@ -968,18 +1066,33 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     std::fs::write(profile.join("plugins-registry.json"), serde_json::to_vec(&registry).unwrap()).unwrap();
     std::fs::write(world.fake_dir.join("init-extra"), r#","mcp_servers":[{"name":"Docs","status":"failed"}]"#).unwrap();
     let (plugin_run, _) = start(&world, None, "e2e-plugins", "Use the docs");
-    post(&world, &format!("{RUNS}/{plugin_run}/run/stream"), json!({}));
-    assert_eq!(settle(&world, &plugin_run, terminal)["status"], "finished");
-    let handed: Value = serde_json::from_str(&std::fs::read_to_string(world.fake_dir.join("mcp-config.json")).expect("the CLI got --mcp-config")).unwrap();
-    assert_eq!(
-        handed,
-        json!({"mcpServers":{"Docs":{"command":"/opt/fixture/mcp","args":["--serve"],"env":{"DOCS_TOKEN":"synthetic-secret-l2-e2e"}}}})
-    );
-    let path = PathBuf::from(std::fs::read_to_string(world.fake_dir.join("mcp-config-path")).unwrap().trim());
-    assert_eq!(path.parent().unwrap().parent().unwrap(), profile.join("harness-private"));
-    assert!(!path.exists(), "the run's plugin files go with the run");
+    let (finished, plugin) = stream_turn(&world, &plugin_run, "answer");
+    assert_eq!(finished["status"], "finished", "{finished}");
+    let configs = plugin.values("--mcp-config");
+    assert_eq!(configs.len(), 2, "one Docs file and one permission bridge");
+    assert_ne!(configs[0], configs[1]);
+    let mut docs = None;
+    let mut permission = None;
+    for (i, path) in configs.iter().enumerate() {
+        let path = Path::new(path);
+        assert_eq!(path.parent().unwrap().parent().unwrap(), profile.join("harness-private"));
+        let bytes = std::fs::read(plugin.launch.join(format!("mcp-{}.json", i + 1))).unwrap();
+        let config: Value = serde_json::from_slice(&bytes).unwrap();
+        let servers = config["mcpServers"].as_object().unwrap();
+        assert_eq!(servers.len(), 1);
+        assert!(!servers.contains_key("Off"));
+        if servers.contains_key("Docs") {
+            assert_eq!(config, json!({"mcpServers":{"Docs":{"command":"/opt/fixture/mcp","args":["--serve"],"env":{"DOCS_TOKEN":"synthetic-secret-l2-e2e"}}}}));
+            assert!(docs.replace(path).is_none());
+        } else {
+            assert!(servers["codevalanche_permission"].is_object());
+            assert!(permission.replace(path).is_none());
+        }
+    }
+    assert!(permission.is_some());
+    assert!(!docs.unwrap().try_exists().unwrap(), "the run's Docs file goes with the run");
     assert!(journal_mentions(&world, &plugin_run, "did not start, so the agent cannot use it in this run"));
-    assert!(!journal_mentions(&world, &plugin_run, "synthetic-secret-l2-e2e"), "the sign-in never reaches the journal");
+    assert_not_logged(&world, "synthetic-secret-l2-e2e");
     // The next sections run without the plugin registry and the failing-server frame.
     std::fs::remove_file(profile.join("plugins-registry.json")).unwrap();
     std::fs::remove_file(world.fake_dir.join("init-extra")).unwrap();
@@ -990,36 +1103,32 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     // withheld and the person's own variables kept; its session is bound to the
     // vendor, endpoint and key digest, and a second turn resumes it.
     set_mode(&world, "answer");
-    for file in ["env", "models", "sessions"] {
-        let _ = std::fs::remove_file(world.fake_dir.join(file));
-    }
     let (gateway_run, gateway_conversation) = start_on(&world, &world.gateway_choice, None, "e2e-gateway", "Say hello over DeepSeek", json!({}));
-    post(&world, &format!("{RUNS}/{gateway_run}/run/stream"), json!({}));
-    let finished = settle(&world, &gateway_run, terminal);
+    let (finished, gateway_turn) = stream_turn(&world, &gateway_run, "answer");
     assert_eq!(finished["status"], "finished", "{finished}");
     assert!(
         messages(&world, &gateway_conversation).iter().any(|m| m["role"] == "assistant" && m.to_string().contains("Fixture answer")),
         "the answer lands in the conversation"
     );
-    let launched: BTreeMap<String, String> = std::fs::read_to_string(world.fake_dir.join("env"))
-        .unwrap()
-        .lines()
-        .filter_map(|line| line.split_once('='))
-        .map(|(k, v)| (k.to_owned(), v.to_owned()))
-        .collect();
+    let launched = gateway_turn.env();
     let profile_text = world.values["CODEVALANCHE_DESKTOP_USER_DATA_DIR"].clone();
     assert_eq!(launched["ANTHROPIC_BASE_URL"], "https://api.deepseek.com/anthropic");
     assert_eq!(launched["ANTHROPIC_API_KEY"], "sk-ds-fixture-not-a-key");
     assert_eq!(launched["ANTHROPIC_AUTH_TOKEN"], "sk-ds-fixture-not-a-key");
     assert_eq!(launched["CLAUDE_CODE_MAX_RETRIES"], "5");
     assert!(launched["CLAUDE_CONFIG_DIR"].starts_with(&format!("{profile_text}/claude-local-sessions/")), "{launched:?}");
-    let wire = world.gateway_choice["modelId"].as_str().unwrap();
-    assert!(!wire.is_empty());
+    let selected = world.gateway_choice["modelId"].as_str().unwrap();
+    assert!(!selected.is_empty());
+    let wire = match selected {
+        "deepseek-chat" | "deepseek-reasoner" => "deepseek-flash",
+        other => other,
+    };
+    assert_eq!(launched["ANTHROPIC_MODEL"], wire, "the selected model reaches the gateway");
     for pin in ["ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL"] {
         assert_eq!(launched[pin], launched["ANTHROPIC_MODEL"], "{pin}");
     }
     assert_eq!(
-        std::fs::read_to_string(world.fake_dir.join("models")).unwrap().trim(),
+        gateway_turn.option("--model"),
         launched["ANTHROPIC_MODEL"],
         "--model names the vendor's wire id"
     );
@@ -1043,36 +1152,25 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     // A second turn resumes the conversation's own session in the same home.
     let (second_gateway, again) = start_on(&world, &world.gateway_choice, Some(&gateway_conversation), "e2e-gateway-2", "And again", json!({}));
     assert_eq!(again, gateway_conversation);
-    post(&world, &format!("{RUNS}/{second_gateway}/run/stream"), json!({}));
-    assert_eq!(settle(&world, &second_gateway, terminal)["status"], "finished");
-    let sessions = std::fs::read_to_string(world.fake_dir.join("sessions")).unwrap();
-    let sessions = sessions.lines().collect::<Vec<_>>();
-    assert_eq!(sessions.len(), 2, "{sessions:?}");
-    assert_eq!(sessions[0], sessions[1], "the same session is resumed");
+    let (finished, resumed) = stream_turn(&world, &second_gateway, "answer");
+    assert_eq!(finished["status"], "finished", "{finished}");
+    assert_eq!(gateway_turn.session(), resumed.session(), "the same session is resumed");
+    assert_eq!(gateway_turn.option("--model"), resumed.option("--model"));
 
     // 10. L5a: Claude Code over the person's own loopback server (LM Studio).
     // Admission asks the server for its inventory and the Messages protocol
     // first; the child then gets an isolated home pointing at it, the
     // placeholder token as its only credential, the loaded window as its
     // context budget, and none of the app's keys.
-    for file in ["env", "models", "sessions"] {
-        let _ = std::fs::remove_file(world.fake_dir.join(file));
-    }
     assert_eq!(world.local_choice["modelId"], "local-model");
     let (local_run, local_conversation) = start_on(&world, &world.local_choice, None, "e2e-local", "Say hello over LM Studio", json!({}));
-    post(&world, &format!("{RUNS}/{local_run}/run/stream"), json!({}));
-    let finished = settle(&world, &local_run, terminal);
+    let (finished, local_turn) = stream_turn(&world, &local_run, "answer");
     assert_eq!(finished["status"], "finished", "{finished}");
     assert!(
         messages(&world, &local_conversation).iter().any(|m| m["role"] == "assistant" && m.to_string().contains("Fixture answer")),
         "the answer lands in the conversation"
     );
-    let launched: BTreeMap<String, String> = std::fs::read_to_string(world.fake_dir.join("env"))
-        .unwrap()
-        .lines()
-        .filter_map(|line| line.split_once('='))
-        .map(|(k, v)| (k.to_owned(), v.to_owned()))
-        .collect();
+    let launched = local_turn.env();
     // No `/v1` (Claude Code adds it), and no credential but the placeholder.
     assert_eq!(launched["ANTHROPIC_BASE_URL"], format!("http://127.0.0.1:{}", world.local_port));
     assert_eq!(launched["ANTHROPIC_API_KEY"], "codevalanche-local-no-auth");
@@ -1084,7 +1182,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     }
     assert_eq!(launched["MY_OWN_VARIABLE"], "mine");
     assert!(launched["NO_PROXY"].contains("127.0.0.1"), "{launched:?}");
-    assert_eq!(std::fs::read_to_string(world.fake_dir.join("models")).unwrap().trim(), "local-model", "--model is the server's own id");
+    assert_eq!(local_turn.option("--model"), "local-model", "--model is the server's own id");
     let seen = world.local_requests.lock().unwrap().clone();
     assert!(seen.iter().any(|line| line.starts_with("GET /v1/models")), "the inventory was read: {seen:?}");
     assert!(seen.iter().any(|line| line.starts_with("POST /v1/messages")), "the protocol was confirmed: {seen:?}");
@@ -1098,12 +1196,10 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     assert!(threads.contains(&fingerprint), "the endpoint is the session's scope: {threads}");
     let (second_local, again) = start_on(&world, &world.local_choice, Some(&local_conversation), "e2e-local-2", "And again", json!({}));
     assert_eq!(again, local_conversation);
-    post(&world, &format!("{RUNS}/{second_local}/run/stream"), json!({}));
-    assert_eq!(settle(&world, &second_local, terminal)["status"], "finished");
-    let sessions = std::fs::read_to_string(world.fake_dir.join("sessions")).unwrap();
-    let sessions = sessions.lines().collect::<Vec<_>>();
-    assert_eq!(sessions.len(), 2, "{sessions:?}");
-    assert_eq!(sessions[0], sessions[1], "the same session is resumed");
+    let (finished, resumed) = stream_turn(&world, &second_local, "answer");
+    assert_eq!(finished["status"], "finished", "{finished}");
+    assert_eq!(local_turn.session(), resumed.session(), "the same session is resumed");
+    assert_eq!(local_turn.option("--model"), resumed.option("--model"));
 
     // 11. L5c: Claude Code over the managed engine (`creator-local`). The
     // shell's starter adopts the running engine (its health matches the lock),
@@ -1111,25 +1207,16 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     // child gets an isolated home pointing at the engine with its grant as the
     // key and the loaded window as its budget. Then the engine refusing for
     // good (F-7) and the engine dying mid-run end the run with Node's words.
-    for file in ["env", "models", "sessions", "go"] {
-        let _ = std::fs::remove_file(world.fake_dir.join(file));
-    }
     set_mode(&world, "answer");
     assert_eq!(world.engine_choice["modelId"], ENGINE_TAG, "{}", world.engine_choice);
     let (engine_run, engine_conversation) = start_on(&world, &world.engine_choice, None, "e2e-engine", "Say hello over the local engine", json!({}));
-    post(&world, &format!("{RUNS}/{engine_run}/run/stream"), json!({}));
-    let finished = settle(&world, &engine_run, terminal);
+    let (finished, engine_turn) = stream_turn(&world, &engine_run, "answer");
     assert_eq!(finished["status"], "finished", "{finished}");
     assert!(
         messages(&world, &engine_conversation).iter().any(|m| m["role"] == "assistant" && m.to_string().contains("Fixture answer")),
         "the answer lands in the conversation"
     );
-    let launched: BTreeMap<String, String> = std::fs::read_to_string(world.fake_dir.join("env"))
-        .unwrap()
-        .lines()
-        .filter_map(|line| line.split_once('='))
-        .map(|(k, v)| (k.to_owned(), v.to_owned()))
-        .collect();
+    let launched = engine_turn.env();
     assert_eq!(launched["ANTHROPIC_BASE_URL"], format!("http://127.0.0.1:{}", world.engine.port));
     assert_eq!(launched["ANTHROPIC_API_KEY"], ENGINE_TOKEN, "the engine's grant is the child's key");
     assert_eq!(launched["CLAUDE_CODE_MAX_CONTEXT_TOKENS"], "8192", "the loaded window");
@@ -1139,7 +1226,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
         assert!(!launched.contains_key(absent), "{absent} is not the engine's: {launched:?}");
     }
     assert_eq!(launched["MY_OWN_VARIABLE"], "mine");
-    assert_eq!(std::fs::read_to_string(world.fake_dir.join("models")).unwrap().trim(), ENGINE_TAG, "--model is the served tag");
+    assert_eq!(engine_turn.option("--model"), ENGINE_TAG, "--model is the served tag");
     // One round, acquired before the spawn and released when the run lets go.
     let deadline = Instant::now() + Duration::from_secs(20);
     while !world.engine.seen().iter().any(|r| r == "POST /api/runtime/round/release") {
@@ -1151,7 +1238,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     assert!(seen.iter().any(|r| r == "GET /api/runtime/status"), "{seen:?}");
     assert!(!seen.iter().any(|r| r == "POST /api/runtime/start"), "a loaded model is not started again: {seen:?}");
     for secret in [ENGINE_TOKEN, ENGINE_LEASE] {
-        assert!(!journal_mentions(&world, &engine_run, secret), "the journal never carries {secret}");
+        assert_not_logged(&world, secret);
         assert!(!messages(&world, &engine_conversation).iter().any(|m| m.to_string().contains(secret)));
     }
 
@@ -1170,7 +1257,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     // The engine dies while the run executes: the next retry asks the engine,
     // which no longer answers, and the run ends with Node's death sentence.
     set_mode(&world, "engine_dies");
-    let _ = std::fs::remove_file(world.fake_dir.join("env"));
+    let before_death = turn_count(&world.fake_dir);
     let (dying_run, _) = start_on(&world, &world.engine_choice, None, "e2e-engine-dies", "Keep going", json!({}));
     // The stream below ends with the run: the engine is stopped beside it, once
     // the CLI is running.
@@ -1178,17 +1265,17 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
         let (engine, fake_dir) = (world.engine.clone(), world.fake_dir.clone());
         std::thread::spawn(move || {
             let deadline = Instant::now() + Duration::from_secs(20);
-            while !fake_dir.join("env").exists() {
+            while turn_count(&fake_dir) == before_death {
                 assert!(Instant::now() < deadline, "the CLI starts");
                 std::thread::sleep(Duration::from_millis(20));
             }
-            std::thread::sleep(Duration::from_millis(300));
             engine.set_alive(false);
             std::fs::write(fake_dir.join("go"), "").unwrap();
         })
     };
     post(&world, &format!("{RUNS}/{dying_run}/run/stream"), json!({}));
     killer.join().unwrap();
+    assert_eq!(only_turn(&world, before_death, "engine_dies").option("--model"), ENGINE_TAG);
     let finished = settle(&world, &dying_run, terminal);
     assert_eq!(finished["status"], "failed", "{finished}");
     assert_eq!(finished["failedReason"], "local_engine_unavailable", "{finished}");
@@ -1248,14 +1335,28 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
         let first = frames(&log);
         assert_eq!(methods(&first), ["initialize", "session/new", "session/prompt"]);
         assert_eq!(first[0]["params"]["clientInfo"]["name"], "codevalanche");
-        // The same conversation loads the stored session instead of starting one.
+        // A live process continues its existing session without reinitializing.
         let (again_run, again) = start_on(&world, &acp_choice, Some(&acp_conversation), "e2e-acp-2", "And again", json!({}));
         assert_eq!(again, acp_conversation);
         post(&world, &format!("{RUNS}/{again_run}/run/stream"), json!({}));
         assert_eq!(settle(&world, &again_run, terminal)["status"], "finished");
         let second = frames(&log);
-        assert_eq!(methods(&second[first.len()..]), ["initialize", "session/load", "session/prompt"]);
-        assert_eq!(second[first.len() + 1]["params"]["sessionId"], "agent-session-1");
+        assert_eq!(methods(&second[first.len()..]), ["session/prompt"]);
+        assert_eq!(second[first.len()]["params"]["sessionId"], "agent-session-1");
+        assert!(journal_mentions(&world, &again_run, "answer:And again"));
+
+        // Reopening after close must load that same stored session.
+        close_idle_agent(&world, &acp_conversation);
+        let (reopened, same) = start_on(&world, &acp_choice, Some(&acp_conversation), "e2e-acp-reopen", "After close", json!({}));
+        assert_eq!(same, acp_conversation);
+        post(&world, &format!("{RUNS}/{reopened}/run/stream"), json!({}));
+        let finished = settle(&world, &reopened, terminal);
+        assert_eq!(finished["status"], "finished", "{finished}");
+        assert!(journal_mentions(&world, &reopened, "answer:After close"));
+        let third = frames(&log);
+        assert_eq!(methods(&third[second.len()..]), ["initialize", "session/load", "session/prompt"]);
+        assert_eq!(third[second.len() + 1]["params"]["sessionId"], "agent-session-1");
+        assert_eq!(third[second.len() + 2]["params"]["sessionId"], "agent-session-1");
         // A connection the person never made is refused under Node's code.
         let unknown = json!({"kind":"agent_default","connectionId":"cvconn_00000000-0000-4000-8000-0000000000ff","driverId":"acp","harnessId":"acp"});
         let (refused_run, _) = start_on(&world, &unknown, None, "e2e-acp-3", "Hello", json!({}));
@@ -1314,16 +1415,22 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
         assert_eq!(&methods[..2], ["session/create", "session/subscribe"], "{methods:?}");
         assert!(methods.contains(&"session/send"), "{methods:?}");
         assert!(!sent.iter().any(|f| f.to_string().contains("synthetic-zcode-e2e-key")), "the key never goes over the protocol");
-        // The same conversation resumes the session ZCode stored.
-        std::fs::remove_file(&log).unwrap();
+        // The same conversation resumes the session ZCode stored after close.
+        close_idle_agent(&world, &zcode_conversation);
         let (again_run, again) = start_on(&world, &zcode_choice, Some(&zcode_conversation), "e2e-zcode-2", "And again", json!({"selectedModelId":"zai-plan:glm-5.2","reasoningEffort":"low"}));
         assert_eq!(again, zcode_conversation);
         std::fs::write(app.join("fn3-zcode-script.json"), resumed_script.replace("run-fresh_success", &again_run)).unwrap();
         post(&world, &format!("{RUNS}/{again_run}/run/stream"), json!({}));
         let resumed = settle(&world, &again_run, terminal);
         assert_eq!(resumed["status"], "finished", "{resumed}");
-        let methods: Vec<String> = frames(&log).iter().filter_map(|f| f["method"].as_str().map(str::to_owned)).collect();
-        assert_eq!(methods.first().map(String::as_str), Some("session/resume"), "{methods:?}");
+        let all = frames(&log);
+        let after = &all[sent.len()..];
+        assert_eq!(after[0]["method"], "session/resume");
+        assert_eq!(after[0]["params"]["sessionId"], answer_read["result"]["session"]["sessionId"]);
+        let inputs: Vec<_> = after.iter().filter(|f| f["method"] == "session/send").collect();
+        assert_eq!(inputs.len(), 1);
+        assert_eq!(inputs[0]["params"]["inputId"], again_run);
+        assert!(journal_mentions(&world, &again_run, "All done."));
         // No ZCode install at all is refused under Node's code.
         std::fs::remove_file(app.join("resources/glm/zcode.cjs")).unwrap();
         let (refused_run, _) = start_on(&world, &zcode_choice, None, "e2e-zcode-3", "Hello", json!({"selectedModelId":"zai-plan:glm-5.2","reasoningEffort":"low"}));
@@ -1366,26 +1473,21 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
         choice["connectionId"] = json!(id);
         choice
     };
-    let read_env = || -> BTreeMap<String, String> {
-        std::fs::read_to_string(world.fake_dir.join("env")).unwrap().lines().filter_map(|line| line.split_once('=')).map(|(k, v)| (k.to_owned(), v.to_owned())).collect()
-    };
     set_mode(&world, "answer");
     for (name, choice, key, id) in [
         ("anthropic", &world.choice, "sk-ant-managed-not-a-key", managed_anthropic),
         ("deepseek", &world.gateway_choice, "sk-ds-managed-not-a-key", managed_deepseek),
     ] {
-        let _ = std::fs::remove_file(world.fake_dir.join("env"));
         let (run, conversation) = start_on(&world, &managed(choice, id), None, &format!("e2e-managed-{name}"), "Say hello over a managed key", json!({}));
-        post(&world, &format!("{RUNS}/{run}/run/stream"), json!({}));
-        let finished = settle(&world, &run, terminal);
+        let (finished, turn) = stream_turn(&world, &run, "answer");
         assert_eq!(finished["status"], "finished", "{name}: {finished}");
         assert!(messages(&world, &conversation).iter().any(|m| m["role"] == "assistant" && m.to_string().contains("Fixture answer")), "{name}");
-        let launched = read_env();
+        let launched = turn.env();
         assert_eq!(launched["ANTHROPIC_API_KEY"], key, "{name}: the connection's key is the child's key");
         assert!(launched["CLAUDE_CONFIG_DIR"].starts_with(&format!("{profile_text}/claude-local-sessions/")), "{name}: {launched:?}");
         assert!(!launched.values().any(|v| v.contains("sk-ant-fixture-not-a-key") || v.contains("sk-oai-person-not-a-key")), "{name}: no ambient key travelled");
         assert_eq!(launched["MY_OWN_VARIABLE"], "mine", "{name}");
-        assert!(!journal_mentions(&world, &run, key), "{name}: the journal never carries the key");
+        assert_not_logged(&world, key);
         assert!(!messages(&world, &conversation).iter().any(|m| m.to_string().contains(key)), "{name}");
     }
 
@@ -1400,6 +1502,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     // sentence Claude files a rotated credential with.
     set_mode(&world, "hang");
     let (hung, _) = start_on(&world, &managed(&world.choice, managed_anthropic), None, "e2e-managed-revoked", "Wait on the key", json!({}));
+    let before_revocation = turn_count(&world.fake_dir);
     let stopped = {
         let target = format!("{RUNS}/{hung}/run/stream");
         let world = &world;
@@ -1407,7 +1510,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
         std::thread::scope(|scope| {
             let streamed = scope.spawn(move || post(world, &target, json!({})));
             settle(world, &hung, |s| s["status"] == "running" && s["toolCalls"].to_string().contains("running"));
-            std::thread::sleep(Duration::from_millis(300));
+            settle(world, &hung, |_| turn_count(&world.fake_dir) > before_revocation);
             let fence = authority.apply(&json!({"operation": "fence", "incarnationId": incarnation, "storeEpoch": "epoch_e2e", "connectionId": managed_anthropic, "mutationId": "mut_remove", "expectedActivationId": "act_1"}));
             assert_eq!(fence["ok"], true, "{fence}");
             let removed = authority.apply(&json!({"operation": "remove", "incarnationId": incarnation, "storeEpoch": "epoch_e2e", "storeRevision": 2, "connectionId": managed_anthropic,
@@ -1419,6 +1522,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     assert_eq!(stopped.status, 200);
     let finished = settle(&world, &hung, terminal);
     assert_eq!(finished["status"], "failed", "{finished}");
+    only_turn(&world, before_revocation, "hang");
     assert_eq!(finished["failedReason"], "claude_cli_credential_rotated", "{finished}");
     assert!(journal_mentions(&world, &hung, codevalanche_agent_runtime::provider_routes::managed::CLAUDE_ROTATED_MESSAGE), "Node's sentence: {finished}");
 

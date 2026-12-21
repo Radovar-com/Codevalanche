@@ -23,9 +23,22 @@ type CodevalancheDesktopNotificationGlobalLike = {
   }
 }
 
+export type CodevalancheConversationChangeDetail = {
+  completedRun?: {
+    workspaceId: string
+    conversationId: string
+    runId: string
+  }
+}
+
 /** Unread state changes even when a related agent is still working. */
-export function signalCodevalancheConversationChange() {
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("codevalanche-conversations-changed"))
+export function signalCodevalancheConversationChange(detail?: CodevalancheConversationChangeDetail) {
+  if (typeof window === "undefined") return
+  window.dispatchEvent(
+    detail
+      ? new CustomEvent("codevalanche-conversations-changed", { detail })
+      : new Event("codevalanche-conversations-changed"),
+  )
 }
 
 /** Call after saving settings so the next notification uses fresh preferences. */
@@ -50,7 +63,13 @@ export async function notifyCodevalancheDesktopEvent(input: {
   approvalId?: string
 }): Promise<void> {
   try {
-    if (input.event !== "approval") signalCodevalancheConversationChange()
+    if (input.event !== "approval") {
+      const completedRun = input.event === "finished" && input.workspaceId && input.conversationId
+        && input.providerTaskId && !input.providerTaskId.startsWith("work-result:")
+        ? { workspaceId: input.workspaceId, conversationId: input.conversationId, runId: input.providerTaskId }
+        : undefined
+      signalCodevalancheConversationChange(completedRun ? { completedRun } : undefined)
+    }
     const bridge = (globalThis as CodevalancheDesktopNotificationGlobalLike).codevalancheDesktop?.notifications?.publish
     if (typeof bridge !== "function") return
     const request: Record<string, string> = {

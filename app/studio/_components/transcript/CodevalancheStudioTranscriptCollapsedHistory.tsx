@@ -49,10 +49,10 @@ const CLIPPED_TEXT_CLASS = "absolute h-px w-px overflow-hidden whitespace-pre-wr
 type CollapsedTurns = readonly CodevalancheStudioCollapsedTranscriptTurn[]
 
 function sameTurns(previous: CollapsedTurns, next: CollapsedTurns) {
-  return previous.length === next.length && previous.every((turn, index) => {
+  return previous === next || (previous.length === next.length && previous.every((turn, index) => {
     const other = next[index]!
     return turn.id === other.id && turn.role === other.role && turn.title === other.title && turn.body === other.body
-  })
+  }))
 }
 
 // No extra DOM nodes. A new turn at the window boundary only changes the last

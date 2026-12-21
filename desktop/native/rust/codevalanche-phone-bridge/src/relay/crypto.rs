@@ -248,9 +248,13 @@ pub fn aad(frame: &Value) -> Vec<u8> {
 
 /// Seal with fresh random nonce and frame id.
 pub fn seal(d: &RelayDescriptor, sequence: u64, direction: Direction, request_id: &str, payload: &Value) -> Result<Value, CryptoError> {
+    seal_peer(&super::peer::Peer::companion(d)?, sequence, direction, request_id, payload)
+}
+
+pub(super) fn seal_peer(d: &super::peer::Peer, sequence: u64, direction: Direction, request_id: &str, payload: &Value) -> Result<Value, CryptoError> {
     let mut nonce = [0u8; 12];
     rand::rngs::OsRng.fill_bytes(&mut nonce);
-    seal_with(d, sequence, direction, request_id, payload, &random_uuid(), nonce)
+    seal_peer_with(d, sequence, direction, request_id, payload, &random_uuid(), nonce)
 }
 
 /// Seal with a caller-chosen frame id and nonce (public test vectors only).
@@ -263,7 +267,18 @@ pub fn seal_with(
     frame_id: &str,
     nonce: [u8; 12],
 ) -> Result<Value, CryptoError> {
-    validate_descriptor(d)?;
+    seal_peer_with(&super::peer::Peer::companion(d)?, sequence, direction, request_id, payload, frame_id, nonce)
+}
+
+fn seal_peer_with(
+    d: &super::peer::Peer,
+    sequence: u64,
+    direction: Direction,
+    request_id: &str,
+    payload: &Value,
+    frame_id: &str,
+    nonce: [u8; 12],
+) -> Result<Value, CryptoError> {
     if sequence < 1 || sequence > MAX_SAFE_INTEGER || !is_id(request_id) {
         return Err(CryptoError::InvalidFrame);
     }
@@ -272,12 +287,11 @@ pub fn seal_with(
         "direction": direction.as_str(), "sequence": sequence, "frameId": frame_id, "requestId": request_id,
         "nonce": b64(&nonce),
     });
-    let credentials = derive_credentials(d)?;
     let data = crate::audit::ordered_json::js_stringify_value(payload).into_bytes();
     if data.len() > MAX_FRAME_PLAINTEXT {
         return Err(CryptoError::FrameTooLarge);
     }
-    let cipher = Aes256Gcm::new_from_slice(&credentials.key).map_err(|_| CryptoError::InvalidKeyDescriptor)?;
+    let cipher = Aes256Gcm::new_from_slice(&d.key).map_err(|_| CryptoError::InvalidKeyDescriptor)?;
     let aad = aad(&frame);
     let sealed = cipher
         .encrypt(Nonce::from_slice(&nonce), Payload { msg: &data, aad: &aad })
@@ -293,7 +307,10 @@ fn safe_positive(value: Option<&Value>) -> Option<u64> {
 
 /// Authenticate and decrypt one opaque frame for this exact descriptor.
 pub fn open(d: &RelayDescriptor, frame: &Value) -> Result<Value, CryptoError> {
-    validate_descriptor(d)?;
+    open_peer(&super::peer::Peer::companion(d)?, frame)
+}
+
+pub(super) fn open_peer(d: &super::peer::Peer, frame: &Value) -> Result<Value, CryptoError> {
     let s = |name: &str| frame.get(name).and_then(Value::as_str);
     if s("roomId") != Some(d.room_id.as_str())
         || s("deviceId") != Some(d.device_id.as_str())
@@ -315,8 +332,7 @@ pub fn open(d: &RelayDescriptor, frame: &Value) -> Result<Value, CryptoError> {
     }
     let nonce = nonce.unwrap().unwrap();
     let ciphertext = unb64(s("ciphertext").unwrap())?;
-    let credentials = derive_credentials(d)?;
-    let cipher = Aes256Gcm::new_from_slice(&credentials.key).map_err(|_| CryptoError::InvalidKeyDescriptor)?;
+    let cipher = Aes256Gcm::new_from_slice(&d.key).map_err(|_| CryptoError::InvalidKeyDescriptor)?;
     let aad = aad(frame);
     let plain = cipher
         .decrypt(Nonce::from_slice(&nonce), Payload { msg: &ciphertext, aad: &aad })

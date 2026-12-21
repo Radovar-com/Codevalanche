@@ -20,6 +20,7 @@ export function readWebRemoteOptions(input: unknown): RemoteOptions {
       return { id: message.id, role: message.role as 'user' | 'assistant', body: message.body }
     })
     return { id: value.id, workspaceId: value.workspaceId, title: value.title, messages, modelId: text(value.modelId) ? value.modelId : null, permissionMode: text(value.permissionMode) ? value.permissionMode : null,
+      ...(text(value.lastRunId) && /^[a-zA-Z0-9_-]{1,128}$/.test(value.lastRunId) ? { lastRunId: value.lastRunId } : {}),
       ...(text(value.updatedAt) ? { updatedAt: value.updatedAt } : {}), ...(text(value.reasoningEffort) ? { reasoningEffort: value.reasoningEffort } : {}) }
   })
   return { workspaces, conversations, defaultModelId: record(input.defaults) && text(input.defaults.modelId) ? input.defaults.modelId : null }

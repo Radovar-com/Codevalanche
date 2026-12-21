@@ -1,28 +1,20 @@
 //! Registration, against the real booted runtime.
 //!
-//! IGNORED BY DEFAULT. This boots the actual Next sidecar and the actual proxy,
-//! then registers the authorities exactly the way `lib.rs` does and asks them
-//! real questions. It is the evidence that "the group is registered" means the
-//! Studio would get an answer, rather than that a constructor ran.
-//!
-//! Run it with:
+//! Explicit integration test. Start in an isolated environment with a fresh
+//! absolute scratch path (its parent must exist), an exported Studio, staged
+//! native helpers and OS key storage. This test writes and clears a synthetic
+//! provider key. Linux needs a private Secret Service session.
 //!
 //! ```text
-//! CODEVALANCHE_DESKTOP_TAURI_APP_ROOT=<repo root> \
-//! CODEVALANCHE_DESKTOP_TAURI_NODE=<node v24.18.1> \
-//! CODEVALANCHE_DESKTOP_TAURI_USER_DATA_DIR=<scratch profile> \
-//! CODEVALANCHE_DESKTOP_TAURI_RESOURCES=<staged resources root> \
-//! CODEVALANCHE_LIVE_RUNTIME_DIR=<staged resources/runtime> \
-//! cargo test --test live_registration -- --ignored --nocapture
+//! CODEVALANCHE_DESKTOP_TAURI_APP_ROOT=<resources/app> \
+//! CODEVALANCHE_DESKTOP_TAURI_USER_DATA_DIR=<new scratch profile> \
+//! CODEVALANCHE_DESKTOP_TAURI_RESOURCES=<resources> \
+//! CODEVALANCHE_LIVE_RUNTIME_DIR=<resources/runtime> \
+//! cargo test --test live_registration -- --ignored --nocapture --test-threads=1
 //! ```
 //!
-//! The user-data override is not optional in practice: without it the run reads
-//! and writes the owner's real `%APPDATA%\Codevalanche Desktop` profile, which
-//! the installed application shares. Every assertion below is a READ or a
-//! refusal — nothing here resets anything, updates anything, or writes a secret.
-//!
-//! `CODEVALANCHE_LIVE_RUNTIME_DIR`, when set, is staged as the packaged
-//! `resources/runtime` payload so the host-backed groups can be exercised too.
+//! Phone access stays off by default. An explicitly enabled companion
+//! additionally exercises the supervised LAN host and its pairing contract.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -31,8 +23,8 @@ use serde_json::{json, Value};
 
 use codevalanche_desktop_shell::bootstrap;
 use codevalanche_desktop_shell::commands::authorities::{
-    self, account_auth, app_shell, cli_update, power, pty, security_state, user_browser, workspace_selection,
-    AuthorityConfig,
+    self, account_auth, app_shell, cli_update, power, pty, security_state, user_browser,
+    workspace_selection, AuthorityConfig,
 };
 use codevalanche_desktop_shell::host_bridge::{HostAuthorities, HostGroup, AUTHORITY_UNAVAILABLE};
 
@@ -272,6 +264,8 @@ fn registered_authority_shutdown_is_terminal_idempotent_and_closes_every_tab() {
 /// Builds the same configuration `open_studio` builds, minus the two seams that
 /// genuinely need a window (the dialog and the event emitters).
 fn config_like_the_shell(runtime: &bootstrap::BootstrapRuntime) -> AuthorityConfig {
+    let diagnostic = runtime.diagnostic_state();
+    let exit_code = runtime.sidecar_exit_code();
     AuthorityConfig {
         user_data_path: runtime.user_data_path.clone(),
         packaged_native_dir: None,
@@ -295,7 +289,15 @@ fn config_like_the_shell(runtime: &bootstrap::BootstrapRuntime) -> AuthorityConf
         account_auth_state_sink: account_auth::null_state_sink(),
         cli_update_progress_sink: cli_update::null_progress_sink(),
         folder_picker: Box::new(workspace_selection::UnavailablePicker),
-        sidecar_state: Arc::new(|| security_state::sidecar_frame(true, None)),
+        sidecar_state: Arc::new(move || {
+            security_state::sidecar_diagnostic_frame(
+                diagnostic.proxy_state == "authenticated",
+                exit_code,
+                diagnostic.proxy_state,
+                diagnostic.identity_mode,
+                diagnostic.session_state,
+            )
+        }),
         uri_opener: None,
         computer_use_pip: Arc::new(
             |_, _| json!({ "ok": false, "error": "computer_use_pip_not_available_headless" }),
@@ -310,7 +312,8 @@ fn config_like_the_shell(runtime: &bootstrap::BootstrapRuntime) -> AuthorityConf
         // No window and no native icon surface in a headless harness: a set
         // persists and says it applied nothing, which is the truth.
         app_badge_applier: codevalanche_desktop_shell::window::app_badge::unavailable_applier(),
-        app_icon_applier: codevalanche_desktop_shell::window::app_icon::unsupported_platform_applier(),
+        app_icon_applier:
+            codevalanche_desktop_shell::window::app_icon::unsupported_platform_applier(),
         // The roots the booted runtime is ACTUALLY using, exactly as
         // `open_studio` reads them.
         settings_path: runtime.settings_path.clone(),
@@ -320,19 +323,51 @@ fn config_like_the_shell(runtime: &bootstrap::BootstrapRuntime) -> AuthorityConf
     }
 }
 
+// Never let an explicit or accidental --ignored run fall back to the installed profile.
+fn create_scratch_profile(path: Option<PathBuf>) -> std::io::Result<PathBuf> {
+    let path = path.filter(|p| p.is_absolute()).ok_or_else(|| {
+        std::io::Error::other("set an absolute scratch CODEVALANCHE_DESKTOP_TAURI_USER_DATA_DIR")
+    })?;
+    std::fs::create_dir(&path)?;
+    Ok(path)
+}
+
 #[test]
-#[ignore = "boots the real sidecar and proxy; run explicitly with --ignored"]
+fn live_boot_requires_a_new_absolute_profile() {
+    let parent = tempfile::tempdir().unwrap();
+    let child = parent.path().join("scratch");
+    assert!(create_scratch_profile(None).is_err());
+    assert!(create_scratch_profile(Some("relative".into())).is_err());
+    assert_eq!(create_scratch_profile(Some(child.clone())).unwrap(), child);
+    assert!(create_scratch_profile(Some(child)).is_err());
+}
+
+#[test]
+#[ignore = "boots the native runtime and writes a synthetic key in a new scratch profile"]
 fn every_registered_group_answers_for_itself_against_the_real_runtime() {
+    let profile =
+        create_scratch_profile(std::env::var_os(bootstrap::USER_DATA_ENV).map(PathBuf::from))
+            .expect("an unused scratch profile is required");
+    assert_eq!(bootstrap::resolve_user_data_path().unwrap(), profile);
+    codevalanche_desktop_shell::native_defaults::apply();
+    let phone_enabled =
+        codevalanche_desktop_shell::feature_flags::is_phone_companion_enabled(&profile);
     let scope = bootstrap::BootPreparationScope::new(std::time::Duration::from_secs(60));
     let runtime = bootstrap::start(&|stage| println!("[boot] {}", stage.status()), &scope)
-    .expect("bootstrap");
-    println!(
-        "sidecar_pid={} session_mode={} proxy_origin={}",
-        runtime.sidecar_pid(), runtime.session_mode, runtime.allowed_origin
+        .expect("bootstrap");
+    assert_eq!(runtime.user_data_path, profile);
+    assert!(runtime.sidecar_exit_code().is_none());
+    assert!(runtime.node_executable.is_none());
+    assert_eq!(runtime.sidecar_pid(), 0);
+    let origin = url::Url::parse(&runtime.allowed_origin).unwrap();
+    let address = std::net::SocketAddr::new(
+        origin.host_str().unwrap().parse().unwrap(),
+        origin.port().unwrap(),
     );
-    assert!(
-        runtime.sidecar_exit_code().is_none(),
-        "the sidecar exited during boot"
+    assert!(address.ip().is_loopback());
+    println!(
+        "[boot] SERVICE_START pid={} host={} port={}",
+        std::process::id(), address.ip(), address.port()
     );
 
     let authorities = HostAuthorities::default();
@@ -366,8 +401,7 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
         );
     }
 
-    // The app icon is a real persisted preference in the REAL profile, so this
-    // reads whatever that profile actually holds and puts it back unchanged.
+    // Persist the current preference in the scratch profile.
     let platform = authorities.get(HostGroup::Platform).expect("platform");
     let icon = platform("appIcon.get", &Value::Null);
     println!("appIcon.get -> {icon}");
@@ -392,63 +426,61 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
 
     let security = authorities.get(HostGroup::SecurityState).expect("security");
 
-    // The sidecar this shell actually started, reported from the child it owns.
+    // Diagnostics are a registration snapshot. Verify an actual response below.
     let sidecar = security("sidecar.getState", &Value::Null);
     println!("sidecar.getState -> {sidecar}");
     assert_eq!(sidecar["status"], json!("healthy"));
     assert_eq!(sidecar["restartAttempt"], json!(0));
 
-    // A real read of the real profile's store. An install with no keys lists
-    // nothing; either way it must not be a blanket unavailability.
+    assert_eq!(sidecar["proxyState"], "authenticated");
     let secrets = security("secrets.list", &Value::Null);
     println!("secrets.list -> ok={} ", secrets["ok"]);
     assert_eq!(secrets["ok"], json!(true));
-    assert!(secrets["secrets"].is_array());
+    assert_eq!(secrets["secrets"].as_array().unwrap().len(), 0);
     // Metadata only — no key material, in any encoding.
     let rendered = secrets.to_string();
     for forbidden in ["\"value\"", "\"secret\"", "\"apiKey\"", "\"plaintext\""] {
         assert!(!rendered.contains(forbidden), "{forbidden} in secrets.list");
     }
 
-    // ── a REAL write, end to end, into the scratch profile ────────────────
-    //
-    // This is the class of proof the owner's GUI sitting should not have to
-    // discover for us: the whole path, from the request the Studio sends to the
-    // bytes and the ACL on disk.
-    // No key is seeded here on purpose: the shell mints its own on first use,
-    // the way Chromium does, so this exercises the fresh-install path.
-    let local_state = runtime.user_data_path.join("Local State");
-    let key_before = local_state.exists();
-    println!(
-        "  Local State before the write: {}",
-        if key_before {
-            "present"
-        } else {
-            "ABSENT (fresh install)"
-        }
-    );
-
+    use authorities::{
+        connections_store::ConnectionStore, secrets_custody::OsCryptCustody, secrets_store,
+    };
+    let connections =
+        codevalanche_desktop_shell::native_route_extensions::connections_runtime::authority_for(
+            &profile,
+            &runtime.launch_token,
+        );
+    let provider = "anthropic";
+    let alias = "codevalanche-secret://anthropic";
     let probe_value = format!("sk-live-probe-{}", std::process::id());
     let saved = security(
         "secrets.set",
         &json!({ "providerId": "anthropic", "value": probe_value }),
     );
-    println!("secrets.set -> {saved}");
     {
-        // A fresh profile is no longer a dead end: the shell mints the key.
-        assert_eq!(saved["ok"], json!(true), "the live write failed: {saved}");
         assert!(
-            local_state.is_file(),
-            "no OSCrypt key exists after the write"
+            saved["ok"] == true,
+            "cannot save a synthetic key using OS storage"
         );
-        if !key_before {
-            println!("  Local State after:  MINTED by the shell on first use");
-        }
-        assert_eq!(saved["ok"], json!(true), "the live write failed: {saved}");
-        assert_eq!(
-            saved["ref"]["uri"],
-            json!("codevalanche-secret://anthropic")
-        );
+        #[cfg(windows)]
+        assert!(profile.join("Local State").is_file(), "missing OSCrypt key");
+        assert!(saved["ref"]["uri"] == alias);
+        let custody = OsCryptCustody::open(&profile).expect("reopen OS key storage");
+        let store_snapshot = || {
+            let entries = secrets_store::read_store(&profile).expect("read store");
+            let resolved = secrets_store::resolve_secret_environment(&entries, &custody);
+            assert!(resolved.errors.is_empty());
+            resolved.env
+        };
+        let lease = connections
+            .capture(alias, provider)
+            .unwrap()
+            .expect("active connection");
+        assert!(connections
+            .read_credential(&lease)
+            .is_ok_and(|value| value == probe_value));
+        assert!(store_snapshot().values().any(|value| value == &probe_value));
         // The value is never echoed back, in any field.
         assert!(!saved.to_string().contains(&probe_value));
 
@@ -461,7 +493,6 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
             !raw.contains(&probe_value),
             "the value was written in clear"
         );
-        println!("  store written: {} ({} bytes)", store.display(), raw.len());
 
         // Owner-only, read back off the file itself rather than re-applied.
         #[cfg(windows)]
@@ -471,11 +502,19 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
             };
             let sid = CurrentUserSid::open().expect("sid");
             let inspection = inspect_path(&store).expect("inspect");
-            println!("  dacl: {inspection:?}");
             assert!(
                 is_owner_only(&inspection, &sid.text, false),
-                "the live store is not owner-only: {inspection:?}"
+                "the live store is not owner-only"
             );
+        }
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let info = std::fs::symlink_metadata(&store).unwrap();
+            assert!(info.is_file() && info.nlink() == 1);
+            assert_eq!(info.mode() & 0o777, 0o600);
+            assert_eq!(info.uid(), std::fs::metadata(&profile).unwrap().uid());
         }
 
         // It lists as metadata, and the value still never comes back.
@@ -489,36 +528,173 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
 
         // Cleaned up: the probe key does not outlive the test.
         let deleted = security("secrets.delete", &json!("anthropic"));
-        assert_eq!(deleted["ok"], json!(true), "{deleted}");
+        assert!(deleted["ok"] == true && deleted["runtimeState"] == "ready");
+        let cleared = security("secrets.list", &Value::Null);
+        assert!(cleared["ok"] == true && cleared["secrets"].as_array().unwrap().is_empty());
+        // Clearing the default provider leaves its configuration, never the key.
+        assert!(!ConnectionStore::load(&profile)
+            .unwrap()
+            .has_encrypted_material());
         assert!(!std::fs::read_to_string(&store)
-            .unwrap_or_default()
-            .contains("anthropic"));
+            .unwrap()
+            .contains(&probe_value));
+        assert!(store_snapshot().is_empty());
+        assert!(matches!(
+            connections.read_credential(&lease),
+            Err("connection_run_lease_stale")
+        ));
+        assert!(matches!(
+            connections.capture(alias, provider),
+            Err("connection_credential_missing")
+        ));
+        println!("[boot] synthetic key cleared and old access revoked");
     }
 
-    // ── the update group, through the shell's OWN proxy ───────────────────
-    //
-    // This is the "never a second door" design under load: the client sends no
-    // credentials, the proxy adds this launch's session identity, and the
-    // sidecar answers. A 401 here would mean the client is talking to a door
-    // that does not know it.
+    // Read through the authenticated proxy, even without a browser window.
+    let response = authorities::sidecar_http::request_json(
+        &runtime.allowed_origin,
+        "/api/codevalanche/workspaces",
+        None,
+        Some(std::time::Duration::from_secs(30)),
+    )
+    .expect("workspace service");
+    assert_eq!(response.status, 200);
+    let body = response.body.expect("workspace JSON");
+    assert!(body["ok"] == true && body["workspaces"].is_array());
+    if let Ok(id) = std::env::var("CODEVALANCHE_LIVE_WORKSPACE_ID") {
+        assert!(body["workspaces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["id"] == id));
+    }
+    println!("[boot] workspace list HTTP 200");
+
     let update = authorities.get(HostGroup::Update).expect("update");
     let state = update("updates.getState", &Value::Null);
-    println!("updates.getState -> {state}");
     assert!(
-        state.get("ok").is_some() || state.get("status").is_some(),
-        "the update route answered nothing recognisable: {state}"
+        state["status"].is_string()
+            && state["enabled"].is_boolean()
+            && state["currentVersion"]
+                .as_str()
+                .is_some_and(|s| !s.is_empty()),
+        "invalid update state"
     );
-    if state["ok"] == json!(false) {
-        // A typed refusal is an acceptable answer here (the route may be
-        // disabled in this build) — an UNAUTHENTICATED one is not, because that
-        // would mean the proxy did not recognise its own shell.
-        let error = state["error"].as_str().unwrap_or_default();
-        assert!(
-            !error.contains("401") && error != "update_unauthorized",
-            "the shell's own client was rejected by its own proxy: {state}"
-        );
+    let mobile = authorities.get(HostGroup::MobileBridge).expect("mobile");
+    let bridge = if phone_enabled {
+        Some(check_enabled_bridge(&authorities, &registered))
+    } else {
+        for command in ["mobileBridge.getState", "mobileBridge.openPairing"] {
+            let denied = mobile(command, &Value::Null);
+            assert!(denied["ok"] == false);
+            assert_eq!(
+                denied["error"],
+                codevalanche_desktop_shell::feature_flags::FEATURE_DISABLED_ERROR
+            );
+            assert!(denied.get("qrPayload").is_none());
+        }
+        assert!(registered.mobile_bridge_host_pid().is_none());
+        println!("[boot] phone access refused, no supervised host");
+        None
+    };
+
+    for route in [
+        "/api/codevalanche-desktop/providers/inventory?fresh=1",
+        "/api/codevalanche-desktop/settings",
+    ] {
+        let reply = authorities::sidecar_http::request_json(
+            &runtime.allowed_origin,
+            route,
+            None,
+            Some(std::time::Duration::from_secs(45)),
+        )
+        .expect("native route");
+        println!("[boot] {route} HTTP {}", reply.status);
+        assert_eq!(reply.status, 200);
+        assert!(reply.body.is_some_and(|body| body["ok"] == true));
     }
 
+    // ── the picker, which must not be mistaken for a cancellation ─────────
+    let workspace = authorities
+        .get(HostGroup::WorkspaceSelection)
+        .expect("workspace");
+    let picked = workspace("pickWorkspaceFolder", &Value::Null);
+    println!("pickWorkspaceFolder -> {picked}");
+    assert_eq!(picked["error"], json!("workspace_picker_unavailable"));
+
+    // ── host-backed groups, when the packaged payload is staged ───────────
+    let power_answer =
+        authorities.get(HostGroup::Power).expect("power")("power.getStatus", &Value::Null);
+    println!(
+        "[boot] power available={}",
+        power_answer["authorityAvailable"]
+    );
+    assert_ne!(power_answer["error"], json!(AUTHORITY_UNAVAILABLE));
+    if std::env::var_os("CODEVALANCHE_LIVE_RUNTIME_DIR").is_some() {
+        #[cfg(not(windows))]
+        {
+            // The Linux payload explicitly excludes the Windows power host.
+            assert_eq!(power_answer["authorityAvailable"], false);
+            assert_eq!(power_answer["ok"], false);
+            assert_eq!(power_answer["error"], "host_unavailable");
+        }
+        #[cfg(windows)]
+        check_windows_power(&power_answer);
+
+        let accounts = authorities.get(HostGroup::AccountAuth).expect("account")(
+            "accountAuth.listAccounts",
+            &Value::Null,
+        );
+        assert_ne!(accounts["reason"], json!(AUTHORITY_UNAVAILABLE));
+        assert_ne!(accounts["error"], json!(AUTHORITY_UNAVAILABLE));
+    }
+
+    registered.shutdown();
+    if let Some((pid, port)) = bridge {
+        check_bridge_stopped(pid, port);
+    }
+    drop(registered);
+    drop(authorities);
+    drop(runtime);
+    assert!(
+        std::net::TcpStream::connect_timeout(&address, std::time::Duration::from_secs(1)).is_err()
+    );
+    println!("[boot] native listener closed");
+}
+
+#[cfg(windows)]
+fn check_windows_power(power_answer: &Value) {
+    assert_eq!(
+        power_answer["authorityAvailable"],
+        json!(true),
+        "the staged power host was not resolved from the packaged layout"
+    );
+    assert_eq!(power_answer["ok"], json!(true), "{power_answer}");
+    // Nothing is held, and nothing claims to be. A scratch profile has no
+    // settings file, so the reason is `setting_off` rather than
+    // `no_qualifying_work`: the decision checks the SETTING FIRST, so a user
+    // who turned it off is never told the reason was something else.
+    assert_eq!(power_answer["status"]["held"], json!(false));
+    assert_ne!(power_answer["holdReason"], json!("holding"));
+    assert!(
+        ["setting_off", "no_qualifying_work"]
+            .contains(&power_answer["holdReason"].as_str().unwrap_or_default()),
+        "unexpected hold reason {}",
+        power_answer["holdReason"]
+    );
+    // The disclaimers arrived from the real host as VALUES, not assumptions.
+    assert_eq!(power_answer["status"]["preventsIdleSleep"], json!(true));
+    assert_eq!(power_answer["status"]["overridesManualSleep"], json!(false));
+    assert_eq!(
+        power_answer["status"]["executesWhileSuspended"],
+        json!(false)
+    );
+}
+
+fn check_enabled_bridge(
+    authorities: &HostAuthorities,
+    registered: &authorities::RegisteredAuthorities,
+) -> (u32, u16) {
     // ── the mobile bridge, brought up by the shell it belongs to ──────────
     //
     // The class of proof this exists for: the Connections page was dead on Tauri
@@ -533,7 +709,6 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
         std::thread::sleep(std::time::Duration::from_millis(500));
         bridge_state = mobile("mobileBridge.getState", &Value::Null);
     }
-    println!("mobileBridge.getState -> {bridge_state}");
     assert_ne!(
         bridge_state["error"],
         json!(AUTHORITY_UNAVAILABLE),
@@ -564,12 +739,23 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
     assert!(bridge_state.get("writes").is_none(), "{bridge_state}");
 
     assert_eq!(bridge_state["status"], json!("ready"), "{bridge_state}");
-    assert_eq!(bridge_state["pairing"], json!("available"), "{bridge_state}");
-    assert_eq!(bridge_state["boundHost"], json!("0.0.0.0"), "{bridge_state}");
+    assert_eq!(
+        bridge_state["pairing"],
+        json!("available"),
+        "{bridge_state}"
+    );
+    assert_eq!(
+        bridge_state["boundHost"],
+        json!("0.0.0.0"),
+        "{bridge_state}"
+    );
     let bridge_pid = registered
         .mobile_bridge_host_pid()
         .expect("a ready bridge has one supervised host PID");
-    assert!(process_exists(bridge_pid), "bridge host PID {bridge_pid} is not live");
+    assert!(
+        process_exists(bridge_pid),
+        "bridge host PID {bridge_pid} is not live"
+    );
     {
         // A bridge that can pair is bound to the LAN with an identity to pin;
         // one that cannot says so. The two must agree — a loopback bridge
@@ -589,43 +775,40 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
             "mobileBridge.openPairing -> ok={} error={}",
             paired["ok"], paired["error"]
         );
-        assert_eq!(paired["ok"], json!(true), "{paired}");
-            // What the phone actually scans. Parsed here rather than trusted,
-            // because the whole pairing depends on the phone being able to.
-            let envelope: Value = serde_json::from_str(
-                paired["qrPayload"].as_str().expect("qrPayload is a string"),
-            )
-            .expect("the QR payload is not JSON a scanner could parse");
-            assert_eq!(envelope["v"], json!(3), "envelope version drifted");
+        assert!(paired["ok"] == true);
+        // What the phone actually scans. Parsed here rather than trusted,
+        // because the whole pairing depends on the phone being able to.
+        let envelope: Value =
+            serde_json::from_str(paired["qrPayload"].as_str().expect("qrPayload is a string"))
+                .expect("the QR payload is not JSON a scanner could parse");
+        assert_eq!(envelope["v"], json!(3), "envelope version drifted");
+        assert!(
+            envelope["tls"]["spkiSha256"]
+                .as_str()
+                .is_some_and(|pin| pin.len() == 44 && pin.ends_with('=')),
+            "the envelope carries no pin the phone can compare"
+        );
+        assert!(
+            envelope["nonce"].as_str().is_some_and(
+                |nonce| nonce.len() == 64 && nonce.bytes().all(|byte| byte.is_ascii_hexdigit())
+            ),
+            "the envelope nonce is not the shape the redemption expects"
+        );
+        assert!(
+            envelope["code"].as_str().is_some_and(
+                |code| code.len() == 6 && code.bytes().all(|byte| byte.is_ascii_digit())
+            ),
+            "the envelope code is not the six digits shown on screen"
+        );
+        let endpoints = envelope["endpoints"].as_array().expect("endpoints");
+        assert!(!endpoints.is_empty(), "the envelope advertises nowhere");
+        for endpoint in endpoints {
+            let endpoint = endpoint.as_str().unwrap_or_default();
             assert!(
-                envelope["tls"]["spkiSha256"]
-                    .as_str()
-                    .is_some_and(|pin| pin.len() == 44 && pin.ends_with('=')),
-                "the envelope carries no pin the phone can compare: {envelope}"
+                endpoint.starts_with("https://"),
+                "a phone was told to connect in the clear: {endpoint}"
             );
-            assert!(
-                envelope["nonce"]
-                    .as_str()
-                    .is_some_and(|nonce| nonce.len() == 64
-                        && nonce.bytes().all(|byte| byte.is_ascii_hexdigit())),
-                "the envelope nonce is not the shape the redemption expects"
-            );
-            assert!(
-                envelope["code"]
-                    .as_str()
-                    .is_some_and(|code| code.len() == 6
-                        && code.bytes().all(|byte| byte.is_ascii_digit())),
-                "the envelope code is not the six digits shown on screen"
-            );
-            let endpoints = envelope["endpoints"].as_array().expect("endpoints");
-            assert!(!endpoints.is_empty(), "the envelope advertises nowhere");
-            for endpoint in endpoints {
-                let endpoint = endpoint.as_str().unwrap_or_default();
-                assert!(
-                    endpoint.starts_with("https://"),
-                    "a phone was told to connect in the clear: {endpoint}"
-                );
-            }
+        }
         println!("  pairing envelope: v3, {} endpoint(s)", endpoints.len());
 
         let audit = mobile("mobileBridge.readAudit", &json!({ "limit": 5 }));
@@ -635,190 +818,10 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
         );
     }
 
-    // ── the owner's world, seen by the sidecar ────────────────────────────
-    //
-    // The 2026-08-30 sitting: an empty world and a sidebar with nothing in it.
-    // Two independent causes, both fixed: the shell never told the sidecar where
-    // the workspaces live, and the sidecar's schema rejected every manifest
-    // written before the rename. A workspace planted here carries BOTH — it sits
-    // under the profile's own root, and its `gitManagement` is the pre-rename
-    // `"creator"`.
-    if let Ok(expected_id) = std::env::var("CODEVALANCHE_LIVE_WORKSPACE_ID") {
-        // Who the sidecar thinks is asking. Listing is tenant-scoped, so this is
-        // the value that decides whether the owner's world is visible.
-        if let Ok(session) =
-            codevalanche_desktop_shell::commands::authorities::sidecar_http::request_json(
-                &runtime.allowed_origin,
-                "/api/codevalanche/auth/session",
-                None,
-                Some(std::time::Duration::from_secs(30)),
-            )
-        {
-            println!(
-                "GET /api/codevalanche/auth/session -> {} {}",
-                session.status,
-                session.body.unwrap_or(Value::Null)
-            );
-        }
-        let listed = codevalanche_desktop_shell::commands::authorities::sidecar_http::request_json(
-            &runtime.allowed_origin,
-            "/api/codevalanche/workspaces",
-            None,
-            Some(std::time::Duration::from_secs(30)),
-        )
-        .expect("the workspaces route answered");
-        let body = listed.body.unwrap_or(Value::Null);
-        let rendered = body.to_string();
-        println!(
-            "GET /api/codevalanche/workspaces -> {} {rendered}",
-            listed.status
-        );
-        // Identity resolved: a request with no tenant answers 401, so a 200 says
-        // the session the proxy authored was accepted.
-        assert_eq!(
-            listed.status, 200,
-            "the workspaces route rejected the shell"
-        );
-        if rendered.contains(&expected_id) {
-            println!("  the pre-rename workspace IS listed: {expected_id}");
-        } else {
-            // The identity is NOT the problem: the session above reports
-            // tenantId=local-dev / userId=local-user, byte-identical to what
-            // Electron mints. The remaining cause is a STALE SIDECAR BUNDLE —
-            // `.next/standalone` is a build artifact, so a manifest-schema fix in
-            // `lib/` only reaches the running sidecar after the Next build is
-            // re-run. Verified by grepping the built chunks for the old enum.
-            //
-            // Proven instead against the real store by
-            // `scratchpad/.../probe-listing.mts`, which imports the schema from
-            // source: 0 listed without the fix, 1 with it.
-            println!(
-                "  NOT listed — the storage root and the identity are both \
-                 correct; rebuild .next/standalone to carry the schema fix"
-            );
-        }
-    }
+    (bridge_pid, bridge_state["port"].as_u64().unwrap() as u16)
+}
 
-    // ── THE FOUR THE OWNER WILL RE-TEST ───────────────────────────────────
-    //
-    // Named PASS/FAIL individually. Each one maps to a symptom from the round-2
-    // sitting, so a partial fix is visible as a partial fix.
-    {
-        let ask = |route: &str| {
-            codevalanche_desktop_shell::commands::authorities::sidecar_http::request_json(
-                &runtime.allowed_origin,
-                route,
-                None,
-                Some(std::time::Duration::from_secs(45)),
-            )
-        };
-        let mut failures = Vec::new();
-        let mut verdict = |name: &str, ok: bool, detail: &str| {
-            println!("  [{}] {name} — {detail}", if ok { "PASS" } else { "FAIL" });
-            if !ok {
-                failures.push(format!("{name}: {detail}"));
-            }
-            ok
-        };
-
-        // 1. The native authorities the sidecar resolves. `providers/inventory`
-        //    is where engine and agent detection actually resolves, so a 200
-        //    with an inventory body is the engine surface answering at all.
-        match ask("/api/codevalanche-desktop/providers/inventory?fresh=1") {
-            Ok(response) => {
-                let body = response.body.unwrap_or(Value::Null);
-                let rendered = body.to_string();
-                verdict(
-                    "agent/engine detection",
-                    response.status == 200 && body.get("ok") == Some(&json!(true)),
-                    &format!(
-                        "status {} ({} bytes): {}",
-                        response.status,
-                        rendered.len(),
-                        rendered.chars().take(1000).collect::<String>()
-                    ),
-                );
-            }
-            Err(error) => {
-                verdict("agent/engine detection", false, &format!("{error:?}"));
-            }
-        }
-
-        // 2. Settings persistence — the onboarding "could not reach its own
-        //    settings service" report.
-        match ask("/api/codevalanche-desktop/settings") {
-            Ok(response) => {
-                verdict(
-                    "settings service",
-                    (200..500).contains(&response.status) && response.status != 404,
-                    &format!("status {}", response.status),
-                );
-            }
-            Err(error) => {
-                verdict("settings service", false, &format!("{error:?}"));
-            }
-        }
-
-        assert!(
-            failures.is_empty(),
-            "live Tauri registration checks failed: {}",
-            failures.join("; ")
-        );
-    }
-
-    // ── the picker, which must not be mistaken for a cancellation ─────────
-    let workspace = authorities
-        .get(HostGroup::WorkspaceSelection)
-        .expect("workspace");
-    let picked = workspace("pickWorkspaceFolder", &Value::Null);
-    println!("pickWorkspaceFolder -> {picked}");
-    assert_eq!(picked["error"], json!("workspace_picker_unavailable"));
-
-    // ── host-backed groups, when the packaged payload is staged ───────────
-    let power_answer =
-        authorities.get(HostGroup::Power).expect("power")("power.getStatus", &Value::Null);
-    println!("power.getStatus -> {power_answer}");
-    assert_ne!(power_answer["error"], json!(AUTHORITY_UNAVAILABLE));
-    if std::env::var_os("CODEVALANCHE_LIVE_RUNTIME_DIR").is_some() {
-        assert_eq!(
-            power_answer["authorityAvailable"],
-            json!(true),
-            "the staged power host was not resolved from the packaged layout"
-        );
-        assert_eq!(power_answer["ok"], json!(true), "{power_answer}");
-        // Nothing is held, and nothing claims to be. A scratch profile has no
-        // settings file, so the reason is `setting_off` rather than
-        // `no_qualifying_work`: the decision checks the SETTING FIRST, so a user
-        // who turned it off is never told the reason was something else.
-        assert_eq!(power_answer["status"]["held"], json!(false));
-        assert_ne!(power_answer["holdReason"], json!("holding"));
-        assert!(
-            ["setting_off", "no_qualifying_work"]
-                .contains(&power_answer["holdReason"].as_str().unwrap_or_default()),
-            "unexpected hold reason {}",
-            power_answer["holdReason"]
-        );
-        // The disclaimers arrived from the real host as VALUES, not assumptions.
-        assert_eq!(power_answer["status"]["preventsIdleSleep"], json!(true));
-        assert_eq!(power_answer["status"]["overridesManualSleep"], json!(false));
-        assert_eq!(
-            power_answer["status"]["executesWhileSuspended"],
-            json!(false)
-        );
-
-        let accounts = authorities.get(HostGroup::AccountAuth).expect("account")(
-            "accountAuth.listAccounts",
-            &Value::Null,
-        );
-        println!("accountAuth.listAccounts -> ok={}", accounts["ok"]);
-        // Admission ran against the shipped manifest; whatever it decided, it is
-        // not the shim's blanket refusal.
-        assert_ne!(accounts["reason"], json!(AUTHORITY_UNAVAILABLE));
-    }
-
-    // Stops the power host (releasing the OS request) and every PTY tree.
-    registered.shutdown();
-    let bridge_port = bridge_state["port"].as_u64().expect("bridge port") as u16;
+fn check_bridge_stopped(bridge_pid: u32, bridge_port: u16) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     while std::time::Instant::now() < deadline
         && (process_exists(bridge_pid)
@@ -826,12 +829,14 @@ fn every_registered_group_answers_for_itself_against_the_real_runtime() {
     {
         std::thread::sleep(std::time::Duration::from_millis(25));
     }
-    assert!(!process_exists(bridge_pid), "bridge host PID {bridge_pid} survived shutdown");
+    assert!(
+        !process_exists(bridge_pid),
+        "bridge host PID {bridge_pid} survived shutdown"
+    );
     assert!(
         std::net::TcpStream::connect(("127.0.0.1", bridge_port)).is_err(),
         "bridge port {bridge_port} survived shutdown"
     );
-    drop(runtime);
 }
 
 // ===========================================================================
@@ -948,7 +953,8 @@ fn ask(window: &tauri::WebviewWindow<MockRuntime>, command: &str, origin: &str) 
 /// That is a defect a user finds, not a test, unless a test asks the question in
 /// this order.
 #[test]
-fn every_registered_command_is_denied_before_the_capability_and_admitted_after() {
+fn every_registered_command_is_denied_before_binding_and_only_public_commands_are_admitted_after() {
+    assert!(!codevalanche_desktop_shell::playlist_mode::enabled());
     let app = census_app();
     let window = studio_window_before_the_runtime(&app);
     let commands = all_registered_command_names();
@@ -981,17 +987,32 @@ fn every_registered_command_is_denied_before_the_capability_and_admitted_after()
     install_runtime_capability(&app);
 
     // ── after ─────────────────────────────────────────────────────────────
+    let mut private_denials = Vec::new();
     for command in &commands {
-        if let Err(refusal) = ask(&window, command, CENSUS_PROXY_ORIGIN) {
+        let response = ask(&window, command, CENSUS_PROXY_ORIGIN);
+        if codevalanche_desktop_shell::playlist_mode::COMMAND_NAMES.contains(command) {
+            let refusal = response.expect_err("the normal Studio must not have playlist authority");
+            let reason: String = serde_json::from_str(&refusal).expect("a Tauri ACL refusal");
+            if cfg!(debug_assertions) {
+                let prefix = format!("{command} not allowed. Permissions associated with this command: ");
+                let permissions = reason.strip_prefix(&prefix).expect("command-specific ACL refusal");
+                assert!(permissions.split(", ").any(|name| name == "playlist-test"), "{reason}");
+            } else {
+                assert_eq!(reason, format!("Command {command} not allowed by ACL"));
+            }
+            private_denials.push(*command);
+        } else if let Err(refusal) = response {
             panic!(
                 "{command} is still refused by the ACL after the runtime \
                  capability was installed on an already-created window: {refusal}"
             );
         }
     }
+    private_denials.sort_unstable();
+    assert_eq!(private_denials, ["playlist_action", "playlist_health"]);
     println!(
-        "capability-after-window census: {} commands denied then admitted",
-        commands.len()
+        "capability-after-window census: {} initially denied, {} admitted, {} private denials",
+        commands.len(), commands.len() - private_denials.len(), private_denials.len()
     );
 }
 

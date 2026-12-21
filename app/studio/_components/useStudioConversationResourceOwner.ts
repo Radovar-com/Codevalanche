@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { scheduleCancellableBrowserTimeout } from "@/lib/ui/browserTimer"
 import { codevalancheHeldAsks } from "@/lib/client-runtime/codevalancheHeldAsks.ts"
 import { runCodevalancheStudioBackgroundRead } from "@/lib/ui/codevalancheStudioBackgroundReads"
-import { isDraftWorkspaceConversationId } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
+import { isDraftWorkspaceConversationId, type CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData"
 import {
   applyStudioConversationHistoryCompletion,
@@ -20,6 +20,7 @@ import {
   STUDIO_CONVERSATION_PREFETCH_DELAY_MS,
   rememberStudioConversationSlice,
   resolveStudioClientConversationSwitch,
+  restoreRememberedStudioConversationHistory,
   type StudioClientConversationSwitch,
   type StudioConversationCompletedHistory,
   type StudioConversationPayloadSlice,
@@ -65,6 +66,11 @@ export function useStudioConversationResourceOwner(input: {
    */
   const conversationStoreRef = useRef<ReturnType<typeof createStudioConversationStore>>(null)
   conversationStoreRef.current ??= createStudioConversationStore()
+  // Per-shell freshest conversation metadata from live change events (never global, cleared on subject/workspace refresh).
+  const liveConversationMetaRef = useRef<Map<string, { revision: string; archived?: boolean; deleted?: boolean }>>(null)
+  liveConversationMetaRef.current ??= new Map()
+  const invalidatedConversationsRef = useRef<Set<string>>(null)
+  invalidatedConversationsRef.current ??= new Set()
   const [clientConversationSwitch, setClientConversationSwitch] = useState<StudioClientConversationSwitch | null>(null)
   const [pendingConversationSlice, setPendingConversationSlice] = useState<{
     conversationId: string
@@ -83,6 +89,10 @@ export function useStudioConversationResourceOwner(input: {
     return revisions
   }, [initialSelected])
   useEffect(() => {
+    liveConversationMetaRef.current!.clear()
+    invalidatedConversationsRef.current!.clear()
+  }, [initialSelected, conversationSubject.tenantId, conversationSubject.userId])
+  useEffect(() => {
     if (!initialSelected) return
     rememberStudioConversationSlice(conversationStoreRef.current!, {
       subject: conversationSubject,
@@ -96,6 +106,11 @@ export function useStudioConversationResourceOwner(input: {
       setPendingConversationSlice(null)
     }
   }, [clientConversationSwitch, initialSelected])
+  useEffect(() => {
+    if (!pendingConversationSlice || !serverSelected) return
+    const metaKey = `${serverSelected.workspace.id}::${pendingConversationSlice.conversationId}`
+    invalidatedConversationsRef.current!.delete(metaKey)
+  }, [pendingConversationSlice, serverSelected])
   /**
    * A conversation report is BOUNDED (workspaceConversationEntryBound.ts): the
    * studio document carries at most its newest eighty entries, a client-side
@@ -108,13 +123,25 @@ export function useStudioConversationResourceOwner(input: {
   const [unconfirmedHistoryReport, setUnconfirmedHistoryReport] = useState<StudioSelectedWorkspacePayload["conversationReport"] | null>(null)
   const requestedHistoryRefresh = useRef<StudioSelectedWorkspacePayload["conversationReport"] | null>(null)
   const selectedBase = useMemo(
-    () => resolveStudioClientConversationSwitch({
-      serverSelected,
-      clientSwitch: clientConversationSwitch,
-      store: conversationStoreRef.current!,
-      pendingSlice: pendingConversationSlice,
-    }).selected,
-    [serverSelected, clientConversationSwitch, pendingConversationSlice],
+    () => {
+      const resolved = resolveStudioClientConversationSwitch({
+        serverSelected,
+        clientSwitch: clientConversationSwitch,
+        store: conversationStoreRef.current!,
+        pendingSlice: pendingConversationSlice,
+      })
+      if (resolved.active || !resolved.selected) return resolved.selected
+      const serverRevision = conversationRevisions.get(resolved.selected.selectedConversationId) ?? "absent"
+      const key = buildStudioConversationResourceKey({
+        tenantId: conversationSubject.tenantId,
+        userId: conversationSubject.userId,
+        workspaceId: resolved.selected.workspace.id,
+        conversationId: resolved.selected.selectedConversationId,
+        revision: serverRevision,
+      })
+      return restoreRememberedStudioConversationHistory(resolved.selected, conversationStoreRef.current!, key)
+    },
+    [serverSelected, clientConversationSwitch, pendingConversationSlice, conversationRevisions, conversationSubject.tenantId, conversationSubject.userId],
   )
   const selected = useMemo(
     () => applyStudioConversationHistoryCompletion(selectedBase, completedConversationHistory),
@@ -122,6 +149,38 @@ export function useStudioConversationResourceOwner(input: {
   )
   const shownWorkspaceId = selected?.workspace.id ?? null
   const shownConversationId = selected?.selectedConversationId ?? null
+  const shownConversationIdRef = useRef(shownConversationId)
+  shownConversationIdRef.current = shownConversationId
+  useEffect(() => {
+    if (typeof window === "undefined" || !serverSelected) return
+    const workspaceId = serverSelected.workspace.id
+    const onChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        conversation?: Partial<CodevalancheWorkspaceConversationSummary> & { id?: string; workspaceId?: string }
+        confirmedVisibleRead?: boolean
+        remoteWorkspaceId?: string
+      }>).detail
+      if (detail?.conversation?.id) {
+        const targetWorkspaceId = detail.conversation.workspaceId ?? workspaceId
+        if (targetWorkspaceId !== workspaceId) return
+        if (detail.confirmedVisibleRead && detail.conversation.id === shownConversationIdRef.current) return
+        const metaKey = `${workspaceId}::${detail.conversation.id}`
+        liveConversationMetaRef.current!.set(metaKey, {
+          revision: buildCodevalancheStudioConversationRevision(detail.conversation),
+          archived: Boolean(detail.conversation.archived),
+          deleted: Boolean(detail.conversation.deletedAt),
+        })
+        invalidatedConversationsRef.current!.delete(metaKey)
+        return
+      }
+      if (detail?.remoteWorkspaceId && detail.remoteWorkspaceId !== workspaceId) return
+      for (const row of serverSelected.conversationSummaries) {
+        invalidatedConversationsRef.current!.add(`${workspaceId}::${row.id}`)
+      }
+    }
+    window.addEventListener("codevalanche-conversations-changed", onChanged)
+    return () => window.removeEventListener("codevalanche-conversations-changed", onChanged)
+  }, [serverSelected, conversationSubject.tenantId, conversationSubject.userId])
   // The draft needs a server selection, even within the mounted project.
   // Cover the old editor without redirecting its autosave or starting a navigation timer.
   const pendingDraftNavigation = shownWorkspaceId && routeWorkspaceId === shownWorkspaceId
@@ -363,6 +422,90 @@ export function useStudioConversationResourceOwner(input: {
     historyStatus,
     requestOlder: conversationHistoryLoad.requestOlder,
   })
+  const resolveTargetConversationMeta = useCallback((
+    workspaceId: string,
+    conversationId: string,
+    clickedSummary?: Partial<CodevalancheWorkspaceConversationSummary> | null,
+  ) => {
+    const serverSummary = serverSelected?.workspace.id === workspaceId
+      ? serverSelected.conversationSummaries.find((row) => row.id === conversationId) ?? null
+      : null
+    const serverRevision = conversationRevisions.get(conversationId) ?? "absent"
+    const metaKey = `${workspaceId}::${conversationId}`
+    const live = liveConversationMetaRef.current!.get(metaKey)
+    const clickedRevision = clickedSummary ? buildCodevalancheStudioConversationRevision(clickedSummary) : null
+    const revision = clickedRevision && clickedRevision !== "absent" && clickedRevision !== serverRevision
+      ? clickedRevision
+      : live?.revision && live.revision !== "absent"
+        ? live.revision
+        : serverRevision
+    const archived = Boolean(clickedSummary?.archived || live?.archived || serverSummary?.archived)
+    const deleted = Boolean(clickedSummary?.deletedAt || live?.deleted || serverSummary?.deletedAt)
+    const invalidated = invalidatedConversationsRef.current!.has(metaKey)
+    return { serverSummary, serverRevision, revision, archived, deleted, invalidated }
+  }, [serverSelected, conversationRevisions])
+
+  const hasRememberedConversation = useCallback((conversation: Partial<CodevalancheWorkspaceConversationSummary> & { id: string }): boolean => {
+    if (!serverSelected) return false
+    const workspaceId = serverSelected.workspace.id
+    const target = resolveTargetConversationMeta(workspaceId, conversation.id, conversation)
+    if (target.archived || target.deleted || target.invalidated) return false
+    const key = buildStudioConversationResourceKey({
+      tenantId: conversationSubject.tenantId,
+      userId: conversationSubject.userId,
+      workspaceId,
+      conversationId: conversation.id,
+      revision: target.revision,
+    })
+    return conversationStoreRef.current!.entries.has(key)
+  }, [serverSelected, resolveTargetConversationMeta, conversationSubject])
+
+  const openConversation = useCallback((conversation: Partial<CodevalancheWorkspaceConversationSummary> & { id: string }): boolean => {
+    if (typeof window === "undefined" || !serverSelected) return false
+    const workspaceId = serverSelected.workspace.id
+    const target = resolveTargetConversationMeta(workspaceId, conversation.id, conversation)
+    if (target.revision !== "absent" && target.revision !== target.serverRevision) {
+      liveConversationMetaRef.current!.set(`${workspaceId}::${conversation.id}`, {
+        revision: target.revision,
+        archived: target.archived,
+        deleted: target.deleted,
+      })
+    }
+    if (!target.serverSummary || target.archived || target.deleted || isDraftWorkspaceConversationId(conversation.id)) return false
+    const fromConversationId = serverSelected.selectedConversationId
+    if (!fromConversationId) return false
+    const serverSelectedRevision = conversationRevisions.get(fromConversationId) ?? "absent"
+    const key = buildStudioConversationResourceKey({
+      tenantId: conversationSubject.tenantId,
+      userId: conversationSubject.userId,
+      workspaceId,
+      conversationId: conversation.id,
+      revision: target.revision,
+    })
+    window.history.pushState(null, "", buildStudioConversationHref(workspaceId, conversation.id))
+    if (fromConversationId === conversation.id && target.revision === serverSelectedRevision && !target.invalidated) {
+      conversationRequestTicketRef.current += 1
+      conversationRequestAbortRef.current?.abort()
+      conversationRequestAbortRef.current = null
+      setClientConversationSwitch(null)
+      setPendingConversationSlice(null)
+      setPendingConversationNavigation(null)
+      return true
+    }
+    setPendingConversationSlice(null)
+    setClientConversationSwitch({ workspaceId, fromConversationId, conversationId: conversation.id, key })
+    if (!target.invalidated && conversationStoreRef.current!.entries.has(key)) {
+      conversationRequestTicketRef.current += 1
+      conversationRequestAbortRef.current?.abort()
+      conversationRequestAbortRef.current = null
+      setPendingConversationNavigation(null)
+    } else {
+      invalidatedConversationsRef.current!.delete(`${workspaceId}::${conversation.id}`)
+      requestConversationSlice({ workspaceId, conversationId: conversation.id, key, revision: target.revision })
+    }
+    return true
+  }, [serverSelected, resolveTargetConversationMeta, conversationRevisions, conversationSubject, requestConversationSlice])
+
   useEffect(() => {
     if (!routeConversationId) {
       // Back to /studio has a server-selected conversation of its own. A
@@ -377,7 +520,10 @@ export function useStudioConversationResourceOwner(input: {
       return
     }
     if (!serverSelected) return
-    if (routeConversationId === serverSelected.selectedConversationId) {
+    const target = resolveTargetConversationMeta(serverSelected.workspace.id, routeConversationId)
+    const serverSelectedRevision = conversationRevisions.get(serverSelected.selectedConversationId) ?? "absent"
+    if (routeConversationId === serverSelected.selectedConversationId
+      && target.revision === serverSelectedRevision && !target.invalidated) {
       // The sidebar can already have cleared the client switch. Retire the
       // abandoned read before the shown-conversation fast path can return.
       conversationRequestTicketRef.current += 1
@@ -389,20 +535,19 @@ export function useStudioConversationResourceOwner(input: {
       return
     }
     const shown = clientConversationSwitch?.conversationId ?? serverSelected.selectedConversationId
-    if (shown === routeConversationId) return
-    const summary = serverSelected.conversationSummaries.find((row) => row.id === routeConversationId)
-    // A draft, an archived thread or a conversation this project does not list
-    // is not something the resource can answer: those keep the server render,
-    // which the navigation that produced this URL will have asked for.
-    if (!summary || summary.archived || isDraftWorkspaceConversationId(routeConversationId)) return
-    const revision = buildCodevalancheStudioConversationRevision(summary)
     const key = buildStudioConversationResourceKey({
       tenantId: conversationSubject.tenantId,
       userId: conversationSubject.userId,
       workspaceId: serverSelected.workspace.id,
       conversationId: routeConversationId,
-      revision,
+      revision: target.revision,
     })
+    if (shown === routeConversationId && (!clientConversationSwitch || clientConversationSwitch.key === key) && !target.invalidated) return
+    const summary = target.serverSummary
+    // A draft, an archived thread or a conversation this project does not list
+    // is not something the resource can answer: those keep the server render,
+    // which the navigation that produced this URL will have asked for.
+    if (!summary || target.archived || target.deleted || isDraftWorkspaceConversationId(routeConversationId)) return
     setPendingConversationSlice(null)
     setClientConversationSwitch({
       workspaceId: serverSelected.workspace.id,
@@ -410,18 +555,19 @@ export function useStudioConversationResourceOwner(input: {
       conversationId: routeConversationId,
       key,
     })
-    if (conversationStoreRef.current!.entries.has(key)) {
+    if (!target.invalidated && conversationStoreRef.current!.entries.has(key)) {
       conversationRequestTicketRef.current += 1
       conversationRequestAbortRef.current?.abort()
       return
     }
+    invalidatedConversationsRef.current!.delete(`${serverSelected.workspace.id}::${routeConversationId}`)
     requestConversationSlice({
       workspaceId: serverSelected.workspace.id,
       conversationId: routeConversationId,
       key,
-      revision,
+      revision: target.revision,
     })
-  }, [routeConversationId, serverSelected, clientConversationSwitch, pendingConversationSlice, pendingConversationNavigation, conversationSubject, requestConversationSlice])
+  }, [routeConversationId, serverSelected, clientConversationSwitch, pendingConversationSlice, pendingConversationNavigation, conversationSubject, conversationRevisions, resolveTargetConversationMeta, requestConversationSlice])
 
   /**
    * A few likely destinations, warmed once the shell is idle (Lot 3, step 5).
@@ -478,5 +624,7 @@ export function useStudioConversationResourceOwner(input: {
     pendingDraftNavigation,
     pendingConversationNavigation,
     setPendingConversationNavigation,
+    openConversation,
+    hasRememberedConversation,
   }
 }

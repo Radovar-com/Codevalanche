@@ -36,6 +36,7 @@ pub(super) fn build_native_headers(
     }
     let cookie = context.jar.current(cookies::now_ms());
     let mut native = build_upstream_headers(incoming, context, inject_token, cookie.as_deref(), None);
+    native.remove(super::in_process::WEB_CATALOG);
     preserve(incoming, &mut native, HOST);
     // Re-author just a passive display hint after stripping the caller's
     // private headers. It grants no access and never goes to the sidecar.

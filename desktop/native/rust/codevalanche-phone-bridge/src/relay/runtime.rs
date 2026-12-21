@@ -578,6 +578,21 @@ impl CompanionOutboundRelayRuntime {
         }
     }
 
+    /// Reannounce only on the current connection. A concurrent disconnect or
+    /// replacement invalidates an acknowledgement from the old socket.
+    pub(crate) async fn refresh_connected_devices(&self) -> Result<(), String> {
+        let (epoch, channel) = {
+            let state = self.inner.lock().map_err(|_| "relay_disconnected")?;
+            (state.epoch, state.channel.clone().ok_or("relay_disconnected")?)
+        };
+        channel.refresh_devices().await?;
+        let state = self.inner.lock().map_err(|_| "relay_disconnected")?;
+        if !Self::live(&state, epoch, &channel) {
+            return Err("relay_disconnected".into());
+        }
+        Ok(())
+    }
+
     /// The bridge revoked a device: cancel its requests and drop its relay keys.
     pub fn device_revoked(&self, device_id: &str) {
         if device_id.is_empty() {

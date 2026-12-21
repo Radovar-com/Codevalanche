@@ -540,7 +540,7 @@ struct ShellHost {
 
 impl Host for ShellHost {
     fn phone_enabled(&self) -> bool {
-        crate::feature_flags::is_phone_companion_enabled_for(self.profile.as_deref())
+        crate::feature_flags::web_remote_enabled_for(self.profile.as_deref())
     }
     fn session_present(&self, session: &AdmittedSession) -> bool {
         let Some(custody) = self.authority.custody.as_ref() else { return false };

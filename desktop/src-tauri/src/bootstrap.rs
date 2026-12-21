@@ -654,8 +654,8 @@ pub(crate) fn start_for_studio(
         (crate::native_route_extensions::agents::MESSAGE_REFUSAL.to_owned(), refusal.to_owned()),
     ]);
     // The Web remote service (Rust phone bridge) is installed before the
-    // native routes are built, and only where the phone link is compiled in.
-    if crate::feature_flags::is_phone_companion_enabled_for(Some(user_data_path.as_path())) {
+    // native routes are built. No socket or worker starts at registration.
+    if crate::feature_flags::web_remote_enabled_for(Some(user_data_path.as_path())) {
         crate::commands::authorities::mobile_bridge::rust_host::install_web_remote_service(&user_data_path);
     }
     let http_ingress = crate::proxy::http_ingress::HttpIngress::from_values(

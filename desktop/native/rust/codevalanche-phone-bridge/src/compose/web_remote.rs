@@ -6,6 +6,11 @@
 //! is `web_remote::phone_dispatch::PhoneUpstream` on the same
 //! [`Dispatcher`] a phone's requests go through.
 use std::sync::Arc;
+use std::path::PathBuf;
+
+#[path = "native_catalog.rs"]
+mod native_catalog;
+pub use native_catalog::browser_project_root;
 
 use serde_json::{Map, Value};
 
@@ -91,7 +96,7 @@ impl DeviceAuthority for BrowserGrant {
 }
 
 /// The phone's upstream calls, for a browser.
-pub struct DispatcherUpstream(pub Arc<Dispatcher>);
+struct DispatcherUpstream(Arc<Dispatcher>, PathBuf);
 
 fn outcome(result: Result<WriteOutcome, String>) -> Result<UpstreamResult, UpstreamError> {
     match result {
@@ -101,10 +106,46 @@ fn outcome(result: Result<WriteOutcome, String>) -> Result<UpstreamResult, Upstr
     }
 }
 
+
+const CATALOG: &str = "/api/codevalanche-desktop/agent/companion";
+const RUNS: &str = "/api/codevalanche-desktop/agent/runs";
+
+impl DispatcherUpstream {
+    async fn local_rows(&self, path: &str, scope: &BrowserScope) -> Result<Value, UpstreamError> {
+        scope.check()?;
+        let reply = self.0.upstream_reader().get(path.to_owned()).await.map_err(|_| UpstreamError::Failed)?;
+        scope.check()?;
+        if reply.status != 200 || reply.text.len() > 16 * 1024 * 1024 {
+            return Err(UpstreamError::Failed);
+        }
+        serde_json::from_str(&reply.text).map_err(|_| UpstreamError::Failed)
+    }
+
+    async fn view(&self, scope: &BrowserScope, runs: bool) -> Result<Value, UpstreamError> {
+        let local = self.local_rows(CATALOG, scope).await?;
+        let profile = self.1.clone();
+        let catalog = tokio::task::spawn_blocking(move || native_catalog::eligible_catalog(local, &profile))
+            .await.map_err(|_| UpstreamError::Failed)?.ok_or(UpstreamError::NotApproved)?;
+        scope.check()?;
+        if !runs {
+            return Ok(catalog);
+        }
+        let history = self.local_rows(RUNS, scope).await?;
+        native_catalog::current_runs(&catalog, &history).ok_or(UpstreamError::NotApproved)
+    }
+}
+
 impl PhoneUpstream for DispatcherUpstream {
     fn read<'a>(&'a self, upstream_path: &'a str, scope: &'a BrowserScope) -> BoxFuture<'a, Result<UpstreamResult, UpstreamError>> {
         Box::pin(async move {
             scope.check()?;
+            if matches!(upstream_path, CATALOG | RUNS) {
+                let filtered = self.view(scope, upstream_path == RUNS).await?;
+                return Ok(UpstreamResult { status: 200, text: filtered.to_string(), detached: false, run_id: None });
+            }
+            if upstream_path != "/api/codevalanche-desktop/models" || scope.command.is_none() {
+                return Err(UpstreamError::NotApproved);
+            }
             let answer = self.0.upstream_reader().get(upstream_path.to_owned()).await.map_err(|_| UpstreamError::Failed)?;
             scope.check()?;
             Ok(UpstreamResult { status: answer.status, text: answer.text, detached: false, run_id: None })
@@ -113,19 +154,27 @@ impl PhoneUpstream for DispatcherUpstream {
     fn write<'a>(&'a self, upstream_path: &'a str, body: &'a Value, scope: &'a BrowserScope) -> BoxFuture<'a, Result<UpstreamResult, UpstreamError>> {
         Box::pin(async move {
             scope.check()?;
-            outcome(self.0.call_upstream_write(upstream_path, body.clone(), "POST").await)
+            let Some(id) = upstream_path.strip_prefix(RUNS).and_then(|v| v.strip_prefix("/")).and_then(|v| v.strip_suffix("/cancel")) else {
+                return Err(UpstreamError::NotApproved);
+            };
+            if scope.command.is_none() || !self.view(scope, true).await?["runs"].as_array().is_some_and(|rows| rows.iter().any(|r| r["runId"] == id)) {
+                return Err(UpstreamError::NotApproved);
+            }
+            scope.check()?;
+            outcome(self.0.call_upstream_write_as(upstream_path, body.clone(), "POST", scope.command.clone()).await)
         })
     }
     fn run_start<'a>(&'a self, body: &'a Value, upstream_path: &'a str, scope: &'a BrowserScope) -> BoxFuture<'a, Result<UpstreamResult, UpstreamError>> {
         Box::pin(async move {
             scope.check()?;
-            outcome(self.0.resolve_companion_run_start(body.clone(), upstream_path).await)
+            if scope.command.is_none() || upstream_path != RUNS { return Err(UpstreamError::NotApproved); }
+            outcome(self.0.resolve_companion_run_start_as(body.clone(), upstream_path, scope.command.clone()).await)
         })
     }
 }
 
 /// The policy and dispatch a Web remote `ServiceConfig` needs, on `engine`.
-pub fn web_remote_dispatch(engine: Arc<dyn Engine>, audit: Option<SharedAudit>, log: Log) -> (Arc<dyn PhonePolicy>, Arc<dyn WebDispatch>) {
+pub fn web_remote_dispatch(profile: PathBuf, engine: Arc<dyn Engine>, audit: Option<SharedAudit>, log: Log) -> (Arc<dyn PhonePolicy>, Arc<dyn WebDispatch>) {
     let policy: Arc<dyn PhonePolicy> = Arc::new(PhoneBridgePolicy);
     let dispatcher = Dispatcher::new(
         engine,
@@ -134,7 +183,7 @@ pub fn web_remote_dispatch(engine: Arc<dyn Engine>, audit: Option<SharedAudit>, 
         log,
         DispatchConfig::default(),
     );
-    let upstream: Arc<dyn PhoneUpstream> = Arc::new(DispatcherUpstream(Arc::new(dispatcher)));
+    let upstream: Arc<dyn PhoneUpstream> = Arc::new(DispatcherUpstream(Arc::new(dispatcher), profile));
     let audit = audit.map(|audit| Arc::new(audit) as Arc<dyn crate::web_remote::phone_dispatch::AuditSink>);
     let dispatch: Arc<dyn WebDispatch> = Arc::new(PhoneDispatcher::new(Arc::clone(&policy), upstream, audit));
     (policy, dispatch)

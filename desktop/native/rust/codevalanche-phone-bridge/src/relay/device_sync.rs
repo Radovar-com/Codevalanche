@@ -6,7 +6,7 @@ impl Conn {
     }
 
     pub(super) async fn sync_devices(self: &Arc<Self>, existing: &[Value]) -> Result<(), String> {
-        let devices = self.options.devices.get_devices().await?;
+        let devices = self.options.devices.peers().await?;
         if devices.len() > 256 {
             return Err("relay_registry_invalid".into());
         }

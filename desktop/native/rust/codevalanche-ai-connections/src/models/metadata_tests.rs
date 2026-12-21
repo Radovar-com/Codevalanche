@@ -233,6 +233,155 @@ fn compatible_local_model_choices_survive_publication_and_host_conversion() {
 }
 
 #[test]
+fn private_local_selection_requires_the_current_exact_offer() {
+    let (dir, mut ctx) = fixture();
+    let service = ModelsService::new();
+    let driver = "lmstudio";
+    let generation = evidence::generation(&ctx);
+    let full = service.metadata_models(&ctx, None).ok().unwrap();
+    let model = &full["models"][0];
+    let id = model["modelChoice"]["connectionId"].as_str().unwrap();
+    let name = model["modelChoice"]["modelId"].as_str().unwrap();
+    let select = |ctx: &Context, connection, model| {
+        let selection = Selection { driver, local_claude: Some((connection, model)) };
+        service.local_claude_selection(ctx, selection, 0, &generation)
+    };
+    let private = select(&ctx, id, name).unwrap();
+    assert_eq!(private["models"][0], *model);
+    assert!(select(&ctx, "unknown-account", name).is_none());
+    assert!(select(&ctx, id, "missing-model").is_none());
+    assert!(Arc::ptr_eq(&full, &service.metadata_models(&ctx, None).ok().unwrap()));
+
+    // A prior success cannot cover a failed refresh or a retired generation.
+    struct Unavailable;
+    impl HttpTransport for Unavailable {
+        fn execute(&self, _: HttpRequest) -> Result<HttpResponse, TransportError> {
+            Err(TransportError::Upstream)
+        }
+    }
+    ctx.now_ms += 60_001;
+    ctx.transport = Arc::new(Unavailable);
+    assert!(select(&ctx, id, name).is_none());
+    ctx.transport = Arc::new(Fixture);
+    assert!(select(&ctx, id, name).is_some());
+    service.invalidate();
+    assert!(select(&ctx, id, name).is_none());
+    compatible_settings(dir.path());
+    let disabled = Selection { driver, local_claude: Some((id, name)) };
+    assert!(service.local_claude_selection(&ctx, disabled, 1, &evidence::generation(&ctx)).is_none());
+}
+
+#[test]
+fn private_local_selection_rechecks_settings_after_protocol_discovery() {
+    struct DisableOnProbe(std::path::PathBuf);
+    impl HttpTransport for DisableOnProbe {
+        fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+            if request.method == "GET" && request.url.ends_with("/v1/models")
+                && !request.headers.contains_key("accept")
+            {
+                compatible_settings(&self.0);
+            }
+            Fixture.execute(request)
+        }
+    }
+
+    let (dir, mut ctx) = fixture();
+    let service = ModelsService::new();
+    let full = service.metadata_models(&ctx, None).ok().unwrap();
+    let choice = &full["models"][1]["modelChoice"];
+    let selection = Selection {
+        driver: "lmstudio",
+        local_claude: Some((choice["connectionId"].as_str().unwrap(), choice["modelId"].as_str().unwrap())),
+    };
+    ctx.transport = Arc::new(DisableOnProbe(dir.path().into()));
+    let generation = evidence::generation(&ctx);
+    assert!(service.local_claude_selection(&ctx, selection, 0, &generation).is_none());
+    assert_ne!(generation, evidence::generation(&ctx));
+}
+
+#[test]
+fn private_local_selection_checks_the_selected_id_on_the_protocol_read() {
+    use std::sync::atomic::AtomicUsize;
+    struct OnlyOne(String, AtomicUsize);
+    impl HttpTransport for OnlyOne {
+        fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+            if request.method == "GET" && request.url.ends_with("/v1/models")
+                && !request.headers.contains_key("accept")
+            {
+                return Ok(HttpResponse {
+                    status: 200,
+                    headers: BTreeMap::new(),
+                    body: serde_json::to_vec(&json!({"data":[{"id":self.0}]})).unwrap(),
+                });
+            }
+            if request.method == "POST" && request.url.ends_with("/v1/messages") {
+                self.1.fetch_add(1, Ordering::SeqCst);
+            }
+            Fixture.execute(request)
+        }
+    }
+
+    let (_dir, mut ctx) = fixture();
+    let service = ModelsService::new();
+    let full = service.metadata_models(&ctx, None).ok().unwrap();
+    let first = &full["models"][0]["modelChoice"];
+    let choice = &full["models"][1]["modelChoice"];
+    let id = choice["modelId"].as_str().unwrap();
+    assert_ne!(first["modelId"], id);
+    let selection = Selection {
+        driver: "lmstudio",
+        local_claude: Some((choice["connectionId"].as_str().unwrap(), id)),
+    };
+    // Both models were discovered. The protocol GET now sees only one.
+    for (remaining, expected_probes) in [(id, 1), (first["modelId"].as_str().unwrap(), 0)] {
+        let server = Arc::new(OnlyOne(remaining.into(), AtomicUsize::new(0)));
+        ctx.transport = server.clone();
+        let private = service.local_claude_selection(&ctx, selection, 0, &evidence::generation(&ctx)).unwrap();
+        assert_eq!(private["models"].as_array().unwrap().len(), 1);
+        assert_eq!(private["models"][0]["modelChoice"], *choice);
+        assert_eq!(server.1.load(Ordering::SeqCst), expected_probes);
+        if expected_probes == 0 {
+            assert_eq!(private["models"][0]["harnessAvailability"][0]["executable"], false);
+        }
+    }
+}
+
+#[test]
+fn private_local_selection_cannot_use_an_old_success_while_a_probe_is_pending() {
+    use std::sync::{mpsc, Mutex};
+    struct Held(Mutex<mpsc::Receiver<()>>);
+    impl HttpTransport for Held {
+        fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+            if request.url.ends_with("/v1/models") && request.headers.contains_key("accept") {
+                let _ = self.0.lock().unwrap().recv_timeout(std::time::Duration::from_secs(3));
+            }
+            Fixture.execute(request)
+        }
+    }
+    let (_dir, mut ctx) = fixture();
+    let service = ModelsService::new();
+    let full = service.metadata_models(&ctx, None).ok().unwrap();
+    let choice = &full["models"][0]["modelChoice"];
+    let selection = Selection {
+        driver: "lmstudio",
+        local_claude: Some((choice["connectionId"].as_str().unwrap(), choice["modelId"].as_str().unwrap())),
+    };
+    // A previous list younger than 60 s still exists. Refresh it, but hold
+    // the answer beyond the private reader's 200 ms budget.
+    ctx.now_ms += 3_000;
+    let (release, latch) = mpsc::channel();
+    ctx.transport = Arc::new(Held(Mutex::new(latch)));
+    let key = evidence::generation(&ctx);
+    let start = Instant::now();
+    let answer = service.local_claude_selection(&ctx, selection, 0, &key);
+    eprintln!("private reader returned after {:?}", start.elapsed());
+    assert!(answer.is_none());
+    release.send(()).unwrap();
+    let current = service.local_claude_selection(&ctx, selection, 0, &key).unwrap();
+    assert_eq!(current["models"][0]["modelChoice"], *choice);
+}
+
+#[test]
 fn embedded_declarations_are_lazy_and_owned_by_the_service() {
     let service = ModelsService::new();
     let clone = service.clone();

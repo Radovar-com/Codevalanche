@@ -9,6 +9,9 @@ import { ChatMessage, type CodevalancheStudioChatMessageAttachment } from "./Cod
 import { appendWorkRequest } from "./workChecks"
 import { reviewEvidenceFor } from "./ReviewObservationEvidence"
 import type { CodevalancheTranscriptRowPanelInput } from "./transcript/transcriptTurnRowMemo"
+import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
+import type { CodevalancheWorkspaceAgentLoopRun } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
+import type { CodevalancheAgentStudioRunHistoryItem } from "@/lib/agent/codevalancheAgentStudioProjection.ts"
 import type { StudioComposerQuoteReference } from "./codevalancheStudioComposerReferenceModel"
 import {
   resolveCodevalancheStudioComposerSteerReceiptsForTranscriptTurn,
@@ -55,6 +58,14 @@ type TranscriptRowInput = {
   beforeLatestTurn?: boolean
   /** #170: only the panel fields a row reads; the memoized row list compares exactly these. */
   input: CodevalancheTranscriptRowPanelInput
+  /** Scalar conversation metadata hoisted out of the full conversation object so history edits do not invalidate unrelated rows. */
+  conversationWorkspaceId?: string | null
+  projectsAttentionDiscovery?: NonNullable<CodevalancheStudioChatPanelProps["conversation"]>["projectsAttentionDiscovery"]
+  readConversationForReview?: () => CodevalancheStudioChatPanelProps["conversation"]
+  /** Per-row run records pre-indexed by the row list so updates to other runs do not invalidate settled rows. */
+  rowWorkspaceRun?: CodevalancheWorkspaceAgentLoopRun | null
+  rowDesktopRun?: CodevalancheAgentStudioRunHistoryItem | null
+  rowAttachmentDeliveryRun?: CodevalancheAgentStudioRunHistoryItem | null
   conversationKey?: string
   followUpSteerReceipts?: readonly CodevalancheStudioComposerSteerReceipt[]
   chatTranscriptSurfaceId: string
@@ -65,12 +76,60 @@ type TranscriptRowInput = {
   transcriptOriginPresentation: TranscriptForkPresentation
 }
 
+function buildResolvedRunMetadata(
+  workspaceRun: CodevalancheWorkspaceAgentLoopRun | null,
+  desktopRun: CodevalancheAgentStudioRunHistoryItem | null,
+): {
+  agentRun: CodevalancheStudioChatRunMetadata | null
+  workspaceRun: CodevalancheWorkspaceAgentLoopRun | null
+} {
+  if (desktopRun) {
+    return {
+      agentRun: {
+        id: desktopRun.runId,
+        durationMs: desktopRun.durationMs,
+        status: desktopRun.status,
+        tasks: desktopRun.tasks,
+      },
+      workspaceRun,
+    }
+  }
+  return {
+    agentRun: workspaceRun
+      ? { id: workspaceRun.id, durationMs: workspaceRun.durationMs, status: workspaceRun.status }
+      : null,
+    workspaceRun,
+  }
+}
+
 /** Pure row adapter: keep ChatMessage as the keyed React child of the parent map. */
 export function renderCodevalancheStudioConversationTurn(options: TranscriptRowInput) {
   const {
     turn, input, chatTranscriptSurfaceId, handleQuoteSelection,
     openAttachmentPreview, studioTranslator, transcriptOriginLabelByEntryId, transcriptOriginPresentation,
   } = options
+  // Direct unit-test callers may still pass legacy list/conversation properties on the raw panel object.
+  const rawPanel = options.input as Partial<Pick<CodevalancheStudioChatPanelProps, "conversation" | "agentLoopHistory" | "desktopAgentRunHistory">>
+  const conversationWorkspaceId = options.conversationWorkspaceId !== undefined
+    ? options.conversationWorkspaceId
+    : rawPanel.conversation?.workspaceId ?? null
+  const projectsAttentionDiscovery = options.projectsAttentionDiscovery !== undefined
+    ? options.projectsAttentionDiscovery
+    : rawPanel.conversation?.projectsAttentionDiscovery
+  const hasPreResolvedRuns = options.rowWorkspaceRun !== undefined || options.rowDesktopRun !== undefined
+  const fallbackWorkspaceRuns = rawPanel.agentLoopHistory ?? []
+  const fallbackDesktopRunHistory = rawPanel.desktopAgentRunHistory ?? []
+  const attachmentDeliveryHistory = options.rowAttachmentDeliveryRun !== undefined
+    ? (options.rowAttachmentDeliveryRun ? [options.rowAttachmentDeliveryRun] : [])
+    : fallbackDesktopRunHistory
+  const reviewReport = conversationWorkspaceId
+    ? {
+        workspaceId: conversationWorkspaceId,
+        get entries() {
+          return options.readConversationForReview?.()?.entries ?? rawPanel.conversation?.entries ?? []
+        },
+      }
+    : null
   const reviewDraft = options.beforeLatestTurn || !input.chatInputRef || !input.onChangeAgentPrompt
     ? undefined
     : (request: string) => appendWorkRequest(input.chatInputRef.current, input.onChangeAgentPrompt, request)
@@ -148,7 +207,7 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
   const entry = segment && turn.serverEntry ? { ...turn.serverEntry, body: turn.body } : turn.serverEntry
   if (entry) {
     if (entry.projectsAction) return <CodevalancheStudioProjectsActionCard key={rowKey} action={entry.projectsAction}
-      workspaceId={input.selectedWorkspace?.id || input.conversation?.workspaceId || ""}
+      workspaceId={input.selectedWorkspace?.id || conversationWorkspaceId || ""}
       transcriptAnchorId={buildScopedTranscriptAnchorId(chatTranscriptSurfaceId, entry.id)} timestamp={eventTime(entry.createdAt, false) ?? undefined} />
     // A status Projects v2 wrote in the coordinator's chat is one event line, never a message (SPEC-SINCRONIZARE).
     const missionsEvent = firstPiece ? readCodevalancheMissionsEvent(entry.id, entry.body) : null
@@ -157,7 +216,7 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
     const peerMessage: { originLabel: string; body: string; peerConversationId?: string } | null = peerReceived
       ?? (firstPiece ? projectCodevalancheStudioPeerWokenTurnPresentation(turn.role, entry.body)
         ?? projectCodevalancheStudioProjectsOutcomeTurnPresentation(turn.role, entry.body) : null)
-    const peerWorkspaceId = input.selectedWorkspace?.id || input.conversation?.workspaceId || ""
+    const peerWorkspaceId = input.selectedWorkspace?.id || conversationWorkspaceId || ""
     const peerHref = peerMessage?.peerConversationId && peerWorkspaceId
       ? buildCodevalancheStudioFileRoute({ workspaceId: peerWorkspaceId, conversationId: peerMessage.peerConversationId }) : null
     // The received message already names its sender. The app's wake envelope
@@ -170,12 +229,14 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
     if (isCodevalancheStudioHarnessTurnEntry(entry)) {
       return withSteerReceipts(firstPiece ? <CodevalancheStudioHarnessTurnLine key={rowKey} body={entry.body} createdAt={entry.createdAt} /> : null)
     }
-    const relatedRun = resolveCodevalancheStudioConversationAssistantRun({
-      entry,
-      workspaceRuns: input.agentLoopHistory,
-      desktopRunHistory: input.desktopAgentRunHistory,
-    })
-    const attachmentWorkspaceId = input.selectedWorkspace?.id || input.conversation?.workspaceId || ""
+    const relatedRun = hasPreResolvedRuns
+      ? buildResolvedRunMetadata(options.rowWorkspaceRun ?? null, options.rowDesktopRun ?? null)
+      : resolveCodevalancheStudioConversationAssistantRun({
+          entry,
+          workspaceRuns: fallbackWorkspaceRuns,
+          desktopRunHistory: fallbackDesktopRunHistory,
+        })
+    const attachmentWorkspaceId = input.selectedWorkspace?.id || conversationWorkspaceId || ""
     const attachments = lastPiece ? buildChatMessageAttachments({
       attachments: entry.kind === "user" && relatedRun.workspaceRun?.attachments?.length
         ? relatedRun.workspaceRun.attachments
@@ -210,7 +271,7 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         ownerInputRunId={entry.kind === "user" ? entry.relatedId : undefined}
         body={peerMessage?.body ?? describeCodevalancheStudioProjectsContextBody(entry.body, entry.promptOrigin) ?? (turn.role === "assistant" ? localizeCodevalancheRunStatusBody(entry.body, studioTranslator) : entry.body)}
         projectsAttentionBlock={entry.projectsAttentionBlock}
-        projectsAttentionDiscovery={input.conversation?.projectsAttentionDiscovery}
+        projectsAttentionDiscovery={projectsAttentionDiscovery}
         originLabel={firstPiece ? peerMessage?.originLabel ?? transcriptOriginLabelByEntryId.get(entry.id) ?? describeCodevalancheStudioPromptOrigin(turn.role, entry.title, entry.promptOrigin) : null}
         originHref={firstPiece ? peerHref : null}
         fromAgent={firstPiece && peerReceived?.direction === "received" ? { conversationId: peerReceived.peerConversationId, title: peerReceived.peerTitle } : null}
@@ -234,9 +295,9 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
           runId: relatedRun.agentRun?.id ?? entry.relatedId,
           workspaceId: attachmentWorkspaceId,
           conversationId: input.conversationId,
-        }, input.desktopAgentRunHistory) : attachments}
+        }, attachmentDeliveryHistory) : attachments}
         createdAt={entry.createdAt}
-        workspaceId={input.selectedWorkspace?.id || input.conversation?.workspaceId || ""}
+        workspaceId={input.selectedWorkspace?.id || conversationWorkspaceId || ""}
       workspaceRoot={input.selectedWorkspace?.rootDir ?? null}
         onPreviewAttachment={openAttachmentPreview}
         copied={input.copiedChatMessageId === entry.id}
@@ -250,7 +311,7 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         changedFileDiffs={lastPiece ? changedFileEvidence.changedFileDiffs : []}
         reviewSnapshotId={changedFileEvidence.reviewSnapshotId}
         renderReviewEvidence={lastPiece && changedFileEvidence.changedPaths.length
-          ? reviewEvidenceFor(attachmentWorkspaceId, input.conversationId, input.conversation, entry) : undefined}
+          ? reviewEvidenceFor(attachmentWorkspaceId, input.conversationId, reviewReport, entry) : undefined}
         coordinationFileDiffs={lastPiece ? entry.coordinationFileDiffs : undefined}
         changedFilesCollapsed={isCodevalancheTranscriptChangedFilesFolded({ toggled: Boolean(input.collapsedChangedFilesByMessageId[entry.id]), beforeLatestTurn: options.beforeLatestTurn === true })}
         onToggleChangedFiles={input.onToggleChangedFiles}
@@ -270,12 +331,14 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
   const localEntry = segment && turn.localEntry ? { ...turn.localEntry, body: turn.body } : turn.localEntry
   if (!localEntry) return null
   if (projectCodevalancheStudioPeerWokenTurnPresentation(localEntry.role, localEntry.body)) return withSteerReceipts(null)
-  const relatedRun = resolveCodevalancheStudioLocalAssistantRun({
-    localEntry,
-    workspaceRuns: input.agentLoopHistory,
-    desktopRunHistory: input.desktopAgentRunHistory,
-  })
-  const attachmentWorkspaceId = input.selectedWorkspace?.id || input.conversation?.workspaceId || ""
+  const relatedRun = hasPreResolvedRuns
+    ? buildResolvedRunMetadata(options.rowWorkspaceRun ?? null, options.rowDesktopRun ?? null)
+    : resolveCodevalancheStudioLocalAssistantRun({
+        localEntry,
+        workspaceRuns: fallbackWorkspaceRuns,
+        desktopRunHistory: fallbackDesktopRunHistory,
+      })
+  const attachmentWorkspaceId = input.selectedWorkspace?.id || conversationWorkspaceId || ""
   return withSteerReceipts(
     <ChatMessage
       conversationId={input.conversationId}
@@ -312,10 +375,10 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
           runId: localEntry.runId,
           workspaceId: attachmentWorkspaceId,
           conversationId: input.conversationId,
-        }, input.desktopAgentRunHistory)
+        }, attachmentDeliveryHistory)
         : []}
       createdAt={localEntry.createdAt}
-      workspaceId={input.selectedWorkspace?.id || input.conversation?.workspaceId || ""}
+      workspaceId={input.selectedWorkspace?.id || conversationWorkspaceId || ""}
       workspaceRoot={input.selectedWorkspace?.rootDir ?? null}
       onPreviewAttachment={openAttachmentPreview}
       copied={input.copiedChatMessageId === localEntry.id}

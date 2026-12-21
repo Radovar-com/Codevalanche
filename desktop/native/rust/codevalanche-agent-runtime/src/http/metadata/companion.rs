@@ -157,6 +157,9 @@ pub fn project_message(message: &Value) -> Result<Value, &'static str> {
 /// An unavailable populated ledger must be an error, never an empty list.
 pub trait CompanionFacts: Send + Sync {
     fn enabled(&self, ctx: &crate::AgentContext) -> crate::AgentResult<bool>;
+    /// Explicit browser access is independent of the phone listener.
+    fn browser_enabled(&self, _ctx: &crate::AgentContext) -> bool { false }
+    fn browser_root(&self, _ctx: &crate::AgentContext, _root: &str) -> bool { false }
     fn conversations(
         &self,
         ctx: &crate::AgentContext,
@@ -193,14 +196,31 @@ impl CompanionService {
         ctx: &crate::AgentContext,
         lease: &dyn crate::http::RequestLease,
     ) -> super::service::MetadataResponse {
+        self.answer(ctx, lease, false)
+    }
+    pub fn handle_browser(
+        &self,
+        ctx: &crate::AgentContext,
+        lease: &dyn crate::http::RequestLease,
+    ) -> super::service::MetadataResponse {
+        self.answer(ctx, lease, true)
+    }
+    fn answer(
+        &self,
+        ctx: &crate::AgentContext,
+        lease: &dyn crate::http::RequestLease,
+        browser: bool,
+    ) -> super::service::MetadataResponse {
         use super::service::MetadataResponse;
         // The incumbent reads the flag before its session wrapper, and
         // `isCodevalanchePhoneCompanionEnabled` turns an unreadable flag
         // into off (`createCodevalancheFeatureDisabledBody()`).
-        if !matches!(self.facts.enabled(ctx), Ok(true)) {
+        let enabled = if browser { self.facts.browser_enabled(ctx) } else { matches!(self.facts.enabled(ctx), Ok(true)) };
+        if !enabled {
+            let feature = if browser { "webRemote" } else { "phoneCompanion" };
             return MetadataResponse::json(
                 403,
-                json!({"ok":false,"error":"feature_disabled","feature":"phoneCompanion"}),
+                json!({"ok":false,"error":"feature_disabled","feature":feature}),
             );
         }
         if lease.assert_current().is_err() {
@@ -209,7 +229,7 @@ impl CompanionService {
                 json!({"ok":false,"error":"codevalanche_agent_run_caller_required"}),
             );
         }
-        match self.catalog(ctx, lease) {
+        match self.catalog(ctx, lease, browser) {
             Ok(value) => MetadataResponse::json(200, value),
             Err(e) => MetadataResponse::json(
                 if e == "companion_catalog_metadata_too_large" {
@@ -225,10 +245,11 @@ impl CompanionService {
         &self,
         ctx: &crate::AgentContext,
         lease: &dyn crate::http::RequestLease,
+        browser: bool,
     ) -> Result<Value, String> {
         let mut workspaces =
             codevalanche_projects::registry::list(&ctx.projects).map_err(|e| e.message)?;
-        workspaces.retain(|w| w["rootDir"].as_str().is_some_and(|v| !v.trim().is_empty()));
+        workspaces.retain(|w| w["rootDir"].as_str().is_some_and(|v| !v.trim().is_empty() && (!browser || self.facts.browser_root(ctx, v))));
         workspaces.sort_by(|a, b| {
             b["updatedAt"]
                 .as_str()

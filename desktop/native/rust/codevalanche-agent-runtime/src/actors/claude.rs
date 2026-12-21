@@ -34,17 +34,36 @@ fn install_flow(collector: &mut Collector, started: Instant) -> Rc<RefCell<Strea
     collector.set_steer_pickup_handler(move |pickup| pickups.borrow_mut().on_steer_picked_up(&pickup));
     flow
 }
+pub(crate) fn is_result_pair(result: &Value, telemetry: &Value) -> bool {
+    result["type"] == "evidence"
+        && result["kind"] == "stream_json"
+        && result["content"]["type"] == "result"
+        && telemetry["type"] == "evidence"
+        && telemetry["kind"] == "artifact"
+        && telemetry["content"]["format"] == "codevalanche.claude_cli.run_telemetry.v1"
+}
+
 fn commit_events(
-    collector: &Collector,
+    snapshot: &Value,
     emitted: &mut usize,
-    resources: &ActorResources,
+    sink: &dyn ActorEventSink,
 ) -> Result<(), String> {
-    let snapshot = collector.snapshot();
-    if let Some(events) = snapshot["events"].as_array() {
-        for event in events.iter().skip(*emitted) {
-            resources.sink.commit(event.clone()).map_err(|e| e.code)?;
+    let Some(events) = snapshot["events"].as_array() else { return Ok(()) };
+    let mut pending = events.iter().skip(*emitted).peekable();
+    while let Some(event) = pending.next() {
+        // The collector already produced both records. Never wait for telemetry
+        // or batch across a control. The final drain skips the durable prefix.
+        if let Some(telemetry) = pending.next_if(|next| is_result_pair(event, next)) {
+            let end = *emitted + 2;
+            sink.commit_batch(vec![event.clone(), telemetry.clone()], &mut |n| *emitted += n)
+                .map_err(|e| e.code)?;
+            if *emitted != end {
+                return Err("claude_result_commit_incomplete".into());
+            }
+        } else {
+            sink.commit(event.clone()).map_err(|e| e.code)?;
+            *emitted += 1;
         }
-        *emitted = events.len();
     }
     Ok(())
 }
@@ -75,7 +94,7 @@ fn apply_flow_actions(
             StreamAction::ReplayAckMissing => collector.note_input_drained_after_missing_replay(),
             StreamAction::PickedUp(pickup) => {
                 collector.flush_held();
-                commit_events(collector, emitted, resources)?;
+                commit_events(&collector.snapshot(), emitted, resources.sink.as_ref())?;
                 resources
                     .sink
                     .commit(json!({"kind":"steer_picked_up","pickup":pickup}))
@@ -942,7 +961,7 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                                 // message a picked-up record from later frames.
                                 let turn = collector.active_turn_id();
                                 collector.flush_held();
-                                let delivered = commit_events(&collector, &mut emitted, &resources)
+                                let delivered = commit_events(&collector.snapshot(), &mut emitted, resources.sink.as_ref())
                                     .and_then(|()| {
                                         resources.sink.commit(json!({"kind":"steer_ack","source":"claude_cli","clientMessageId":message_id,"status":"accepted","accepted":true,"turnId":turn})).map_err(|e|e.code)
                                     });
@@ -1056,12 +1075,7 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                     inbox
                         .completed_answer
                         .store(snapshot["success"] == true, Ordering::Release);
-                    if let Some(events) = snapshot["events"].as_array() {
-                        for event in events.iter().skip(emitted) {
-                            resources.sink.commit(event.clone()).map_err(|e| e.code)?;
-                        }
-                        emitted = events.len();
-                    }
+                    commit_events(&snapshot, &mut emitted, resources.sink.as_ref())?;
                     if collector.has_fatal_projection() {
                         return Err("claude_projection_refused".into());
                     }
@@ -1208,12 +1222,7 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                     inbox.stop_requested() || inbox.retire_requested(),
                     &known_secrets,
                 )?;
-                if let Some(events) = snapshot["events"].as_array() {
-                    for event in events.iter().skip(emitted) {
-                        resources.sink.commit(event.clone()).map_err(|e| e.code)?;
-                    }
-                }
-                Ok(())
+                commit_events(&snapshot, &mut emitted, resources.sink.as_ref())
             })();
             // M0-8: a parked child that this app stopped (its account or access
             // went, its setup changed, or its loop or its close failed) keeps
@@ -1245,6 +1254,80 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
         super::claude_held::hold(&inbox, kept);
     });
     RunningActor { handle, completion }
+}
+
+#[cfg(test)]
+mod result_commit_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    struct Writer {
+        records: Mutex<Vec<Value>>,
+        prefix: usize,
+        fail: bool,
+    }
+
+    impl ActorEventSink for Writer {
+        fn commit(&self, event: Value) -> crate::AgentResult<()> {
+            self.records.lock().unwrap().push(event);
+            Ok(())
+        }
+        fn commit_batch(&self, events: Vec<Value>, durable: &mut dyn FnMut(usize)) -> crate::AgentResult<()> {
+            assert_eq!(events.len(), 2);
+            self.records.lock().unwrap().extend(events.into_iter().take(self.prefix));
+            durable(self.prefix);
+            if self.fail {
+                return Err("writer_failed".to_owned().into());
+            }
+            Ok(())
+        }
+        fn result(&self, _: ActorResult) -> crate::AgentResult<()> {
+            unreachable!()
+        }
+    }
+
+    fn pair() -> Value {
+        json!({"events":[
+            {"type":"evidence","kind":"stream_json","content":{"type":"result"}},
+            {"type":"evidence","kind":"artifact","content":{"format":"codevalanche.claude_cli.run_telemetry.v1"}}
+        ]})
+    }
+
+    #[test]
+    fn final_drain_skips_every_confirmed_record_even_on_a_failed_batch() {
+        let snapshot = pair();
+        for (prefix, fail) in [(0, true), (1, true), (2, true), (1, false)] {
+            let mut writer = Writer { records: Mutex::default(), prefix, fail };
+            let mut emitted = 0;
+            assert!(commit_events(&snapshot, &mut emitted, &writer).is_err());
+            assert_eq!(emitted, prefix);
+            writer.fail = false;
+            writer.prefix = 2;
+            commit_events(&snapshot, &mut emitted, &writer).unwrap();
+            assert_eq!(emitted, 2);
+            assert_eq!(*writer.records.lock().unwrap(), *snapshot["events"].as_array().unwrap());
+        }
+    }
+
+    #[test]
+    fn result_never_waits_for_missing_telemetry_or_groups_across_a_control() {
+        let snapshot = pair();
+        let result = &snapshot["events"][0];
+        let telemetry = &snapshot["events"][1];
+        let writer = Writer { records: Mutex::default(), prefix: 0, fail: true };
+        let mut emitted = 0;
+        commit_events(&json!({"events":[result]}), &mut emitted, &writer).unwrap();
+        assert_eq!(emitted, 1);
+        commit_events(&snapshot, &mut emitted, &writer).unwrap();
+        assert_eq!(emitted, 2);
+        let control = json!({"kind":"native_request"});
+        let split = json!({"events":[result, control, telemetry]});
+        commit_events(&split, &mut 0, &writer).unwrap();
+        assert_eq!(
+            json!(*writer.records.lock().unwrap()),
+            json!([result, telemetry, result, control, telemetry])
+        );
+    }
 }
 
 #[cfg(test)]

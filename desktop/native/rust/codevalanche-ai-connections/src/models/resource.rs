@@ -16,6 +16,7 @@ use std::{
 pub(super) struct Answer {
     pub models: Vec<Value>,
     pub metadata: Value,
+    pub settled: bool,
 }
 #[derive(Default)]
 struct Cell {
@@ -164,6 +165,7 @@ impl Resource {
         };
         let models = cell.known.clone().unwrap_or_default();
         Some(Answer {
+            settled: !cell.flight && cell.observed.is_some_and(|at| at <= ctx.now_ms),
             metadata: json!({"providerId":id,"state":state,"error":cell.error,"modelCount":models.len(),"probeOutcome":if state=="loading"{"pending"}else{cell.outcome},"probeDurationMs":cell.duration}),
             models,
         })

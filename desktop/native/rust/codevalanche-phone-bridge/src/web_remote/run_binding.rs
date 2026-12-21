@@ -115,7 +115,10 @@ pub async fn resolve(policy: &dyn PhonePolicy, body: &Value, upstream: &dyn Phon
     }
     let conversation = one(rows(catalog.get("conversations"))?.iter().filter(|row| row.get("id") == object.get("conversationId")).collect())?;
     let workspace_id = conversation.get("workspaceId").cloned().unwrap_or(Value::Null);
-    if !policy.workspace_id_valid(&workspace_id) {
+    if !policy.workspace_id_valid(&workspace_id)
+        || object.get("workspaceId").is_some_and(|id| id != &workspace_id)
+        || ["goal", "attachmentBatchId", "attachmentIds", "admissionKey"].iter().any(|key| object.contains_key(*key))
+    {
         return refuse();
     }
     let workspaces = rows(catalog.get("workspaces"))?;
@@ -187,6 +190,7 @@ pub async fn resolve(policy: &dyn PhonePolicy, body: &Value, upstream: &dyn Phon
     }
     // The PC's saved choice and effort replace whatever the browser sent.
     let mut allowed = validated.as_object().cloned().unwrap_or_default();
+    allowed.insert("workspaceId".into(), workspace_id);
     allowed.remove("modelChoice");
     allowed.remove("reasoningEffort");
     allowed.insert("modelChoice".into(), choice.clone());

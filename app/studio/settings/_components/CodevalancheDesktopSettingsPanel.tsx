@@ -21,6 +21,7 @@ import {
   isCodevalanchePhoneCompanionSettingsSection,
   rememberCodevalancheDesktopSettingsSection,
 } from "./codevalancheDesktopSettingsNavigation"
+import remoteDefaults from "@/lib/desktop/codevalancheFeatureFlagDefaults.json"
 import { useCodevalanchePhoneCompanionEnabled } from "@/app/studio/_components/useCodevalanchePhoneCompanionFeature"
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
@@ -219,11 +220,10 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   workspaceName: string | null
 }) {
   const settingsError = localizeCodevalancheDesktopSettingsFailure(input.error)
-  // The phone companion preview flag (lib/desktop/codevalancheFeatureFlags.ts):
-  // off, Connections does not exist here, and a request for it lands on General.
-  // Browser Settings never show a phone surface, so they never read the flag.
+  // Only the owner on the desktop can authorize another device.
   const browserSettings = isBrowserRemoteSettingsPolicy(input.sectionPolicy)
   const phoneCompanionEnabled = useCodevalanchePhoneCompanionEnabled({ read: !browserSettings })
+  const webRemoteEnabled = !browserSettings && remoteDefaults.webRemote === true
   const requestedSection = resolveCodevalancheSettingsSection(input.activeSection, input.sectionPolicy)
   const sectionScrollRef = useRef<HTMLElement>(null)
   // Every page starts at its top, wherever the last one was left.
@@ -232,7 +232,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   // its own. Every link that still asks for it (first-run guide, the composer's
   // "fix it", an empty model list, a saved address) opens "Your AIs" on it.
   const localModelsRequested = requestedSection === "localAi"
-  const activeSection = !phoneCompanionEnabled && isCodevalanchePhoneCompanionSettingsSection(requestedSection)
+  const activeSection = !phoneCompanionEnabled && !webRemoteEnabled && isCodevalanchePhoneCompanionSettingsSection(requestedSection)
     ? "general"
     : localModelsRequested ? "providers" : requestedSection
   // The canonical localization runtime is the only locale store. Descendant
@@ -319,7 +319,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   useEffect(() => {
     setPowerSurfaceAvailable(isCodevalancheDesktopPowerSurfaceAvailable())
   }, [])
-  const { navGroups, activeNavId, activeSectionLabel, normalizedSettingsSearchQuery, visibleSearchEntries } = buildCodevalancheDesktopSettingsNavigation({ ...input, activeSection, phoneCompanionEnabled }, settingsSearchQuery)
+  const { navGroups, activeNavId, activeSectionLabel, normalizedSettingsSearchQuery, visibleSearchEntries } = buildCodevalancheDesktopSettingsNavigation({ ...input, activeSection, phoneCompanionEnabled, webRemoteEnabled }, settingsSearchQuery)
 
   function handleSectionSelect(section: CodevalancheDesktopSettingsSection) {
     if (!isCodevalancheSettingsSectionAllowed(section, input.sectionPolicy)) return
@@ -542,11 +542,11 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                   ) : null}
                 </div>
               ) : null}
-              {activeSection === "connections" && phoneCompanionEnabled ? (
+              {activeSection === "connections" && (phoneCompanionEnabled || webRemoteEnabled) ? (
                 <div className={SETTINGS_PAGE_CLASS}>
                   <h2 className={SETTINGS_PAGE_TITLE_CLASS}>{settingsT("settings.connections.title")}</h2>
-                  <CodevalancheDesktopMobileBridgeSection />
-                  <CodevalancheDesktopWebRemoteSection />
+                  {phoneCompanionEnabled && <CodevalancheDesktopMobileBridgeSection />}
+                  {webRemoteEnabled && <CodevalancheDesktopWebRemoteSection />}
                 </div>
               ) : null}
               {activeSection === "limits" && isCodevalancheSettingsSectionAllowed("limits", input.sectionPolicy) ? (

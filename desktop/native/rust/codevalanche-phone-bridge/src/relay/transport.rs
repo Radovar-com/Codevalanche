@@ -4,11 +4,12 @@
 //! QR pair reply. No received packet can enroll a device; this channel never
 //! retries a send (the runtime owns reconnects).
 //!
-//! Key currentness is by identity: every key is an `Arc<RelayDescriptor>` and
+//! Key currentness is by identity: every key is an `Arc<Peer>` and
 //! is re-checked with `Arc::ptr_eq` after each await, so a replacement with the
 //! same device id cannot authorise old plaintext or inherit an old reply.
 
-use super::crypto::{self, is_hex64, is_id, Direction, KeyKind, Reassembler, RelayDescriptor};
+use super::crypto::{self, is_hex64, is_id, Direction, KeyKind, Reassembler};
+use super::peer::Peer;
 use super::owner::relay_url_ok;
 use super::stores::ReplayStore;
 use super::ws::{self, WsMessage};
@@ -30,7 +31,7 @@ const CONTROL_TIMEOUT: Duration = Duration::from_secs(8);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const PAIR_RECEIPT_TIMEOUT: Duration = Duration::from_secs(8);
 
-type Key = Arc<RelayDescriptor>;
+type Key = Arc<Peer>;
 
 pub struct TransportOptions {
     pub url: String,
@@ -462,18 +463,17 @@ impl Conn {
         }
     }
 
-    fn remembered(&self, d: &RelayDescriptor, direction: Direction) -> Result<u64, String> {
+    fn remembered(&self, d: &Peer, direction: Direction) -> Result<u64, String> {
         self.options.replay_store.load(&d.room_id, &d.device_id, d.epoch, direction).map_err(|_| "relay_replay_store_invalid".to_string())
     }
 
-    async fn enroll(self: &Arc<Self>, d: RelayDescriptor) -> Result<(), String> {
+    async fn enroll(self: &Arc<Self>, d: Peer) -> Result<(), String> {
         if d.room_id != self.options.room_id {
             return Err("relay_device_room".into());
         }
-        let credentials = crypto::derive_credentials(&d).map_err(|e| e.code().to_string())?;
         let mut packet = json!({
             "type": "device.register", "deviceId": d.device_id, "epoch": d.epoch, "keyKind": d.key_kind.as_str(),
-            "routeTokenHash": credentials.route_token_hash,
+            "routeTokenHash": d.route_token_hash,
         });
         if d.key_kind == KeyKind::Pair {
             packet["expiresAtMs"] = d.expires_at_ms.map(Value::from).unwrap_or(Value::Null);
@@ -564,7 +564,7 @@ impl Conn {
                     None => self.state.lock().unwrap().sequences.get(&d.device_id).copied(),
                 };
                 let Some(sequence) = sequence.filter(|s| *s >= 1) else { return Err("relay_sequence_missing".into()) };
-                let frame = crypto::seal(&d, sequence, SEND, request_id, &part).map_err(|e| e.code().to_string())?;
+                let frame = crypto::seal_peer(&d, sequence, SEND, request_id, &part).map_err(|e| e.code().to_string())?;
                 if !live() {
                     return Err("relay_device_revoked".into());
                 }
@@ -704,7 +704,7 @@ impl Conn {
             if !live() {
                 return Ok(());
             }
-            let receipt = crypto::open(&reply.key, &m).map_err(|e| e.code().to_string())?;
+            let receipt = crypto::open_peer(&reply.key, &m).map_err(|e| e.code().to_string())?;
             if !live() {
                 return Ok(());
             }
@@ -737,7 +737,7 @@ impl Conn {
                 None => return Err("relay_unknown_device".into()),
             }
         };
-        let plain = crypto::open(&d, &m).map_err(|e| e.code().to_string())?;
+        let plain = crypto::open_peer(&d, &m).map_err(|e| e.code().to_string())?;
         let current = || Self::current_key(&self.state.lock().unwrap(), &d);
         if !current() {
             return Ok(());
@@ -868,7 +868,7 @@ impl Conn {
                 let member = roster.iter().find(|p| p.device_id == issued_id && p.secret == issued_secret && p.key_kind == KeyKind::Device && p.room_id == d.room_id);
                 let key = s.keys.get(&issued_id).cloned();
                 match (member, key) {
-                    (Some(member), Some(key)) if key.epoch == member.epoch && key.secret == issued_secret => key,
+                    (Some(member), Some(key)) if Peer::companion(member).is_ok_and(|expected| expected == *key) => key,
                     _ => return Err("relay_device_revoked".to_string()),
                 }
             };

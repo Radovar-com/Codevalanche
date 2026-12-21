@@ -31,11 +31,12 @@ export async function mutateCodevalancheWebRemote(command: WebRemoteOwnerCommand
   if (!result.state) void refreshCodevalancheWebRemote()
   return result
 }
-/** One owner-status poll for the window. A public build subscribes to nothing. */
-export function useCodevalancheWebRemoteStatus(enabled: boolean): Snapshot {
+/** Settings reads on open. The approval dialog joins only while the host is enabled. */
+export function useCodevalancheWebRemoteStatus(enabled: boolean, source: "settings" | "approvals" = "settings"): Snapshot {
   const snapshot = useSyncExternalStore(subscribe, () => store.snapshot, () => initial)
+  const watch = enabled && (source === "settings" || snapshot.state?.enabled === true)
   useEffect(() => {
-    if (!enabled) return
+    if (!watch) return
     ++store.clients
     // Ș3: one read every 15 s while the window is in front (was every 5 s,
     // hidden or not); hidden, it waits and reads once on return. A second
@@ -45,6 +46,6 @@ export function useCodevalancheWebRemoteStatus(enabled: boolean): Snapshot {
     return () => {
       if (--store.clients === 0 && store.stopPolling) { store.stopPolling(); store.stopPolling = null }
     }
-  }, [enabled])
+  }, [watch])
   return enabled ? snapshot : initial
 }

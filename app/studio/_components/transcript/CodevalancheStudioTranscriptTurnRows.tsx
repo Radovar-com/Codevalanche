@@ -2,6 +2,9 @@
 
 import { memo, useInsertionEffect, useRef, useState } from "react"
 import { renderCodevalancheStudioConversationTurn } from "../codevalancheStudioChatTranscriptRow"
+import type { CodevalancheStudioChatPanelProps } from "../codevalancheStudioChatPanelProps"
+import type { CodevalancheWorkspaceAgentLoopRun } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
+import type { CodevalancheAgentStudioRunHistoryItem } from "@/lib/agent/codevalancheAgentStudioProjection.ts"
 import { codevalancheTranscriptTurnRenderKeys } from "./transcriptTurnRenderKey"
 import { markCodevalancheTranscriptTurnsAnsweredBelow } from "./transcriptTurnAnsweredBelow.ts"
 import { resolveCodevalancheStudioSteerContinuations } from "../containers/codevalancheStudioSteerContinuation.ts"
@@ -26,9 +29,21 @@ import {
 type RowOptions = Parameters<typeof renderCodevalancheStudioConversationTurn>[0]
 type Turn = RowOptions["turn"]
 type ForkMaps = Pick<RowOptions, "transcriptOriginLabelByEntryId" | "transcriptOriginPresentation">
-type Shared = Omit<RowOptions, "turn" | keyof ForkMaps>
+type PerRowRunProps = Pick<RowOptions, "rowWorkspaceRun" | "rowDesktopRun" | "rowAttachmentDeliveryRun">
+type DerivedSharedFields = Pick<RowOptions, "conversationWorkspaceId" | "projectsAttentionDiscovery" | "readConversationForReview">
+type Shared = Omit<RowOptions, "turn" | keyof ForkMaps | keyof PerRowRunProps>
+type ListOptions = Omit<Shared, "input" | keyof DerivedSharedFields> & {
+  input: RowOptions["input"] & Partial<Pick<CodevalancheStudioChatPanelProps, "conversation" | "agentLoopHistory" | "desktopAgentRunHistory">>
+}
 type Handler = (...args: unknown[]) => unknown
 const ADJACENT_DISPATCH_MS = 2 * 60_000
+
+function extractServerEntryRunId(entry: { id: string; relatedId: string | null }): string {
+  const relatedId = entry.relatedId?.trim() || ""
+  if (relatedId.startsWith("agent-loop:")) return relatedId.slice("agent-loop:".length)
+  if (relatedId) return relatedId
+  return entry.id.startsWith("agent-loop:") ? entry.id.slice("agent-loop:".length) : ""
+}
 
 type RowProps = {
   turn: Turn
@@ -42,11 +57,34 @@ type RowProps = {
   continuationTargetId: string | null
   /** §5b.2: a message of the person's stands below: the turn's changed files fold to one line. */
   beforeLatestTurn: boolean
+  rowWorkspaceRun: CodevalancheWorkspaceAgentLoopRun | null
+  rowDesktopRun: CodevalancheAgentStudioRunHistoryItem | null
+  rowAttachmentDeliveryRun: CodevalancheAgentStudioRunHistoryItem | null
 }
 
 const CodevalancheStudioTranscriptTurnRow = memo(
-  function CodevalancheStudioTranscriptTurnRow({ turn, shared, forkMaps, answeredBelow, continuationTargetId, beforeLatestTurn }: RowProps) {
-    return renderCodevalancheStudioConversationTurn({ ...shared, ...forkMaps, turn, answeredBelow, continuationTargetId, beforeLatestTurn })
+  function CodevalancheStudioTranscriptTurnRow({
+    turn,
+    shared,
+    forkMaps,
+    answeredBelow,
+    continuationTargetId,
+    beforeLatestTurn,
+    rowWorkspaceRun,
+    rowDesktopRun,
+    rowAttachmentDeliveryRun,
+  }: RowProps) {
+    return renderCodevalancheStudioConversationTurn({
+      ...shared,
+      ...forkMaps,
+      turn,
+      answeredBelow,
+      continuationTargetId,
+      beforeLatestTurn,
+      rowWorkspaceRun,
+      rowDesktopRun,
+      rowAttachmentDeliveryRun,
+    })
   },
   isSameCodevalancheTranscriptTurnRow,
 )
@@ -78,7 +116,7 @@ export function CodevalancheStudioTranscriptTurnRows({
   transcriptOriginPresentation,
   liveRunFolder = null,
   ...options
-}: Shared & ForkMaps & {
+}: ListOptions & ForkMaps & {
   turns: readonly Turn[]
   /** Maintainer, 5 Dec 2026: the live run's "Working in" line, drawn above its answer's first piece (`turnId`), where the run began. */
   liveRunFolder?: { readonly turnId: string; readonly id: string; readonly path: string } | null
@@ -88,6 +126,7 @@ export function CodevalancheStudioTranscriptTurnRows({
     latest.current = options
   })
   const [handlers] = useState(() => new Map<string, Handler>())
+  const [readConversationForReview] = useState(() => () => latest.current.input.conversation)
   const reused = useRef<Shared | null>(null)
   const panelFields: Record<string, unknown> = {}
   for (const field of CODEVALANCHE_TRANSCRIPT_ROW_PANEL_FIELDS) {
@@ -96,7 +135,14 @@ export function CodevalancheStudioTranscriptTurnRows({
       ? stableHandler(handlers, `input.${field}`, () => latest.current.input[field])
       : value
   }
-  const next: Record<string, unknown> = { ...options, input: panelFields }
+  const conversationWorkspaceId = options.input.conversation?.workspaceId ?? null
+  const next: Record<string, unknown> = {
+    ...options,
+    input: panelFields,
+    conversationWorkspaceId,
+    projectsAttentionDiscovery: options.input.conversation?.projectsAttentionDiscovery,
+    readConversationForReview,
+  }
   for (const [key, value] of Object.entries(options)) {
     if (typeof value === "function") next[key] = stableHandler(handlers, key, () => (latest.current as Record<string, unknown>)[key])
   }
@@ -106,6 +152,20 @@ export function CodevalancheStudioTranscriptTurnRows({
     : next as Shared
   reused.current = shared
   const forkMaps = { transcriptOriginLabelByEntryId, transcriptOriginPresentation }
+  const workspaceRunsById = new Map<string, CodevalancheWorkspaceAgentLoopRun>()
+  for (const run of options.input.agentLoopHistory ?? []) {
+    if (!workspaceRunsById.has(run.id)) workspaceRunsById.set(run.id, run)
+  }
+  const desktopRunsById = new Map<string, CodevalancheAgentStudioRunHistoryItem>()
+  const desktopRunsByScope = new Map<string, CodevalancheAgentStudioRunHistoryItem>()
+  const attachmentWorkspaceId = options.input.selectedWorkspace?.id || conversationWorkspaceId || ""
+  const activeConversationId = options.input.conversationId ?? ""
+  for (const run of options.input.desktopAgentRunHistory ?? []) {
+    if (!desktopRunsById.has(run.runId)) desktopRunsById.set(run.runId, run)
+    if (attachmentWorkspaceId && activeConversationId && run.workspaceId === attachmentWorkspaceId && run.conversationId === activeConversationId) {
+      if (!desktopRunsByScope.has(run.runId)) desktopRunsByScope.set(run.runId, run)
+    }
+  }
   // The "New" line (owner, 8 Nov 2026): above the first answer that arrived
   // since the person last looked, in the Coordinator chat and the side chat alike.
   // "While you were away" is one line under the Coordinator's header (§5b.7, the one surface since 5 Dec 2026).
@@ -168,6 +228,20 @@ export function CodevalancheStudioTranscriptTurnRows({
     if (liveRunFolder && turn.id === liveRunFolder.turnId) {
       rows.push(<CodevalancheRunFolderLine key={`run-folder-${liveRunFolder.id}`} path={liveRunFolder.path} />)
     }
+    const serverEntry = turn.serverEntry
+    const localEntry = turn.localEntry
+    const runId = serverEntry
+      ? extractServerEntryRunId(serverEntry)
+      : localEntry?.runId?.trim() || ""
+    const rowWorkspaceRun = runId ? workspaceRunsById.get(runId) ?? null : null
+    const rowDesktopRun = runId ? desktopRunsById.get(runId) ?? null : null
+    let rowAttachmentDeliveryRun: CodevalancheAgentStudioRunHistoryItem | null = null
+    if (serverEntry && serverEntry.kind === "user") {
+      const deliveryRunId = rowDesktopRun?.runId ?? rowWorkspaceRun?.id ?? serverEntry.relatedId ?? ""
+      if (deliveryRunId) rowAttachmentDeliveryRun = desktopRunsByScope.get(deliveryRunId) ?? null
+    } else if (!serverEntry && localEntry && localEntry.role === "user" && localEntry.runId) {
+      rowAttachmentDeliveryRun = desktopRunsByScope.get(localEntry.runId) ?? null
+    }
     rows.push(
       <CodevalancheStudioTranscriptTurnRow
         key={keys[index]}
@@ -179,6 +253,9 @@ export function CodevalancheStudioTranscriptTurnRows({
         answeredBelow={answeredBelow[index]!}
         continuationTargetId={continuations.get(turn.id) ?? null}
         beforeLatestTurn={beforeLatestTurn[index]!}
+        rowWorkspaceRun={rowWorkspaceRun}
+        rowDesktopRun={rowDesktopRun}
+        rowAttachmentDeliveryRun={rowAttachmentDeliveryRun}
       />,
     )
   }

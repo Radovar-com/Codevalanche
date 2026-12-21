@@ -123,7 +123,7 @@ async fn pc_saved_safe_modes_produce_an_exact_envelope() {
     for (harness, mode) in [("codex", ":read-only"), ("claude-code", "default"), ("gemini-cli", "default")] {
         let f = fixture(harness, json!(mode));
         let (result, upstream) = bind(&f, &f.body).await;
-        let expected = patch(&f.body, json!({"reasoningEffort":"medium","modelChoice":f.choice,"nativePermission":{"contractId":harness,"value":mode}}));
+        let expected = patch(&f.body, json!({"workspaceId":"workspace_a","reasoningEffort":"medium","modelChoice":f.choice,"nativePermission":{"contractId":harness,"value":mode}}));
         assert_eq!(result.ok(), Some(expected), "{harness}");
         assert_eq!(upstream.reads.lock().map(|r| r.clone()).unwrap_or_default(), PATHS);
     }
@@ -136,6 +136,10 @@ async fn browser_provided_model_account_reasoning_or_native_permission_cannot_ch
     forged["connectionId"] = json!("codex:forged");
     for extra in [
         json!({"nativePermission":null}),
+        json!({"workspaceId":"workspace_b"}),
+        json!({"admissionKey":"other_owner"}),
+        json!({"attachmentBatchId":"batch_other"}),
+        json!({"goal":{"id":"g"}}),
         json!({"nativePermission":{"contractId":"codex","value":":read-only"}}),
         json!({"reasoningEffort":"high"}),
         json!({"reasoningEffort":null}),
@@ -328,6 +332,7 @@ async fn the_run_start_uses_only_the_pc_owned_model_and_permission_binding() {
     }
     let writes = upstream.writes.lock().map(|w| w.clone()).unwrap_or_default();
     assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0].1["workspaceId"], "workspace_a");
     assert_eq!(writes[0].1["modelChoice"], f.choice);
     assert_eq!(writes[0].1["nativePermission"], json!({"contractId":"codex","value":":read-only"}));
     let entries = audit.0.lock().map(|e| e.clone()).unwrap_or_default();
@@ -416,4 +421,88 @@ async fn the_browser_catalog_read_answers_text_deltas_only_to_a_browser_that_ask
     assert_eq!(delta["textDelta"]["deltas"], json!([{"conversationId":"c1","messageId":"m1","partId":"body","offset":9,"text":" text arrives"}]));
     let reads = upstream.1.lock().map(|reads| reads.clone()).unwrap_or_default();
     assert!(reads.iter().all(|path| path == PATHS[0]), "the PC never sees the delta query: {reads:?}");
+}
+
+#[tokio::test]
+async fn browser_actions_keep_their_receipt_scope_through_the_real_dispatcher() -> Result<(), Box<dyn std::error::Error>> {
+    use crate::policy::dispatch::{self, Engine, EngineError, EngineRequest, EngineResponse, COMMAND_ID_HEADER, COMMAND_SCOPE_HEADER};
+
+    struct Host {
+        data: Fixture,
+        revoke_on_start: Mutex<Option<Signal>>,
+        calls: Mutex<Vec<EngineRequest>>,
+    }
+
+    impl Engine for Host {
+        fn call(&self, req: EngineRequest) -> dispatch::BoxFuture<'static, Result<EngineResponse, EngineError>> {
+            let response = match req.path.as_str() {
+                p if p == PATHS[0] => self.data.catalog.clone(),
+                p if p == PATHS[1] => self.data.models.clone(),
+                "/api/codevalanche-desktop/agent/runs" if req.method == "GET" => json!({"ok":true,"runs":[{"runId":"run_demo","workspaceId":"workspace_a","workspaceRoot":self.data.body["workspaceRoot"], "conversationId":"conversation_a","status":"running"}]}),
+                "/api/codevalanche-desktop/agent/runs" => {
+                    if let Ok(mut revoke) = self.revoke_on_start.lock() {
+                        if let Some(signal) = revoke.take() { signal.abort(); }
+                    }
+                    json!({"ok":true,"runId":"run_demo"})
+                },
+                _ => json!({"ok":true}),
+            };
+            self.calls.lock().unwrap_or_else(|e| e.into_inner()).push(req);
+            Box::pin(async move {
+                Ok(EngineResponse { status: 200, content_type: Some("application/json".into()), body: response.to_string().into(), command_replayed: false })
+            })
+        }
+    }
+
+    let base = tempfile::tempdir()?;
+    let profile = base.path().join("profile");
+    let project = base.path().join("external");
+    std::fs::create_dir_all(&profile)?;
+    std::fs::create_dir_all(&project)?;
+    let mut data = fixture("codex", json!(":read-only"));
+    data.body["workspaceRoot"] = json!(project);
+    data.catalog["workspaces"][0]["rootDir"] = json!(project);
+    data.catalog["conversations"][0]["lastRunId"] = json!("run_demo");
+    let host = Arc::new(Host { data, revoke_on_start: Mutex::new(None), calls: Mutex::new(Vec::new()) });
+    let (policy, dispatcher) = crate::compose::web_remote::web_remote_dispatch(profile, host.clone(), None, Arc::new(|_, _| {}));
+    let send = patch(&host.data.body, json!({"commandId":"cmd_action_917","scope":"desktop"}));
+    for (path, body) in [
+        ("/companion/runs", send),
+        ("/companion/runs/run_demo/cancel", json!({"commandId":"cmd_stop_742","scope":"desktop"})),
+    ] {
+        let route = route::resolve(policy.as_ref(), "POST", path, Some(&body))?;
+        let input = DispatchInput { route, session_id:"viewer_a".into(), key_fingerprint:"fp".into(), signal:Signal::new() };
+        let response = dispatcher.dispatch(input).await?;
+        assert!((200..300).contains(&response.status));
+        if let Some(done) = response.completion { done.await; }
+    }
+    {
+    let calls = host.calls.lock().map_err(|_| "test log unavailable")?;
+    let mut ids = Vec::new();
+    for req in calls.iter() {
+        if req.method == "GET" {
+            assert!(req.headers.is_empty());
+            continue;
+        }
+        let find = |name| req.headers.iter().find(|(k,_)| *k == name).map(|(_,v)|v.as_str());
+        assert_eq!(find(COMMAND_SCOPE_HEADER), Some("browser:viewer_a"));
+        ids.push(find(COMMAND_ID_HEADER).ok_or("missing id")?);
+        let payload = req.body.as_deref().unwrap_or_default();
+        assert!(!String::from_utf8_lossy(payload).contains("commandId"));
+    }
+    assert_eq!(ids, ["cmd_action_917", "cmd_action_917:input", "cmd_action_917:run", "cmd_stop_742"]);
+    }
+    let signal = Signal::new();
+    *host.revoke_on_start.lock().map_err(|_| "test grant unavailable")? = Some(signal.clone());
+    host.calls.lock().map_err(|_| "test log unavailable")?.clear();
+    let action = patch(&host.data.body, json!({"commandId":"cmd_action_998"}));
+    let route = route::resolve(policy.as_ref(), "POST", "/companion/runs", Some(&action))?;
+    let request = DispatchInput { route, session_id:"viewer_a".into(), key_fingerprint:"fp".into(), signal };
+    assert!(dispatcher.dispatch(request).await.is_err());
+    let calls = host.calls.lock().map_err(|_| "test log unavailable")?;
+    let writes: Vec<_> = calls.iter().filter(|req| req.method != "GET").map(|req|req.path.as_str()).collect();
+    assert_eq!(writes, ["/api/codevalanche-desktop/agent/runs"]);
+    let bad = patch(&host.data.body, json!({"commandId":"bad id"}));
+    assert!(route::resolve(policy.as_ref(), "POST", "/companion/runs", Some(&bad)).is_err());
+    Ok(())
 }

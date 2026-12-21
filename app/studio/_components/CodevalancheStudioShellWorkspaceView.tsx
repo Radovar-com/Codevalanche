@@ -13,12 +13,10 @@ import { translateCodevalancheStudio as studioT, type CodevalancheStudioDisplayM
 import { Banner } from "@/components/ui/banner"
 import { CodevalancheStudioDisplayMessageText } from "./CodevalancheStudioFailureText" // #191
 import { CODEVALANCHE_ARCHIVED_CONVERSATION_READ_ONLY_NOTICE_KEY } from "./codevalancheArchivedThreadsModel"
-import { isDraftWorkspaceConversationId } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { selectCodevalancheProjectIntakeBrief } from "./codevalancheStudioProjectIntakeBrief"
 import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData"
 import { useCodevalancheStudioPanePickerRows } from "./CodevalancheStudioPaneConversationPicker"
-import { buildStudioConversationResourceKey } from "./containers/studioConversationResource"
 import { buildStudioChatConversationKey } from "./containers/studioConversationChatState"
 import { updateStudioConversationTransientState, type StudioConversationTransientState } from "./containers/studioConversationProjectionState"
 import { CodevalancheSessionRecoveryPanel } from "./CodevalancheSessionRecoveryPanel"
@@ -97,7 +95,6 @@ type Props = {
   initialProjectScopedDraft: boolean
   router: ReturnType<typeof useRouter>
   selected: ConversationOwner["selected"]
-  serverSelected: CodevalancheStudioShellProps["selected"]
   selectedWorkspace: Workspace
   selectedPath: string | null
   filesPanelSelectedPath: string | null
@@ -114,16 +111,10 @@ type Props = {
   sidebarConversationTransientStates: Record<string, StudioConversationTransientState>
   visibleConversationTransientStates: Record<string, StudioConversationTransientState>
   setConversationTransientStates: Dispatch<SetStateAction<Record<string, StudioConversationTransientState>>>
-  conversationStoreRef: ConversationOwner["conversationStoreRef"]
-  setClientConversationSwitch: ConversationOwner["setClientConversationSwitch"]
-  setPendingConversationSlice: ConversationOwner["setPendingConversationSlice"]
-  conversationSubject: ConversationOwner["conversationSubject"]
-  conversationRevisions: ConversationOwner["conversationRevisions"]
   conversationHistoryLoad: ConversationOwner["conversationHistoryLoad"]
-  conversationRequestTicketRef: ConversationOwner["conversationRequestTicketRef"]
-  conversationRequestAbortRef: ConversationOwner["conversationRequestAbortRef"]
-  requestConversationSlice: ConversationOwner["requestConversationSlice"]
   setPendingConversationNavigation: ConversationOwner["setPendingConversationNavigation"]
+  openConversation: ConversationOwner["openConversation"]
+  hasRememberedConversation: ConversationOwner["hasRememberedConversation"]
   setPendingWorkspaceNavigation: Dispatch<SetStateAction<PendingWorkspaceNavigation>>
   desktopTitleBar: ReactNode
   conversationDetailBlendStyle: CSSProperties | undefined
@@ -194,12 +185,11 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
   const boardCoversChat = newBarEnabled && !!homeBoard
   const {
     composerDraftStorageSubject, workspaces, projectContext, initialProjectScopedDraft, router,
-    selected, serverSelected, selectedWorkspace, selectedPath, filesPanelSelectedPath,
+    selected, selectedWorkspace, selectedPath, filesPanelSelectedPath,
     selectedConversationId, conversationSummaries, selectedConversationArchived, selectedConversation, selectedConversationTitle,
     isDraftConversation, isOpeningConversation, isOpeningWorkspace, effectiveSelectedConversationId, activePendingWorkspaceNavigation,
-    sidebarConversationTransientStates, visibleConversationTransientStates, setConversationTransientStates, conversationStoreRef, setClientConversationSwitch,
-    setPendingConversationSlice, conversationSubject, conversationRevisions, conversationHistoryLoad, conversationRequestTicketRef,
-    conversationRequestAbortRef, requestConversationSlice, setPendingConversationNavigation, setPendingWorkspaceNavigation, desktopTitleBar,
+    sidebarConversationTransientStates, visibleConversationTransientStates, setConversationTransientStates,
+    conversationHistoryLoad, setPendingConversationNavigation, openConversation, hasRememberedConversation, setPendingWorkspaceNavigation, desktopTitleBar,
     conversationDetailBlendStyle, sidebarWidth, sidebarMinWidth, isResizingSidebar, isConversationSidebarCollapsed,
     placeCodevalancheIdentityInSidebar, sidebarPresence, browserTabsScope, navigationRail,
     panes, sideChatAttention, changedFileCount, composerHostRef,
@@ -246,28 +236,7 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
       void panes.close("worker")
       return true
     }
-    const summary = conversationSummaries.find(row => row.id === conversation.id)
-    if (!summary || summary.archived || isDraftWorkspaceConversationId(conversation.id)) return false
-    const fromConversationId = serverSelected?.selectedConversationId
-    if (!fromConversationId) return false
-    const revision = conversationRevisions.get(conversation.id) ?? "absent"
-    const key = buildStudioConversationResourceKey({ tenantId: conversationSubject.tenantId, userId: conversationSubject.userId,
-      workspaceId: selectedWorkspace.id, conversationId: conversation.id, revision })
-    window.history.pushState(null, "", buildStudioConversationHref(selectedWorkspace.id, conversation.id))
-    if (fromConversationId === conversation.id) {
-      setClientConversationSwitch(null); setPendingConversationSlice(null); setPendingConversationNavigation(null)
-      return true
-    }
-    setPendingConversationSlice(null)
-    setClientConversationSwitch({ workspaceId: selectedWorkspace.id, fromConversationId, conversationId: conversation.id, key })
-    if (conversationStoreRef.current!.entries.has(key)) {
-      conversationRequestTicketRef.current += 1
-      conversationRequestAbortRef.current?.abort()
-      setPendingConversationNavigation(null)
-    } else {
-      requestConversationSlice({ workspaceId: selectedWorkspace.id, conversationId: conversation.id, key, revision })
-    }
-    return true
+    return openConversation(conversation)
   }
   function openProjectWorker(target: Omit<CodevalancheProjectWorkerOpenRequest, "tenantId" | "userId">): boolean {
     if (!target.coordinatorConversationId || target.conversationId === target.coordinatorConversationId) return false
@@ -419,13 +388,7 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
               // A conversation already held at its current revision switches on
               // click without a wait, so it gets no "Opening conversation"
               // overlay either. One that has to be read does, until it lands.
-              if (conversationStoreRef.current!.entries.has(buildStudioConversationResourceKey({
-                tenantId: conversationSubject.tenantId,
-                userId: conversationSubject.userId,
-                workspaceId: selectedWorkspace.id,
-                conversationId: conversation.id,
-                revision: conversationRevisions.get(conversation.id) ?? "absent",
-              }))) return
+              if (hasRememberedConversation(conversation)) return
               setPendingConversationNavigation({
                 workspaceId: selectedWorkspace.id,
                 conversationId: conversation.id,

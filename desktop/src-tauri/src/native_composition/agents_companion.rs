@@ -28,6 +28,12 @@ impl CompanionFacts for ShellCompanion {
             &ctx.projects.profile_dir,
         ))
     }
+    fn browser_enabled(&self, ctx: &AgentContext) -> bool {
+        crate::feature_flags::web_remote_enabled_for(Some(&ctx.projects.profile_dir))
+    }
+    fn browser_root(&self, ctx: &AgentContext, root: &str) -> bool {
+        codevalanche_phone_bridge::compose::web_remote::browser_project_root(&ctx.projects.profile_dir, std::path::Path::new(root))
+    }
     fn conversations(&self, ctx: &AgentContext, workspace_id: &str) -> AgentResult<Vec<Value>> {
         visible(ctx, workspace_id)
     }

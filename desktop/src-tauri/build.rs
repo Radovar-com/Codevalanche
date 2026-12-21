@@ -38,41 +38,6 @@
 //
 // 62 DesktopHost commands (70 contract methods minus the 8 subscriptions),
 // 5 Computer Use settings commands, and 3 window controls = 70.
-/// Give the TEST binaries the ComCtl32 v6 activation context the shipped
-/// executable already has.
-///
-/// Tauri imports `TaskDialogIndirect` and `SetWindowSubclass`, which exist only
-/// in ComCtl32 version 6 — and Windows hands version 6 out only to a process
-/// whose manifest asks for it by assembly identity. `tauri-build` embeds that
-/// manifest into the application; a `cargo test` binary gets none, so the
-/// loader binds comctl32 5.82, cannot find those entry points, and kills the
-/// process with STATUS_ENTRYPOINT_NOT_FOUND (0xc0000139) before any test runs.
-///
-/// It surfaced the moment `tests/live_registration.rs` began building a real
-/// `App` from `generate_context!()` for the window-first capability census: the
-/// census reaches code the linker used to strip, the imports appear, and the
-/// whole test binary becomes unrunnable rather than failing — a red a reader
-/// mistakes for a broken test.
-///
-/// `rustc-link-arg-tests` applies to test targets and to nothing else, so this
-/// cannot reach the shipped binary, and what it declares is what the shipped
-/// binary already declares for itself.
-#[cfg(windows)]
-fn give_test_binaries_the_common_controls_manifest() {
-    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests-common-controls-v6.manifest");
-    println!("cargo:rerun-if-changed=tests-common-controls-v6.manifest");
-    println!("cargo:rustc-link-arg-tests=/MANIFEST:EMBED");
-    println!("cargo:rustc-link-arg-examples=/MANIFEST:EMBED");
-    println!("cargo:rustc-link-arg-examples=/MANIFESTINPUT:{}", manifest.display());
-    println!(
-        "cargo:rustc-link-arg-tests=/MANIFESTINPUT:{}",
-        manifest.display()
-    );
-}
-
-#[cfg(not(windows))]
-fn give_test_binaries_the_common_controls_manifest() {}
 
 /// CV-016 / CV-019 (security audit, 17 Oct 2026): compile the SHA-256 of the
 /// two packaged satellites the shell runs with authority over updates into the
@@ -198,7 +163,8 @@ fn main() {
         Ok("production") | Err(_) => {}
         Ok(other) => panic!("CODEVALANCHE_DESKTOP_INSTALL_IDENTITY must be production or rehearsal, not {other}"),
     }
-    give_test_binaries_the_common_controls_manifest();
+    // tauri-build 2.8+ embeds the Windows manifest in tests and examples too.
+    // A second /MANIFESTINPUT for Common Controls v6 causes CVT1100.
     stamp_satellite_pins();
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[

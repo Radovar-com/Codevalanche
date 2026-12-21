@@ -157,6 +157,12 @@ impl RunSink {
         events: Vec<Value>,
         durable: &mut dyn FnMut(usize),
     ) -> AgentResult<()> {
+        let events = match events.as_slice() {
+            [result, telemetry] if crate::actors::claude::is_result_pair(result, telemetry) => {
+                vec![Self::collector_evidence(result), Self::collector_evidence(telemetry)]
+            }
+            _ => events,
+        };
         let mut plain = Vec::new();
         for event in events {
             if self.plain_stream_event(&event) {

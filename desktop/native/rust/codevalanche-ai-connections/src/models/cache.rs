@@ -74,8 +74,10 @@ impl Cache {
         ctx: &Context,
         request: &Request,
         presentation: bool,
-        driver: Option<&str>,
+        selection: Option<super::Selection<'_>>,
     ) -> Result<Answer, Response> {
+        let driver = selection.map(|s| s.driver);
+        let mut local = selection.filter(|s| s.local_claude.is_some());
         if !ctx.secret_authority_current() {
             return service.compute(ctx, request).map(|payload| Answer {
                 payload: Arc::new(payload),
@@ -142,6 +144,15 @@ impl Cache {
                 }
             }
             if cell.flight {
+                if let Some(selected) = local.take() {
+                    // The owner retains its ticket. A miss rejoins the ordinary
+                    // path, rechecking the cell in case the owner just finished.
+                    drop(cells);
+                    if let Some(payload) = service.local_claude_selection(ctx, selected, epoch, &key) {
+                        return Ok(Answer { payload: Arc::new(payload), presentation: None });
+                    }
+                    continue;
+                }
                 let _guard = self.settled.wait(cells).unwrap_or_else(|e| e.into_inner());
                 continue;
             }

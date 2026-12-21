@@ -52,7 +52,7 @@ const options = {
     { id: 'message-agent', role: 'assistant', body: '<img src="https://evil.invalid/x" onerror="window.__executed=true"><script>window.__executed=true</script> **literal agent text**', createdAt: '2026-10-22T12:01:00Z' },
   ] }],
 }
-async function mount(t: TestContext, settings: { status?: string; signedIn?: boolean; mfa?: 'totp' | 'phone'; setup?: boolean; failSend?: boolean; pairError?: string; textDelta?: boolean } = {}, stylesheet = actualSharedCss) {
+async function mount(t: TestContext, settings: { status?: string; signedIn?: boolean; mfa?: 'totp' | 'phone'; setup?: boolean; failSend?: boolean; pairError?: string; textDelta?: boolean; twoProjects?: boolean; active?: "mine" | "other" } = {}, stylesheet = actualSharedCss) {
   assert.equal(existsSync(new URL('../web-remote/ui/WebRemoteApp.tsx', import.meta.url)), true, 'browser UI implementation is missing')
   const script = await buildCodevalancheChromiumBundle({ stubsBySpec:{
     'next/navigation':"module.exports=require('@/lib/browser-remote/browserRemoteNextNavigation');",
@@ -62,9 +62,14 @@ async function mount(t: TestContext, settings: { status?: string; signedIn?: boo
     import React from 'react'; import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom';
     import {WebRemoteApp} from '@/web-remote/ui/WebRemoteApp';
     const settings=${JSON.stringify(settings)}, data=${JSON.stringify(options)}, listeners=new Set();
-    const fixture=window.__remoteFixture={requests:[],events:[],activity:0};
+    if (settings.twoProjects) {
+      data.workspaces.push({ id:'workspace-two', name:'Desktop', rootDir:'C:/work/desktop' });
+      data.conversations.push({ ...data.conversations[0], id:'conversation-two', workspaceId:'workspace-two', title:'Review desktop', messages:[] });
+    }
+    if (settings.active) data.conversations[0].lastRunId='run_1';
+    const fixture=window.__remoteFixture={data,requests:[],events:[],activity:0};
     const auth={state:{status:settings.signedIn===false?'signed-out':'ready'},async signIn(email,password){fixture.events.push({kind:'sign-in',email,passwordReceived:!!password});this.state=settings.mfa?{status:'mfa',factorType:settings.mfa}:{status:'ready'};},async verifyMfa(code){fixture.events.push({kind:'verify',codeReceived:!!code});this.state={status:'ready'};},async beginGoogleRedirect(){return 'https://account.invalid/auth/v1/authorize?provider=google&code_challenge=fixture'},async signOut(){fixture.events.push({kind:'account-sign-out'});this.state={status:'signed-out'};}};
-    const client={state:{status:settings.status||'connected'},subscribe(callback){listeners.add(callback);return()=>listeners.delete(callback)},async pair(code){fixture.events.push({kind:'pair',code});if(settings.pairError)throw Error(settings.pairError);fixture.setStatus('matching','482917')},async confirmPairing(){fixture.events.push({kind:'confirm'});fixture.setStatus('waiting','482917')},async cancelPairing(){fixture.events.push({kind:'cancel'});fixture.setStatus('unpaired')},async reconnect(){fixture.events.push({kind:'retry'});fixture.setStatus('connected')},async activity(){fixture.activity++},async logout(){fixture.events.push({kind:'client-sign-out'});fixture.setStatus('unpaired')},async request(input){fixture.requests.push({method:input.method,path:input.path,body:input.body});if(input.method==='POST'&&settings.failSend)throw Error('private-transport-error');return {status:200,body:input.method==='GET'?(settings.textDelta?fixture.delta(input.path):data):{ok:true,runId:'run-one'}}},dispose(){}};
+    const client={state:{status:settings.status||'connected'},subscribe(callback){listeners.add(callback);return()=>listeners.delete(callback)},async pair(code){fixture.events.push({kind:'pair',code});if(settings.pairError)throw Error(settings.pairError);fixture.setStatus('matching','482917')},async confirmPairing(){fixture.events.push({kind:'confirm'});fixture.setStatus('waiting','482917')},async cancelPairing(){fixture.events.push({kind:'cancel'});fixture.setStatus('unpaired')},async reconnect(){fixture.events.push({kind:'retry'});fixture.setStatus('connected')},async activity(){fixture.activity++},async logout(){fixture.events.push({kind:'client-sign-out'});fixture.setStatus('unpaired')},async request(input){fixture.requests.push({method:input.method,path:input.path,body:input.body});if(input.path==='/mirror/runs'&&fixture.runsUnavailable)return {status:503,body:{ok:false}};if(input.path==='/mirror/runs')return {status:200,body:{ok:true,runs:fixture.ended?[]:[{runId:'run_1',conversationId:settings.active==='mine'?'conversation-one':'other',workspaceId:'workspace-one',status:'running'}]}};if(input.method==='POST'&&settings.failSend)throw Error('private-transport-error');return {status:200,body:input.method==='GET'?(settings.textDelta?fixture.delta(input.path):data):{ok:true,runId:'run-one'}}},dispose(){}};
     const held=data.conversations[0].messages[1].body, fp=n=>n.toString(16).padStart(64,'0'); let served=0, appended='';
     fixture.delta=path=>{const base=new URL(path,'https://x.invalid').searchParams.get('base');++served;
       if(base===fp(served-1)){const text=' chunk'+served, offset=held.length+appended.length;appended+=text;return {ok:true,textDelta:{v:1,base,fingerprint:fp(served),deltas:[{conversationId:'conversation-one',messageId:'message-agent',partId:'body',offset,text}]}}}
@@ -94,8 +99,11 @@ test('missing public config explains setup and exposes no unavailable sign-in or
   await page.clock.runFor(500)
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl')
   assert.equal(await page.locator('html').getAttribute('lang'), 'ar')
-  const darkMode = page.getByRole('radiogroup', { name: CODEVALANCHE_SETTINGS_MESSAGES_AR['settings.appearance.rows.mode.label'], exact: true })
-    .getByRole('radio', { name: CODEVALANCHE_SETTINGS_MESSAGES_AR['settings.appearance.modes.dark.label'], exact: true })
+  const modeName = CODEVALANCHE_SETTINGS_MESSAGES_AR['settings.appearance.rows.mode.label']
+  const darkName = CODEVALANCHE_SETTINGS_MESSAGES_AR['settings.appearance.modes.dark.label']
+  assert.ok(typeof modeName === 'string' && typeof darkName === 'string')
+  const darkMode = page.getByRole('radiogroup', { name: modeName, exact: true })
+    .getByRole('radio', { name: darkName, exact: true })
   await darkMode.click()
   assert.equal(await darkMode.getAttribute('aria-checked'), 'true')
   assert.equal(await page.locator('html').evaluate(element => element.classList.contains('dark')), true)
@@ -190,6 +198,36 @@ test('connected Web remote colors follow the shared palette roles', async t => {
   })
 })
 
+test('long browser conversations follow the newest reply unless the reader scrolls up', async t => {
+  const { page, errors } = await mount(t, { twoProjects: true })
+  await page.setViewportSize({ width: 1280, height: 660 })
+  const select = (name: string) => page.locator('[data-codevalanche-sidebar-row="conversation-' + name + '"]').click()
+  async function extend(lines: number) {
+    await page.evaluate(count => {
+      const fixture = (window as any).__remoteFixture
+      fixture.data.conversations[0].messages[1].body += '\nLong reply line'.repeat(count)
+    }, lines)
+    await page.clock.runFor(5300)
+  }
+  await extend(80)
+  await select('one')
+  const transcript = page.locator('section .overflow-auto').filter({ hasText: 'Long reply line' }).last()
+  const gap = () => transcript.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)
+  assert.ok(await gap() <= 2, 'opening a long thread should show the latest response')
+  const height = await transcript.evaluate(element => element.scrollHeight)
+  await extend(40)
+  await page.waitForFunction(initial => (document.querySelector('section div.overflow-auto')?.scrollHeight ?? 0) > initial, height, { polling: 50, timeout: 3000 })
+  await page.clock.runFor(100)
+  assert.ok(await gap() <= 2, 'a growing response should stay visible')
+  await transcript.evaluate(element => { element.scrollTop = 155; element.dispatchEvent(new Event('scroll')) })
+  await extend(35)
+  assert.equal(await transcript.evaluate(element => element.scrollTop), 155, 'do not move a reader who scrolled back')
+  await select('two')
+  await select('one')
+  assert.ok(await gap() <= 2, 'switching back opens at the latest reply')
+  assert.deepEqual(errors, [])
+})
+
 test('a streaming answer reaches the page as appended text deltas read every five seconds', async t => {
   const { page, errors } = await mount(t, { textDelta: true })
   await page.locator('[data-codevalanche-sidebar-row="conversation-one"]').click()
@@ -213,17 +251,44 @@ test('five-second observation does not renew idle time; offline retry is an expl
   assert.ok(after.reads > initial.reads)
   assert.equal(after.activity, initial.activity)
   await page.evaluate(() => (window as any).__remoteFixture.setStatus('offline'))
-  await page.getByText('Your PC is offline', { exact: true }).waitFor()
+  await page.getByText('Connection to your PC lost', { exact: true }).waitFor()
   assert.equal((await page.getByRole('dialog').innerText()).includes('No message has been sent'), false)
   await page.getByRole('button', { name: 'Check again', exact: true }).click()
   await page.locator('[data-codevalanche-sidebar-row="conversation-one"]').waitFor()
   assert.equal(await page.evaluate(() => (window as any).__remoteFixture.events.some((event: any) => event.kind === 'retry')), true)
   await page.evaluate(() => (window as any).__remoteFixture.setStatus('offline'))
-  await page.getByText('Your PC is offline', { exact: true }).waitFor()
+  await page.getByText('Connection to your PC lost', { exact: true }).waitFor()
   assert.equal(await page.getByRole('button', { name: 'Pair a browser', exact: true }).count(), 1)
   await page.getByRole('button', { name: 'Pair a browser', exact: true }).click()
   await page.getByLabel('Pairing code', { exact: true }).waitFor()
   assert.equal(await page.evaluate(() => (window as any).__remoteFixture.events.some((event: any) => event.kind === 'cancel')), true)
+})
+
+test('a lost connection offers recovery without claiming the PC is off or access was revoked', async t => {
+  const { page } = await mount(t, { status: 'offline' })
+  const title = await page.getByRole('dialog').getByRole('heading').innerText()
+  assert.equal(title, 'Connection to your PC lost')
+  assert.equal(await page.getByText('Check that Codevalanche is open on your PC. If access was removed, pair this browser again.', { exact: true }).count(), 1)
+  await page.evaluate(() => (window as any).__remoteFixture.setStatus('revoked'))
+  await page.getByText('Browser access has ended. Pair again and approve the new request on your PC.', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Check again', exact: true }).count(), 0)
+  await page.getByLabel('Pairing code', { exact: true }).waitFor()
+})
+
+test('revocation during a history refresh does not suggest retrying an unavailable service', async t => {
+  const { page } = await mount(t, { textDelta: true })
+  await page.locator('[data-codevalanche-sidebar-row="conversation-one"]').waitFor()
+  await page.evaluate(() => {
+    const fixture = (window as any).__remoteFixture
+    fixture.delta = () => {
+      fixture.setStatus('revoked')
+      throw Error('web_remote_access_ended')
+    }
+  })
+  await page.clock.runFor(5_100)
+  await page.getByText('Browser access has ended. Pair again and approve the new request on your PC.', { exact: true }).waitFor()
+  assert.equal(await page.getByText('Web remote is unavailable. Try again later.', { exact: true }).count(), 0)
+  assert.equal(await page.locator('[data-codevalanche-sidebar-row="conversation-one"]').count(), 0)
 })
 
 test('pairing errors distinguish a wrong code, expiry and rate limits while keeping unknown provider details private', async t => {
@@ -246,7 +311,7 @@ test('an uncertain reply is never retried automatically and requires checking th
   await page.clock.runFor(10_100)
   assert.equal(await page.evaluate(() => (window as any).__remoteFixture.requests.filter((request: any) => request.method === 'POST').length), 1)
   await page.evaluate(() => (window as any).__remoteFixture.setStatus('offline'))
-  await page.getByText('Your PC is offline', { exact: true }).waitFor()
+  await page.getByText('Connection to your PC lost', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Check again', exact: true }).click()
   await page.getByRole('button', { name: 'Check again', exact: true }).waitFor()
   assert.equal(await page.getByText('The PC has not confirmed this message. Check the conversation before sending it again.', { exact: true }).count(), 1)
@@ -280,4 +345,160 @@ test('the OAuth callback is captured once and scrubbed synchronously before any 
   const callback = takeWebRemoteOAuthCallback({ href: original, pathname: '/oauth/callback', search: '?state=fixture-state&code=fixture-code', hash: '' }, { replaceState: (...args: unknown[]) => changes.push(args) })
   assert.equal(callback, original)
   assert.deepEqual(changes, [[null, '', '/']])
+})
+
+
+test('only the exact live turn can be stopped and an accepted request does not claim it has stopped', async t => {
+  const { page } = await mount(t, { active: 'mine' })
+  await page.getByRole('heading', { name: 'Website', exact: true }).waitFor()
+  await page.locator('[data-codevalanche-sidebar-row="conversation-one"]').click()
+  const stop = page.getByRole('button', { name: 'Stop', exact: true })
+  await stop.click()
+  await page.getByText('Stop requested. Waiting for the PC to confirm.', { exact: true }).waitFor()
+  assert.equal(await stop.count(), 0)
+  const writes = await page.evaluate(() => (window as any).__remoteFixture.requests.filter((r: any) => r.method === 'POST'))
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0].path, '/companion/runs/run_1/cancel')
+  assert.match(writes[0].body.commandId, /^cmd_[a-f0-9]{32}$/)
+  assert.equal(writes[0].body.autoCancelIfSafe, false)
+  await page.evaluate(() => { (window as any).__remoteFixture.ended = true })
+  await page.clock.runFor(5_100)
+  await page.getByLabel('Describe project changes', { exact: true }).waitFor()
+  assert.equal(await page.evaluate(() => (window as any).__remoteFixture.requests.filter((r: any) => r.method === 'POST').length), 1)
+})
+
+for (const lost of [true, false]) {
+  test(`reconnecting preserves a ${lost ? 'lost' : 'confirmed'} Stop reply for the same turn only`, async t => {
+    const { page } = await mount(t, { active: 'mine', failSend: lost })
+    const row = page.locator('[data-codevalanche-sidebar-row="conversation-one"]')
+    const stop = page.getByRole('button', { name: 'Stop', exact: true })
+    const notice = page.getByText(lost ? 'Task status is unconfirmed.' : 'Stop requested. Waiting for the PC to confirm.', { exact: true })
+    const commands = () => page.evaluate(() => (window as any).__remoteFixture.requests
+      .filter((r: any) => r.method === 'POST').map((r: any) => r.body.commandId))
+    await row.click()
+    await stop.click()
+    await notice.waitFor()
+    await page.evaluate(() => (window as any).__remoteFixture.setStatus('offline'))
+    await page.getByText('Connection to your PC lost', { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Check again', exact: true }).click()
+    await row.waitFor()
+    await page.clock.runFor(5_100)
+    const [original] = await commands()
+    assert.match(original, /^cmd_[a-f0-9]{32}$/)
+    assert.deepEqual(await commands(), [original], 'a reconnect must never cancel again')
+    if (lost) {
+      await stop.click()
+      assert.deepEqual(await commands(), [original, original], 'a retry still names the original Stop')
+    } else {
+      assert.equal(await stop.count(), 0, 'an accepted Stop must wait for the PC')
+    }
+    await notice.waitFor()
+    await page.evaluate(() => (window as any).__remoteFixture.setStatus('revoked'))
+    await row.waitFor({ state: 'hidden' })
+    await page.evaluate(() => (window as any).__remoteFixture.setStatus('connected'))
+    await row.click()
+    await stop.click()
+    await notice.waitFor()
+    assert.notEqual((await commands()).at(-1), original, 'a new pairing must never inherit the old command')
+  })
+}
+
+test('a pending Stop cannot be retried after reconnect until the PC confirms the exact task is still running', async t => {
+  const { page } = await mount(t, { active: 'mine', failSend: true })
+  const stop = page.getByRole('button', { name: 'Stop', exact: true })
+  const unknown = page.getByText('Task status is unconfirmed.', { exact: true })
+  await page.locator('[data-codevalanche-sidebar-row="conversation-one"]').click()
+  await stop.click()
+  await unknown.waitFor()
+  await page.evaluate(() => {
+    const fixture = (window as any).__remoteFixture
+    fixture.runsUnavailable = true
+    fixture.setStatus('offline')
+  })
+  await page.getByText('Connection to your PC lost', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Check again', exact: true }).click()
+  await unknown.waitFor()
+  assert.equal(await stop.count(), 0, 'a stale task does not authorize a retry')
+  await page.evaluate(() => (window as any).__remoteFixture.runsUnavailable = false)
+  await page.clock.runFor(5_100)
+  await stop.waitFor()
+  assert.equal(await page.evaluate(() => (window as any).__remoteFixture.requests.filter((r: any) => r.method === 'POST').length), 1)
+})
+
+test('the same run id reported for another conversation never offers Stop here', async t => {
+  const { page } = await mount(t, { active: 'other' })
+  await page.locator('[data-codevalanche-sidebar-row="conversation-one"]').click()
+  await page.clock.runFor(500)
+  assert.equal(await page.getByRole('button', { name: 'Stop', exact: true }).count(), 0)
+  assert.ok(await page.evaluate(() => (window as any).__remoteFixture.requests.some((r: any) => r.path === '/mirror/runs')))
+})
+
+test('browser-only builds can display and reject the matching request without a phone listener', async t => {
+  const script = await buildCodevalancheChromiumBundle({
+    stubsByModule: {
+      'lib/desktop/codevalancheFeatureFlagDefaults': 'module.exports = {phoneCompanion:false,webRemote:true}',
+      'app/studio/_components/useCodevalanchePhoneCompanionFeature': 'exports.useCodevalanchePhoneCompanionEnabled=()=>false',
+      'lib/localization/codevalancheLocalizationRuntime': 'exports.useCodevalancheLocalization=()=>({translator:{t:key=>key}})',
+      'app/studio/_components/codevalancheWebRemoteOwnerClient': `
+        window.ownerCommands=[]
+        let pending=false
+        exports.requestCodevalancheWebRemote=async command=>{
+          window.ownerCommands.push(command?.action||"read")
+          if(command) pending=command.action==="enable"
+          const enabled=pending
+          return {ok:true,state:{enabled,available:true,browsers:[],pending:enabled?[{requestId:"req_12",code:"012345",browser:"Safari",os:"macOS",expiresAt:Date.now()+60000}]:[],relay:enabled?"connected":"off"}}
+        }
+      `,
+    },
+    entry: `
+      import React from 'react'
+      import {createRoot} from 'react-dom/client'
+      import {CodevalancheWebRemoteApprovals} from '@/app/studio/_components/CodevalancheWebRemoteApprovals'
+      import {mutateCodevalancheWebRemote} from '@/app/studio/_components/useCodevalancheWebRemoteStatus'
+      const node=document.createElement('main')
+      document.body.appendChild(node)
+      createRoot(node).render(<><CodevalancheWebRemoteApprovals/><button onClick={()=>mutateCodevalancheWebRemote({action:'enable'})}>Pair</button></>)
+      window.__ready=true
+    `,
+  })
+  const { page, errors } = await openCodevalancheChromiumBundle(t, script, { fakeClock: true })
+  const actions = () => page.evaluate(() => (window as unknown as { ownerCommands:string[] }).ownerCommands)
+  await page.getByText('Pair', { exact:true }).waitFor()
+  await page.clock.runFor(31_000)
+  assert.deepEqual(await actions(), [], 'no routine reads before Enable')
+  await page.getByText('Pair', { exact:true }).click()
+  await page.getByText('Safari · macOS', { exact:true }).waitFor({ timeout: 3000 })
+  await page.getByText('webRemote.deny', { exact:true }).filter({ visible:true }).first().click()
+  await page.getByText('Safari · macOS', { exact:true }).waitFor({ state:'detached', timeout: 3000 })
+  assert.equal((await actions()).filter(a=>a==='deny').length,1)
+  assert.ok(!(await actions()).includes('approve'))
+  assert.deepEqual(errors, [])
+})
+
+test('browser drafts follow their project during navigation and leave no text for the next pairing', async t => {
+  const { page, errors } = await mount(t, { twoProjects: true })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.clock.runFor(500)
+  const select = (name: string) => page.locator('[data-codevalanche-sidebar-row="conversation-' + name + '"]').click()
+  const draft = page.getByLabel('Describe project changes', { exact: true })
+  await select('one')
+  await draft.fill('Private draft A')
+  await select('two')
+  assert.equal(await draft.inputValue(), '')
+  await draft.fill('Private draft B')
+  await select('one')
+  assert.equal(await draft.inputValue(), 'Private draft A')
+  await page.getByRole('button', { name: 'Send message', exact: true }).click()
+  await select('two')
+  assert.equal(await draft.inputValue(), 'Private draft B')
+  await select('one')
+  assert.equal(await draft.inputValue(), '')
+  await page.evaluate(() => (window as any).__remoteFixture.setStatus('revoked'))
+  await page.locator('[data-codevalanche-sidebar-row="conversation-one"]').waitFor({ state: 'detached' })
+  await page.evaluate(() => (window as any).__remoteFixture.setStatus('connected'))
+  await select('two')
+  assert.equal(await draft.inputValue(), '')
+  const sent = await page.evaluate(() => (window as any).__remoteFixture.requests.filter((r: any) => r.method === 'POST').map((r: any) => [r.body.conversationId, r.body.prompt]))
+  assert.deepEqual(sent, [['conversation-one', 'Private draft A']])
+  assert.deepEqual(errors, [])
 })

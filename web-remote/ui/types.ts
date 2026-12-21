@@ -21,5 +21,5 @@ export interface WebRemoteRuntime {
   };
 }
 export type RemoteMessage = { id: string; role: 'user' | 'assistant'; body: string }
-export type RemoteConversation = { id: string; workspaceId: string; title: string; modelId: string | null; permissionMode: string | null; reasoningEffort?: string; updatedAt?: string; messages: RemoteMessage[] }
+export type RemoteConversation = { id: string; workspaceId: string; title: string; modelId: string | null; permissionMode: string | null; reasoningEffort?: string; updatedAt?: string; lastRunId?: string; messages: RemoteMessage[] }
 export type RemoteOptions = { workspaces: { id: string; rootDir: string; name: string }[]; conversations: RemoteConversation[]; defaultModelId: string | null }

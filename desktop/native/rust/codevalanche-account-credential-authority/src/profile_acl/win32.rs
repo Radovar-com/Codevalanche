@@ -22,8 +22,9 @@ use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Security::Authorization::{
-    ConvertSecurityDescriptorToStringSecurityDescriptorW,
-    ConvertStringSecurityDescriptorToSecurityDescriptorW, GetSecurityInfo, SetSecurityInfo,
+    ConvertSecurityDescriptorToStringSecurityDescriptorW, ConvertSidToStringSidW,
+    ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW, GetSecurityInfo,
+    SetSecurityInfo,
     SDDL_REVISION_1, SE_FILE_OBJECT,
 };
 use windows_sys::Win32::Security::{
@@ -187,7 +188,33 @@ fn read_dacl_of(path: &Path, kind: Kind) -> Result<Descriptor, AclError> {
         if !sddl.starts_with("D:") {
             return Err(AclError::ReadFailed);
         }
-        Ok(Descriptor { dacl: sddl })
+        Ok(Descriptor::from_system(sddl))
+    }
+}
+
+/// The literal `S-1-…` spelling of a SID written as text, alias or not.
+pub fn literal_sid(text: &str) -> Option<String> {
+    let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    // SAFETY: `wide` is NUL-terminated and outlives both calls; the SID and the
+    // string the API allocates are released with `LocalFree` before returning.
+    unsafe {
+        let mut sid = null_mut();
+        if ConvertStringSidToSidW(wide.as_ptr(), &mut sid) == 0 || sid.is_null() {
+            return None;
+        }
+        let mut out: *mut u16 = null_mut();
+        let converted = ConvertSidToStringSidW(sid, &mut out);
+        LocalFree(sid);
+        if converted == 0 || out.is_null() {
+            return None;
+        }
+        let mut length = 0usize;
+        while *out.add(length) != 0 {
+            length += 1;
+        }
+        let literal = String::from_utf16_lossy(std::slice::from_raw_parts(out, length));
+        LocalFree(out.cast());
+        Some(literal)
     }
 }
 

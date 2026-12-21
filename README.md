@@ -15,6 +15,7 @@
   <a href="https://github.com/Radovar-com/codevalanche-desktop-releases/releases/latest"><b>Download</b></a> ·
   <a href="docs/BUILDING.md"><b>Build from source</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contribute</b></a> ·
+  <a href="https://github.com/Radovar-com/Codevalanche/discussions"><b>Discussions</b></a> ·
   <a href="https://x.com/Codevalanche"><b>Follow on X</b></a>
 </p>
 
@@ -32,10 +33,10 @@ Your projects stay where they are on your PC. Your conversations and code go str
 
 | Platform | Package | |
 |---|---|---|
-| **Windows 11** (x64) | `Codevalanche-Setup-1.1.87.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.87/Codevalanche-Setup-1.1.87.exe) |
-| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.87-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.87/codevalanche_1.1.87-1_amd64.deb) |
+| **Windows 11** (x64) | `Codevalanche-Setup-1.1.88.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.88/Codevalanche-Setup-1.1.88.exe) |
+| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.88-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.88/codevalanche_1.1.88-1_amd64.deb) |
 
-Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.87/SHA256SUMS.txt). The app updates itself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
+Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.88/SHA256SUMS.txt). The app updates itself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
 
 ## What it does
 
@@ -148,6 +149,10 @@ The internal route study and its private Rust prototype are omitted. The standal
 ## Contributing
 
 Bug reports, fixes, translations and documentation are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+- 🌱 New here? Pick a [good first issue](https://github.com/Radovar-com/Codevalanche/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Native speakers can help a lot by checking the app's text in their language ([translation issues](https://github.com/Radovar-com/Codevalanche/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation)).
+- 💬 Questions, ideas or something you built with it: [Discussions](https://github.com/Radovar-com/Codevalanche/discussions).
+- ⭐ If Codevalanche is useful to you, a star helps other developers find it.
 
 🔒 Found a security problem? Please report it privately to **security@radovar.com** or through GitHub's [private vulnerability reporting](https://github.com/Radovar-com/Codevalanche/security/advisories/new), never in a public issue. See [SECURITY.md](SECURITY.md).
 

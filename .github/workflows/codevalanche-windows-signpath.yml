@@ -1,0 +1,98 @@
+# Builds the public Windows installer from this repository on a GitHub-hosted
+# runner and, once the project is accepted by SignPath Foundation, sends it to
+# SignPath for an Authenticode signature. Every signing request still needs a
+# person's manual approval in SignPath. Publication stays a separate step.
+name: codevalanche-windows-signpath
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-signpath-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows-installer:
+    name: windows-installer
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      # Some test fixtures have paths longer than Windows' default 260 characters.
+      - name: Allow long paths in git
+        run: git config --system core.longpaths true
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install pinned Rust toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default 1.97.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --engine-strict
+
+      - name: Prepare local voices
+        run: node --experimental-strip-types scripts/verify-codevalanche-natural-voice.mts --download
+
+      # Some native packages build with --offline, so their crates must be in
+      # the cargo cache first (a developer PC already has them).
+      - name: Fetch Rust crates for the native packages
+        run: cargo fetch --locked --manifest-path desktop/native/rust/Cargo.toml
+
+      - name: Build the Windows installer
+        env:
+          CODEVALANCHE_DESKTOP_BUILD_LABEL: stable-${{ github.sha }}
+        run: npm run desktop:tauri:build:windows
+
+      - name: Verify supply-chain evidence
+        run: npm run desktop:tauri:supply-chain:verify
+
+      - name: Upload the unsigned installer
+        id: upload-unsigned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codevalanche-windows-unsigned
+          path: dist-tauri/Codevalanche-Desktop-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      # Runs only after SignPath Foundation has accepted the project and the
+      # repository variables below exist. The token is a repository secret.
+      - name: Submit signing request to SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: codevalanche
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: windows-installer
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400
+          output-artifact-directory: dist-signed
+
+      - name: Upload the signed installer
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codevalanche-windows-signed
+          path: dist-signed/
+          if-no-files-found: error
+          retention-days: 30

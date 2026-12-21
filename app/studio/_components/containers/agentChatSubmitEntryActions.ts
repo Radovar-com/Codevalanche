@@ -125,7 +125,7 @@ type Ports = {
    * handler was built in): whether it is live and its id, from this tab's registry or the run's
    * projection (a run another tab or a restart started is known only there).
    */
-  readLiveRun?: () => AgentChatComposerRunTarget
+  readLiveRun?: (purpose?: "submit") => AgentChatComposerRunTarget
   /** How long a Steer message waits for a live run's id before it is queued (tests shorten it). */
   startingRunWaitMs?: number
 }
@@ -155,7 +155,7 @@ function scheduleAgentChatLiveRunCheck(): void {
   })
 }
 
-function waitForStartingRunId(waitKey: string, read: () => AgentChatComposerRunTarget, timeoutMs: number): Promise<string | null> {
+function waitForStartingRunId(waitKey: string, read: NonNullable<Ports["readLiveRun"]>, timeoutMs: number): Promise<string | null> {
   const current = startingRunWaits.get(waitKey)
   if (current) return current.promise
   let resolve!: (runId: string | null) => void
@@ -180,14 +180,14 @@ function waitForStartingRunId(waitKey: string, read: () => AgentChatComposerRunT
   function check() {
     if (!isPending()) return
     let live: AgentChatComposerRunTarget
-    try { live = read() } catch (error) {
+    try { live = read("submit") } catch (error) {
       release()
       reject(error)
       return
     }
     const runId = live.runId?.trim() || null
     if (runId && live.isRunning) return finish(runId)
-    if (!live.isRunning || Date.now() >= until) finish(null)
+    if (!live.isRunning || live.finishing || Date.now() >= until) finish(null)
   }
   function safety() {
     check()
@@ -591,7 +591,7 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
         // That one keeps its bubble and its own checks (keepUnconfirmedSteerVisible).
         forgetPendingSteerAttempt(unconfirmedSteer)
       }
-      const liveRun = ports.readLiveRun?.()
+      const liveRun = ports.readLiveRun?.(redirect ? undefined : "submit")
       const isRunning = redirectTarget ? true : liveRun?.isRunning ?? agentChatRunActivity.isRunning
       const messageAttachments = readSendAttachments(isRunning)
       // A file that could not be uploaded holds the whole message -- Steer, queue
@@ -621,7 +621,10 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       const liveModelBinding = liveRunId ? ports.readLiveRunModelBinding?.(liveRunId) : undefined
       const steerMaterials = steerFiles.selectAgentChatSteerMaterials(liveModelBinding?.modelChoice.harnessId ?? selectedHarnessId, messageAttachments)
       // Ctrl+Enter during a run: the other of Steer and Queue, for this message only (drumul zilei, 28 Nov 2026).
-      const followUpBehavior = resolveCodevalancheComposerFollowUpBehaviorForMessage(followUpCapability, submissionContext?.followUpAlternate === true)
+      // The tab still owns this finished request. Queue once while it releases
+      // the conversation, without steering or waiting for a new id on that run.
+      const followUpBehavior = liveRun?.finishing ? "queue"
+        : resolveCodevalancheComposerFollowUpBehaviorForMessage(followUpCapability, submissionContext?.followUpAlternate === true)
       const planFollowUp = (): AgentChatFollowUpSubmitPlan => retryAdmittedSend ? { kind: "run" } : planAgentChatFollowUpSubmit({
         isRunning,
         runId: liveRunId,

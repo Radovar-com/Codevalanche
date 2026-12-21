@@ -1352,6 +1352,14 @@ pub(super) fn public_failure_message(message: Option<String>, private: &[String]
 }
 
 impl RunSink {
+    fn collector_evidence(event: &Value) -> Value {
+        let content = event["content"]
+            .as_str()
+            .map(str::to_owned)
+            .unwrap_or_else(|| event["content"].to_string());
+        json!({"kind":"evidence","entry":{"kind":event["kind"],"content":content}})
+    }
+
     /// `public`: the text is already the owner's public text (Sol W14 A3's
     /// end-of-run tails); it is committed as it is, never masked again.
     fn commit_as(&self, mut event: Value, public: bool) -> AgentResult<()> {
@@ -1380,11 +1388,7 @@ impl RunSink {
             };
             event = json!({"kind":event["type"],"text":output});
         } else if event["type"] == "evidence" {
-            let content = event["content"]
-                .as_str()
-                .map(str::to_owned)
-                .unwrap_or_else(|| event["content"].to_string());
-            event = json!({"kind":"evidence","entry":{"kind":event["kind"],"content":content}});
+            event = Self::collector_evidence(&event);
         } else if event["kind"] == "stdout" && event.get("value").is_some() {
             event = json!({"kind":"stdout","text":format!("{}\n",event["value"])});
         } else if event["kind"] == "evidence" && event.get("value").is_some() {

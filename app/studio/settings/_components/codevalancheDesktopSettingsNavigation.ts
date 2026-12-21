@@ -12,7 +12,7 @@ import type { SegmentOption } from "@/components/ui/segmented-control"
 import { readCodevalancheSettingsFormattingLocale, translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization"
 import { isBrowserRemoteSettingsPolicy, isCodevalancheSettingsSearchEntryAllowed, isCodevalancheSettingsSectionAllowed, type CodevalancheSettingsSectionPolicy } from "../../../../lib/browser-remote/browserRemoteSettingsPolicy.ts"
 
-/** The Settings sections that exist only for the phone companion preview feature. */
+/** The owner-only device page shared by mobile pairing and browser access. */
 export function isCodevalanchePhoneCompanionSettingsSection(section: CodevalancheDesktopSettingsSection): boolean {
   return section === "connections"
 }
@@ -66,6 +66,7 @@ export function buildCodevalancheDesktopSettingsNavigation(
      * `false` removes Connections and its search entry; omitted keeps them.
      */
     phoneCompanionEnabled?: boolean
+    webRemoteEnabled?: boolean
   },
   settingsSearchQuery: string,
 ) {
@@ -172,7 +173,7 @@ export function buildCodevalancheDesktopSettingsNavigation(
     ...group,
     items: group.items
       .filter((item) => isCodevalancheSettingsSectionAllowed(item.id, input.sectionPolicy))
-      .filter((item) => input.phoneCompanionEnabled !== false || !isCodevalanchePhoneCompanionSettingsSection(item.id))
+      .filter((item) => input.phoneCompanionEnabled !== false || input.webRemoteEnabled === true || !isCodevalanchePhoneCompanionSettingsSection(item.id))
       .map((item) => isBrowserRemoteSettingsPolicy(input.sectionPolicy) && item.id === "general"
         ? { ...item, description: settingsT("settings.languageAndTime.title") } : item),
   })).filter((group) => group.items.length > 0)
@@ -418,7 +419,9 @@ export function buildCodevalancheDesktopSettingsNavigation(
       group: settingsT("settings.navigation.group.workspaceSystem"),
       section: "connections",
       icon: Cable,
-      keywords: "connections devices phone pairing access control this PC trusted mobile bridge",
+      keywords: input.webRemoteEnabled && !input.phoneCompanionEnabled
+        ? "connections devices browser pairing access control this PC trusted mac multi pc"
+        : "connections devices phone pairing access control this PC trusted mobile bridge",
     },
     {
       id: "terminal-shell",
@@ -449,7 +452,7 @@ export function buildCodevalancheDesktopSettingsNavigation(
   const visibleSearchEntries = normalizedSettingsSearchQuery
     ? settingsSearchEntries
         .filter((entry) => isCodevalancheSettingsSearchEntryAllowed(entry.id, entry.section, input.sectionPolicy))
-        .filter((entry) => input.phoneCompanionEnabled !== false || !isCodevalanchePhoneCompanionSettingsSection(entry.section))
+        .filter((entry) => input.phoneCompanionEnabled !== false || input.webRemoteEnabled === true || !isCodevalanchePhoneCompanionSettingsSection(entry.section))
         .filter((entry) => {
           const text = `${entry.label} ${entry.description} ${entry.group} ${entry.keywords}`
           const folded = normalizeConversationSearchNeedle(text)

@@ -19,6 +19,8 @@ pub mod active;
 pub mod authority;
 pub mod codec;
 pub mod keys;
+pub mod native_http;
+pub mod native_link;
 pub mod ordered;
 pub mod pairing_code;
 pub mod phone_dispatch;

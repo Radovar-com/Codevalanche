@@ -37,12 +37,13 @@ pub enum UpstreamError {
 /// [`BrowserScope::continue_with`].
 pub struct BrowserScope {
     pub signal: Signal,
+    pub(crate) command: Option<crate::policy::dispatch::Command>,
     continuations: Mutex<Vec<BoxFuture<'static, ()>>>,
 }
 
 impl BrowserScope {
     pub fn new(signal: Signal) -> Self {
-        Self { signal, continuations: Mutex::new(Vec::new()) }
+        Self { signal, command: None, continuations: Mutex::new(Vec::new()) }
     }
     /// `createScopedBridgeFetch`'s first check.
     pub fn check(&self) -> std::result::Result<(), UpstreamError> {
@@ -144,7 +145,17 @@ impl PhoneDispatcher {
         if delta.is_some() {
             self.text_delta.pace(&input.session_id).await;
         }
-        let scope = BrowserScope::new(input.signal.clone());
+        let mut scope = BrowserScope::new(input.signal.clone());
+        // Use the approved browser session, never a scope supplied in the frame.
+        let mut completion_watch = None;
+        if let Some(id) = original.command_id {
+            let signal = scope.signal.clone();
+            // Every clone of the action holds this grant, including detached writes.
+            let (hold, receiver) = tokio::sync::watch::channel(());
+            let command = crate::policy::dispatch::Command::new(id, format!("browser:{}", input.session_id));
+            scope.command = Some(command.while_authorized(move || { let _keep_alive = &hold; !signal.is_aborted() }));
+            completion_watch = Some(receiver);
+        }
         let upstream_error = |error: UpstreamError| match error {
             UpstreamError::Aborted | UpstreamError::NotApproved => Fail::web("not_approved"),
             UpstreamError::Failed => Fail::web("upstream_unavailable"),
@@ -187,6 +198,11 @@ impl PhoneDispatcher {
         } else {
             (result.status, result.text)
         };
+        if result.detached {
+            if let Some(mut watch) = completion_watch {
+                scope.continue_with(Box::pin(async move { let _ = watch.changed().await; }));
+            }
+        }
         let continuations = scope.take();
         let completion: Option<BoxFuture<'static, ()>> = (!continuations.is_empty()).then(|| {
             // `Promise.allSettled`: all run at once, a failure ends only its own.

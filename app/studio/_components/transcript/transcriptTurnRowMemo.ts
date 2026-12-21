@@ -14,9 +14,6 @@ import type { CodevalancheStudioChatPanelProps } from "../codevalancheStudioChat
 export const CODEVALANCHE_TRANSCRIPT_ROW_PANEL_FIELDS = [
   "conversationId",
   "selectedWorkspace",
-  "conversation",
-  "agentLoopHistory",
-  "desktopAgentRunHistory",
   "latestReviewRunId",
   "latestReviewCompare",
   "pendingPromptAttachments",
@@ -79,7 +76,7 @@ export function isSameTranscriptRowValue(left: unknown, right: unknown, depth: n
   return true
 }
 
-/** One memoized row's props: the list's shared options, its turn, and what it reads from the fork maps. */
+/** One memoized row's props: the list's shared options, its turn, its own resolved run records, and what it reads from the fork maps. */
 export type CodevalancheTranscriptTurnRowComparable = {
   shared: object
   turn: object
@@ -88,6 +85,9 @@ export type CodevalancheTranscriptTurnRowComparable = {
   answeredBelow?: boolean
   continuationTargetId?: string | null
   beforeLatestTurn?: boolean
+  rowWorkspaceRun?: object | null
+  rowDesktopRun?: object | null
+  rowAttachmentDeliveryRun?: object | null
 }
 
 /** The memo comparator: the shared options are reused by the list when unchanged, so they compare by identity. */
@@ -101,5 +101,8 @@ export function isSameCodevalancheTranscriptTurnRow(
     && (previous.continuationTargetId ?? null) === (next.continuationTargetId ?? null)
     && previous.beforeLatestTurn === next.beforeLatestTurn
     && isSameTranscriptRowValue(previous.forkDivider, next.forkDivider, 1)
+    && isSameTranscriptRowValue(previous.rowWorkspaceRun ?? null, next.rowWorkspaceRun ?? null, CODEVALANCHE_TRANSCRIPT_ROW_COMPARE_DEPTH)
+    && isSameTranscriptRowValue(previous.rowDesktopRun ?? null, next.rowDesktopRun ?? null, CODEVALANCHE_TRANSCRIPT_ROW_COMPARE_DEPTH)
+    && isSameTranscriptRowValue(previous.rowAttachmentDeliveryRun ?? null, next.rowAttachmentDeliveryRun ?? null, CODEVALANCHE_TRANSCRIPT_ROW_COMPARE_DEPTH)
     && isSameTranscriptRowValue(previous.turn, next.turn, CODEVALANCHE_TRANSCRIPT_ROW_COMPARE_DEPTH)
 }

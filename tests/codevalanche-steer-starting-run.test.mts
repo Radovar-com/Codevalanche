@@ -127,6 +127,67 @@ test("steer: an earlier render sends to the currently observed native run", asyn
   assert.deepEqual(h.queued, [])
 })
 
+// The conversation stream can still list A when the native snapshot already closed it.
+async function submitAcrossFinish(options: {
+  owned?: boolean
+  receipt?: string
+  nextReceipt?: string
+  previousQueued?: boolean
+  native?: "finished" | "running" | null
+  redirect?: boolean
+}) {
+  const seed = createAgentChatSubmitFixture()
+  const chat = { ...seed.entryPorts.chat, isRunningAgent: true, agentPrompt: "Next message" }
+  const { conversationKey } = seed.ports.getActiveRunContext()
+  const projection = buildCodevalancheAgentStudioProjection({
+    state: { ...createEmptyCodevalancheAgentRunState(), runId: "run_A", status: "finished" },
+  })
+  let reads = 0
+  const activeStudioRunRegistry = {
+    isActive: () => !!options.owned || !!options.nextReceipt,
+    getServerRunId: () => options.owned ? "run_A" : null,
+  }
+  const readLiveRun = createAgentChatWorkingRunReader({
+    conversationKey, isCurrent: () => true, readPendingHandoffRunId: () => null,
+    activeStudioRunRegistry, getConversationChatState: () => chat,
+    readDesktopAgentProjection: key => key === conversationKey
+      ? { ...projection, nativeRunStatus: options.native === null ? undefined : options.native ?? "finished" } : null,
+    readRunningWorkReceipt: () => ({ runId: reads++ > 0 && options.nextReceipt ? options.nextReceipt : options.receipt ?? "run_A" }),
+  })
+  const routes: string[] = []
+  const h = createAgentChatSubmitFixture({ entry: {
+    chat, activeStudioRunRegistry, agentChatRunActivity: { isRunning: true }, readLiveRun, followUpCapability: STEER,
+    readQueuedPrompts: () => options.previousQueued ? [seed.draft] : [],
+    steerRunningAgent: async attempt => { routes.push("steer " + attempt.runId); return "delivered" },
+    queueFollowUpPrompt: async (reason, message) => { routes.push(reason + " " + message); return "accepted" },
+    submitDraftAfterPermission: async ({ draft }) => { routes.push("start " + draft.body); return true },
+    startingRunWaitMs: 1,
+  } })
+  const result = await h.entryActions.handleRunAgentLoop({ preventDefault() {} } as never, null, { redirect: options.redirect })
+  assert.equal(result, "accepted")
+  return routes
+}
+
+test("Enter starts once when the matching native run finished before its removal from the stream", async () => {
+  assert.deepEqual(await submitAcrossFinish({}), ["start Next message"])
+})
+
+test("Enter queues once while the tab still owns that finished request", async () => {
+  assert.deepEqual(await submitAcrossFinish({ owned: true }), ["run_live Next message"])
+})
+
+test("the finished target cannot overtake the queue or consume the successor's input", async () => {
+  assert.deepEqual(await submitAcrossFinish({ previousQueued: true }), ["queue_not_empty Next message"])
+  assert.deepEqual(await submitAcrossFinish({ nextReceipt: "run_B" }), ["steer run_B"])
+})
+
+test("a presentation, another run's finish and Stop do not retire a live target", async () => {
+  assert.deepEqual(await submitAcrossFinish({ native: null }), ["steer run_A"])
+  assert.deepEqual(await submitAcrossFinish({ native: "running" }), ["steer run_A"])
+  assert.deepEqual(await submitAcrossFinish({ receipt: "run_B" }), ["steer run_B"])
+  assert.deepEqual(await submitAcrossFinish({ redirect: true }), ["steer run_A"])
+})
+
 test("steer: a newly active native run receives only the follow-up files from an idle render", async () => {
   const seed = createAgentChatSubmitFixture()
   const attachment = (id: string): StudioChatPendingAttachment => ({

@@ -379,10 +379,18 @@ fn companion_reads_versioned_facts_and_never_turns_failure_into_empty_history() 
     struct Facts {
         reads: AtomicUsize,
         broken: AtomicBool,
+        browser: AtomicBool,
+        allow_folder: AtomicBool,
     }
     impl CompanionFacts for Facts {
         fn enabled(&self, _: &AgentContext) -> AgentResult<bool> {
             Ok(true)
+        }
+        fn browser_enabled(&self, _: &AgentContext) -> bool {
+            self.browser.load(Ordering::SeqCst)
+        }
+        fn browser_root(&self, _: &AgentContext, _: &str) -> bool {
+            self.allow_folder.load(Ordering::SeqCst)
         }
         fn conversations(&self, _: &AgentContext, _: &str) -> AgentResult<Vec<serde_json::Value>> {
             Ok(vec![
@@ -440,6 +448,8 @@ fn companion_reads_versioned_facts_and_never_turns_failure_into_empty_history() 
     let facts = Arc::new(Facts {
         reads: AtomicUsize::new(0),
         broken: AtomicBool::new(false),
+        browser: AtomicBool::new(false),
+        allow_folder: AtomicBool::new(true),
     });
     let service = CompanionService::new(facts.clone());
     let first = service.handle(&ctx, &Lease);
@@ -448,7 +458,19 @@ fn companion_reads_versioned_facts_and_never_turns_failure_into_empty_history() 
     assert_eq!(body["conversations"][0]["messages"][0]["body"], "hello");
     assert_eq!(service.handle(&ctx, &Lease).status, 200);
     assert_eq!(facts.reads.load(Ordering::SeqCst), 1);
+    // The phone's populated cache is never a grant to a browser.
+    assert_eq!(service.handle_browser(&ctx, &Lease).status, 403);
+    facts.browser.store(true, Ordering::SeqCst);
+    assert_eq!(service.handle_browser(&ctx, &Lease).status, 200);
+    facts.allow_folder.store(false, Ordering::SeqCst);
     facts.broken.store(true, Ordering::SeqCst);
+    // A blocked root must be excluded before even reading its version.
+    let answer = service.handle_browser(&ctx, &Lease);
+    assert_eq!(answer.status, 200);
+    let hidden: serde_json::Value = serde_json::from_slice(&answer.body).unwrap();
+    assert_eq!(hidden["workspaces"], json!([]));
+    assert_eq!(hidden["conversations"], json!([]));
+    assert_eq!(facts.reads.load(Ordering::SeqCst), 1);
     assert_eq!(service.handle(&ctx, &Lease).status, 500);
 }
 

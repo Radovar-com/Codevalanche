@@ -3,8 +3,9 @@
 // Background synchronization only. Unread notifications are displayed on the
 // operating system's app icon; this component must not add in-app controls.
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
+import type { CodevalancheDesktopAppIconBadgeResult } from "@/lib/desktop/codevalancheDesktopHostContract"
 import { startCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
 import { getStateNotificationClient, observeWithStateNotifications } from "@/lib/desktop/notifications/stateNotificationClient"
 import { runAfterCodevalancheStudioBootAdmission } from "@/lib/ui/codevalancheStudioBackgroundReads"
@@ -33,15 +34,58 @@ type UnreadItems = CodevalancheUnreadNotificationsReport["items"]
  */
 const UnreadItemsContext = createContext<UnreadItems | null>(null)
 const unreadItemsKey = (items: UnreadItems) => items
-  .map(item => [item.workspaceId, item.conversationId, item.lastActivityId ?? ""].join("\u0000")).join("\n")
+  .map(item => [
+    item.workspaceId, item.conversationId, item.workspaceName, item.title,
+    item.lastActivityId ?? "", item.lastActivityOrder ?? "", item.href,
+  ].join("\u0000")).join("\n")
+const unreadReportKey = (items: UnreadItems) => items
+  .map(item => [
+    item.workspaceId, item.conversationId, item.workspaceName, item.title,
+    item.updatedAt, item.lastActivityId ?? "", item.lastActivityOrder ?? "", item.href,
+  ].join("\u0000")).join("\n")
+const readReceiptKey = (workspaceId: string, conversationId: string, lastActivityId: string, lastActivityOrder: string | null) =>
+  [workspaceId, conversationId, lastActivityId, lastActivityOrder ?? ""].join("\u0000")
+const completedRunKey = (workspaceId: string, conversationId: string, runId: string) =>
+  [workspaceId, conversationId, runId].join("\u0000")
+const MAX_CONFIRMED_READ_RUNS = 128
+
+type ConversationChangedEventDetail = {
+  remoteWorkspaceId?: string
+  readConversation?: {
+    workspaceId: string
+    conversationId: string
+    lastActivityId: string
+    lastActivityOrder: string | null
+  }
+  conversation?: {
+    id?: string
+    workspaceId?: string
+    lastRunId?: string | null
+  }
+  completedRun?: {
+    workspaceId: string
+    conversationId: string
+    runId: string
+  }
+}
 
 let nativeBadgeUpdate = Promise.resolve()
-function updateNativeBadge(count: number) {
-  nativeBadgeUpdate = nativeBadgeUpdate.then(async () => {
-    const host = (globalThis as unknown as { codevalancheDesktop?: { appIcon?: { setBadge?: (count: number) => Promise<unknown> } } }).codevalancheDesktop
-    try { await host?.appIcon?.setBadge?.(Math.min(count, 1_000_000)) } catch { /* Older shells have no app-icon badge method. */ }
-  })
-  return nativeBadgeUpdate
+function createNativeBadgeUpdater() {
+  // Serialize across sessions, but only reuse a confirmed write from this session.
+  let applied: number | null = null
+  return (unread: number) => {
+    const count = Math.min(unread, 1_000_000)
+    nativeBadgeUpdate = nativeBadgeUpdate.then(async () => {
+      if (count === applied) return
+      applied = null
+      type Icon = { setBadge?: (count: number) => Promise<CodevalancheDesktopAppIconBadgeResult> }
+      const host = (globalThis as unknown as { codevalancheDesktop?: { appIcon?: Icon } }).codevalancheDesktop
+      try {
+        const result = await host?.appIcon?.setBadge?.(count)
+        if (result?.ok && result.applied && result.count === count) applied = count
+      } catch { /* Retry on the next report if the bridge was interrupted. */ }
+    })
+  }
 }
 
 export function CodevalancheAppIconBadgeProvider({ children }: { children: ReactNode }) {
@@ -49,6 +93,7 @@ export function CodevalancheAppIconBadgeProvider({ children }: { children: React
   // Every conversation on screen: the main one and the side chat beside it.
   const [current, setCurrent] = useState<CodevalancheSeenConversations>({})
   const [unreadItems, setUnreadItems] = useState<UnreadItems | null>(null)
+  const inFlightMarksRef = useRef(new Set<string>())
   const setCurrentConversation = useCallback((slot: CodevalancheSeenConversationSlot, value: CodevalancheSeenConversation) =>
     setCurrent((seen) => setCodevalancheSeenConversation(seen, slot, value)), [])
 
@@ -58,21 +103,40 @@ export function CodevalancheAppIconBadgeProvider({ children }: { children: React
     let revision = 0
     let latest: CodevalancheUnreadNotificationsReport | null = null
     let controller: AbortController | null = null
+    let publishedReportKey: string | null = null
     let publishedItemsKey: string | null = null
+    const updateNativeBadge = createNativeBadgeUpdater()
+    let inFlightReadReceipts: Map<string, string> | null = null
+    const confirmedReadRuns = new Set<string>()
+    const rememberConfirmedReadRun = (workspaceId: string, conversationId: string, runId: string) => {
+      const key = completedRunKey(workspaceId, conversationId, runId)
+      if (confirmedReadRuns.has(key)) confirmedReadRuns.delete(key)
+      confirmedReadRuns.add(key)
+      if (confirmedReadRuns.size > MAX_CONFIRMED_READ_RUNS) {
+        const oldest = confirmedReadRuns.values().next().value
+        if (oldest !== undefined) confirmedReadRuns.delete(oldest)
+      }
+    }
     const publish = (next: CodevalancheUnreadNotificationsReport) => {
       latest = next
-      setReport(next)
+      const reportKey = unreadReportKey(next.items)
+      if (reportKey !== publishedReportKey) {
+        publishedReportKey = reportKey
+        setReport(next)
+      }
       const itemsKey = unreadItemsKey(next.items)
       if (itemsKey !== publishedItemsKey) {
         publishedItemsKey = itemsKey
         setUnreadItems(next.items)
       }
-      void updateNativeBadge(next.unreadCount)
+      updateNativeBadge(next.unreadCount)
     }
     const load = async (external?: AbortSignal) => {
       if (running) { queued = true; return }
       running = true
       const requestedRevision = revision
+      const readReceiptsAtStart = new Map<string, string>()
+      inFlightReadReceipts = readReceiptsAtStart
       controller = new AbortController()
       const own = controller
       const deadline = setTimeout(() => own.abort(), 20_000)
@@ -95,32 +159,74 @@ export function CodevalancheAppIconBadgeProvider({ children }: { children: React
           || data.unreadCount !== data.items.length || !data.items.every((item: Record<string, unknown> | null) => item
             && ["workspaceId", "conversationId", "workspaceName", "title", "updatedAt"].every(key => typeof item[key] === "string"))) throw new CodevalancheStudioError("unread_unavailable")
         if (!active) return
-        // A read acknowledgment or new activity supersedes an in-flight scan.
+        // A non-read change or new activity supersedes an in-flight scan.
         if (requestedRevision !== revision) { queued = true; return }
-        publish({ items: data.items, unreadCount: data.unreadCount })
+        // Apply exact server-confirmed read receipts that landed while this GET
+        // was in flight so a pre-PATCH snapshot never resurrects a cleared item
+        // while still retaining newer replies and other projects' notifications.
+        let ambiguous = false
+        const items: UnreadItems = readReceiptsAtStart.size === 0 ? data.items : data.items.filter((item: UnreadItems[number]) => {
+          const receipt = readReceiptsAtStart.get(JSON.stringify([item.workspaceId, item.conversationId]))
+          if (receipt === undefined) return true
+          if (typeof item.lastActivityId !== "string"
+            || (typeof item.lastActivityOrder !== "string" && item.lastActivityOrder !== null)
+            || receipt !== readReceiptKey(item.workspaceId, item.conversationId, item.lastActivityId, item.lastActivityOrder)) ambiguous = true
+          return false
+        })
+        // Different replies can arrive in either order. Ask the server once
+        // before displaying an old reply or suppressing a newer one.
+        if (ambiguous) { queued = true; return }
+        publish({ items, unreadCount: items.length })
         getStateNotificationClient().reportRead('unread', true)
       } catch {
+        confirmedReadRuns.clear()
         if (active) getStateNotificationClient().reportRead('unread', false)
         // Keep the last known badge count when the read fails.
       }
       finally {
         clearTimeout(deadline)
         external?.removeEventListener("abort", abortFromWake)
+        if (inFlightReadReceipts === readReceiptsAtStart) inFlightReadReceipts = null
         running = false
         if (queued && active) { queued = false; void load() }
       }
     }
     const refresh = (event?: Event, external?: AbortSignal) => {
-      const read = (event as CustomEvent<{ readConversation?: {
-        workspaceId: string; conversationId: string; lastActivityId: string; lastActivityOrder: string | null
-      } }> | undefined)?.detail?.readConversation
-      // The server confirms exactly which activity was read. Remove that item
-      // immediately, without waiting for another GET, but retain a newer reply.
-      if (latest && read && typeof read.lastActivityId === "string"
-        && (typeof read.lastActivityOrder === "string" || read.lastActivityOrder === null)) {
-        const items = latest.items.filter(item => !(item.workspaceId === read.workspaceId && item.conversationId === read.conversationId
-          && item.lastActivityId === read.lastActivityId && item.lastActivityOrder === read.lastActivityOrder))
-        if (items.length !== latest.items.length) publish({ items, unreadCount: items.length })
+      const detail = (event as CustomEvent<ConversationChangedEventDetail> | undefined)?.detail
+      if (detail && !detail.remoteWorkspaceId) {
+        const read = detail.readConversation
+        // The server confirms exactly which activity was read. Apply that receipt
+        // directly instead of issuing a redundant GET for the same state, while
+        // reconciling from the server if a different activity is already known.
+        if (read && typeof read.workspaceId === "string" && typeof read.conversationId === "string"
+          && typeof read.lastActivityId === "string"
+          && (typeof read.lastActivityOrder === "string" || read.lastActivityOrder === null)) {
+          inFlightReadReceipts?.set(JSON.stringify([read.workspaceId, read.conversationId]),
+            readReceiptKey(read.workspaceId, read.conversationId, read.lastActivityId, read.lastActivityOrder))
+          const saved = detail.conversation
+          const isTerminalActivity = read.lastActivityOrder ? read.lastActivityOrder.split("|")[1] === "1" : true
+          if (saved?.workspaceId === read.workspaceId && saved?.id === read.conversationId
+            && typeof saved.lastRunId === "string" && saved.lastRunId && isTerminalActivity) {
+            rememberConfirmedReadRun(read.workspaceId, read.conversationId, saved.lastRunId)
+          }
+          if (latest !== null) {
+            let hasMismatchedActivity = false
+            const items = latest.items.filter((item) => {
+              if (item.workspaceId !== read.workspaceId || item.conversationId !== read.conversationId) return true
+              if (item.lastActivityId === read.lastActivityId && item.lastActivityOrder === read.lastActivityOrder) return false
+              hasMismatchedActivity = true
+              return true
+            })
+            if (items.length !== latest.items.length) publish({ items, unreadCount: items.length })
+            if (!hasMismatchedActivity) return Promise.resolve()
+          }
+        }
+        const completedRun = detail.completedRun
+        if (completedRun && typeof completedRun.workspaceId === "string" && typeof completedRun.conversationId === "string"
+          && typeof completedRun.runId === "string" && latest !== null
+          && confirmedReadRuns.has(completedRunKey(completedRun.workspaceId, completedRun.conversationId, completedRun.runId))) {
+          return Promise.resolve()
+        }
       }
       revision += 1
       // Returned rather than discarded so a wake subscriber can hold its
@@ -133,10 +239,13 @@ export function CodevalancheAppIconBadgeProvider({ children }: { children: React
     // fact; every later poll of this same task finds the barrier already open.
     // When push is unavailable, the taskbar still shows the badge while the
     // window is minimized. Keep the fallback read independent of visibility.
-    const startPolling = () => startCompletionScheduledBrowserPoll(
-      () => runAfterCodevalancheStudioBootAdmission(() => load()),
-      10_000,
-    )
+    const startPolling = () => {
+      confirmedReadRuns.clear()
+      return startCompletionScheduledBrowserPoll(
+        () => runAfterCodevalancheStudioBootAdmission(() => load()),
+        10_000,
+      )
+    }
     const stop = observeWithStateNotifications('unread',
       () => { void runAfterCodevalancheStudioBootAdmission(() => refresh()) }, startPolling)
     const stopObserving = observeConversationChangesAcrossWindows()
@@ -152,7 +261,7 @@ export function CodevalancheAppIconBadgeProvider({ children }: { children: React
       stopObserving()
       window.removeEventListener("codevalanche-conversations-changed", refresh)
       unsubscribeWake()
-      void updateNativeBadge(0)
+      updateNativeBadge(0)
     }
   }, [])
 
@@ -169,7 +278,14 @@ export function CodevalancheAppIconBadgeProvider({ children }: { children: React
       reading = true
       try {
         for (const item of seen) {
-          await mutateConversation({ workspaceId: item.workspaceId, conversationId: item.conversationId, body: { read: true, readActivity: { id: item.lastActivityId, order: item.lastActivityOrder } }, signal })
+          const markKey = readReceiptKey(item.workspaceId, item.conversationId, item.lastActivityId ?? "", item.lastActivityOrder)
+          if (inFlightMarksRef.current.has(markKey)) continue
+          inFlightMarksRef.current.add(markKey)
+          try {
+            await mutateConversation({ workspaceId: item.workspaceId, conversationId: item.conversationId, body: { read: true, readActivity: { id: item.lastActivityId, order: item.lastActivityOrder } }, signal })
+          } finally {
+            inFlightMarksRef.current.delete(markKey)
+          }
         }
       } catch { reading = false }
     }

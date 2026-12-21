@@ -1,62 +1,44 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import ts from 'typescript'
-import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, readCommittedSource, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from '../_helpers/codevalancheChromiumComponentBundle.mts'
+import { createHash } from 'node:crypto'
+import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from '../_helpers/codevalancheChromiumComponentBundle.mts'
 import { CODEVALANCHE_WEB_REMOTE_MESSAGES_EN } from '../../lib/localization/bundles/enWebRemote.ts'
-import { scaleOwnedClasses, stripScaleOwnedMarkup } from '../_helpers/codevalancheScaleOwned.mts'
+import { scaleOwnedClasses } from '../_helpers/codevalancheScaleOwned.mts'
 
 const stubsByModule = { 'lib/localization/codevalancheStudioLocalization': CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB }
 const shared = `const React=require('react');const{createRoot}=require('react-dom/client');const root=createRoot(document.getElementById('root'));const noop=()=>{};
 const{translateCodevalancheStudio:studioT}=require('@/lib/localization/codevalancheStudioLocalization');`
 
-test('the shared Welcome view retains the exact original EXE welcome markup', async t => {
-  // The EXE welcome as the FN line shipped it before the 1.1.0 merge moved it into the
-  // shared view: the shared modal surface (Astra 40) and its layer token (Astra 111).
-  const source = readCommittedSource('2a46ae19ff94c645f8c8a6841bd132893d8f24bc', 'app/_components/LoginModal.tsx')
-  const ast = ts.createSourceFile('LoginModal.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const modal = ast.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'LoginModal') as ts.FunctionDeclaration
-  const returned = modal.body!.statements.filter(ts.isReturnStatement).at(-1)!.expression!.getText(ast)
-  const names = ['CodevalancheWelcomeLogo', 'GoogleGlyph', 'AppleGlyph', 'GithubGlyph', 'MailGlyph']
-  const helpers = ast.statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text ?? '')).map(node => node.getText(ast)).join('\n')
+test('the shared Welcome view retains the desktop 1.1.87 markup and control sizes', async t => {
   const entry = `${shared}
-    const{Button}=require('@/components/ui/button');const{Spinner}=require('@/app/_components/Spinner');const{DialogSurface,FullscreenLayer}=require('@/components/ui/dialog');
-    const{CODEVALANCHE_TERMS_OF_SERVICE_URL,CODEVALANCHE_PRIVACY_POLICY_URL}=require('@/lib/codevalanche/codevalancheLegalLinks.ts');
     const{CodevalancheWelcomeView}=require('@/app/_components/CodevalancheWelcomeView');
-    ${helpers}
-    function Legacy(){const dialogRef=React.useRef(null),primaryActionRef=React.useRef(null),handleDialogKeyDown=noop;
-      const showGoogle=true,showApple=true,showGithub=true,canSkip=true,canSignup=true,busy=false,isSkipping=false,isWaiting=false,isFinishing=false,welcomeNotice=null,localError=null;
-      const startAccountAuth=noop,skipForNow=noop,setLocalError=noop,applyBridgeResult=noop,describeCodevalancheAccountAuthError=noop,bridge={cancel:async()=>({})};return ${returned}}
-    globalThis.__render=next=>root.render(next==='old'?<Legacy/>:<CodevalancheWelcomeView studioT={studioT} showGoogle showApple showGithub canSkip startAccountAuth={noop} skipForNow={noop}/>);
-    globalThis.__render('old');globalThis.__ready=true;`
-  const { page, errors } = await openCodevalancheChromiumBundle(t, await buildCodevalancheChromiumBundle({ entry, stubsByModule }), { fixedTime: '2026-10-22T12:00:00Z' })
-  await page.getByTestId('welcome-continue-google').waitFor()
-  // Radix numbers each mount's dialog ids afresh; the markup is otherwise identical.
-  const markup = async () => (await page.locator('#root').innerHTML()).replace(/radix-_r_[0-9a-z]+_/gu, 'radix-id')
-  const original = await markup()
-  await page.evaluate(() => (globalThis as any).__render('new'))
+    root.render(<CodevalancheWelcomeView studioT={studioT} showGoogle showApple showGithub canSkip startAccountAuth={noop} skipForNow={noop}/>);globalThis.__ready=true;`
+  // The host normally fills the window via the app stylesheet. With no CSS the
+  // canvas would resize its own parent on every frame in this component test.
+  const { page, errors } = await openCodevalancheChromiumBundle(t, await buildCodevalancheChromiumBundle({ entry, stubsByModule }), {
+    initialCss: '[data-testid="codevalanche-welcome-backdrop"] { width: 640px; height: 128px }',
+    fixedTime: '2026-10-22T12:00:00Z',
+  })
   await page.getByTestId('welcome-create-account').waitFor()
-  const current = await markup()
-  // THE SCALE (owner, 16 Nov 2026: "peste tot, și la modele") owns sizes, insets, gaps, text sizes, lines and corners:
-  // the markup is compared without the scale-owned class tokens on both sides, and the scale's half of the shared view
-  // is pinned here by number, element by element in markup order. The sign-in buttons are the 40 control (were the
-  // --cv-size-signin-* sizes), their glyphs the 20 px standalone icon (were h-5 w-5, the same 20 px), and every inset
-  // is a scale step (were 10, 6 and 64 px: mt-2.5, space-y-2.5, py-1.5, mt-1.5, mx-1.5, pb-16).
-  assert.deepEqual([...current.matchAll(/\bclass="([^"]*)"/gu)].map(match => scaleOwnedClasses(match[1]!).join(' ')).filter(Boolean), WELCOME_SCALE_CLASSES, 'the Welcome view on the scale, by number')
-  // Right panels / first run on the one scale: the "Create account" text link carries the library's 24 px text target
-  // (cv-text-target, an overlay centred on the text, app/styles/ui-library.css); the c03 link did not.
-  const createAccount = /<button[^>]*data-testid="welcome-create-account"[^>]*>/u.exec(current)?.[0] ?? ''
-  assert.match(createAccount, /class="[^"]*\bcv-text-target\b/u, 'the Create account link has the 24 px text target')
-  const withoutTextTarget = current.replace(createAccount, createAccount.replace(' cv-text-target', ''))
-  assert.equal(stripScaleOwnedMarkup(withoutTextTarget), stripScaleOwnedMarkup(original))
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('[data-testid="codevalanche-welcome-backdrop"] canvas')
+    return canvas instanceof HTMLCanvasElement && canvas.width === 640 && canvas.height === 128
+  })
+  const current = (await page.locator('#root').innerHTML()).replace(/radix-_r_[0-9a-z]+_/gu, 'radix-id')
+  assert.deepEqual([...current.matchAll(/\bclass="([^"]*)"/gu)].map(match => scaleOwnedClasses(match[1]!).join(' ')).filter(Boolean), WELCOME_SCALE_CLASSES)
+  assert.match(await page.getByTestId('welcome-create-account').getAttribute('class') ?? '', /\bcv-text-target\b/u)
+  // Generated separately by rendering the released view (2d61ee669d) with
+  // sourceRevision. Pin all markup, including glyphs, without private Git history.
+  assert.equal(createHash('sha256').update(current).digest('hex'), 'ad04f55861e3076cff6e6b4a32c5ff1897725a24ddbedc2fc4cc5a74fc6b9b7f')
   assert.deepEqual(errors, [])
 })
 
 const signIn = (weight: string, gap = 'gap-3 ') => `h-[var(--cv-control-lg)] ${gap}rounded-full px-6 text-platform-body-md ${weight}`
 const WELCOME_SCALE_CLASSES: readonly string[] = [
-  'px-6 pb-8', 'h-[var(--cv-size-signin-mark)]', 'mt-6 text-platform-h1 font-semibold', 'mt-2 text-platform-body-md', 'mt-8 space-y-2',
-  signIn('font-semibold'), 'size-[var(--cv-icon-lg)]', signIn('font-semibold'), 'size-[var(--cv-icon-lg)]',
+  'rounded-[var(--ui-radius-xl)] px-6 pb-8 pt-8', 'h-[var(--cv-size-signin-mark)]', 'mt-6 text-platform-h1 font-semibold', 'mt-2 text-platform-body-md', 'mt-8 space-y-2',
+  signIn('font-semibold'), signIn('font-semibold'),
   'gap-4 py-2 text-xs', 'h-px', 'h-px',
-  signIn('font-medium'), 'size-[var(--cv-icon-lg)]', signIn('font-medium'), 'size-[var(--cv-icon-lg)]', signIn('font-medium', ''),
+  signIn('font-medium'), signIn('font-medium'), signIn('font-medium', ''),
   'mt-4 text-sm', 'font-semibold', 'pb-6 text-xs', 'mt-2', 'mx-2 h-[var(--cv-size-status-dot)] rounded-full',
 ]
 

@@ -564,6 +564,9 @@ fn the_windows_command_id_reaches_the_engine_on_a_post_and_never_a_scope() {
     let mut incoming = HeaderMap::new();
     incoming.insert(forwarding::COMMAND_ID_HEADER, HeaderValue::from_static("cmd_stop_0001"));
     incoming.insert(forwarding::COMMAND_SCOPE_HEADER, HeaderValue::from_static("device:forged"));
+    incoming.insert(in_process::WEB_CATALOG, HeaderValue::from_static("1"));
+    let browser = forwarding::build_native_headers(&incoming, &cx, &Method::GET, "/api/codevalanche-desktop/agent/companion", true);
+    assert!(!browser.contains_key(in_process::WEB_CATALOG));
     let native = forwarding::build_native_headers(&incoming, &cx, &Method::POST, path, true);
     assert_eq!(native.get(forwarding::COMMAND_ID_HEADER).unwrap(), "cmd_stop_0001");
     assert!(!native.contains_key(forwarding::COMMAND_SCOPE_HEADER), "the window cannot pick a sender scope");

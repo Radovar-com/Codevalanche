@@ -51,6 +51,8 @@ pub struct WebRoute {
     pub params: Map<String, Value>,
     /// The rebuilt body (POST only).
     pub body: Option<Value>,
+    // Remains outside the engine body. Only a validated browser action can set it.
+    pub(crate) command_id: Option<String>,
 }
 
 fn refused<T>() -> Result<T> {
@@ -93,6 +95,7 @@ pub fn resolve(policy: &dyn PhonePolicy, method: &str, path: &str, body: Option<
             upstream_path: route.upstream_path,
             params: route.params,
             body: None,
+            command_id: None,
         });
     }
     if !WRITES.contains(&route.id.as_str()) || !policy.upstream_write_allowed("POST", &route.upstream_path) {
@@ -106,6 +109,7 @@ pub fn resolve(policy: &dyn PhonePolicy, method: &str, path: &str, body: Option<
     if js_json(present).len() > 256 * 1024 {
         return fail("body_invalid");
     }
+    let command_id = crate::policy::dispatch::read_command_id(&route.id, present).map_err(|_| super::codec::Fail::web("body_invalid"))?;
     let Some(rebuilt) = policy.rebuild_body(&route.id, body, &route.params) else { return fail("body_invalid") };
     Ok(WebRoute {
         route_id: route.id,
@@ -114,5 +118,6 @@ pub fn resolve(policy: &dyn PhonePolicy, method: &str, path: &str, body: Option<
         upstream_path: route.upstream_path,
         params: route.params,
         body: Some(rebuilt),
+        command_id,
     })
 }

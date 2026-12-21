@@ -112,7 +112,8 @@ type StudioConversationStore = ReturnType<typeof createStudioConversationStore>
  * the revision it was cut from. Re-exported here under its original name so
  * every existing caller is unchanged.
  */
-export { buildCodevalancheStudioConversationRevision } from "../../../../lib/codevalanche/workspace/workspaceConversationRevision.ts"
+import { buildCodevalancheStudioConversationRevision } from "../../../../lib/codevalanche/workspace/workspaceConversationRevision.ts"
+export { buildCodevalancheStudioConversationRevision }
 
 export function buildStudioConversationResourceKey(input: StudioComposerDraftStorageSubject & {
   workspaceId: string
@@ -162,6 +163,27 @@ export function measureStudioConversationSliceBytes(slice: StudioConversationPay
   }
 }
 
+function isStudioConversationTailCompatible(
+  existing: Pick<StudioConversationPayloadSlice, "conversationReport">,
+  incoming: Pick<StudioConversationPayloadSlice, "conversationReport">,
+): boolean {
+  const existingEntries = existing.conversationReport?.entries ?? []
+  const incomingEntries = incoming.conversationReport?.entries ?? []
+  if (incomingEntries.length === 0 || existingEntries.length <= incomingEntries.length) return false
+  const existingTotal = existing.conversationReport?.entryTotal
+  const incomingTotal = incoming.conversationReport?.entryTotal
+  if (typeof existingTotal === "number" && typeof incomingTotal === "number" && existingTotal !== incomingTotal) {
+    return false
+  }
+  const offset = existingEntries.length - incomingEntries.length
+  for (let i = 0; i < incomingEntries.length; i += 1) {
+    const a = existingEntries[offset + i]
+    const b = incomingEntries[i]
+    if (!a || !b || a.id !== b.id || a.body !== b.body) return false
+  }
+  return true
+}
+
 /** Records a conversation slice; oldest entries go first when the budget is exceeded. */
 export function rememberStudioConversationSlice(
   store: StudioConversationStore,
@@ -181,13 +203,20 @@ export function rememberStudioConversationSlice(
     conversationId: slice.selectedConversationId,
     revision: input.revision,
   })
+  const existing = store.entries.get(key)
+  // Never downgrade a longer already-loaded slice at the exact same revision
+  // when a bounded initial page (e.g. newest 80) arrives for the identical tail.
+  if (existing && isStudioConversationTailCompatible(existing.slice, slice)) {
+    store.entries.delete(key)
+    store.entries.set(key, existing)
+    return
+  }
   // The key is resident for exactly as long as its entry — it is the Map's own
   // key — so it is charged with it. On a short slice the key (profile, project,
   // thread and revision) is not a rounding error.
   const bytes = measureStudioConversationSliceBytes(slice)
     + key.length * BYTES_PER_CODE_UNIT
     + STUDIO_CONVERSATION_CACHE_ENTRY_OVERHEAD_BYTES
-  const existing = store.entries.get(key)
   if (existing) {
     store.bytes -= existing.bytes
     store.entries.delete(key)
@@ -198,6 +227,28 @@ export function rememberStudioConversationSlice(
   store.entries.set(key, { slice, bytes })
   store.bytes += bytes
   evictStudioConversationSlices(store)
+}
+
+/**
+ * Re-applies already-loaded older pages from the bounded store when returning
+ * to the exact same `(subject, workspace, conversation, revision)` whose tail
+ * matches the fresh server payload. Never mixes incompatible revisions.
+ */
+export function restoreRememberedStudioConversationHistory(
+  payload: StudioSelectedWorkspacePayload | null,
+  store: StudioConversationStore,
+  key: string,
+): StudioSelectedWorkspacePayload | null {
+  if (!payload || !isStudioConversationSliceCacheable(payload)) return payload
+  const entry = store.entries.get(key)
+  if (!entry || !isStudioConversationTailCompatible(entry.slice, payload)) return payload
+  const slice = readStudioConversationSlice(store, key)
+  if (!slice) return payload
+  return applyStudioConversationHistoryCompletion(payload, {
+    workspaceId: payload.workspace.id,
+    conversationId: payload.selectedConversationId,
+    slice,
+  })
 }
 
 function evictStudioConversationSlices(store: StudioConversationStore): void {
@@ -285,8 +336,14 @@ export function isStudioClientConversationSwitchSettled(
   payload: StudioSelectedWorkspacePayload | null,
 ): boolean {
   if (!payload) return true
-  return payload.workspace.id !== clientSwitch.workspaceId
-    || payload.selectedConversationId !== clientSwitch.fromConversationId
+  if (payload.workspace.id !== clientSwitch.workspaceId) return true
+  if (payload.selectedConversationId !== clientSwitch.fromConversationId) return true
+  if (clientSwitch.conversationId === clientSwitch.fromConversationId) {
+    const summary = payload.conversationSummaries.find((row) => row.id === payload.selectedConversationId)
+    const payloadRevision = buildCodevalancheStudioConversationRevision(summary)
+    return clientSwitch.key.endsWith(`::${clientSwitch.workspaceId}::${clientSwitch.conversationId}::${payloadRevision}`)
+  }
+  return false
 }
 
 const STUDIO_CONVERSATION_PREFETCH_LIMIT = 3

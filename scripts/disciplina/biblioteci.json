@@ -52,12 +52,6 @@
     "0.6.3",
     "1.1.1+spec-1.1.0"
    ],
-   "toml_edit": [
-    "0.19.15",
-    "0.20.2",
-    "0.22.27",
-    "0.25.13+spec-1.1.0"
-   ],
    "wasm-bindgen-futures": [
     "0.4.77",
     "0.4.79"
@@ -75,6 +69,202 @@
     "1.9.0",
     "1.9.1"
    ]
+  }
+ },
+ "dubluriCargoRevizuite": {
+  "bit-set": {
+   "motiv": "dom_query cere 0.11, fancy-regex cere 0.8.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.8.0"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.11.1",
+     "0.8.0"
+    ]
+   }
+  },
+  "bit-vec": {
+   "motiv": "bit-set cere 0.8 sau 0.10 în funcție de versiune. yasna cere 0.9.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.8.0",
+     "0.9.1"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.10.2",
+     "0.8.0",
+     "0.9.1"
+    ]
+   }
+  },
+  "bitflags": {
+   "motiv": "png cere 1.3, iar glib și dispatch2 cer 2. A treia versiune a ieșit din inventar.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "2.13.1"
+    ],
+    "desktop/src-tauri-macos-staging/Cargo.lock": [
+     "2.13.1"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "1.3.2",
+     "2.13.1"
+    ]
+   }
+  },
+  "block-buffer": {
+   "motiv": "digest 0.10 cere 0.10. digest 0.11 cere 0.12.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.10.4"
+    ],
+    "desktop/src-tauri-macos-staging/Cargo.lock": [
+     "0.10.4"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.10.4",
+     "0.12.3"
+    ]
+   }
+  },
+  "const-oid": {
+   "motiv": "der cere 0.9, digest 0.11 cere 0.10.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.9.6"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.10.3",
+     "0.9.6"
+    ]
+   }
+  },
+  "digest": {
+   "motiv": "sha2 0.10 cere 0.10, sha2 0.11 cere 0.11.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.10.7"
+    ],
+    "desktop/src-tauri-macos-staging/Cargo.lock": [
+     "0.10.7"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.10.7",
+     "0.11.3"
+    ]
+   }
+  },
+  "pem": {
+   "motiv": "Diferență existentă între proiecte la 2d61ee669d. codevalanche-bridge-tls folosește o singură versiune în fiecare proiect.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "4.0.0"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "4.0.1"
+    ]
+   }
+  },
+  "phf": {
+   "motiv": "chrono-tz cere 0.12, tauri-utils cere 0.14.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.12.1"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.12.1",
+     "0.14.0"
+    ]
+   }
+  },
+  "phf_shared": {
+   "motiv": "Fiecare versiune de phf cere linia corespunzătoare pentru phf_shared.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.12.1"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.12.1",
+     "0.14.0"
+    ]
+   }
+  },
+  "rcgen": {
+   "motiv": "Diferență existentă între proiecte la 2d61ee669d. codevalanche-bridge-tls folosește o singură versiune în fiecare proiect.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.14.10"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.14.12"
+    ]
+   }
+  },
+  "schemars": {
+   "motiv": "codevalanche-host-api fixează 0.8.22, codevalanche-automation-delivery folosește 1.2.2.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.8.22",
+     "1.2.2"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.8.22"
+    ]
+   }
+  },
+  "sha2": {
+   "motiv": "ed25519-dalek cere 0.10, tauri-codegen cere 0.11.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.10.9"
+    ],
+    "desktop/src-tauri-macos-staging/Cargo.lock": [
+     "0.10.9"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.10.9",
+     "0.11.3"
+    ]
+   }
+  },
+  "syn": {
+   "motiv": "asn1-rs-derive și wasm-bindgen-macro-support folosesc 2, displaydoc folosește 3.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "2.0.119",
+     "3.0.4"
+    ],
+    "desktop/src-tauri-macos-staging/Cargo.lock": [
+     "2.0.119",
+     "3.0.4"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "2.0.119",
+     "3.0.4"
+    ]
+   }
+  },
+  "system-deps": {
+   "motiv": "soup3-sys cere 7. Bibliotecile GTK și WebKit cer 9 la compilare.",
+   "peLacat": {
+    "desktop/src-tauri/Cargo.lock": [
+     "7.0.8",
+     "9.0.1"
+    ]
+   }
+  },
+  "toml_edit": {
+   "motiv": "toml folosește 0.22 în proiectul nativ și 0.20 în Tauri. proc-macro-crate folosește 0.25.",
+   "peLacat": {
+    "desktop/native/rust/Cargo.lock": [
+     "0.22.27"
+    ],
+    "desktop/src-tauri/Cargo.lock": [
+     "0.20.2",
+     "0.25.13+spec-1.1.0"
+    ]
+   }
   }
  },
  "dubluri": {
@@ -285,14 +475,6 @@
     "versiuni": 3,
     "motiv": "0.21.7 cerută de swift-rs; 0.22.1 cerută de codevalanche-desktop-domain-api, codevalanche-workspace-github, codevalanche-workspace-publishing, creator-native-updates și încă 4; 0.23.1 cerută de codevalanche-account-credential-authority, codevalanche-agent-runtime, codevalanche-ai-connections, codevalanche-bridge-tls și încă 12"
    },
-   "bit-vec": {
-    "versiuni": 2,
-    "motiv": "0.8.0 cerută de bit-set; 0.9.1 cerută de yasna"
-   },
-   "bitflags": {
-    "versiuni": 3,
-    "motiv": "1.3.2 cerută de defmt, javascriptcore-rs, png, webkit2gtk și încă 1; 2.13.1 cerută de dispatch2, objc2-app-kit, objc2-core-foundation, objc2-foundation și încă 3; 2.13.2 cerută de cairo-rs, core-graphics, core-graphics-types, dispatch2 și încă 38"
-   },
    "brotli": {
     "versiuni": 2,
     "motiv": "8.0.4 cerută de codevalanche-agent-runtime, codevalanche-workspace-preview; 9.1.1 cerută de compression-codecs, tauri-codegen, tauri-utils"
@@ -300,10 +482,6 @@
    "brotli-decompressor": {
     "versiuni": 2,
     "motiv": "5.0.3 cerută de brotli; 6.2.0 cerută de brotli"
-   },
-   "cfg-if": {
-    "versiuni": 2,
-    "motiv": "1.0.4 cerută de getrandom, js-sys, sha2, wasm-bindgen; 1.0.5 cerută de aes, async-io, async-process, async-signal și încă 18"
    },
    "cipher": {
     "versiuni": 2,
@@ -332,10 +510,6 @@
    "hashbrown": {
     "versiuni": 3,
     "motiv": "0.12.3 cerută de indexmap; 0.16.1 cerută de regress, rsqlite-vfs; 0.17.1 cerută de hashlink, indexmap"
-   },
-   "heck": {
-    "versiuni": 2,
-    "motiv": "0.4.1 cerută de glib-macros; 0.5.0 cerută de system-deps, tauri, tauri-build, tauri-macros"
    },
    "icu_collections": {
     "versiuni": 2,
@@ -385,29 +559,13 @@
     "versiuni": 2,
     "motiv": "0.3.104 cerută de uuid; 0.3.106 cerută de chrono, getrandom, iana-time-zone, reqwest și încă 8"
    },
-   "libloading": {
-    "versiuni": 2,
-    "motiv": "0.7.4 cerută de libappindicator-sys; 0.9.0 cerută de codevalanche-voice, napi-sys, ort"
-   },
    "miniz_oxide": {
     "versiuni": 2,
     "motiv": "0.8.9 cerută de png; 0.9.1 cerută de flate2"
    },
-   "phf": {
-    "versiuni": 2,
-    "motiv": "0.12.1 cerută de chrono-tz; 0.13.1 cerută de cssparser, selectors, tauri-utils, web_atoms"
-   },
-   "phf_shared": {
-    "versiuni": 2,
-    "motiv": "0.12.1 cerută de phf; 0.13.1 cerută de phf, phf_codegen, phf_generator, phf_macros și încă 2"
-   },
    "png": {
     "versiuni": 2,
     "motiv": "0.17.16 cerută de codevalanche-desktop-shell; 0.18.1 cerută de ico, muda, tauri-codegen, tray-icon"
-   },
-   "proc-macro-crate": {
-    "versiuni": 3,
-    "motiv": "1.3.1 cerută de gtk3-macros; 2.0.2 cerută de glib-macros; 3.5.0 cerută de num_enum_derive, zbus_macros, zvariant_derive"
    },
    "r-efi": {
     "versiuni": 2,
@@ -429,10 +587,6 @@
     "versiuni": 2,
     "motiv": "0.12.28 cerută de codevalanche-ai-connections, codevalanche-cli-update, codevalanche-conversations, codevalanche-device-preview și încă 2; 0.13.4 cerută de tauri"
    },
-   "schemars": {
-    "versiuni": 3,
-    "motiv": "0.8.22 cerută de codevalanche-host-api, tauri-build, tauri-plugin, tauri-plugin-fs și încă 1; 0.9.0 cerută de serde_with; 1.2.2 cerută de codevalanche-automation-delivery, serde_with"
-   },
    "schemars_derive": {
     "versiuni": 2,
     "motiv": "0.8.22 cerută de schemars; 1.2.2 cerută de schemars"
@@ -448,10 +602,6 @@
    "smallvec": {
     "versiuni": 2,
     "motiv": "1.15.2 cerută de icu_normalizer, idna; 1.16.4 cerută de cfg-expr, cssparser, gio, glib și încă 8"
-   },
-   "syn": {
-    "versiuni": 4,
-    "motiv": "1.0.109 cerută de proc-macro-error; 2.0.119 cerută de asn1-rs-derive, asn1-rs-impl, async-recursion, curve25519-dalek-derive și încă 29; 3.0.4 cerută de displaydoc, serde_derive, synstructure, yoke-derive și încă 1; 3.0.9 cerută de async-trait, cssparser-macros, displaydoc, foreign-types-macros și încă 18"
    },
    "synstructure": {
     "versiuni": 2,
@@ -472,14 +622,6 @@
    "toml_datetime": {
     "versiuni": 2,
     "motiv": "0.6.3 cerută de proc-macro-crate, toml, toml_edit; 1.1.1+spec-1.1.0 cerută de toml, toml_edit"
-   },
-   "toml_edit": {
-    "versiuni": 3,
-    "motiv": "0.19.15 cerută de proc-macro-crate; 0.20.2 cerută de proc-macro-crate, toml; 0.25.13+spec-1.1.0 cerută de proc-macro-crate"
-   },
-   "unicode-ident": {
-    "versiuni": 2,
-    "motiv": "1.0.24 cerută de proc-macro2, syn, wasm-bindgen-shared; 1.0.27 cerută de proc-macro2, syn, wasm-bindgen-shared"
    },
    "uuid": {
     "versiuni": 2,

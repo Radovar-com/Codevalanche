@@ -93,7 +93,7 @@ export function resolveAgentChatRunActivity(input: {
   return { isRunning: false, source: "idle" }
 }
 
-export type AgentChatComposerRunTarget = { isRunning: boolean; runId: string | null }
+export type AgentChatComposerRunTarget = { isRunning: boolean; runId: string | null; finishing?: true }
 
 /** Read the scoped native run when the composer sends or retargets a message. */
 export function createAgentChatWorkingRunReader(input: {
@@ -104,15 +104,28 @@ export function createAgentChatWorkingRunReader(input: {
   getConversationChatState: (conversationKey: string) => Pick<StudioChatState, "isRunningAgent">
   readDesktopAgentProjection: (conversationKey: string) => CodevalancheAgentStudioProjection | null
   readRunningWorkReceipt?: () => AgentChatRunningWorkReceipt | null
-}): () => AgentChatComposerRunTarget {
+}): (purpose?: "submit") => AgentChatComposerRunTarget {
   const { conversationKey, activeStudioRunRegistry } = input
-  return () => {
+  return (purpose) => {
     if (!input.isCurrent()) return { isRunning: false, runId: null }
     const handoffPending = Boolean(input.readPendingHandoffRunId())
     const inFlightRequest = activeStudioRunRegistry.isActive(conversationKey)
     const inFlightRunId = activeStudioRunRegistry.getServerRunId(conversationKey)
     const receipt = input.readRunningWorkReceipt?.() ?? null
     if (receipt) {
+      // The native finish can arrive before the list removes this run. Only a
+      // matching native verdict can retire a listed target at send time. Stop
+      // and other controls still read the original receipt.
+      if (purpose === "submit" && receipt.runId && !handoffPending) {
+        const projection = input.readDesktopAgentProjection(conversationKey)
+        if (projection?.runId === receipt.runId && projection.nativeRunStatus === "finished") {
+          if (!inFlightRequest) return { isRunning: false, runId: null }
+          // A successor without its own receipt still needs the starting wait.
+          return inFlightRunId === receipt.runId
+            ? { isRunning: true, runId: null, finishing: true }
+            : { isRunning: true, runId: null }
+        }
+      }
       const activity = resolveRunningWorkActivity(receipt, inFlightRequest)
       return { isRunning: activity.isRunning, runId: handoffPending ? null : receipt.runId }
     }

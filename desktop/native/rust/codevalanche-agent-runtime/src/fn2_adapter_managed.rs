@@ -50,7 +50,13 @@ pub(super) fn acquire_facts(
         && (choice.connection_id.starts_with("cvconn_")
             || legacy_alias(ANTHROPIC).as_deref() == Some(choice.connection_id.as_str())))
         .then(|| AnthropicAdmissionSource(port.connections.capture(&choice.connection_id, ANTHROPIC)));
-    let facts = port.facts(snapshot, choice, scope.as_ref())?;
+    let facts = port.facts(snapshot, choice, || match &scope {
+        Some(source) => source.model_catalog(&port.owner, &snapshot.context),
+        None => port.owner.run_selection_models(
+            &snapshot.context, &choice.driver_id, &choice.harness_id,
+            &choice.connection_id, &choice.model_id,
+        ).map_err(|_| super::refusal("native_metadata_unavailable")),
+    })?;
     Ok((facts, scope))
 }
 

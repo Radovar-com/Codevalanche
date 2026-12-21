@@ -85,11 +85,25 @@ pub struct Command {
     pub scope: String,
     /// Set when any engine step answered from its receipt.
     pub replayed: Arc<std::sync::atomic::AtomicBool>,
+    admission: Option<Admission>,
+}
+
+#[derive(Clone)]
+struct Admission(Arc<dyn Fn() -> bool + Send + Sync>);
+
+impl std::fmt::Debug for Admission {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Admission")
+    }
 }
 
 impl Command {
     pub fn new(id: String, scope: String) -> Self {
-        Self { id, scope, replayed: Arc::default() }
+        Self { id, scope, replayed: Arc::default(), admission: None }
+    }
+    pub(crate) fn while_authorized(mut self, check: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        self.admission = Some(Admission(Arc::new(check)));
+        self
     }
     fn saw(command: Option<&Command>, response: &EngineResponse) {
         if let (Some(command), true) = (command, response.command_replayed) {
@@ -336,6 +350,10 @@ impl Shared {
             timeout,
             headers: command_headers(command, method, path),
         };
+        // Each step may outlive the browser response. Recheck before every native write.
+        if command.and_then(|c| c.admission.as_ref()).is_some_and(|check| !(check.0)()) {
+            return Err(EngineError("web_remote_not_approved".into()));
+        }
         let call = self.engine.call(request);
         let response = match timeout {
             Some(limit) => tokio::time::timeout(limit, call).await.map_err(|_| EngineError("upstream_timeout".into()))??,
@@ -478,7 +496,7 @@ impl Dispatcher {
         self.call_upstream_write_as(path, body, method, None).await
     }
 
-    async fn call_upstream_write_as(&self, path: &str, body: Value, method: &'static str, command: Option<Command>) -> Result<WriteOutcome, String> {
+    pub(crate) async fn call_upstream_write_as(&self, path: &str, body: Value, method: &'static str, command: Option<Command>) -> Result<WriteOutcome, String> {
         if !is_upstream_write_allowed(method, path) {
             return Err("upstream_request_refused".into());
         }
@@ -503,7 +521,7 @@ impl Dispatcher {
         self.resolve_companion_run_start_as(body, start_path, None).await
     }
 
-    async fn resolve_companion_run_start_as(&self, body: Value, start_path: &str, command: Option<Command>) -> Result<WriteOutcome, String> {
+    pub(crate) async fn resolve_companion_run_start_as(&self, body: Value, start_path: &str, command: Option<Command>) -> Result<WriteOutcome, String> {
         if let Some(resume) = body.get("resumeRunId").and_then(Value::as_str) {
             let run_path = format!("/api/codevalanche-desktop/agent/runs/{}/run", super::js::encode_component(resume));
             if !is_companion_run_orchestration_write_allowed("POST", &run_path) {

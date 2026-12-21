@@ -42,6 +42,29 @@ pub fn phone_companion_default_enabled() -> bool {
     default_from_json(DEFAULTS_JSON, PHONE_COMPANION)
 }
 
+/// Browser access has a separate build switch. Phone pairing stays off.
+/// Both transports respect the existing remote shutdown and local refusals.
+pub(crate) fn web_remote_enabled_for(profile: Option<&Path>) -> bool {
+    let Some(profile) = profile else { return false };
+    web_access_permitted(profile, default_from_json(DEFAULTS_JSON, "webRemote"))
+}
+
+fn web_access_permitted(profile: &Path, build_enabled: bool) -> bool {
+    if !build_enabled || crate::remote_features::is_codevalanche_feature_remotely_disabled(profile, PHONE_COMPANION) {
+        return false;
+    }
+    match std::fs::read(feature_flags_path(profile)) {
+        Err(err) => err.kind() == std::io::ErrorKind::NotFound,
+        Ok(bytes) => {
+            let Ok(text) = std::str::from_utf8(&bytes) else { return false };
+            let Ok(value) = serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}')) else { return false };
+            value["schema"] == SCHEMA && value["flags"].as_object().is_some_and(|flags| {
+                [PHONE_COMPANION, "webRemote"].iter().all(|id| flags.get(*id).is_none_or(|v| v.as_bool() == Some(true)))
+            })
+        }
+    }
+}
+
 pub(crate) fn agent_live_running_work_enabled() -> bool {
     default_from_json(DEFAULTS_JSON, "agentLiveRunningWork")
 }
@@ -154,6 +177,27 @@ mod feature_flags_tests {
         // the installed app has no Node bridge, so the default stays OFF until
         // the Rust bridge runs in an installed build.
         assert!(!phone_companion_default_enabled());
+    }
+
+    #[test]
+    fn web_remote_enabled_for_a_browser_only_build_respects_local_refusals() -> std::io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path();
+        assert!(!web_remote_enabled_for(None));
+        assert!(!web_access_permitted(root, false));
+        assert!(web_access_permitted(root, true));
+        for feature in ["webRemote", PHONE_COMPANION] {
+            let data = serde_json::json!({"schema":SCHEMA, "flags":{(feature):false}});
+            std::fs::write(feature_flags_path(root), data.to_string())?;
+            assert!(!web_access_permitted(root, true));
+        }
+        let on = serde_json::json!({"schema":SCHEMA, "flags":{"webRemote":true}});
+        std::fs::write(feature_flags_path(root), on.to_string())?;
+        assert!(!web_access_permitted(root, false));
+        assert!(web_access_permitted(root, true));
+        std::fs::write(feature_flags_path(root), "{")?;
+        assert!(!web_access_permitted(root, true));
+        Ok(())
     }
 
     #[test]

@@ -13,6 +13,7 @@ mod evidence;
 mod inventory;
 mod local_discovery;
 mod local_launch;
+mod local_selection;
 mod native;
 #[cfg(all(test, feature = "connections"))]
 #[path = "codex_metadata_source_tests.rs"]
@@ -26,6 +27,11 @@ mod projection;
 mod resource;
 pub mod zcode;
 pub use local_launch::{activation_refusal, local_server_launch, provider_activation, LocalLaunch, Refusal as LocalRefusal};
+#[derive(Clone, Copy)]
+pub(crate) struct Selection<'a> {
+    pub driver: &'a str,
+    pub local_claude: Option<(&'a str, &'a str)>,
+}
 #[derive(Default, Clone)]
 pub struct ModelsService {
     // Owned by this service and its clones. Remote overlays stay per request.
@@ -190,10 +196,10 @@ impl ModelsService {
         self.cache.resolve(self, ctx, request, true, None).map(cache::Answer::into_value)
     }
     #[cfg(feature = "connections")]
-    pub(crate) fn metadata_models(&self, ctx: &Context, driver: Option<&str>) -> Result<Arc<Value>, Response> {
+    pub(crate) fn metadata_models(&self, ctx: &Context, selection: Option<Selection<'_>>) -> Result<Arc<Value>, Response> {
         let request = Request::new("GET", "/api/codevalanche-desktop/models", Value::Null);
         catalog::ensure(ctx, Arc::clone(&self.generation));
-        self.cache.resolve(self, ctx, &request, false, driver).map(|answer| answer.payload)
+        self.cache.resolve(self, ctx, &request, false, selection).map(|answer| answer.payload)
     }
     pub(super) fn project_anthropic_api_key_models(&self, ctx: &Context) -> Option<Value> {
         catalog::ensure(ctx, Arc::clone(&self.generation));
@@ -209,21 +215,13 @@ impl ModelsService {
         let mut observed = evidence::observe(
             ctx, &settings, definition, &declarations, true, true, None, false, None,
         );
-        // A current Claude qualification can be reused without refreshing the
-        // inventory. A miss qualifies only that executable.
-        #[cfg(feature = "qualification")]
-        let proof = details::selected_claude_harness_proof(
-            ctx, self.inventory_cache.current_claude_qualification(ctx, epoch, &before),
-        );
-        #[cfg(not(feature = "qualification"))]
-        let proof = details::selected_claude_harness_proof(ctx);
+        let proofs = self.selected_claude_proofs(ctx, epoch, &before);
         let changed = epoch != self.generation.load(Ordering::Acquire)
             || before != evidence::generation(ctx)
             || !ctx.secret_authority_current();
         if changed {
             observed.retire();
         }
-        let proofs = std::collections::BTreeMap::from([("claude-code".into(), proof)]);
         Some(projection::models(
             ctx, &settings, &[observed], &declarations, changed, None, Some(proofs),
         ))

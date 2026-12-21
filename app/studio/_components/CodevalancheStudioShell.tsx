@@ -186,10 +186,9 @@ export function CodevalancheStudioShell({
     initialSelected, resolvedFiles, filesRequest, resolvedPanels, panelsRequest,
   }), [initialSelected, resolvedFiles, filesRequest, resolvedPanels, panelsRequest])
   const {
-    selected, conversationStoreRef, setClientConversationSwitch, setPendingConversationSlice,
-    conversationSubject, conversationRevisions, conversationHistoryLoad,
-    conversationRequestTicketRef, conversationRequestAbortRef, requestConversationSlice,
+    selected, conversationHistoryLoad,
     pendingConversationNavigation, setPendingConversationNavigation, pendingDraftNavigation,
+    openConversation, hasRememberedConversation,
   } = useStudioConversationResourceOwner({ initialSelected, serverSelected, composerDraftStorageSubject, router })
   const filesLoading = Boolean(filesRequest && resolvedFiles?.identity !== filesRequest.identity
     && !(resolvedFiles?.details && resolvedFiles.requestUrl === filesRequest.url))
@@ -771,12 +770,11 @@ export function CodevalancheStudioShell({
       renderSettingsDialog,
       browserRemote,
       composerDraftStorageSubject, workspaces, projectContext, initialProjectScopedDraft, router,
-      selected, serverSelected, selectedWorkspace, selectedPath, filesPanelSelectedPath,
+      selected, selectedWorkspace, selectedPath, filesPanelSelectedPath,
       selectedConversationId, conversationSummaries, selectedConversationArchived, selectedConversation, selectedConversationTitle,
       isDraftConversation, isOpeningConversation, isOpeningWorkspace, effectiveSelectedConversationId, activePendingWorkspaceNavigation,
-      sidebarConversationTransientStates, visibleConversationTransientStates, setConversationTransientStates, conversationStoreRef, setClientConversationSwitch,
-      setPendingConversationSlice, conversationSubject, conversationRevisions, conversationHistoryLoad, conversationRequestTicketRef,
-      conversationRequestAbortRef, requestConversationSlice, setPendingConversationNavigation, setPendingWorkspaceNavigation, desktopTitleBar,
+      sidebarConversationTransientStates, visibleConversationTransientStates, setConversationTransientStates,
+      conversationHistoryLoad, setPendingConversationNavigation, openConversation, hasRememberedConversation, setPendingWorkspaceNavigation, desktopTitleBar,
       conversationDetailBlendStyle, sidebarWidth, sidebarMinWidth: CODEVALANCHE_STUDIO_SIDEBAR_MIN_WIDTH, isResizingSidebar, isConversationSidebarCollapsed,
       placeCodevalancheIdentityInSidebar, sidebarPresence, browserTabsScope, navigationRail,
       panes, sideChatAttention, changedFileCount, composerHostRef,

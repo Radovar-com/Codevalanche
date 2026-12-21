@@ -130,6 +130,37 @@ import { hasCodevalancheStudioAgentActivityToShow } from "./codevalancheStudioAg
 import { hasCodevalancheTerminalVerdictInTranscript } from "./codevalancheResponseTimelineModel"
 import { CodevalancheStudioPanelBoundary } from "./CodevalancheStudioPanelBoundary"
 
+function isSamePendingPromptModelChoice(
+  a: CodevalancheStudioChatPanelProps["selectedChatRunModelChoice"],
+  b: CodevalancheStudioChatPanelProps["selectedChatRunModelChoice"],
+): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  const keysA = Object.keys(a) as Array<keyof typeof a>
+  const keysB = Object.keys(b) as Array<keyof typeof b>
+  if (keysA.length !== keysB.length) return false
+  return keysA.every((key) => Object.is(a[key], b[key]))
+}
+
+function isSamePendingPromptEntry(
+  a: ReturnType<typeof buildCodevalancheStudioPendingPromptEntry>,
+  b: ReturnType<typeof buildCodevalancheStudioPendingPromptEntry>,
+): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return a.id === b.id
+    && a.role === b.role
+    && a.title === b.title
+    && a.body === b.body
+    && a.createdAt === b.createdAt
+    && a.runId === b.runId
+    && a.modelId === b.modelId
+    && isSamePendingPromptModelChoice(
+      "modelChoice" in a ? a.modelChoice : undefined,
+      "modelChoice" in b ? b.modelChoice : undefined,
+    )
+}
+
 function useChatTranscriptProjection(
   input: CodevalancheStudioChatPanelProps,
   visibleLocalEntryCandidates: CodevalancheStudioChatPanelProps["localEntries"],
@@ -295,7 +326,28 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     () => input.localEntries.filter(isVisibleStudioChatLocalEntry),
     [input.localEntries],
   )
-  const pendingPromptEntry = buildCodevalancheStudioPendingPromptEntry(input, visibleLocalEntryCandidates, studioT("studio.core.you"))
+  const youLabel = studioT("studio.core.you")
+  const pendingPromptEntryRef = useRef<ReturnType<typeof buildCodevalancheStudioPendingPromptEntry>>(undefined)
+  const pendingPromptEntry = useMemo(() => {
+    const next = buildCodevalancheStudioPendingPromptEntry(input, visibleLocalEntryCandidates, youLabel)
+    if (isSamePendingPromptEntry(pendingPromptEntryRef.current, next)) {
+      return pendingPromptEntryRef.current
+    }
+    pendingPromptEntryRef.current = next
+    return next
+  }, [
+    input.isRunningAgent,
+    input.pendingPrompt,
+    input.pendingPromptCreatedAt,
+    input.pendingPromptAttachments,
+    input.desktopAgentProjection?.runId,
+    input.desktopAgentProjection?.status,
+    input.desktopAgentProjection?.nativeRunStatus,
+    input.desktopAgentProjection?.modelChoice,
+    input.selectedChatModel?.id,
+    visibleLocalEntryCandidates,
+    youLabel,
+  ])
   const {
     visibleConversationTurns,
     conversationEntries,
@@ -381,22 +433,22 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
   // live pill under it has nothing left to say. The rule and its measurements
   // live with the timeline model, where the journal fuzzer can reach it
   // (tests/codevalanche-agent-journal-fuzzer.test.mts, invariant e).
-  const terminalVerdictAlreadyInTranscript = hasCodevalancheTerminalVerdictInTranscript({
+  const terminalVerdictAlreadyInTranscript = useMemo(() => hasCodevalancheTerminalVerdictInTranscript({
     projection: input.desktopAgentProjection,
     entries: conversationEntries,
     // Lot E — E4 (Q103): a stopped turn kept on screen from the view's own copy.
     localEntries: visibleLocalEntries,
-  })
-  const pendingPromptAlreadyInConversation = isCodevalancheStudioPendingPromptRepresented({
+  }), [input.desktopAgentProjection, conversationEntries, visibleLocalEntries])
+  const pendingPromptAlreadyInConversation = useMemo(() => isCodevalancheStudioPendingPromptRepresented({
     turns: visibleConversationTurns,
     prompt: input.pendingPrompt,
     createdAt: input.pendingPromptCreatedAt,
     runId: pendingPromptEntry?.runId,
-  })
-  const latestRunAlreadyInConversation = isAgentRunRepresentedInConversation(
+  }), [visibleConversationTurns, input.pendingPrompt, input.pendingPromptCreatedAt, pendingPromptEntry?.runId])
+  const latestRunAlreadyInConversation = useMemo(() => isAgentRunRepresentedInConversation(
     conversationEntries,
     input.latestRun?.id,
-  )
+  ), [conversationEntries, input.latestRun?.id])
   const isNewConversationDraft = Boolean(input.selectedWorkspace) &&
     isDraftWorkspaceConversationId(input.conversationId) &&
     conversationEntries.length === 0 &&
@@ -492,8 +544,11 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
    */
   // The message id each turn renders under: what a restored scroll position and
   // a deep link both name, and the only mapping that can turn one into an index.
-  const transcriptTurnMessageIds = visibleConversationTurns.map(
-    (turn) => turn.steerSegment ? turn.id : turn.serverEntry?.id ?? turn.localEntry?.id ?? null,
+  const transcriptTurnMessageIds = useMemo(
+    () => visibleConversationTurns.map(
+      (turn) => turn.steerSegment ? turn.id : turn.serverEntry?.id ?? turn.localEntry?.id ?? null,
+    ),
+    [visibleConversationTurns],
   )
   const transcriptWindow = useCodevalancheTranscriptWindow({
     conversationKey: input.conversationId,
@@ -503,17 +558,41 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     hasUnreadHistory: (input.historyOlderRemaining ?? 0) > 0,
     onRevealUnreadHistory: input.onRequestWholeHistory,
   })
-  const transcriptTurnSplit = splitCodevalancheTranscriptTurns(
+  const {
+    windowed: transcriptWindowed,
+    renderedFrom: transcriptRenderedFrom,
+    renderedCount: transcriptRenderedCount,
+    collapsedCount: transcriptCollapsedCount,
+    totalTurns: transcriptTotalTurns,
+  } = transcriptWindow.window
+  const { renderedConversationTurns, collapsedConversationTurns } = useMemo(() => {
+    const split = splitCodevalancheTranscriptTurns(
+      visibleConversationTurns,
+      {
+        windowed: transcriptWindowed,
+        renderedFrom: transcriptRenderedFrom,
+        renderedCount: transcriptRenderedCount,
+        collapsedCount: transcriptCollapsedCount,
+        totalTurns: transcriptTotalTurns,
+      },
+    )
+    return {
+      renderedConversationTurns: split.rendered,
+      collapsedConversationTurns: split.collapsed.map((turn) => ({
+        id: turn.id,
+        role: turn.role,
+        title: String(turn.serverEntry?.title ?? turn.localEntry?.title ?? ""),
+        body: turn.steerSegment ? turn.body : String(turn.serverEntry?.body ?? turn.localEntry?.body ?? ""),
+      })),
+    }
+  }, [
     visibleConversationTurns,
-    transcriptWindow.window,
-  )
-  const renderedConversationTurns = transcriptTurnSplit.rendered
-  const collapsedConversationTurns = transcriptTurnSplit.collapsed.map((turn) => ({
-    id: turn.id,
-    role: turn.role,
-    title: String(turn.serverEntry?.title ?? turn.localEntry?.title ?? ""),
-    body: turn.steerSegment ? turn.body : String(turn.serverEntry?.body ?? turn.localEntry?.body ?? ""),
-  }))
+    transcriptWindowed,
+    transcriptRenderedFrom,
+    transcriptRenderedCount,
+    transcriptCollapsedCount,
+    transcriptTotalTurns,
+  ])
   // The mount decision is about what will actually be RENDERED, not about how
   // long the conversation is: with the window in place a long thread mounts the
   // same number of turns a short one does.
@@ -802,14 +881,29 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
 
   // f63: a plan proposed in plan mode gets "Implement plan":
   // leave plan mode, then ask for the plan as the next message.
-  const planImplementationPermission = input.nativePermissionPolicyReady && !composerReadOnlyReason && !pendingFolderPath
-    ? resolveCodevalancheStudioPlanImplementationOffer({
+  const planImplementationBusy = Boolean(input.isRunningAgent || input.isSubmittingPrompt)
+  const planImplementationEntries = input.conversation?.entries
+  const planImplementationPermission = useMemo(() => {
+    if (!input.nativePermissionPolicyReady || composerReadOnlyReason || pendingFolderPath || planImplementationBusy) {
+      return null
+    }
+    return resolveCodevalancheStudioPlanImplementationOffer({
       permission: input.nativePermission, catalog: input.nativePermissionCatalog,
       advertisedModeIds: input.nativePermissionVocabulary?.profiles.map(profile => profile.id) ?? [],
-      busy: Boolean(input.isRunningAgent || input.isSubmittingPrompt),
-      entries: buildCodevalancheStudioPlanImplementationEntries(input.conversation?.entries ?? [], input.localEntries),
+      busy: false,
+      entries: buildCodevalancheStudioPlanImplementationEntries(planImplementationEntries ?? [], input.localEntries),
     })
-    : null
+  }, [
+    input.nativePermissionPolicyReady,
+    composerReadOnlyReason,
+    pendingFolderPath,
+    planImplementationBusy,
+    input.nativePermission,
+    input.nativePermissionCatalog,
+    input.nativePermissionVocabulary,
+    planImplementationEntries,
+    input.localEntries,
+  ])
   function implementPlan() {
     return executeCodevalancheStudioPlanImplementation({
       permission: planImplementationPermission,

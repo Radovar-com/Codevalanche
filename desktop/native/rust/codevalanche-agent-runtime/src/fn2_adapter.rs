@@ -380,13 +380,12 @@ impl Fn2AiPort {
             .map(|value| fn2::json_compat::to_host(&value))
             .map_err(|_| refusal("native_metadata_invalid"))
     }
-    fn facts(&self, snapshot: &fn2::secrets::CredentialSnapshot, choice: &ModelChoice, source: Option<&managed::AnthropicAdmissionSource>) -> AgentResult<ModelFacts> {
-        let read = || match source {
-            Some(source) => source.model_catalog(&self.owner, &snapshot.context),
-            // Validate against current evidence. Only the chosen rows cross the JSON boundary.
-            None => self.owner.selection_models(&snapshot.context, &choice.driver_id)
-                .map_err(|_| refusal("native_metadata_unavailable")),
-        };
+    fn facts(
+        &self,
+        snapshot: &fn2::secrets::CredentialSnapshot,
+        choice: &ModelChoice,
+        read: impl FnMut() -> AgentResult<Arc<CatalogValue>>,
+    ) -> AgentResult<ModelFacts> {
         let offer = offered_after_catalog_settles(
             read,
             |metadata| managed::offered(&snapshot.context, metadata, choice),
@@ -613,7 +612,10 @@ impl Fn2AiPort {
 impl NativeAiPort for Fn2AiPort {
     fn metadata(&self, _: &AgentContext, query: &MetadataQuery) -> AgentResult<ModelFacts> {
         let snapshot = self.owner.snapshot(&self.now()).map_err(refusal)?;
-        self.facts(&snapshot, &query.choice, None)
+        self.facts(&snapshot, &query.choice, || {
+            self.owner.selection_models(&snapshot.context, &query.choice.driver_id)
+                .map_err(|_| refusal("native_metadata_unavailable"))
+        })
     }
     fn acquire(&self, ctx: &AgentContext, request: &AcquireModel) -> AgentResult<ModelAdmission> {
         if let Some(reader) = &self.project_environment {

@@ -15,6 +15,8 @@ import { readWebRemoteOptions } from './data'
 import { createWebRemoteTextDeltaReader, readWebRemoteCatalog } from '../textDelta.mjs'
 import type { RemoteOptions, WebRemoteRuntime } from './types'
 import { WebRemotePairingView } from './WebRemotePairingView'
+import { useWebRemoteRun } from './useWebRemoteRun'
+import { useWebRemoteDrafts } from './useWebRemoteDrafts'
 import { WebRemotePart } from './WebRemotePart'
 export { WebRemotePart }
 const WebRemoteAuthView = lazy(() => import('./WebRemoteAuthView').then(module => ({default:module.WebRemoteAuthView})))
@@ -35,12 +37,12 @@ export function WebRemoteApp({ runtime, pending = false, initialNotice = null, s
   const [preferencesOpen,setPreferencesOpen]=useState(false)
   const [remote, setRemote] = useState<WebRemoteClientState>(() => runtime?.client.state ?? { status: 'unpaired' })
   const [options, setOptions] = useState<RemoteOptions | null>(null), [selectedId, setSelectedId] = useState<string | null>(null)
-  const [draft, setDraft] = useState(''), [busy, setBusy] = useState(false), [notice, setNotice] = useState<WebRemoteCopyKey | null>(initialNotice)
-  const [uncertain, setUncertain] = useState(false), [, updateAuth] = useState(0)
+  const [busy, setBusy] = useState(false), [notice, setNotice] = useState<WebRemoteCopyKey | null>(initialNotice)
+  const [, updateAuth] = useState(0)
   const operation = useRef(0), readSequence = useRef(0), alive = useRef(true), busyRef = useRef(false), lastActivity = useRef(0)
-  // One command id per message (17 Dec 2026): sending the same unconfirmed message again
-  // names the same command, so the PC runs it once.
-  const pendingSend = useRef<{ key: string; commandId: string } | null>(null)
+  const { text: draft, uncertain, edit, begin, confirm, markUncertain, reset: resetDrafts } = useWebRemoteDrafts(options, selectedId)
+  const { activeRun, resetStops } = useWebRemoteRun(runtime, options, selectedId)
+  const reset = useCallback(() => { resetDrafts(); resetStops() }, [resetDrafts, resetStops])
   // Streaming answers arrive as appended text once the catalog is held.
   const catalogReader = useRef(createWebRemoteTextDeltaReader())
   const t = useMemo(() => createWebRemoteTranslator(locale), [locale])
@@ -56,15 +58,26 @@ export function WebRemoteApp({ runtime, pending = false, initialNotice = null, s
     const unsubscribe = runtime.client.subscribe(state => {
       if (!alive.current) return
       setRemote(state); updateAuth(value => value + 1)
+      if (!['connected', 'offline', 'connecting'].includes(state.status)) {
+        reset(); setSelectedId(null); setNotice(null)
+      }
       if (state.status !== 'connected') { ++readSequence.current; setOptions(null); catalogReader.current = createWebRemoteTextDeltaReader() }
     })
     return () => { alive.current = false; ++operation.current; ++readSequence.current; unsubscribe() }
-  }, [runtime])
+  }, [runtime, reset])
   const refreshOptions = useCallback(async (signal?: AbortSignal) => {
     if (!runtime || runtime.client.state.status !== 'connected') return false
     const sequence = ++readSequence.current
-    const response = await readWebRemoteCatalog(catalogReader.current, path => runtime.client.request({ method: 'GET', path, ...(signal ? { signal } : {}) }))
-    if (!alive.current || signal?.aborted || sequence !== readSequence.current || runtime.client.state.status !== 'connected') return false
+    const currentRead = () => alive.current && !signal?.aborted && sequence === readSequence.current && runtime.client.state.status === 'connected'
+    let response: WebRemoteResponse
+    try {
+      response = await readWebRemoteCatalog(catalogReader.current, path => runtime.client.request({ method: 'GET', path, ...(signal ? { signal } : {}) }))
+    } catch (error) {
+      // A late failure belongs to the old session just like a late success.
+      if (!currentRead()) return false
+      throw error
+    }
+    if (!currentRead()) return false
     if (response.status !== 200) throw Error('web_remote_options_unavailable')
     setOptions(readWebRemoteOptions(response.body))
     setNotice(current => current === 'webRemote.unavailable' ? null : current)
@@ -94,14 +107,14 @@ export function WebRemoteApp({ runtime, pending = false, initialNotice = null, s
         const message = error instanceof Error ? error.message : ''
         const copy = message === 'web_remote_rate_limited' ? 'webRemote.rateLimited' : message === 'web_remote_pairing_expired' ? 'webRemote.pairingExpired' : message === 'web_remote_code_invalid' ? 'webRemote.codeInvalid' : failure
         setNotice(copy); updateAuth(value => value + 1)
-        if (copy === 'webRemote.sendUnknown') setUncertain(true)
+        if (copy === 'webRemote.sendUnknown') markUncertain(true)
       }
     } finally { if (alive.current && current === operation.current) { busyRef.current = false; setBusy(false) } }
   }
   async function logout() {
     if (!runtime) return
     const current = ++operation.current
-    ++readSequence.current; busyRef.current = true; setBusy(true); setOptions(null); setSelectedId(null); setDraft(''); setUncertain(false); setNotice(null)
+    ++readSequence.current; reset(); busyRef.current = true; setBusy(true); setOptions(null); setSelectedId(null); setNotice(null)
     let failed = false
     try { await runtime.client.logout() } catch { failed = true }
     finally { try { await runtime.auth.signOut() } catch { failed = true } }
@@ -123,22 +136,23 @@ export function WebRemoteApp({ runtime, pending = false, initialNotice = null, s
     void runtime.client.activity().catch(() => {})
   }
   async function send() {
+    if (activeRun) return
     const conversation = options?.conversations.find(row => row.id === selectedId)
     const workspace = options?.workspaces.find(row => row.id === conversation?.workspaceId)
     const modelId = conversation?.modelId || options?.defaultModelId
     if (!runtime || !conversation || !workspace || !modelId || !draft.trim() || uncertain) return
-    const key = JSON.stringify([conversation.id, draft])
-    if (pendingSend.current?.key !== key) pendingSend.current = { key, commandId: `cmd_${Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')}` }
+    if (busyRef.current) return
+    const commandId = begin()
     const body = { workspaceRoot: workspace.rootDir, prompt: draft, modelId, conversationId: conversation.id,
-      ...(conversation.reasoningEffort ? { reasoningEffort: conversation.reasoningEffort } : {}), commandId: pendingSend.current.commandId }
+      ...(conversation.reasoningEffort ? { reasoningEffort: conversation.reasoningEffort } : {}), commandId }
     await perform(() => runtime.client.request({ method: 'POST', path: '/companion/runs', body }), 'webRemote.sendUnknown', value => {
       const response = value as WebRemoteResponse
       if (response.status === 403) { setNotice('webRemote.pcApprovalHelp'); return }
       if (response.status < 200 || response.status >= 300 || !response.body || typeof response.body !== 'object' || (response.body as { ok?: boolean }).ok === false) throw Error('web_remote_send_unknown')
-      pendingSend.current = null; setDraft(''); setUncertain(false); void refreshOptions().catch(() => setNotice('webRemote.unavailable'))
+      confirm(commandId); void refreshOptions().catch(() => setNotice('webRemote.unavailable'))
     })
   }
-  const retryRead = () => perform(() => refreshOptions(), 'webRemote.unavailable', value => { if (value === true) { setUncertain(false); setNotice(null) } })
+  const retryRead = () => perform(() => refreshOptions(), 'webRemote.unavailable', value => { if (value === true) { markUncertain(false); setNotice(null) } })
   const visibleNotice = notice ?? (uncertain ? 'webRemote.sendUnknown' : null)
   const viewerActions=<>
     {viewer?.getSnapshot().writable && <div><WebRemotePart name="viewer-settings" t={t}><ViewerSettingsButton open={()=>setPreferencesOpen(true)} /></WebRemotePart></div>}
@@ -158,8 +172,8 @@ export function WebRemoteApp({ runtime, pending = false, initialNotice = null, s
           verify={code => perform(() => runtime.auth.verifyMfa(code), 'webRemote.signInFailed')}
           google={() => perform(() => runtime.auth.beginGoogleRedirect(), 'webRemote.signInFailed', value => redirect(String(value)))} cancel={logout} />
           : remote.status === 'connected' ? <>
-            {options ? <WebRemoteConversationView options={options} selectedId={selectedId} select={id => { setSelectedId(id); setDraft(''); setUncertain(false); setNotice(null) }}
-              draft={draft} changeDraft={setDraft} send={send} busy={busy} uncertain={uncertain} retry={retryRead} t={t} locale={locale} />
+            {options ? <WebRemoteConversationView activeRun={activeRun} options={options} selectedId={selectedId} select={id => { if (busyRef.current || selectedId === id) return; setSelectedId(id); setNotice(null) }}
+              draft={draft} changeDraft={edit} send={send} busy={busy} uncertain={uncertain} retry={retryRead} t={t} locale={locale} />
               : <PageContainer><h1>{t('webRemote.conversations')}</h1><p role="status">{t('webRemote.working')}</p>
                 {notice && !busy && <Button type="button" variant="outline" onClick={() => void retryRead()}>{t('webRemote.retry')}</Button>}</PageContainer>}
           </>

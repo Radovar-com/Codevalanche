@@ -7,7 +7,7 @@ use crate::{
         runtime_packs::{NativePackPreparer, RuntimePackService},
         LocalAiService,
     },
-    models::ModelsService,
+    models::{ModelsService, Selection},
     native_custody,
     qualification::{CliActivity, QualificationService, UpdateLeaseGate},
     routes,
@@ -248,12 +248,22 @@ impl AiConnections {
     }
     /// For an exact selection only. An unrelated local endpoint may be unobserved.
     pub fn selection_models(&self, context: &Context, driver: &str) -> Result<Arc<serde_json::Value>, &'static str> {
-        self.read_models(context, Some(driver))
+        self.read_models(context, Some(Selection { driver, local_claude: None }))
     }
-    fn read_models(&self, context: &Context, driver: Option<&str>) -> Result<Arc<serde_json::Value>, &'static str> {
+    /// Only admission supplies an exact choice. Metadata and account queries
+    /// must still see all connection rows, including possible replacements.
+    pub fn run_selection_models(
+        &self, context: &Context, driver: &str, harness: &str, connection: &str, model: &str,
+    ) -> Result<Arc<serde_json::Value>, &'static str> {
+        let local_claude = (harness == "claude-code"
+            && matches!(driver, "openai-compatible-local" | "lmstudio"))
+            .then_some((connection, model));
+        self.read_models(context, Some(Selection { driver, local_claude }))
+    }
+    fn read_models(&self, context: &Context, selection: Option<Selection<'_>>) -> Result<Arc<serde_json::Value>, &'static str> {
         for _ in 0..2 {
             let snapshot = self.snapshot(context)?;
-            let answer = self.models.metadata_models(&snapshot.context, driver);
+            let answer = self.models.metadata_models(&snapshot.context, selection);
             if snapshot.is_current() {
                 return answer.map_err(|_| "native_metadata_unavailable");
             }

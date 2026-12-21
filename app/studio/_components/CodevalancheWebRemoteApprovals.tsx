@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime"
 import type { WebRemotePending, WebRemoteOwnerCommand } from "@/lib/desktop/codevalancheDesktopWebRemoteContracts"
 import type { WebRemoteTranslate } from "../settings/_components/CodevalancheDesktopWebRemoteView"
-import { useCodevalanchePhoneCompanionEnabled } from "./useCodevalanchePhoneCompanionFeature"
+import remoteDefaults from "@/lib/desktop/codevalancheFeatureFlagDefaults.json"
 import { useCodevalancheWebRemoteStatus, mutateCodevalancheWebRemote } from "./useCodevalancheWebRemoteStatus"
 import { CodevalancheWebRemoteMatchingCode } from "./CodevalancheWebRemoteMatchingCode"
 
@@ -37,10 +37,10 @@ export function CodevalancheWebRemoteApprovalView(input: {
   </Dialog>
 }
 export function CodevalancheWebRemoteApprovals() {
-  const enabled = useCodevalanchePhoneCompanionEnabled()
-  const status = useCodevalancheWebRemoteStatus(enabled)
+  const enabled = remoteDefaults.webRemote === true
+  const status = useCodevalancheWebRemoteStatus(enabled, "approvals")
   const { translator } = useCodevalancheLocalization()
-  if (!enabled) return null
+  if (!enabled || !status.state?.enabled || !status.state.available || status.error) return null
   return <CodevalancheWebRemoteApprovalView pending={status.state?.pending[0] ?? null} busy={status.busy} error={status.error}
     t={translator.t} onCommand={command => { void mutateCodevalancheWebRemote(command) }} />
 }

@@ -63,6 +63,7 @@ impl InProcessEngine {
 
 impl Engine for InProcessEngine {
     fn call(&self, request: EngineRequest) -> BoxFuture<'static, Result<EngineResponse, EngineError>> {
+        let browser_catalog = matches!(&self.origin, Origin::Later(_));
         let origin = match &self.origin {
             Origin::Fixed(origin) => Some(origin.clone()),
             Origin::Later(cell) => cell.get().cloned(),
@@ -76,6 +77,7 @@ impl Engine for InProcessEngine {
                 path: request.path,
                 body: request.body,
                 message_route: request.message_route,
+                browser_catalog,
                 command: command_of(&request.headers),
             };
             let reply = crate::proxy::in_process::call(&origin, call)
@@ -201,92 +203,26 @@ pub fn bind_web_remote_origin(origin: &str) {
     let _ = WEB_REMOTE_ORIGIN.set(origin.to_owned());
 }
 
-/// The compiled phone gate and the signed-in account that owns Web remote.
+/// The browser access gate and the signed-in account that owns Web remote.
 struct ShellOwnerGate {
     profile: PathBuf,
 }
 
 impl codevalanche_phone_bridge::web_remote::authority::OwnerGate for ShellOwnerGate {
     fn build_gate(&self) -> bool {
-        crate::feature_flags::is_phone_companion_enabled_for(Some(&self.profile))
+        crate::feature_flags::web_remote_enabled_for(Some(&self.profile))
     }
     fn owner(&self) -> Option<String> {
         crate::fn7_auth::installed()?.custody.as_ref()?.web_remote_owner()
     }
 }
 
-/// The relay link is part d's; until it lands Web remote cannot connect, and
-/// the owner is told `web_remote_unavailable` exactly as before.
-struct NoRelayLink;
+#[path = "web_access.rs"]
+mod web_access;
 
-impl codevalanche_phone_bridge::web_remote::service::RelayLink for NoRelayLink {
-    fn start(
-        &self,
-        _spec: codevalanche_phone_bridge::web_remote::service::LinkSpec,
-        _adapter: Arc<dyn codevalanche_phone_bridge::web_remote::service::RelayAdapter>,
-        _devices: Arc<dyn codevalanche_phone_bridge::web_remote::service::DeviceSource>,
-    ) -> codevalanche_phone_bridge::web_remote::codec::BoxFuture<
-        '_,
-        codevalanche_phone_bridge::web_remote::codec::Result<Arc<dyn codevalanche_phone_bridge::web_remote::service::RelayChannel>>,
-    > {
-        Box::pin(async { codevalanche_phone_bridge::web_remote::codec::fail("web_remote_unavailable") })
-    }
-}
-
-/// The running service, as the owner's route reaches it.
-struct WebRemoteAdapter(codevalanche_phone_bridge::web_remote::BlockingService);
-
-impl crate::native_route_extensions::web_remote::WebRemoteService for WebRemoteAdapter {
-    fn enable(&self) -> Result<Value, String> {
-        codevalanche_phone_bridge::web_remote::OwnerService::enable(&self.0)
-    }
-    fn disable(&self) {
-        codevalanche_phone_bridge::web_remote::OwnerService::disable(&self.0)
-    }
-    fn state(&self) -> Value {
-        codevalanche_phone_bridge::web_remote::OwnerService::state(&self.0)
-    }
-    fn open_pairing(&self) -> Result<Value, String> {
-        codevalanche_phone_bridge::web_remote::OwnerService::open_pairing(&self.0)
-    }
-    fn approve(&self, request_id: &str, code: &str) -> Result<(), String> {
-        codevalanche_phone_bridge::web_remote::OwnerService::approve(&self.0, request_id, code)
-    }
-    fn deny(&self, request_id: &str) {
-        codevalanche_phone_bridge::web_remote::OwnerService::deny(&self.0, request_id)
-    }
-    fn revoke(&self, request_id: &str) {
-        codevalanche_phone_bridge::web_remote::OwnerService::revoke(&self.0, request_id)
-    }
-    fn sign_out_all_browsers(&self) {
-        codevalanche_phone_bridge::web_remote::OwnerService::sign_out_all_browsers(&self.0)
-    }
-}
-
-/// Builds the Web remote service for this profile (no relay yet: part d).
-pub fn web_remote_service(user_data_path: &Path) -> Option<Arc<dyn crate::native_route_extensions::web_remote::WebRemoteService>> {
-    use codevalanche_phone_bridge::web_remote::{codec::SystemClock, service::ServiceConfig, BlockingService};
-    let engine: Arc<dyn Engine> = Arc::new(InProcessEngine { origin: Origin::Later(&WEB_REMOTE_ORIGIN) });
-    let (policy, dispatch) = web_remote_dispatch(engine, None, bridge_log());
-    let config = ServiceConfig {
-        private_root: Some(user_data_path.join("web-remote")),
-        relay: None,
-        gate: Arc::new(ShellOwnerGate { profile: user_data_path.to_path_buf() }),
-        verifier: None,
-        policy,
-        dispatch,
-        link: Arc::new(NoRelayLink),
-        clock: Arc::new(SystemClock),
-    };
-    let service = BlockingService::new(config).ok()?;
-    Some(Arc::new(WebRemoteAdapter(service)))
-}
-
-/// Installs the Web remote service before the native routes are built.
-pub fn install_web_remote_service(user_data_path: &Path) {
-    if let Some(service) = web_remote_service(user_data_path) {
-        crate::native_route_extensions::web_remote::install_service(service);
-    }
+/// The route rechecks the owner and session before provisioning this service.
+pub fn install_web_remote_service(profile: &Path) {
+    crate::native_route_extensions::web_remote::install_service(Arc::new(web_access::BrowserAccess::new(profile)));
 }
 
 #[cfg(test)]

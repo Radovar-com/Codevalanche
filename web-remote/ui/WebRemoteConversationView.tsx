@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from '@/components/ui/icons'
 import { Button } from '../../components/ui/button'
 import { CodevalancheStudioShellLayoutFrame } from '../../app/studio/_components/CodevalancheStudioShellLayoutFrame'
@@ -9,10 +9,11 @@ import { CodevalancheStudioComposerEditorRow } from '../../app/studio/_component
 import { CodevalancheStudioComposerForm, CodevalancheStudioComposerSurface } from '../../app/studio/_components/CodevalancheStudioComposerSurface'
 import type { WebRemoteLocale, WebRemoteTranslator } from '../localization'
 import { WebRemotePart } from './WebRemotePart'
+import type { useWebRemoteRun } from './useWebRemoteRun'
 import type { RemoteOptions } from './types'
 
-export function WebRemoteConversationView({ options, selectedId, select, draft, changeDraft, send, busy, uncertain, retry, t }: {
-  options: RemoteOptions; selectedId: string | null; select(id: string | null): void; draft: string; changeDraft(value: string): void;
+export function WebRemoteConversationView({ activeRun, options, selectedId, select, draft, changeDraft, send, busy, uncertain, retry, t }: {
+  activeRun?: ReturnType<typeof useWebRemoteRun>['activeRun']; options: RemoteOptions; selectedId: string | null; select(id: string | null): void; draft: string; changeDraft(value: string): void;
   send(): Promise<void>; busy: boolean; uncertain: boolean; retry(): Promise<void>; t: WebRemoteTranslator; locale: WebRemoteLocale;
 }) {
   const editor = useRef<HTMLTextAreaElement | null>(null)
@@ -22,7 +23,28 @@ export function WebRemoteConversationView({ options, selectedId, select, draft, 
     media.addEventListener('change', update)
     return () => media.removeEventListener('change', update)
   }, [])
+  const groups = useMemo(() => {
+    const byProject = new Map(options.workspaces.map(project => [project.id, { project, rows: [] as RemoteOptions['conversations'] }]))
+    for (const row of options.conversations) byProject.get(row.workspaceId)?.rows.push(row)
+    return [...byProject.values()].filter(group => group.rows.length > 0)
+  }, [options])
   const conversation = options.conversations.find(row => row.id === selectedId)
+  const transcript = useRef<HTMLDivElement>(null)
+  const following = useRef(true)
+  useLayoutEffect(() => {
+    const node = transcript.current
+    if (!node || !conversation?.id) return
+    following.current = true
+    const showLatest = () => {
+      if (following.current) node.scrollTop = node.scrollHeight
+    }
+    showLatest()
+    // Message heights can settle after render. The editor also resizes while typing.
+    const sizes = new ResizeObserver(showLatest)
+    sizes.observe(node)
+    if (node.firstElementChild) sizes.observe(node.firstElementChild)
+    return () => sizes.disconnect()
+  }, [conversation?.id])
   const workspace = options.workspaces.find(row => row.id === conversation?.workspaceId)
   const modelId = conversation?.modelId ?? ''
   const savedMode = conversation?.permissionMode
@@ -39,10 +61,13 @@ export function WebRemoteConversationView({ options, selectedId, select, draft, 
       <h2 className="px-2.5 py-2 text-platform-label font-semibold text-[var(--cv-fg-muted)]">{t('webRemote.conversations')}</h2>
       <WebRemotePart name="list" t={t} resetKey={selectedId}>{() => (
         <nav aria-label={t('webRemote.conversations')}>
-          {options.conversations.length ? options.conversations.map(row => <CodevalancheStudioConversationRowView key={row.id} presentation={{
+          {groups.length ? groups.map(({ project, rows }) => <section key={project.id} className="mb-3">
+            <h3 className="truncate px-2.5 py-1 text-platform-label font-semibold" dir="auto">{project.name || project.id}</h3>
+            {rows.map(row => <CodevalancheStudioConversationRowView key={row.id} presentation={{
             conversation: row, href: `/?conversation=${encodeURIComponent(row.id)}`, tabIndex: 0, isActive: row.id === selectedId,
             onClick: event => { event.preventDefault(); select(row.id) },
-          }} />) : <p className="px-2.5 py-1 text-platform-label text-[var(--cv-fg-muted)]">{t('webRemote.noConversations')}</p>}
+            }} />)}
+          </section>) : <p className="px-2.5 py-1 text-platform-label text-[var(--cv-fg-muted)]">{t('webRemote.noConversations')}</p>}
         </nav>
       )}</WebRemotePart>
     </aside>
@@ -52,13 +77,21 @@ export function WebRemoteConversationView({ options, selectedId, select, draft, 
           titleActions={back} />
       </WebRemotePart>
       <WebRemotePart name="messages" t={t} resetKey={selectedId}>{() => (
-        <CodevalancheStudioTranscriptSurface>
+        <CodevalancheStudioTranscriptSurface scrollRef={transcript} onScroll={({ currentTarget: node }) => {
+          following.current = node.scrollHeight - node.clientHeight - node.scrollTop < 24
+        }}>
           {conversation?.messages.map((message, index) => <CodevalancheStudioChatMessageView key={message.id + ':' + index}
             messageId={message.id} role={message.role} literalText={message.body} />)}
           {conversation && <p className="text-platform-caption text-[var(--cv-fg-muted)]">{t('webRemote.pcApprovalHelp')}</p>}
         </CodevalancheStudioTranscriptSurface>
       )}</WebRemotePart>
-      {conversation && canReply && <WebRemotePart name="editor" t={t} resetKey={selectedId} editorRef={editor}>
+      {conversation && activeRun && <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <p role="status" className="text-platform-label text-[var(--cv-fg-secondary)]">
+          {t(activeRun.phase === 'stopping' ? 'webRemote.stopRequested' : activeRun.phase === 'unknown' ? 'webRemote.runUnknown' : 'webRemote.working')}
+        </p>
+        {activeRun.stop && <Button type="button" disabled={busy} variant="outline" onClick={activeRun.stop}>{t('webRemote.stop')}</Button>}
+      </div>}
+      {conversation && !activeRun && canReply && <WebRemotePart name="editor" t={t} resetKey={selectedId} editorRef={editor}>
         <CodevalancheStudioComposerForm isNewConversationDraft={false} aria-busy={busy}
           onSubmit={event => { event.preventDefault(); if (!busy && !uncertain && draft.trim()) void send() }}>
           <CodevalancheStudioComposerSurface isNewConversationDraft={false}>

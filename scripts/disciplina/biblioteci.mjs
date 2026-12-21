@@ -113,6 +113,27 @@ function dubluraMostenitaIntreLacate(s, name, versiuni, mostenite, plafon) {
   return uniune.size === versiuni.length && versiuni.every(versiune => uniune.has(versiune))
 }
 
+// O versiune acceptată într-un proiect nu devine permisă în celelalte.
+// Orice schimbare de combinație cere actualizarea inventarului, inclusiv
+// la retragerea unei versiuni. Nu păstrăm locuri libere pentru viitor.
+function verificaDubluraRevizuita(s, nume, regula) {
+  const { peLacat, motiv } = regula ?? {}
+  if (!motiv?.trim() || !peLacat || !s.versiuniCargoPeLacat) return false
+  if (Object.keys(peLacat).some(lacat => !s.lacateCargo.includes(lacat))) return false
+  const toate = new Set()
+  for (const lacat of s.lacateCargo) {
+    const pachete = s.versiuniCargoPeLacat[lacat]
+    if (!pachete) return false
+    const asteptate = peLacat[lacat] ?? []
+    const gasite = pachete[nume] ?? []
+    if (!Array.isArray(asteptate) || gasite.length !== asteptate.length) return false
+    if (new Set(asteptate).size !== asteptate.length || !asteptate.every(v => gasite.includes(v))) return false
+    for (const v of asteptate) toate.add(v)
+  }
+  const versiuni = s.dubluriCargo[nume] ?? []
+  return toate.size > 1 && toate.size === versiuni.length && versiuni.every(v => toate.has(v))
+}
+
 /** Starea de azi a depozitului: lacătele, versiunile, dublurile și intervalele. */
 function stare(repo = repoImplicit) {
   const git = args => execFileSync('git', args, { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 26 })
@@ -166,9 +187,19 @@ export function verifica(s, lista, avertismente) {
   for (const x of s.nefixate) opriri.push(`OPRIT dependență nefixată: ${x}`)
   for (const x of s.faraSuma) opriri.push(`OPRIT fără sumă de control în lacăt: ${x}`)
   for (const x of s.surseStraine) opriri.push(`OPRIT sursă din afara registrului: ${x}`)
+  const revizuite = lista.dubluriCargoRevizuite ?? {}
+  for (const [nume, regula] of Object.entries(revizuite)) {
+    if (lista.dubluri?.cargo?.[nume] || lista.dubluriCargoIntreLacate?.versiuni?.[nume]) {
+      opriri.push(`OPRIT două reguli Cargo pentru ${nume}`)
+    }
+    if (!verificaDubluraRevizuita(s, nume, regula)) {
+      opriri.push(`OPRIT combinație Cargo diferită de inventarul revizuit pentru ${nume}`)
+    }
+  }
   for (const [eco, dub] of [['npm', s.dubluriNpm], ['cargo', s.dubluriCargo]]) {
     const voie = lista.dubluri?.[eco] ?? {}
     for (const [name, versiuni] of Object.entries(dub)) {
+      if (eco === 'cargo' && Object.hasOwn(revizuite, name)) continue
       const v = voie[name]
       const plafon = v?.motiv ? v.versiuni ?? 2 : 1
       const mostenite = eco === 'cargo' ? lista.dubluriCargoIntreLacate?.versiuni?.[name] : undefined

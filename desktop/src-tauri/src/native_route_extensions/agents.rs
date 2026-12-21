@@ -780,6 +780,10 @@ impl ExtensionHandler for AgentIngress {
             }),
             // The metadata dispatcher's own arm: GET only, anything else
             // relays.
+            Family::Companion if agent.method == "GET" && agent.headers.get(crate::proxy::in_process::WEB_CATALOG).is_some_and(|v| v == "1") => {
+                let catalog = services.companion.as_deref().or_else(|| services.metadata.as_ref().map(|m| &m.companion));
+                catalog.map(|service| service.handle_browser(&ctx, lease.as_ref()).into())
+            }
             Family::Companion => match (&services.companion, &services.metadata) {
                 (Some(companion), _) if agent.method == "GET" => {
                     Some(companion.handle(&ctx, lease.as_ref()).into())

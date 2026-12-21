@@ -40,7 +40,7 @@ pub(crate) fn is_result_pair(result: &Value, telemetry: &Value) -> bool {
         && result["content"]["type"] == "result"
         && telemetry["type"] == "evidence"
         && telemetry["kind"] == "artifact"
-        && telemetry["content"]["format"] == codevalanche_claude_adapter::RUN_TELEMETRY_FORMAT
+        && telemetry["content"]["format"] == codevalanche_claude_adapter::usage_rows::RUN_TELEMETRY_FORMAT
 }
 
 fn commit_events(

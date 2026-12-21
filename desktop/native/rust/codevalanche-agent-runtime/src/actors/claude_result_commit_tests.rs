@@ -30,7 +30,7 @@ impl ActorEventSink for Writer {
 fn pair() -> Value {
     json!({"events":[
         {"type":"evidence","kind":"stream_json","content":{"type":"result"}},
-        {"type":"evidence","kind":"artifact","content":{"format":codevalanche_claude_adapter::RUN_TELEMETRY_FORMAT}}
+        {"type":"evidence","kind":"artifact","content":{"format":codevalanche_claude_adapter::usage_rows::RUN_TELEMETRY_FORMAT}}
     ]})
 }
 

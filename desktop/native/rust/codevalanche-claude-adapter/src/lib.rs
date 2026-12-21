@@ -23,9 +23,6 @@ mod steer;
 mod replay;
 pub use replay::{replay, replay_with_clock};
 pub mod usage_rows;
-
-/// Format name of the run-telemetry artifact. Readers compare against this one value.
-pub const RUN_TELEMETRY_FORMAT: &str = "codevalanche.claude_cli.run_telemetry.v1";
 pub use steer::{
     steer_delivered_envelope, steer_picked_up_envelope, user_message_line, StreamAction, StreamFlow,
     NATIVE_REPLAY_ACK_WAIT_MS,
@@ -1043,7 +1040,7 @@ impl Collector {
         } else {
             json!({"firstByteMs":Value::Null,"firstTokenMs":Value::Null,"exitMs":Value::Null})
         };
-        let mut artifact = json!({"format":RUN_TELEMETRY_FORMAT,"sessionPresent":self.session.is_some(),"planTier":self.options["planTier"],"rateLimit":self.rate,"usage":usage,"totalCostUsd":number(&e["total_cost_usd"]),"costBasis":"provider_billing","codevalancheTiming":own,"providerTiming":timing,"providerRun":{"numTurns":telemetry["numTurns"],"stopReason":telemetry["stopReason"],"warmSpareClaimed":telemetry["warmSpareClaimed"]}});
+        let mut artifact = json!({"format":usage_rows::RUN_TELEMETRY_FORMAT,"sessionPresent":self.session.is_some(),"planTier":self.options["planTier"],"rateLimit":self.rate,"usage":usage,"totalCostUsd":number(&e["total_cost_usd"]),"costBasis":"provider_billing","codevalancheTiming":own,"providerTiming":timing,"providerRun":{"numTurns":telemetry["numTurns"],"stopReason":telemetry["stopReason"],"warmSpareClaimed":telemetry["warmSpareClaimed"]}});
         if local {
             let external = self.options["externalLocalServer"] == true;
             artifact["totalCostUsd"] = if external { Value::Null } else { json!(0) };

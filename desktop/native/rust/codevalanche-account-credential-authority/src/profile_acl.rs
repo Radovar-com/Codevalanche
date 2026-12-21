@@ -270,32 +270,7 @@ impl Descriptor {
     /// Administrator is `LA`), and every check here compares an entry with the
     /// `S-1-…` SID the process runs as; universal aliases such as `BU` stay.
     fn from_system(dacl: String) -> Self {
-        let mut expanded = String::with_capacity(dacl.len());
-        let mut rest = dacl.as_str();
-        while let Some(start) = rest.find('(') {
-            let Some(length) = rest[start..].find(')') else {
-                break;
-            };
-            let body = &rest[start + 1..start + length];
-            let (head, alias) = body.rsplit_once(';').unwrap_or(("", body));
-            let literal = (alias.len() == 2 && alias.bytes().all(|b| b.is_ascii_uppercase()))
-                .then(|| win32::literal_sid(alias))
-                .flatten()
-                .filter(|sid| sid.starts_with("S-1-5-21-"));
-            expanded.push_str(&rest[..start + 1]);
-            match literal {
-                Some(sid) => {
-                    expanded.push_str(head);
-                    expanded.push(';');
-                    expanded.push_str(&sid);
-                }
-                None => expanded.push_str(body),
-            }
-            expanded.push(')');
-            rest = &rest[start + length + 1..];
-        }
-        expanded.push_str(rest);
-        Self { dacl: expanded }
+        Self { dacl: win32::expand_domain_aliases(&dacl) }
     }
 
     /// The `D:` line, for comparison and for the operator's own eyes.

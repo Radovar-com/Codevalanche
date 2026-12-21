@@ -192,6 +192,37 @@ fn read_dacl_of(path: &Path, kind: Kind) -> Result<Descriptor, AclError> {
     }
 }
 
+/// `dacl` with each entry's domain-relative alias (`LA`, `LG`, …) written as
+/// the `S-1-5-21-…` SID it stands for; universal aliases are kept.
+pub fn expand_domain_aliases(dacl: &str) -> String {
+    let mut expanded = String::with_capacity(dacl.len());
+    let mut rest = dacl;
+    while let Some(start) = rest.find('(') {
+        let Some(length) = rest[start..].find(')') else {
+            break;
+        };
+        let body = &rest[start + 1..start + length];
+        let (head, alias) = body.rsplit_once(';').unwrap_or(("", body));
+        let literal = (alias.len() == 2 && alias.bytes().all(|b| b.is_ascii_uppercase()))
+            .then(|| literal_sid(alias))
+            .flatten()
+            .filter(|sid| sid.starts_with("S-1-5-21-"));
+        expanded.push_str(&rest[..start + 1]);
+        match literal {
+            Some(sid) => {
+                expanded.push_str(head);
+                expanded.push(';');
+                expanded.push_str(&sid);
+            }
+            None => expanded.push_str(body),
+        }
+        expanded.push(')');
+        rest = &rest[start + length + 1..];
+    }
+    expanded.push_str(rest);
+    expanded
+}
+
 /// The literal `S-1-…` spelling of a SID written as text, alias or not.
 pub fn literal_sid(text: &str) -> Option<String> {
     let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();

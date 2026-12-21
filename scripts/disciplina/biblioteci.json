@@ -155,17 +155,6 @@
     ]
    }
   },
-  "pem": {
-   "motiv": "Diferență existentă între proiecte la 2d61ee669d. codevalanche-bridge-tls folosește o singură versiune în fiecare proiect.",
-   "peLacat": {
-    "desktop/native/rust/Cargo.lock": [
-     "4.0.0"
-    ],
-    "desktop/src-tauri/Cargo.lock": [
-     "4.0.1"
-    ]
-   }
-  },
   "phf": {
    "motiv": "chrono-tz cere 0.12, tauri-utils cere 0.14.",
    "peLacat": {
@@ -187,17 +176,6 @@
     "desktop/src-tauri/Cargo.lock": [
      "0.12.1",
      "0.14.0"
-    ]
-   }
-  },
-  "rcgen": {
-   "motiv": "Diferență existentă între proiecte la 2d61ee669d. codevalanche-bridge-tls folosește o singură versiune în fiecare proiect.",
-   "peLacat": {
-    "desktop/native/rust/Cargo.lock": [
-     "0.14.10"
-    ],
-    "desktop/src-tauri/Cargo.lock": [
-     "0.14.12"
     ]
    }
   },

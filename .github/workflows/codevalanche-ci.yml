@@ -203,8 +203,12 @@ jobs:
       - name: Use the runner's physical temp directory
         shell: pwsh
         run: |
-          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
-          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          # A long-name folder on C:. RUNNER_TEMP is on the D: volume, where the owner-only folder
+          # permissions the app sets were refused in public CI (private_directory_permissions_unavailable, EPERM).
+          $temp = Join-Path $env:LOCALAPPDATA "codevalanche-ci-temp"
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          "TEMP=$temp" >> $env:GITHUB_ENV
+          "TMP=$temp" >> $env:GITHUB_ENV
 
       - name: Install Playwright Chromium for mounted tests
         timeout-minutes: 10
@@ -262,8 +266,12 @@ jobs:
       - name: Use the runner's physical temp directory
         shell: pwsh
         run: |
-          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
-          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          # A long-name folder on C:. RUNNER_TEMP is on the D: volume, where the owner-only folder
+          # permissions the app sets were refused in public CI (private_directory_permissions_unavailable, EPERM).
+          $temp = Join-Path $env:LOCALAPPDATA "codevalanche-ci-temp"
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          "TEMP=$temp" >> $env:GITHUB_ENV
+          "TMP=$temp" >> $env:GITHUB_ENV
 
       - name: Install Playwright Chromium for mounted tests
         timeout-minutes: 10
@@ -344,8 +352,12 @@ jobs:
       - name: Use the runner's physical temp directory
         shell: pwsh
         run: |
-          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
-          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          # A long-name folder on C:. RUNNER_TEMP is on the D: volume, where the owner-only folder
+          # permissions the app sets were refused in public CI (private_directory_permissions_unavailable, EPERM).
+          $temp = Join-Path $env:LOCALAPPDATA "codevalanche-ci-temp"
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          "TEMP=$temp" >> $env:GITHUB_ENV
+          "TMP=$temp" >> $env:GITHUB_ENV
 
       - name: Install pinned Chromium for the browser-runtime tests
         timeout-minutes: 10

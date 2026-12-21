@@ -69,12 +69,13 @@ export function bazaRebazata(repo, baza, gard) {
   let revizie
   try { revizie = execFileSync('git', ['rev-parse', '--verify', '--end-of-options', `${baza}^{commit}`], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { return false }
   if (intrari(repo).some(r => r.revizie === revizie && Array.isArray(r.liste) && r.liste.includes(gard))) return true
-  // A base older than the public restart of the lists does not judge them: they started again after it.
+  // A base that does not yet contain the public restart of the lists does not judge them: they
+  // started again after it (an older base, or a main that moved on in parallel before the restart landed).
   if (!pornireDinNouPermisa(repo, gard)) return false
   const reper = reperDinDepozit(repo, '0'.repeat(40))
   if (!/^[a-f0-9]{40}$/u.test(reper) || reper === revizie) return false
-  const r = spawnSync('git', ['merge-base', '--is-ancestor', revizie, reper], { cwd: repo, encoding: 'utf8' })
-  return r.status === 0
+  const r = spawnSync('git', ['merge-base', '--is-ancestor', reper, revizie], { cwd: repo, encoding: 'utf8' })
+  return r.status === 1
 }
 
 /** Cheia unui avertisment: fără numere de rând și fără cifre care se mișcă la fiecare editare. */

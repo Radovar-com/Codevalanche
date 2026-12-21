@@ -1,6 +1,6 @@
 {
-  "lines": 446,
-  "hooks": 461,
+  "lines": 461,
+  "hooks": 476,
   "files": {
     "app/_components/LoginModal.tsx": {
       "lines": 2,
@@ -27,8 +27,8 @@
       "hooks": 5
     },
     "app/studio/_components/CodevalancheAgentHandoff.tsx": {
-      "lines": 3,
-      "hooks": 3
+      "lines": 4,
+      "hooks": 4
     },
     "app/studio/_components/CodevalancheAgentRunSteps.tsx": {
       "lines": 1,
@@ -53,6 +53,10 @@
     "app/studio/_components/CodevalancheConversationOptionsMenu.tsx": {
       "lines": 4,
       "hooks": 4
+    },
+    "app/studio/_components/CodevalancheDamagedSettingsNotice.tsx": {
+      "lines": 1,
+      "hooks": 1
     },
     "app/studio/_components/CodevalancheGuestAdoptionDialog.tsx": {
       "lines": 3,
@@ -211,8 +215,8 @@
       "hooks": 2
     },
     "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx": {
-      "lines": 8,
-      "hooks": 8
+      "lines": 9,
+      "hooks": 9
     },
     "app/studio/_components/CodevalancheStudioGoalCard.tsx": {
       "lines": 2,
@@ -245,6 +249,10 @@
     "app/studio/_components/CodevalancheStudioOfflineBanner.tsx": {
       "lines": 2,
       "hooks": 2
+    },
+    "app/studio/_components/CodevalancheStudioPageComments.tsx": {
+      "lines": 1,
+      "hooks": 1
     },
     "app/studio/_components/CodevalancheStudioPaneConversationPicker.tsx": {
       "lines": 1,
@@ -370,13 +378,37 @@
       "lines": 1,
       "hooks": 1
     },
+    "app/studio/_components/DictationWordsDialog.tsx": {
+      "lines": 2,
+      "hooks": 2
+    },
+    "app/studio/_components/ProjectActions.tsx": {
+      "lines": 1,
+      "hooks": 1
+    },
+    "app/studio/_components/ProjectCommands.tsx": {
+      "lines": 1,
+      "hooks": 1
+    },
     "app/studio/_components/ProjectCoordinatorRow.tsx": {
+      "lines": 1,
+      "hooks": 1
+    },
+    "app/studio/_components/ReviewObservationEvidence.tsx": {
       "lines": 1,
       "hooks": 1
     },
     "app/studio/_components/StudioLayoutChrome.tsx": {
       "lines": 1,
       "hooks": 1
+    },
+    "app/studio/_components/WaitingMessageActions.tsx": {
+      "lines": 1,
+      "hooks": 1
+    },
+    "app/studio/_components/WorkReview.tsx": {
+      "lines": 3,
+      "hooks": 3
     },
     "app/studio/_components/boot/CodevalancheStudioBootGate.tsx": {
       "lines": 3,
@@ -571,8 +603,8 @@
       "hooks": 3
     },
     "app/studio/settings/_components/AiConnectionProof.tsx": {
-      "lines": 2,
-      "hooks": 2
+      "lines": 1,
+      "hooks": 1
     },
     "app/studio/settings/_components/AiConnectionSavedResets.tsx": {
       "lines": 2,
@@ -607,6 +639,10 @@
       "hooks": 1
     },
     "app/studio/settings/_components/ApiKeysSection.tsx": {
+      "lines": 1,
+      "hooks": 1
+    },
+    "app/studio/settings/_components/CodevalancheAppArchiveSection.tsx": {
       "lines": 1,
       "hooks": 1
     },
@@ -694,10 +730,6 @@
       "lines": 3,
       "hooks": 3
     },
-    "app/studio/settings/_components/CodevalancheDesktopSettingsTerminalSection.tsx": {
-      "lines": 1,
-      "hooks": 1
-    },
     "app/studio/settings/_components/CodevalancheDesktopSettingsUpdatesSection.tsx": {
       "lines": 1,
       "hooks": 1
@@ -719,8 +751,12 @@
       "hooks": 1
     },
     "app/studio/settings/_components/CodevalancheKeyboardShortcutsPanel.tsx": {
-      "lines": 2,
-      "hooks": 2
+      "lines": 3,
+      "hooks": 3
+    },
+    "app/studio/settings/_components/CodevalancheMobileBridgeDeviceList.tsx": {
+      "lines": 1,
+      "hooks": 1
     },
     "app/studio/settings/_components/CodevalancheNaturalVoicePanel.tsx": {
       "lines": 2,
@@ -739,8 +775,8 @@
       "hooks": 2
     },
     "app/studio/settings/_components/CodevalancheVercelSettings.tsx": {
-      "lines": 3,
-      "hooks": 4
+      "lines": 4,
+      "hooks": 5
     },
     "app/studio/settings/_components/CodexOwnHistorySignInRow.tsx": {
       "lines": 3,

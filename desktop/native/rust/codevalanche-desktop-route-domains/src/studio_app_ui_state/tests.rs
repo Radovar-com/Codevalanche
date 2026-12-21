@@ -184,10 +184,7 @@ fn hard_linked_atomic_target_keeps_shared_containment_error_and_bytes() {
 
 #[test]
 fn immutable_node_invalid_payload_fixtures_match_native_issue_bodies() {
-    let fixtures: Value = serde_json::from_str(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../audit/ASTRA-119/app-state-contracts/invalid-payloads.json"
-    )))
+    let fixtures: Value = serde_json::from_str(include_str!("invalid-payloads.json"))
     .unwrap();
     let f = Fixture::new();
     for case in fixtures.as_array().unwrap() {

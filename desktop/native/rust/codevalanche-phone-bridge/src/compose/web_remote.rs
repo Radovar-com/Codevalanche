@@ -107,8 +107,10 @@ fn outcome(result: Result<WriteOutcome, String>) -> Result<UpstreamResult, Upstr
 }
 
 
-const CATALOG: &str = "/api/codevalanche-desktop/agent/companion";
-const RUNS: &str = "/api/codevalanche-desktop/agent/runs";
+/// A desktop path as the phone route table writes it, so it is spelled in one place.
+fn desktop_path(route_id: &str) -> Option<String> {
+    route_by_id(route_id).and_then(|route| route.fixed_upstream_path())
+}
 
 impl DispatcherUpstream {
     async fn local_rows(&self, path: &str, scope: &BrowserScope) -> Result<Value, UpstreamError> {
@@ -122,7 +124,7 @@ impl DispatcherUpstream {
     }
 
     async fn view(&self, scope: &BrowserScope, runs: bool) -> Result<Value, UpstreamError> {
-        let local = self.local_rows(CATALOG, scope).await?;
+        let local = self.local_rows(&desktop_path("companion-options").ok_or(UpstreamError::Failed)?, scope).await?;
         let profile = self.1.clone();
         let catalog = tokio::task::spawn_blocking(move || native_catalog::eligible_catalog(local, &profile))
             .await.map_err(|_| UpstreamError::Failed)?.ok_or(UpstreamError::NotApproved)?;
@@ -130,7 +132,7 @@ impl DispatcherUpstream {
         if !runs {
             return Ok(catalog);
         }
-        let history = self.local_rows(RUNS, scope).await?;
+        let history = self.local_rows(&desktop_path("runs").ok_or(UpstreamError::Failed)?, scope).await?;
         native_catalog::current_runs(&catalog, &history).ok_or(UpstreamError::NotApproved)
     }
 }
@@ -139,11 +141,12 @@ impl PhoneUpstream for DispatcherUpstream {
     fn read<'a>(&'a self, upstream_path: &'a str, scope: &'a BrowserScope) -> BoxFuture<'a, Result<UpstreamResult, UpstreamError>> {
         Box::pin(async move {
             scope.check()?;
-            if matches!(upstream_path, CATALOG | RUNS) {
-                let filtered = self.view(scope, upstream_path == RUNS).await?;
+            let runs = desktop_path("runs");
+            if Some(upstream_path) == desktop_path("companion-options").as_deref() || Some(upstream_path) == runs.as_deref() {
+                let filtered = self.view(scope, Some(upstream_path) == runs.as_deref()).await?;
                 return Ok(UpstreamResult { status: 200, text: filtered.to_string(), detached: false, run_id: None });
             }
-            if upstream_path != "/api/codevalanche-desktop/models" || scope.command.is_none() {
+            if Some(upstream_path) != desktop_path("companion-models").as_deref() || scope.command.is_none() {
                 return Err(UpstreamError::NotApproved);
             }
             let answer = self.0.upstream_reader().get(upstream_path.to_owned()).await.map_err(|_| UpstreamError::Failed)?;
@@ -154,7 +157,7 @@ impl PhoneUpstream for DispatcherUpstream {
     fn write<'a>(&'a self, upstream_path: &'a str, body: &'a Value, scope: &'a BrowserScope) -> BoxFuture<'a, Result<UpstreamResult, UpstreamError>> {
         Box::pin(async move {
             scope.check()?;
-            let Some(id) = upstream_path.strip_prefix(RUNS).and_then(|v| v.strip_prefix("/")).and_then(|v| v.strip_suffix("/cancel")) else {
+            let Some(id) = desktop_path("runs").and_then(|runs| upstream_path.strip_prefix(runs.as_str())).and_then(|v| v.strip_prefix("/")).and_then(|v| v.strip_suffix("/cancel")) else {
                 return Err(UpstreamError::NotApproved);
             };
             if scope.command.is_none() || !self.view(scope, true).await?["runs"].as_array().is_some_and(|rows| rows.iter().any(|r| r["runId"] == id)) {
@@ -167,7 +170,7 @@ impl PhoneUpstream for DispatcherUpstream {
     fn run_start<'a>(&'a self, body: &'a Value, upstream_path: &'a str, scope: &'a BrowserScope) -> BoxFuture<'a, Result<UpstreamResult, UpstreamError>> {
         Box::pin(async move {
             scope.check()?;
-            if scope.command.is_none() || upstream_path != RUNS { return Err(UpstreamError::NotApproved); }
+            if scope.command.is_none() || Some(upstream_path) != desktop_path("runs").as_deref() { return Err(UpstreamError::NotApproved); }
             outcome(self.0.resolve_companion_run_start_as(body.clone(), upstream_path, scope.command.clone()).await)
         })
     }

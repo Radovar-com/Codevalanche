@@ -11,6 +11,11 @@ use std::sync::{Arc, Mutex};
 
 const PATHS: [&str; 2] = ["/api/codevalanche-desktop/agent/companion", "/api/codevalanche-desktop/models"];
 
+/// The run list and run start share one desktop path, read from the phone route table.
+fn runs_path() -> String {
+    crate::policy::route_by_id("runs").and_then(|route| route.fixed_upstream_path()).unwrap_or_default()
+}
+
 struct Fixture {
     body: Value,
     catalog: Value,
@@ -438,8 +443,8 @@ async fn browser_actions_keep_their_receipt_scope_through_the_real_dispatcher() 
             let response = match req.path.as_str() {
                 p if p == PATHS[0] => self.data.catalog.clone(),
                 p if p == PATHS[1] => self.data.models.clone(),
-                "/api/codevalanche-desktop/agent/runs" if req.method == "GET" => json!({"ok":true,"runs":[{"runId":"run_demo","workspaceId":"workspace_a","workspaceRoot":self.data.body["workspaceRoot"], "conversationId":"conversation_a","status":"running"}]}),
-                "/api/codevalanche-desktop/agent/runs" => {
+                p if p == runs_path() && req.method == "GET" => json!({"ok":true,"runs":[{"runId":"run_demo","workspaceId":"workspace_a","workspaceRoot":self.data.body["workspaceRoot"], "conversationId":"conversation_a","status":"running"}]}),
+                p if p == runs_path() => {
                     if let Ok(mut revoke) = self.revoke_on_start.lock() {
                         if let Some(signal) = revoke.take() { signal.abort(); }
                     }
@@ -501,7 +506,7 @@ async fn browser_actions_keep_their_receipt_scope_through_the_real_dispatcher() 
     assert!(dispatcher.dispatch(request).await.is_err());
     let calls = host.calls.lock().map_err(|_| "test log unavailable")?;
     let writes: Vec<_> = calls.iter().filter(|req| req.method != "GET").map(|req|req.path.as_str()).collect();
-    assert_eq!(writes, ["/api/codevalanche-desktop/agent/runs"]);
+    assert_eq!(writes, [runs_path().as_str()]);
     let bad = patch(&host.data.body, json!({"commandId":"bad id"}));
     assert!(route::resolve(policy.as_ref(), "POST", "/companion/runs", Some(&bad)).is_err());
     Ok(())

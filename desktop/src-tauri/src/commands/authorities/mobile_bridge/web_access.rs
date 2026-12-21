@@ -6,7 +6,7 @@ use codevalanche_phone_bridge::{
     compose::{audit_chain::SharedAudit, FileAuditChain},
     relay::{binding::prepare_owner_relay, owner::COMPANION_RELAY_PUBLIC_ORIGIN},
     web_remote::{
-        account::AccountVerifierHttp, codec::SystemClock, native_http::NativeAccountHttp, native_link::NativeRelayLink,
+        account::AccountVerifierHttp, codec::SystemClock, native_http::NativeAccountHttp, native_link::BrowserCompanionLink,
         service::RelayConfig, BlockingService, OwnerService, ServiceConfig,
     },
 };
@@ -42,7 +42,7 @@ fn create(profile: &Path) -> Option<BlockingService> {
         verifier: Some(Arc::new(verifier)),
         policy,
         dispatch,
-        link: Arc::new(NativeRelayLink::default()),
+        link: Arc::new(BrowserCompanionLink::default()),
         clock,
     }).ok()
 }

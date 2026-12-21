@@ -14,7 +14,7 @@ use serde_json::Value;
 use std::sync::{Arc, Mutex, Weak};
 
 #[derive(Default)]
-pub struct NativeRelayLink {
+pub struct BrowserCompanionLink {
     counters: Mutex<Weak<SqliteReplayStore>>,
     #[cfg(test)]
     pub(super) dial: Option<String>,
@@ -104,7 +104,7 @@ impl RelayChannel for Live {
     }
 }
 
-impl RelayLink for NativeRelayLink {
+impl RelayLink for BrowserCompanionLink {
     fn start(&self, spec: LinkSpec, adapter: Arc<dyn RelayAdapter>, devices: Arc<dyn DeviceSource>) -> BoxFuture<'_, Result<Arc<dyn RelayChannel>>> {
         Box::pin(async move {
             let pairing = spec.replay_store.is_none();

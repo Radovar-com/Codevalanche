@@ -153,7 +153,7 @@ Bug reports, fixes, translations and documentation are all welcome. Start with [
 
 ## Network access and releases
 
-A configured desktop checks for updates automatically, even if automatic downloads are off. Error reports and usage statistics stay off until you turn them on. See [privacy and optional reporting](PRIVACY.md). Local builds are for development; the [code signing policy](CODE_SIGNING_POLICY.md) and [maintainer responsibilities](MAINTAINERS.md) describe how official releases are made. This repository's workflows do not sign or publish releases.
+A configured desktop checks for updates automatically, even if automatic downloads are off. Error reports and usage statistics stay off until you turn them on. See [privacy and optional reporting](PRIVACY.md). Local builds are for development; the [code signing policy](CODE_SIGNING_POLICY.md) and [maintainer responsibilities](MAINTAINERS.md) describe how official releases are made. Windows installers are being prepared for free signing through SignPath Foundation; no workflow publishes releases.
 
 ## License
 

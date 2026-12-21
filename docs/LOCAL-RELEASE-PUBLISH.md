@@ -28,7 +28,7 @@ how to compare public fingerprints.
 ## GitHub Actions
 
 These workflows use public dependency registries where required. Keep secrets
-out of inputs, test output and build logs. No workflow uploads build artifacts.
+out of inputs, test output and build logs. Only the Windows signing workflow uploads a build artifact: the installer it signs.
 
 - `.github/workflows/astra-58-endurance.yml` — Endurance tests
 - `.github/workflows/codevalanche-canonical-nightly.yml` — Scheduled regression using `npm run verifica:schimbarea -- --suita regression`
@@ -37,6 +37,7 @@ out of inputs, test output and build logs. No workflow uploads build artifacts.
 - `.github/workflows/codevalanche-evals.yml` — Deterministic evaluation with simulated providers
 - `.github/workflows/codevalanche-native-host.yml` — Manual native host checks
 - `.github/workflows/codevalanche-security-audit.yml` — Dependency checks against public package advisories
+- `.github/workflows/codevalanche-windows-signpath.yml` — Windows installer build, uploaded as an artifact; sent to SignPath for signing once the project is accepted
 - `.github/workflows/codevalanche-update-rollback.yml` — Installer and rollback tests
 - `.github/workflows/fn4a-native-libraries.yml` — Native library tests
 - `.github/workflows/fn6-native.yml` — Native workspace tests

@@ -1177,7 +1177,7 @@ export function planRustFleetExecution(
       satelliteIds: Object.freeze(workspaceSatellites.map((entry) => entry.id)),
       buildPasses: Object.freeze([defaultPass, ...[...featurePasses.values()].sort((left, right) =>
         left.packages[0].localeCompare(right.packages[0]) || left.requiredFeatures.join(",").localeCompare(right.requiredFeatures.join(",")))]),
-      testPasses: Object.freeze([{ args: Object.freeze(["test", "--release", "--workspace", ...workspaceSafetyFlags]) }]),
+      testPasses: Object.freeze([{ args: Object.freeze(["test", "--release", "--workspace", "--no-fail-fast", ...workspaceSafetyFlags]) }]),
       alternateTestPasses: Object.freeze(alternateTestPasses),
     })
   })

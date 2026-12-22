@@ -838,25 +838,32 @@ fn request(m: &Value, method: &str, suffix: &str, body: &Value) -> Request {
     )
     .unwrap()
 }
-pub(crate) fn wait_running(service: &PreviewService, ctx: &Context, m: &Value) -> Value {
-    let deadline = Instant::now() + Duration::from_secs(20);
+/// Asks until `ready` returns a value; `Err` says what is still being waited for.
+fn poll<T>(seconds: u64, mut ready: impl FnMut() -> Result<T, String>) -> T {
+    let deadline = Instant::now() + Duration::from_secs(seconds);
     loop {
-        let s = service.session(ctx, m["id"].as_str().unwrap()).unwrap();
-        if !matches!(s["status"].as_str(), Some("installing" | "starting")) {
-            assert_eq!(
-                s["status"],
-                "running",
-                "{s}\n{}",
-                service.logs(ctx, m["id"].as_str().unwrap(), 120).unwrap()
-            );
-            return s;
+        match ready() {
+            Ok(value) => return value,
+            Err(waiting) => assert!(Instant::now() < deadline, "timed out: {waiting}"),
         }
-        assert!(
-            Instant::now() < deadline,
-            "preview readiness timed out: {s}"
-        );
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+pub(crate) fn wait_running(service: &PreviewService, ctx: &Context, m: &Value) -> Value {
+    let s = poll(20, || {
+        let s = service.session(ctx, m["id"].as_str().unwrap()).unwrap();
+        match s["status"].as_str() {
+            Some("installing" | "starting") => Err(format!("preview readiness: {s}")),
+            _ => Ok(s),
+        }
+    });
+    assert_eq!(
+        s["status"],
+        "running",
+        "{s}\n{}",
+        service.logs(ctx, m["id"].as_str().unwrap(), 120).unwrap()
+    );
+    s
 }
 fn http(port: u16, path: &str, extra: &str) -> String {
     let mut socket = TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -1187,7 +1194,11 @@ fn real_vite_lifecycle_uses_supplied_human_node_and_owned_process() {
     assert!(!root.join(".creator").exists());
     let stopped = service.stop(&ctx, m["id"].as_str().unwrap(), None).unwrap();
     assert_eq!(stopped["status"], "stopped");
-    assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
+    // A parallel test can be given the freed port for a moment.
+    poll(10, || match TcpStream::connect(("127.0.0.1", port)) {
+        Ok(_) => Err(format!("the stopped Vite server still answers on port {port}")),
+        Err(_) => Ok(()),
+    });
     eprintln!(
         "FN6_VITE_PROOF {}",
         json!({"runtimeKind":"vite","nodeVersion":qualified.version,"managed":qualified.managed,"viteVersion":vite["version"],"pid":running["pid"],"port":port,"stopped":true,"metadataExternal":true})

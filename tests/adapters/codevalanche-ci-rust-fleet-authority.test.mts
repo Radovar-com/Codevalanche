@@ -1,5 +1,7 @@
+import { rustFleetTestEnvironment } from "../../scripts/rust-fleet-test-environment.mjs"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
+import path from "node:path"
 import test from "node:test"
 
 const workflow = readFileSync(".github/workflows/codevalanche-ci.yml", "utf8")
@@ -39,4 +41,23 @@ test("the fleet prefetches its own locked workspaces before the full offline bui
   const frameTests = readFileSync("desktop/native/rust/browser-cdp/src/frames.rs", "utf8")
   assert.doesNotMatch(frameTests, /feature\s*=\s*"fn5-frame-corpus"/u, "the current frame tests are still included")
   assert.match(frameTests, /#\[cfg\(test\)\]/u)
+})
+
+const fleetBase = { outputDirectory: path.resolve("target/release"), root: path.resolve("roots"), node: "node-under-test" }
+
+test("the Rust fleet tests get every fixture they ask for by name", () => {
+  const env = rustFleetTestEnvironment({ ...fleetBase, env: { SystemRoot: "C:\\Windows" }, platform: "win32" })
+  assert.equal(env.FN3_SYSTEM_ROOT, "C:\\Windows")
+  assert.equal(env.FN3_ACTOR_FIXTURE, path.join(fleetBase.outputDirectory, "examples", "fn3_actor_probe.exe"))
+  assert.equal(env.FN3_AGENT_HELPER, path.join(fleetBase.outputDirectory, "codevalanche-agent-process-host.exe"))
+  assert.equal(env.CARGO_TARGET_DIR, path.resolve("target"))
+  assert.equal(env.FN4_TEST_ROOT, fleetBase.root)
+  assert.equal(env.FN3_TEST_NODE, "node-under-test")
+})
+
+test("a value the caller set wins, and Linux names no Windows folder", () => {
+  const env = rustFleetTestEnvironment({ ...fleetBase, env: { FN3_TEST_NODE: "/pinned/node" }, platform: "linux" })
+  assert.equal(env.FN3_TEST_NODE, "/pinned/node")
+  assert.equal("FN3_SYSTEM_ROOT" in env, false)
+  assert.ok(env.FN3_GEMINI_FIXTURE.endsWith("fn3_gemini_probe"))
 })

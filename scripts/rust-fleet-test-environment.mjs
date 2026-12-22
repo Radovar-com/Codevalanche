@@ -6,7 +6,7 @@ import os from "node:os"
 import path from "node:path"
 
 const EXE = process.platform === "win32" ? ".exe" : ""
-const TEST_ROOTS = ["FN1_TEST_ROOT", "FN3_TEST_ROOT", "FN4_TEST_ROOT", "FN6_TEST_ROOT"]
+const TEST_ROOTS = ["FN1_TEST_ROOT", "FN3_TEST_ROOT", "FN4_TEST_ROOT", "FN6_TEST_ROOT", "SOL_F_PROOF_ROOT"]
 const NODES = [
   "CODEVALANCHE_TEST_NODE", "FN3_NODE", "FN3_TEST_NODE", "FN4_NODE_EXECUTABLE", "FN6_NODE_EXECUTABLE", "FN7_NODE_EXE", "P16_NODE",
 ]

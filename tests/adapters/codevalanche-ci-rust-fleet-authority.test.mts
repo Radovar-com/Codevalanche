@@ -1,3 +1,4 @@
+import { parseRustFleetPart, rustFleetPartPasses, rustTestPrograms } from "../../scripts/rust-fleet-parts.mjs"
 import { rustFleetTestEnvironment } from "../../scripts/rust-fleet-test-environment.mjs"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -60,4 +61,29 @@ test("a value the caller set wins, and Linux names no Windows folder", () => {
   assert.equal(env.FN3_TEST_NODE, "/pinned/node")
   assert.equal("FN3_SYSTEM_ROOT" in env, false)
   assert.ok(env.FN3_GEMINI_FIXTURE.endsWith("fn3_gemini_probe"))
+})
+
+test("the parts of the Rust fleet together run every test program exactly once", () => {
+  const target = (name: string, extra = {}) => ({ name, kind: ["test"], ...extra })
+  const programs = rustTestPrograms({ packages: [
+    { targets: [target("b"), target("a"), { name: "lib", kind: ["lib"] }] },
+    { targets: [target("c"), target("a"), target("d"), target("gated", { "required-features": ["x"] })] },
+  ] })
+  assert.deepEqual(programs, ["a", "b", "c", "d"])
+  const args = ["test", "--release", "--workspace", "--no-fail-fast", "--offline"]
+  const passes = [1, 2, 3].map(part => rustFleetPartPasses(args, programs, { part, parts: 3 }))
+  const named = passes.flat(2).filter((arg, index, all) => all[index - 1] === "--test")
+  assert.deepEqual(named.sort(), programs)
+  assert.equal(passes.flat().filter(pass => pass.includes("--lib") || pass.includes("--doc")).length, 2)
+  assert.ok(passes.every(part => part[0]?.[0] === "build" && part[0].includes("--examples") && !part[0].includes("--no-fail-fast")))
+})
+
+test("the hosted parts are the ones the fleet command understands, and a wrong part is refused", () => {
+  const rust = job("rust-fleet", "node-pin")
+  const parts = /part: \[([\d, ]+)\]/u.exec(rust)?.[1]?.split(", ").map(Number) ?? []
+  assert.ok(rust.includes(`CODEVALANCHE_RUST_FLEET_PART: \${{ matrix.part }}/${parts.length}`))
+  assert.deepEqual(parts, parts.map((_, index) => index + 1))
+  assert.deepEqual(parseRustFleetPart(`${parts.length}/${parts.length}`), { part: parts.length, parts: parts.length })
+  assert.equal(parseRustFleetPart(undefined), null)
+  for (const wrong of ["5/4", "0/4", "x"]) assert.throws(() => parseRustFleetPart(wrong), /not a part/u)
 })

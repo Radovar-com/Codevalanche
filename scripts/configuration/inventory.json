@@ -11278,7 +11278,7 @@
         },
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 36,
+          "line": 38,
           "key": "CODEVALANCHE_RUST_CARGO",
           "kind": "read",
           "fallback": null
@@ -11315,14 +11315,14 @@
       "reads": [
         {
           "file": "tests/codevalanche-rust-downloader-integrity.test.mts",
-          "line": 42,
+          "line": 43,
           "key": "CODEVALANCHE_RUST_DOWNLOADER_EXE",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
         },
         {
           "file": "tests/codevalanche-rust-downloader-integrity.test.mts",
-          "line": 58,
+          "line": 59,
           "key": "CODEVALANCHE_RUST_DOWNLOADER_EXE",
           "kind": "read",
           "fallback": null
@@ -11409,6 +11409,22 @@
           "key": "CODEVALANCHE_RUST_FAKE_ENGINE_EXE",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
+        }
+      ]
+    },
+    {
+      "name": "CODEVALANCHE_RUST_FLEET_PART",
+      "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
+      "secret": false,
+      "testOnly": false,
+      "status": "citită în cod; accesibilitatea depinde de consumator",
+      "reads": [
+        {
+          "file": "scripts/rust-fleet-gate.mjs",
+          "line": 63,
+          "key": "CODEVALANCHE_RUST_FLEET_PART",
+          "kind": "read",
+          "fallback": null
         }
       ]
     },
@@ -38634,7 +38650,7 @@
     },
     {
       "file": "tests/codevalanche-rust-downloader-integrity.test.mts",
-      "line": 227,
+      "line": 229,
       "key": null,
       "kind": "object",
       "fallback": null
@@ -40766,7 +40782,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 440,
+          "line": 448,
           "usage": "CI"
         },
         {
@@ -41166,12 +41182,12 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 23,
+          "line": 24,
           "usage": "harness/test"
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 37,
+          "line": 38,
           "usage": "harness/test"
         },
         {
@@ -63504,7 +63520,7 @@
         },
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 24,
+          "line": 25,
           "usage": "cod"
         },
         {
@@ -68823,7 +68839,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 451,
+          "line": 460,
           "usage": "CI"
         },
         {
@@ -77932,7 +77948,7 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 8,
+          "line": 9,
           "usage": "harness/test"
         },
         {
@@ -77945,16 +77961,33 @@
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
-      "file": "scripts/rust-fleet-test-environment.mjs",
+      "file": "scripts/rust-fleet-parts.mjs",
       "references": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 25,
+          "line": 27,
           "usage": "cod"
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
           "line": 1,
+          "usage": "harness/test"
+        }
+      ],
+      "status": "referințe găsite",
+      "purpose": "Utilitar; vezi referințele și sursa"
+    },
+    {
+      "file": "scripts/rust-fleet-test-environment.mjs",
+      "references": [
+        {
+          "file": "scripts/rust-fleet-gate.mjs",
+          "line": 26,
+          "usage": "cod"
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 2,
           "usage": "harness/test"
         }
       ],
@@ -77966,7 +77999,7 @@
       "references": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 26,
+          "line": 28,
           "usage": "cod"
         }
       ],

@@ -15,6 +15,17 @@ struct PausingAi {
     acquired: Arc<AtomicUsize>,
     inner: Arc<dyn NativeAiPort>,
 }
+/// The admitted model names the connection the run asked for, as the catalog
+/// row does: a resume on any other account is refused.
+struct SameConnection {
+    facts: ModelFacts,
+    inner: Arc<dyn ModelReservation>,
+}
+impl ModelReservation for SameConnection {
+    fn facts(&self) -> &ModelFacts { &self.facts }
+    fn assert_current(&self) -> AgentResult<()> { self.inner.assert_current() }
+    fn launch_material(&self, args: &[String]) -> AgentResult<LaunchMaterial> { self.inner.launch_material(args) }
+}
 impl NativeAiPort for PausingAi {
     fn metadata(&self, ctx: &AgentContext, query: &MetadataQuery) -> AgentResult<ModelFacts> {
         self.inner.metadata(ctx, query)
@@ -22,10 +33,17 @@ impl NativeAiPort for PausingAi {
     fn acquire(&self, ctx: &AgentContext, request: &AcquireModel) -> AgentResult<ModelAdmission> {
         self.acquired.fetch_add(1, Ordering::SeqCst);
         if self.ready.load(Ordering::SeqCst) {
-            return self.inner.acquire(ctx, request);
+            return Ok(match self.inner.acquire(ctx, request)? {
+                ModelAdmission::Ready(inner) => {
+                    let mut facts = inner.facts().clone();
+                    facts.connection = json!({"connectionId": request.choice.connection_id, "driverId": request.choice.driver_id});
+                    ModelAdmission::Ready(Arc::new(SameConnection { facts, inner }))
+                }
+                other => other,
+            });
         }
         Ok(ModelAdmission::QuotaPaused(json!({
-            "quota": {"provider":"anthropic-cli","modelId":"claude:fixture","authRoute":"claude_subscription","observedAt":"2026-10-28T13:00:00.000Z","resetAt":RESET,"rateLimitType":"five_hour","promptAccepted":false,"partialOutput":false,"exactContinuationHandle":null,"continuity":null},
+            "quota": {"provider":request.choice.driver_id,"modelId":"claude:fixture","authRoute":"claude_subscription","observedAt":"2026-10-28T13:00:00.000Z","resetAt":RESET,"rateLimitType":"five_hour","promptAccepted":false,"partialOutput":false,"exactContinuationHandle":null,"continuity":null},
             "providerRequest": {"modelId":"claude:fixture","prompt":"Original model prompt","systemInstruction":null,"responseFormat":"text","jsonSchema":null,"reasoningEffort":null,"temperature":null,"maxOutputTokens":null}
         })))
     }
@@ -60,7 +78,7 @@ impl quota::QuotaNativeOwner for ResetOwner {
         }
         let evidence = json!("fixture-reset-evidence");
         let digest = codevalanche_agent_control::sha256_text(&codevalanche_agent_control::canonical_json(&evidence));
-        Ok(json!({"format":"codevalanche-workspace-subscription-quota-readiness/v1","provider":"anthropic-cli","modelId":"claude:fixture","authRoute":"claude_subscription","subscriptionIdentitySha256":"a".repeat(64),"status":"ready","observedAt":"2026-10-29T00:00:00.000Z","resetAt":RESET,"evidence":evidence,"evidenceSha256":digest}))
+        Ok(json!({"format":"codevalanche-workspace-subscription-quota-readiness/v1","provider":"opaque","modelId":"claude:fixture","authRoute":"claude_subscription","subscriptionIdentitySha256":"a".repeat(64),"status":"ready","observedAt":"2026-10-29T00:00:00.000Z","resetAt":RESET,"evidence":evidence,"evidenceSha256":digest}))
     }
 }
 

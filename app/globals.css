@@ -2014,7 +2014,7 @@ html[data-window-material="translucent"] [data-testid="codevalanche-studio-conve
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: var(--cv-radius-surface);
   border: 1px solid var(--ui-border-subtle);
   background: color-mix(in srgb, var(--ui-bg-surface) 88%, transparent);
   box-shadow: var(--cv-shadow-onboarding-figures-shadow);

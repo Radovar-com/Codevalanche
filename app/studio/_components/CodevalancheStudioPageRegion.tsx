@@ -46,7 +46,7 @@ export function CodevalancheStudioPageRegion({ onPick, cancel, top }: { onPick: 
       setStart(null); setBox(null)
       if (area && area.width >= 5 && area.height >= 5) onPick(area)
     }}>
-    {box && <div className="absolute rounded-sm border-2 border-[var(--ui-brand-accent)] bg-[color-mix(in_srgb,var(--ui-brand-accent)_12%,transparent)]"
+    {box && <div className="absolute rounded-cv-control border-2 border-[var(--ui-brand-accent)] bg-[color-mix(in_srgb,var(--ui-brand-accent)_12%,transparent)]"
       style={{ left: box.x, top: box.y, width: box.width, height: box.height }} />}
   </div>
 }

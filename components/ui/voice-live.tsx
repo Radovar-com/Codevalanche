@@ -156,7 +156,7 @@ export function VoiceStartButton(props: {
         onFocus={enter}
         onBlur={cancel}
         onClick={() => { cancel(); props.onClick() }}
-        className="cv-voice-start"
+        className="cv-voice-start ui-hover-surface"
       >
         <AudioLines aria-hidden className="size-[var(--cv-icon)]" />
       </Button>

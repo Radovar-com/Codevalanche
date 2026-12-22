@@ -467,7 +467,7 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
               ].join(" ")}
             >
               {input.originHref ? (
-                <Link href={input.originHref} className="hover:text-[var(--cv-fg)] hover:underline">{input.originLabel}</Link>
+                <Link href={input.originHref} className="ui-hover-surface [--cv-surface-hover:transparent] hover:underline">{input.originLabel}</Link>
               ) : input.originLabel}
             </p>
           ) : null}

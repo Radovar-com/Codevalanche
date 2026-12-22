@@ -14,7 +14,7 @@ import { PageThumbnail } from "./CodevalancheStudioPageThumbnail.tsx"
 const InlinePage = lazy(() => import("./CodevalancheStudioPublishedPage").then(m => ({ default: m.CodevalancheStudioPublishedPage })))
 
 export function PageGlyph() {
-  return <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[var(--ui-radius-md)] bg-[color-mix(in_srgb,var(--ui-brand-accent)_11%,transparent)] text-[var(--ui-brand-accent)]">
+  return <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-cv-panel bg-[color-mix(in_srgb,var(--ui-brand-accent)_11%,transparent)] text-[var(--ui-brand-accent)]">
     <AppWindow className="size-5" />
   </span>
 }
@@ -33,7 +33,7 @@ function PageCard({ page, workspaceId, onOpen }: { page: PublishedPage; workspac
     </span>
   </>
   return <section data-testid="published-page-card" aria-label={page.title}
-    className="my-2 min-w-0 overflow-hidden rounded-[var(--ui-radius-xl)] border border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] text-[var(--ui-text-primary)]">
+    className="my-2 min-w-0 overflow-hidden rounded-cv-surface border border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] text-[var(--ui-text-primary)]">
     {supported && !expanded && <Button variant="unstyled" size="unstyled" type="button" tabIndex={-1} onClick={onOpen}
       aria-label={t("studio.remaining.open") + " · " + page.title} data-testid="page-thumbnail-open"
       className="ui-hover-surface block h-40 w-full overflow-hidden border-b border-[var(--ui-border-subtle)]">
@@ -45,9 +45,9 @@ function PageCard({ page, workspaceId, onOpen }: { page: PublishedPage; workspac
         data-testid="page-inline-toggle" aria-expanded={supported && expanded}
         title={t("studio.artifacts.preview")} aria-label={t("studio.artifacts.preview") + " · " + page.title}
         onClick={() => setPreviewPageId(expanded ? null : page.pageId)}
-        className="group flex min-w-0 flex-1 items-center gap-3 rounded-[var(--ui-radius-md)] p-1 text-start">
+        className="group flex min-w-0 flex-1 items-center gap-3 rounded-cv-panel p-1 text-start">
         {summary}
-        <ChevronDown aria-hidden className={`size-4 shrink-0 text-[var(--ui-text-muted)] group-hover:text-[var(--ui-text-primary)] motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`} />
+        <ChevronDown aria-hidden className={`size-4 shrink-0 text-[var(--ui-text-muted)] motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`} />
       </Button>}
       {supported && <Button size="sm" variant="ghost" aria-label={t("studio.remaining.open")} title={t("studio.artifacts.openPage")} onClick={onOpen}>
         {t("studio.remaining.open")}<ArrowUpRight aria-hidden className="size-3.5" />

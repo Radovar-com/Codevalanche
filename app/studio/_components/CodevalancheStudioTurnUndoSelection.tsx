@@ -119,7 +119,7 @@ function UndoSelectionContents(input: Parameters<typeof CodevalancheStudioTurnUn
         <div className="min-w-0 max-h-[min(54vh,32rem)] overflow-y-auto">
           {matching.slice(0, limit).map(index => {
             const file = choices.changes[index]!
-            return <label key={index} className="flex cursor-pointer items-start gap-3 rounded-[var(--cv-radius-control)] px-2 py-2 hover:bg-[var(--cv-surface-raised)]">
+            return <label key={index} className="flex cursor-pointer items-start gap-3 rounded-[var(--cv-radius-control)] px-2 py-2 ui-hover-surface [--cv-surface-hover:var(--cv-surface-raised)]">
               <Checkbox checked={selected.has(index)} className="mt-1 shrink-0" onChange={() => setSelected(current => {
                 const next = new Set(current)
                 if (next.has(index)) next.delete(index)

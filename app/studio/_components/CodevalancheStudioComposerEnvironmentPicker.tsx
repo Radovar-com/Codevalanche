@@ -134,7 +134,7 @@ function CheckoutPicker(input: PickerProps) {
           aria-label={studioT("studio.environment.runEnvironment", { label: shortLabel })}
           title={[shortLabel, currentOption?.path ?? (selected?.kind === "existing-worktree" ? selected.path : null)].filter(Boolean).join(" · ")}
           data-testid="codevalanche-composer-environment-picker"
-          className="inline-flex h-[var(--cv-control-md)] max-w-[var(--cv-size-composer-environment-picker-max-w)] shrink-0 items-center gap-2 rounded-lg px-2 text-platform-label font-medium text-[var(--cv-fg-secondary)] transition-colors ui-hover-surface data-[state=open]:bg-[var(--cv-surface-hover)] disabled:opacity-60"
+          className="inline-flex h-[var(--cv-control-md)] max-w-[var(--cv-size-composer-environment-picker-max-w)] shrink-0 items-center gap-2 rounded-cv-control px-2 text-platform-label font-medium text-[var(--cv-fg-secondary)] transition-colors ui-hover-surface data-[state=open]:bg-[var(--cv-surface-hover)] disabled:opacity-60"
         >
           <TriggerIcon className="size-[var(--cv-icon)] shrink-0" aria-hidden="true" />
           <span className="min-w-0 truncate">{shortLabel}</span>

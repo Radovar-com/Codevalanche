@@ -708,7 +708,6 @@
   color: var(--cv-fg-secondary);
   transition: transform var(--cv-dur-press) var(--cv-ease-standard), background var(--cv-dur-fast) var(--cv-ease-standard);
 }
-.cv-voice-start:hover { background: var(--cv-surface-hover); color: var(--cv-fg); }
 .cv-voice-start:active { transform: scale(0.94); }
 .cv-voice-start:focus-visible,
 .cv-voice-pill:focus-visible,

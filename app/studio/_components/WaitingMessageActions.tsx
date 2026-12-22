@@ -46,7 +46,7 @@ export function WaitingMessageActions({ row, change, warn }: {
     }
   }
   const action = (label: string, press: () => void) => (
-    <Button variant="native" size="unstyled" type="button" className="underline underline-offset-2 hover:text-[var(--cv-fg)]" onClick={press}>
+    <Button variant="native" size="unstyled" type="button" className="ui-hover-surface [--cv-surface-hover:transparent] underline underline-offset-2" onClick={press}>
       {label}
     </Button>
   )

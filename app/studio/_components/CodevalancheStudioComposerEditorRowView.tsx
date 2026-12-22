@@ -146,10 +146,10 @@ function ComposerEditorLine({
       agentPrompt={agentPrompt}
       data-testid={PLAYLIST_TEST_IDS.stop}
       aria-label={stopLabel}
-      className="bg-[var(--codevalanche-neutral-900)] p-0 text-[var(--codevalanche-neutral-50)] transition-colors hover:bg-[var(--codevalanche-neutral-800)]"
+      className="bg-[var(--codevalanche-neutral-900)] p-0 text-[var(--codevalanche-neutral-50)] transition-colors ui-hover-surface [--cv-surface-hover:var(--codevalanche-neutral-800)] [--cv-hover-surface-ink:var(--codevalanche-neutral-50)]"
     >
       {/* The stop mark is a filled block of the 8 step (the status dot's size), not a 16 icon: a full icon reads as a checkbox. */}
-      <span aria-hidden="true" data-glyph="" data-testid="composer-stop-mark" className="block size-[var(--cv-space-2)] rounded-[calc(var(--cv-u)*1)] bg-current" />
+      <span aria-hidden="true" data-glyph="" data-testid="composer-stop-mark" className="block size-[var(--cv-space-2)] rounded-none bg-current" />
     </ComposerStopButton>
     </SimpleTooltip>
   ) : null
@@ -253,7 +253,7 @@ function ComposerEditorLine({
                         type="submit"
                         data-testid={PLAYLIST_TEST_IDS.send}
                       aria-label={sendLabel}
-                        className="bg-[var(--codevalanche-neutral-900)] p-0 text-[var(--codevalanche-neutral-50)] transition-colors hover:bg-[var(--codevalanche-neutral-800)] hover:text-[var(--codevalanche-neutral-50)]"
+                        className="bg-[var(--codevalanche-neutral-900)] p-0 text-[var(--codevalanche-neutral-50)] transition-colors ui-hover-surface [--cv-surface-hover:var(--codevalanche-neutral-800)] [--cv-hover-surface-ink:var(--codevalanche-neutral-50)]"
                       >
                         <CornerDownLeft aria-hidden="true" />
                       </Button>
@@ -271,7 +271,7 @@ function ComposerEditorLine({
                       disabled={!canSubmitPrompt}
                       data-testid={PLAYLIST_TEST_IDS.send}
                       aria-label={sendLabel}
-                      className="bg-[var(--cv-accent)] p-0 text-[var(--cv-accent-contrast)] transition-colors ui-hover-primary disabled:bg-[var(--cv-color-composer-disabled)] disabled:text-white disabled:hover:bg-[var(--cv-color-composer-disabled)]"
+                      className="bg-[var(--cv-accent)] p-0 text-[var(--cv-accent-contrast)] transition-colors ui-hover-primary disabled:bg-[var(--cv-color-composer-disabled)] disabled:text-white"
                     >
                       <CornerDownLeft aria-hidden="true" />
                     </Button>

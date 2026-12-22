@@ -15,7 +15,7 @@ function BoardThumbnail({ frames, workspaceId }: Pick<StudioBoard, "frames"> & {
   const height = Math.max(...frames.map(frame => frame.y + frame.height)) - y
   const scale = Math.min(300 / width, 92 / height)
   return <svg viewBox="0 0 320 112" aria-hidden="true" focusable="false"
-    className="block size-full rounded-[var(--ui-radius-md)] bg-[var(--ui-bg-page)] text-[var(--ui-brand-accent)]">
+    className="block size-full rounded-cv-panel bg-[var(--ui-bg-page)] text-[var(--ui-brand-accent)]">
     {frames.map((frame, index) => {
       const w = frame.width * scale, h = frame.height * scale
       const left = (320 - width * scale) / 2 + (frame.x - x) * scale
@@ -38,7 +38,7 @@ export function CodevalancheStudioPublishedBoardCard({ board, workspaceId, onOpe
   const label = author && /^[a-z0-9]+(?:[-_][a-z0-9]+)+$/iu.test(author) ? formatCodevalancheStudioModelIdAsName(author) : author
   const metadata = [t("studio.artifacts.board"), label, t("studio.core.aboutVersion", { version: board.version })].filter(Boolean).join(" · ")
   return <section data-testid="published-board-card" aria-label={board.title}
-    className="my-2 min-w-0 overflow-hidden rounded-[var(--ui-radius-xl)] border border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] text-[var(--ui-text-primary)]">
+    className="my-2 min-w-0 overflow-hidden rounded-cv-surface border border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] text-[var(--ui-text-primary)]">
     <Button type="button" variant="unstyled" size="unstyled" onClick={onOpen} aria-label={t("studio.remaining.open") + " · " + board.title}
       className="ui-hover-surface flex w-full min-w-0 flex-col gap-2 rounded-[inherit] p-2.5 text-start">
       {!!board.frames.length && <span className="block h-40 w-full"><BoardThumbnail workspaceId={workspaceId} frames={board.frames} /></span>}

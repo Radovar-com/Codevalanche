@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch"
 import { Input } from "@/components/ui/input"
 import { ArrowUp, ArrowDown, Trash2 } from "@/components/ui/icons"
 import { Textarea } from "@/components/ui/textarea"
+import { PAINTED_COLORS } from "@/lib/ui/painted-colors.ts"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Check, Copy, Crosshair, LayoutGrid, PanelRight, Settings, MessageSquare, MousePointer2, MousePointerClick, Palette, Pencil, RotateCcw, RotateCw, Send, X } from "@/components/ui/icons"
 import { translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization"
@@ -73,7 +74,7 @@ function Inspector({ edits, pick, global, appearance, host }: { host: Props; app
           if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.blur()}
         }}/>,host.canvas.current)}
     {!global && original !== undefined && <div className="flex items-center gap-1"><Textarea aria-label={t("studio.artifacts.text")} data-testid="page-edit-text" maxLength={4000}
-      value={original} rows={1} className="max-h-24 min-h-8 resize-none rounded-[var(--ui-radius-md)] border-transparent bg-[var(--ui-bg-muted)] px-2.5 py-1.5 text-platform-label [field-sizing:content]"
+      value={original} rows={1} className="max-h-24 min-h-8 resize-none rounded-cv-panel border-transparent bg-[var(--ui-bg-muted)] px-2.5 py-1.5 text-platform-label [field-sizing:content]"
       onChange={event => action("text")(event.target.value)} />
       {target.node.sourceCodeLocation?.endTag && !target.node.attrs.some(a=>a.name==="data-cv-frame") &&
         ([["earlier","moveEarlier",ArrowUp],["later","moveLater",ArrowDown],["remove","removeElement",Trash2]] as const).map(([op,key,Icon])=>
@@ -99,10 +100,10 @@ function Inspector({ edits, pick, global, appearance, host }: { host: Props; app
           <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="1" y="1" width="14" height="14" rx="2"/><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" stroke="none"/></svg>
         </NumberField>
       </>}
-      {global ? <Color label={t("studio.artifacts.accent")} value={styles["--page-accent"] ?? getComputedStyle(document.documentElement).getPropertyValue("--ui-brand-accent").trim().match(/^#[0-9a-f]{6}$/iu)?.[0] ?? "#167866"} change={action("--page-accent")} /> :
+      {global ? <Color label={t("studio.artifacts.accent")} value={styles["--page-accent"] ?? getComputedStyle(document.documentElement).getPropertyValue("--ui-brand-accent").trim().match(/^#[0-9a-f]{6}$/iu)?.[0] ?? PAINTED_COLORS.pageAccentFallback} change={action("--page-accent")} /> :
         <span className="flex items-center">
-          <Color compact ink label={t("studio.artifacts.textColor")} value={styles.color ?? toHex(paint?.[0], "#202020")} change={action("color")} />
-          <Color compact label={t("studio.artifacts.background")} value={styles["background-color"] ?? toHex(paint?.[1], "#ffffff")} change={action("background-color")} />
+          <Color compact ink label={t("studio.artifacts.textColor")} value={styles.color ?? toHex(paint?.[0], PAINTED_COLORS.pageTextFallback)} change={action("color")} />
+          <Color compact label={t("studio.artifacts.background")} value={styles["background-color"] ?? toHex(paint?.[1], PAINTED_COLORS.pageBackgroundFallback)} change={action("background-color")} />
         </span>}
     </div>}
   </div>
@@ -126,7 +127,7 @@ function SidePanel({ panel, setPanel, edits, host }: { panel: "properties" | "co
     <div role="tablist" className="flex items-center gap-0.5 border-b border-[var(--ui-border-subtle)] p-1.5">
       {tabs.map(([id, key]) => <Button key={id} role="tab" variant="unstyled" size="unstyled" aria-selected={panel === id} data-testid={"page-panel-" + id}
         onClick={() => setPanel(id)}
-        className="h-7 rounded-[var(--ui-radius-md)] px-2 font-medium text-[var(--ui-text-muted)] hover:text-[var(--ui-text-primary)] aria-selected:bg-[var(--ui-bg-muted)] aria-selected:text-[var(--ui-text-primary)]">{t(key)}</Button>)}
+        className="ui-hover-surface [--cv-surface-hover:transparent] h-7 rounded-cv-panel px-2 font-medium text-[var(--ui-text-muted)] aria-selected:bg-[var(--ui-bg-muted)] aria-selected:text-[var(--ui-text-primary)]">{t(key)}</Button>)}
       <Button size="icon" variant="ghost" className="ms-auto" aria-label={t("studio.core.close")} title={t("studio.core.close")} onClick={() => setPanel(null)}><X /></Button>
     </div>
     <div className="min-h-0 flex-1 overflow-auto p-2.5">
@@ -139,7 +140,7 @@ function SidePanel({ panel, setPanel, edits, host }: { panel: "properties" | "co
           return <label key={target.selector} className="flex flex-col gap-1">
             <span className="font-mono text-[var(--ui-text-muted)]">{target.tagName}</span>
             <Textarea data-testid="page-property" value={value} rows={1} maxLength={4000}
-              className="max-h-32 min-h-8 resize-none rounded-[var(--ui-radius-md)] border-transparent bg-[var(--ui-bg-muted)] px-2 py-1.5 [field-sizing:content]"
+              className="max-h-32 min-h-8 resize-none rounded-cv-panel border-transparent bg-[var(--ui-bg-muted)] px-2 py-1.5 [field-sizing:content]"
               onChange={event => edits.change(target.selector, "text", event.target.value)} />
           </label>
         })}</div>}
@@ -190,7 +191,7 @@ export function CodevalancheStudioPageEditor(props: Props) {
           return <Button key={name} variant="unstyled" size="unstyled" title={label} aria-label={label} aria-pressed={selected}
             data-testid={name === "comment" ? "page-comment-toggle" : "page-tool-" + name}
             onClick={() => { setInspector("controls"); select(selected ? "interact" : name) }}
-            className="inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-[var(--ui-radius-md)] px-2 font-medium text-[var(--ui-text-muted)] hover:bg-[var(--ui-bg-muted)] hover:text-[var(--ui-text-primary)] aria-pressed:bg-[var(--ui-bg-muted)] aria-pressed:text-[var(--ui-text-primary)] motion-safe:transition-colors">
+            className="ui-hover-surface inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-cv-panel px-2 font-medium text-[var(--ui-text-muted)] aria-pressed:bg-[var(--ui-bg-muted)] aria-pressed:text-[var(--ui-text-primary)] motion-safe:transition-colors">
             <Icon aria-hidden className="size-4 shrink-0" />
             {name !== "interact" && <span className={`cv-page-tool-label truncate ${reviewing || canStyle || tool === "comment" || (board && tool !== "interact") || share ? selected ? "hidden @[410px]:inline" : "hidden @[680px]:inline" : selected ? "inline" : board ? "hidden @[510px]:inline" : "hidden @[420px]:inline"}`}>{label}</span>}
             {name === "comment" && openCount > 0 && <span className="cv-page-count font-semibold tabular-nums text-[var(--ui-brand-accent)]">{openCount}</span>}
@@ -199,16 +200,16 @@ export function CodevalancheStudioPageEditor(props: Props) {
       </div>
       {props.side && <Button variant="unstyled" size="unstyled" data-testid="page-panel-toggle" aria-pressed={!!panel}
         aria-label={t("studio.artifacts.sidePanel")} title={t("studio.artifacts.sidePanel")} onClick={() => setPanel(open => open ? null : "properties")}
-        className="inline-flex h-8 min-w-8 items-center justify-center rounded-[var(--ui-radius-md)] px-2 text-[var(--ui-text-muted)] hover:bg-[var(--ui-bg-muted)] hover:text-[var(--ui-text-primary)] aria-pressed:bg-[var(--ui-bg-muted)] aria-pressed:text-[var(--ui-text-primary)]">
+        className="ui-hover-surface inline-flex h-8 min-w-8 items-center justify-center rounded-cv-panel px-2 text-[var(--ui-text-muted)] aria-pressed:bg-[var(--ui-bg-muted)] aria-pressed:text-[var(--ui-text-primary)]">
         <PanelRight aria-hidden className="size-4" />
       </Button>}
       {canStyle && <Button variant="unstyled" size="unstyled" aria-label={appearanceLabel} title={appearanceLabel} data-testid="page-appearance"
-        className="flex h-8 items-center gap-1 rounded-[var(--ui-radius-md)] px-2 text-[var(--ui-text-muted)] hover:bg-[var(--ui-bg-muted)]" onClick={() => setInspector(nextInspector)}>
+        className="ui-hover-surface flex h-8 items-center gap-1 rounded-cv-panel px-2 text-[var(--ui-text-muted)]" onClick={() => setInspector(nextInspector)}>
         <Palette aria-hidden className="size-4" /><span className={reviewing ? "hidden @[560px]:inline" : "hidden @[380px]:inline"}>{appearanceLabel}</span>
       </Button>}
       {tool === "comment" && <div className="ms-auto flex items-center gap-0.5">
         <Button size="unstyled" variant="unstyled" data-testid="page-region-toggle" aria-pressed={region} title={t("studio.artifacts.region")} aria-label={t("studio.artifacts.region")} onClick={toggleRegion}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[var(--ui-radius-md)] px-2 font-medium text-[var(--ui-text-muted)] hover:bg-[var(--ui-bg-muted)] aria-pressed:bg-[var(--ui-bg-muted)] aria-pressed:text-[var(--ui-text-primary)]">
+          className="ui-hover-surface inline-flex h-8 items-center gap-1.5 rounded-cv-panel px-2 font-medium text-[var(--ui-text-muted)] aria-pressed:bg-[var(--ui-bg-muted)] aria-pressed:text-[var(--ui-text-primary)]">
           <Crosshair aria-hidden className="size-4" /><span className="hidden @[460px]:inline">{t("studio.artifacts.area")}</span>
         </Button>
         {props.children}

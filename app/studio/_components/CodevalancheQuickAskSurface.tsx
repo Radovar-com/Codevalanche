@@ -49,7 +49,7 @@ function QuickAskField({ as: Container = "div", className, fieldRef, onSubmit, o
   }
 
   return (
-    <Container className={cn("flex flex-col gap-2 overflow-hidden rounded-xl border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-3", className)}>
+    <Container className={cn("flex flex-col gap-2 overflow-hidden rounded-cv-panel border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-3", className)}>
       <label htmlFor={fieldId} className="text-platform-caption font-semibold text-[var(--codevalanche-neutral-900)]">
         {studioT("studio.quickAsk.label")}
       </label>

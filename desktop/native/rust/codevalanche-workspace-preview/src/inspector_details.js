@@ -348,6 +348,7 @@
     return file ? { file, line: null, column: null } : null;
   }
 
+  const NOTE_INK = "#F2F7F7";
   const NOTE_MAX_CHARS = 2000;
   const NOTE_WIDTH_PX = 288;
   // The host's words for the card, in the person's language; null: no card on this page.
@@ -369,7 +370,7 @@
     const card = document.createElement("div");
     card.setAttribute("style", [
       "box-sizing:border-box", "width:100%", "padding:8px 10px 6px", "border-radius:10px",
-      "background:rgb(" + RING_RGB + ")", "color:#F2F7F7", "box-shadow:0 8px 24px rgba(0,0,0,.28), 0 0 0 1px rgba(" + ACCENT_RGB + ",.45)",
+      "background:rgb(" + RING_RGB + ")", "color:" + NOTE_INK, "box-shadow:0 8px 24px rgba(0,0,0,.28), 0 0 0 1px rgba(" + ACCENT_RGB + ",.45)",
       "font:13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif", "text-align:left", "direction:auto",
     ].join(";"));
     const row = document.createElement("div");
@@ -616,6 +617,7 @@
     return { element: holder, quote, box: { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height } };
   }
 
+  const UNKNOWN_COLOR = "#000000";
   // The element whose words are being edited in place, or null.
   let tweakEditing = null;
   // Track each target separately, including targets added by Shift after the first edit.
@@ -819,6 +821,6 @@
 
   function toHexColor(value) {
     const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(String(value || ""));
-    if (!match) return "#000000";
+    if (!match) return UNKNOWN_COLOR;
     return "#" + [match[1], match[2], match[3]].map((part) => Math.max(0, Math.min(255, Number(part))).toString(16).padStart(2, "0")).join("");
   }

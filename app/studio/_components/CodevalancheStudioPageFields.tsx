@@ -7,9 +7,9 @@ export function Color({ label, value, change, compact = false, ink = false }: {
   label: string; value: string; change: (value: string) => void; compact?: boolean; ink?: boolean
 }) {
   const sample = <rect width="100%" height="100%" fill={/^#[0-9a-f]{6}$/iu.test(value) ? value : "none"} />
-  return <label title={label} className="relative flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-[var(--ui-radius-md)] px-1.5 hover:bg-[var(--ui-bg-muted)] focus-within:ring-2 focus-within:ring-[var(--ui-brand-accent)]">
+  return <label title={label} className="ui-hover-surface relative flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-cv-panel px-1.5 focus-within:ring-2 focus-within:ring-[var(--ui-brand-accent)]">
     {ink ? <span aria-hidden className="flex h-5 w-5 flex-col items-center justify-between font-serif cv-page-ink font-semibold leading-4">{t("studio.artifacts.colorSample")}
-      <svg className="h-1 w-full overflow-hidden rounded-sm ring-1 ring-[var(--ui-border-subtle)]">{sample}</svg></span> :
+      <svg className="h-1 w-full overflow-hidden rounded-cv-control ring-1 ring-[var(--ui-border-subtle)]">{sample}</svg></span> :
       <svg aria-hidden className="cv-page-swatch shrink-0 overflow-hidden ring-1 ring-[var(--ui-border-strong)]">{sample}</svg>}
     {!compact && <span className="truncate">{label}</span>}
     <Input variant="bare" aria-label={label} type="color" value={value} onChange={event => change(event.target.value)}
@@ -29,7 +29,7 @@ export function NumberField({ label, value, min, max, step, change, children }: 
     const result = Number(snapped.toPrecision(12))
     if (result !== value) change(String(result))
   }
-  return <label title={label} className="flex h-8 min-w-0 items-center gap-1 rounded-[var(--ui-radius-md)] bg-[var(--ui-bg-muted)] px-1.5 text-[var(--ui-text-muted)] focus-within:ring-1 focus-within:ring-[var(--ui-brand-accent)]">
+  return <label title={label} className="flex h-8 min-w-0 items-center gap-1 rounded-cv-panel bg-[var(--ui-bg-muted)] px-1.5 text-[var(--ui-text-muted)] focus-within:ring-1 focus-within:ring-[var(--ui-brand-accent)]">
     {children}
     <Input variant="bare" aria-label={label} type="number" step={step} min={min} max={max} value={input ?? value}
       onFocus={event => event.target.select()} onChange={event => setInput(event.target.value)}
@@ -58,7 +58,7 @@ export function Parameter({ label, value, min, max, step, change }: Numeric) {
       <progress aria-hidden className="cv-page-slider w-full" value={ratio} max={1} />
       <Input variant="bare" type="range" min={min} max={max} step={step} value={value} aria-label={label}
         onChange={event => change(event.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-md bg-transparent focus-visible:outline-2 focus-visible:outline-[var(--ui-brand-accent)] [&::-webkit-slider-thumb]:size-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[var(--ui-bg-surface)] [&::-webkit-slider-thumb]:bg-[var(--ui-text-primary)] [&::-webkit-slider-thumb]:ring-1 [&::-webkit-slider-thumb]:ring-[var(--ui-border-subtle)]" />
+        className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-cv-control bg-transparent focus-visible:outline-2 focus-visible:outline-[var(--ui-brand-accent)] [&::-webkit-slider-thumb]:size-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[var(--ui-bg-surface)] [&::-webkit-slider-thumb]:bg-[var(--ui-text-primary)] [&::-webkit-slider-thumb]:ring-1 [&::-webkit-slider-thumb]:ring-[var(--ui-border-subtle)]" />
     </span>
   </label>
 }

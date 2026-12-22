@@ -257,7 +257,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
     const reply = replies[thread.id] ?? ""
     const open = thread.status === "open"
     const remove = !busy && <Button size="unstyled" variant="unstyled" aria-label={t("studio.artifacts.deleteThread")} title={t("studio.artifacts.deleteThread")}
-      className="grid size-7 place-items-center rounded-md text-[var(--ui-text-muted)] hover:bg-[var(--ui-bg-muted)]"
+      className="ui-hover-surface grid size-7 place-items-center rounded-cv-control text-[var(--ui-text-muted)]"
       onClick={() => void run(async () => { await act({ action: "delete", threadId: thread.id }); choose(null) })}><Trash2 className="size-4" /></Button>
     const saveReply = (withAgent: boolean) => void run(async () => {
       const updated = await act({ action: "reply", threadId: thread.id, commentId: newId(), text: reply.trim() })
@@ -271,15 +271,15 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
         <span className="me-1 font-semibold tabular-nums text-[var(--ui-brand-accent)]">#{threads.indexOf(thread) + 1}</span>
         <span className="me-auto truncate" title={where}>{where}</span>
         {latest && !busy && <Button size="unstyled" variant="unstyled"
-          className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1 hover:bg-[var(--ui-bg-muted)] hover:text-[var(--ui-text-primary)]"
+          className="ui-hover-surface inline-flex h-6 shrink-0 items-center gap-1 rounded-cv-control px-1"
           onClick={() => void run(() => act({ action: open ? "resolve" : "reopen", threadId: thread.id }))}>
           {open ? <Check className="size-4" /> : <RotateCcw className="size-4" />}
           {t(open ? "studio.artifacts.resolve" : "studio.artifacts.reopen")}</Button>}
-        <Button size="unstyled" variant="unstyled" className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-[var(--ui-bg-muted)]"
+        <Button size="unstyled" variant="unstyled" className="ui-hover-surface grid size-6 shrink-0 place-items-center rounded-cv-control"
           aria-label={t("studio.core.close")} data-testid="page-thread-close" onClick={() => choose(null)}><X className="size-4" /></Button>
       </div>
       {thread.comments.map(comment => <p key={comment.id} className="whitespace-pre-wrap text-platform-body [overflow-wrap:anywhere]">
-        <span className="me-1 rounded-md bg-[var(--ui-bg-muted)] px-1.5 py-0.5 text-platform-caption font-semibold">{comment.author === "person" ? t("studio.artifacts.you") : artifactAgentLabel(comment.agentLabel)}</span> {comment.text}
+        <span className="me-1 rounded-cv-control bg-[var(--ui-bg-muted)] px-1.5 py-0.5 text-platform-caption font-semibold">{comment.author === "person" ? t("studio.artifacts.you") : artifactAgentLabel(comment.agentLabel)}</span> {comment.text}
       </p>)}
       {thread.sent && <p role="status" className="text-[var(--ui-text-muted)]">{t("studio.artifacts.sentToAgent", { time: time(thread.sent.at) })}</p>}
       {!open && <p className="text-[var(--ui-text-muted)]">{t("studio.artifacts.resolved")}</p>}
@@ -290,7 +290,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
           {remove}
         </CodevalancheStudioPageCommentComposer> : remove}
         {!busy && open && !reply.trim() && canSend && !thread.sent &&
-          <Button size="unstyled" variant="unstyled" className="inline-flex h-7 items-center gap-1 self-end rounded-[var(--ui-radius-md)] bg-[var(--ui-text-primary)] px-2.5 font-medium text-[var(--ui-bg-surface)] hover:opacity-85"
+          <Button size="unstyled" variant="unstyled" className="inline-flex h-7 items-center gap-1 self-end rounded-cv-panel bg-[var(--ui-text-primary)] px-2.5 font-medium text-[var(--ui-bg-surface)] hover:opacity-85"
             aria-label={t("studio.artifacts.sendToAgent")} onClick={() => void sendThreads([thread])}>
             <span aria-hidden>@</span>{t(compose ? "studio.artifacts.agentDraft" : "studio.artifacts.sendToAgent")}</Button>}
       </>}
@@ -315,7 +315,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
     <div className={frameSize ? "flex min-h-0 min-w-0 flex-1 overflow-auto p-3" : "flex min-h-0 min-w-0 flex-1 flex-col"}>
     <div style={frameSize ? { width: frameSize.width, height: frameSize.height, flex: "none", margin: "auto" } : undefined} ref={frameBox} onFocusCapture={event => {
       if (event.target instanceof HTMLIFrameElement) choose(null)
-    }} data-testid="page-canvas" className={`${frameSize ? "rounded-md shadow-sm ring-1 ring-[var(--ui-border-subtle)]" : ""} relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-[var(--ui-bg-page)] ${mobile ? "mx-auto my-2 cv-page-mobile overflow-hidden rounded-[var(--ui-radius-lg)] ring-1 ring-[var(--ui-border-subtle)]" : ""}`}>
+    }} data-testid="page-canvas" className={`${frameSize ? "rounded-cv-control shadow-sm ring-1 ring-[var(--ui-border-subtle)]" : ""} relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-[var(--ui-bg-page)] ${mobile ? "mx-auto my-2 cv-page-mobile overflow-hidden rounded-cv-surface ring-1 ring-[var(--ui-border-subtle)]" : ""}`}>
       <CodevalancheStudioPageFrame key={doc.pageId} title={doc.title} source={latest ? frameSource : doc.source} onOpenPageLink={onOpenPageLink}
         onCommentEvent={onCommentEvent} onControl={onControl} />
       {commenting && region && <CodevalancheStudioPageRegion top={frameTop} cancel={closePanel}
@@ -327,7 +327,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
         choose={choose} frameTop={frameTop} showAreas={commenting} popover={!margin}>
         {active && threadRow(active)}
       </CodevalancheStudioPagePins>}
-      {draft?.pick.html.startsWith("<!--cv-region ") && <span aria-hidden className="pointer-events-none absolute rounded-md border-2 border-[var(--ui-brand-accent)] bg-[color-mix(in_srgb,var(--ui-brand-accent)_12%,transparent)]"
+      {draft?.pick.html.startsWith("<!--cv-region ") && <span aria-hidden className="pointer-events-none absolute rounded-cv-control border-2 border-[var(--ui-brand-accent)] bg-[color-mix(in_srgb,var(--ui-brand-accent)_12%,transparent)]"
         style={{ left: draft.pick.rect.x, top: frameTop + draft.pick.rect.y, width: draft.pick.rect.width, height: draft.pick.rect.height }} />}
       {latest && conversationId && !draft && !region && (tool === "interact" || tool === "point") &&
         <CodevalancheStudioPageAskBar targets={[{ key: "page", address: pageAddress(doc.pageId, doc.version) }]} targetName={doc.title}
@@ -350,7 +350,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
     {commenting && list && threads.length > 0 && <div className="cv-page-thread-list min-h-0 overflow-auto border-t border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] px-2 pb-2 text-platform-caption" data-testid="page-thread-list">
       <div className="sticky top-0 flex items-center gap-1 bg-[var(--ui-bg-surface)] py-1">
         {[false, true].map(resolved => <Button key={String(resolved)} variant="unstyled" size="unstyled"
-          className="h-7 rounded-md px-2 text-[var(--ui-text-muted)] aria-pressed:bg-[var(--ui-bg-muted)] aria-pressed:text-[var(--ui-text-primary)]"
+          className="h-7 rounded-cv-control px-2 text-[var(--ui-text-muted)] aria-pressed:bg-[var(--ui-bg-muted)] aria-pressed:text-[var(--ui-text-primary)]"
           aria-pressed={showResolved === resolved} onClick={() => setView({ hidden, panel: resolved ? "resolved" : "open" })}>
           {t(resolved ? "studio.artifacts.resolved" : "studio.artifacts.openThreads")} · {resolved ? threads.length - openCount : openCount}
         </Button>)}
@@ -360,7 +360,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
       {visible.length === 0 && <p className="p-2 text-[var(--ui-text-muted)]">{t(showResolved ? "studio.artifacts.commentsEmpty" : "studio.artifacts.allResolved")}</p>}
       {visible.map(thread => {
         const element = placed?.placed.find(row => row.thread.id === thread.id)?.element
-        return <Button key={thread.id} variant="unstyled" size="unstyled" className="flex min-h-9 w-full items-center justify-start gap-2 rounded-md px-2 text-start hover:bg-[var(--ui-bg-muted)]"
+        return <Button key={thread.id} variant="unstyled" size="unstyled" className="ui-hover-surface flex min-h-9 w-full items-center justify-start gap-2 rounded-cv-control px-2 text-start"
           onClick={() => {
             choose(thread.id)
             if (placed && element !== undefined) control.current?.locate(placed.placed.map(row => ({ id: row.thread.id, element: row.element })), element)

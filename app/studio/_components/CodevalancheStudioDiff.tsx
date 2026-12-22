@@ -569,7 +569,7 @@ export function CodevalancheStudioDiff(input: CodevalancheStudioDiffProps) {
                       {canCommentRow ? (
                         <Button variant="native" size="unstyled"
                           type="button"
-                          className="cursor-pointer rounded px-0.5 text-inherit ui-hover-surface hover:text-[var(--cv-accent)]"
+                          className="cursor-pointer rounded px-0.5 text-inherit ui-hover-surface [--cv-hover-surface-ink:var(--cv-accent)]"
                           data-testid={`diff-line-comment-trigger-${commentLine}`}
                           title={t("studio.git.diffComment.trigger", { path: commentPath, line: commentLine! })}
                           aria-label={t("studio.git.diffComment.trigger", { path: commentPath, line: commentLine! })}

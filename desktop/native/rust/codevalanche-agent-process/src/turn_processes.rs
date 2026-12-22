@@ -523,6 +523,33 @@ mod tests {
         }
     }
 
+    /// In the probe process: turns off SeDebugPrivilege. An elevated account,
+    /// such as a hosted CI runner's, can hold it enabled, and with it a
+    /// process opens whatever its DACL says, so nothing would refuse.
+    #[cfg(windows)]
+    fn drop_debug_privilege() {
+        use windows_sys::Win32::{
+            Foundation::{CloseHandle, HANDLE, LUID},
+            Security::{
+                AdjustTokenPrivileges, LookupPrivilegeValueW, LUID_AND_ATTRIBUTES, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES,
+            },
+            System::Threading::{GetCurrentProcess, OpenProcessToken},
+        };
+        let name: Vec<u16> = "SeDebugPrivilege\0".encode_utf16().collect();
+        // SAFETY: plain Win32 calls; results are checked and the token closed.
+        // An account that never held the privilege succeeds with nothing to do.
+        unsafe {
+            let mut luid: LUID = std::mem::zeroed();
+            assert_ne!(LookupPrivilegeValueW(std::ptr::null(), name.as_ptr(), &mut luid), 0);
+            let mut token: HANDLE = std::ptr::null_mut();
+            assert_ne!(OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &mut token), 0);
+            let off = TOKEN_PRIVILEGES { PrivilegeCount: 1, Privileges: [LUID_AND_ATTRIBUTES { Luid: luid, Attributes: 0 }] };
+            let adjusted = AdjustTokenPrivileges(token, 0, &off, 0, std::ptr::null_mut(), std::ptr::null_mut());
+            CloseHandle(token);
+            assert_ne!(adjusted, 0, "the probe gives up SeDebugPrivilege");
+        }
+    }
+
     /// What a probe printed after `N10-PROBE `, wherever on its line.
     fn probe_marker(text: &str) -> Option<String> {
         text.lines().find_map(|l| l.split_once("N10-PROBE ")).map(|(_, value)| value.trim_end().to_owned())
@@ -573,6 +600,7 @@ mod tests {
             System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE},
         };
         join_own_job();
+        drop_debug_privilege();
         let since = turn_start();
         let child = windows_command_prompt().unwrap()
             .args(["/c", "ping", "-n", "30", "127.0.0.1"])

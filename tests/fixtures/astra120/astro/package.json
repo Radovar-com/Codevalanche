@@ -6,6 +6,6 @@
     "dev": "astro dev"
   },
   "dependencies": {
-    "astro": "5.13.5"
+    "astro": "5.18.2"
   }
 }

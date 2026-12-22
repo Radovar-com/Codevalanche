@@ -182,6 +182,9 @@ for (const mode of ["pure", "reuse-transcript", "concurrent", "legacy", "compat-
       await page.evaluate(() => (window as any).probe.afterReadWork())
     } else {
       await page.waitForFunction(value => (window as any).probe.propsReadAt === value, readAt)
+      // An unconfirmed receipt (another project's row, a lost revision) shows the read only after the
+      // confirming re-read lands; wait for that state rather than for the slower runner to win the race.
+      await page.waitForFunction(value => JSON.parse(document.querySelector("#snapshot")!.textContent!).readAt === value, readAt)
     }
     const result = await page.evaluate(cut => ({
       reads: (window as any).probe.reads.slice(cut), patches: (window as any).probe.patches, faults: (window as any).probe.faults,

@@ -37,6 +37,71 @@ Rules:
 
 ---
 
+## v1.1.89 — 2026-12-22
+
+### New Features
+- Opus 5.6 and Sonnet 5.6 are available, and the next Claude models appear in the list once Claude Code offers them.
+- With an API key, new models from that provider are offered directly in the chat.
+- On Windows, the app can bring a newer local engine from a signed list, without reinstalling.
+- Attach an image and a local model with vision support can read it.
+
+### Improvements
+- On Windows, the app brings Claude Code up to date while it is idle, unless you turned CLI updates off.
+- The Limits left bar shows how much you have left, not how much you used.
+
+## v1.1.88 — 2026-12-21
+
+### New Features
+- Come back to a conversation and the older messages you loaded, and the summary you opened, are still there.
+
+### Improvements
+- Stop takes effect within milliseconds.
+- Long conversations do less work while you type or while an agent is running.
+- Starting a local model through Claude Code no longer waits for the full model list.
+
+### Bug Fixes
+- A message sent just as an answer ends starts a new turn or waits in the queue, instead of going to a run that is already over.
+- Notifications you read stay read, even when two views report different counts.
+- On Linux X11, secondary windows work again.
+
+## v1.1.87 — 2026-12-20
+
+### New Features
+- Correct a queued message in place, or withdraw it, before the agent picks it up.
+- See the tightest current limit of the AI account you selected.
+- Keep your own dictation rules in Voice settings.
+- Preview ZCode and T3 Code v2 conversations before importing them.
+
+### Improvements
+- Drafts are saved at once, even while Git is busy in another project.
+- Coming back to a project is almost twice as fast.
+- Your message leaves sooner, and typing stays smooth while an answer streams.
+
+### Bug Fixes
+- Stop stays visible when a terminal approval wraps on a scaled display.
+- If the app closes before a Send or a Stop is confirmed, reopening shows what really happened, without sending anything twice.
+
+## v1.1.86 — 2026-12-19
+
+### New Features
+- Codevalanche now runs on Linux too: a 64-bit `.deb` package for Debian and Ubuntu based desktops.
+- Settings > Help & Diagnostics lists the processes the app runs and lets you stop one.
+- Annotate a page in the built-in browser (Ctrl+Shift+X) to point the agent at an exact element.
+
+### Improvements
+- Stop and your next message work on long conversations with hundreds of replies.
+- Computer use keeps the existing text when it edits a Notepad document, and no longer treats buttons that are turned off as actions.
+- Phone access stays off until you turn it on.
+- A clear message, in every language, when the Codex folder cannot be prepared.
+
+### Bug Fixes
+- Starting a local model conversation through Codex no longer fails while Codex cleans up temporary files.
+- On Linux, typing fast and then sending, or switching conversations, no longer loses letters.
+- A conversation opens with the model you chose for it instead of a default.
+- Reconnecting an account is reported only after it is saved.
+- The annotation outline stays on its target at every display scale.
+- On Linux, the window's close button quits the app again.
+
 ## v1.1.85 — 2026-12-15
 
 ### New Features

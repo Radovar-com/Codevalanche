@@ -22,6 +22,22 @@ npm ci
 npm run dev
 ```
 
+## Translations
+
+No build is needed for a text-only change.
+
+- The text is in [`lib/localization/bundles/`](lib/localization/bundles/), one
+  file per language and area. English is the source: `koStudio.ts` holds the
+  Korean text of `enStudio.ts`, `deSettings.ts` the German text of
+  `enSettings.ts`.
+- Change only the text on the right-hand side. Keep the keys, and anything in
+  braces such as `{count}`, as they are.
+- Say in the pull request which language you are a native speaker of. Small
+  pull requests are welcome, even a few strings.
+- To avoid two people doing the same work, claim a language in the
+  [translation issues](https://github.com/Radovar-com/Codevalanche/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation).
+  A language the app does not have yet starts there too.
+
 ## Rules for a pull request
 
 1. **Every change comes with a test** that covers the new behavior, and you

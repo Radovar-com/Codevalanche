@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {execFileSync} from 'node:child_process'
 import path from 'node:path'
 import ts from 'typescript'
 import {mountMotionRegression} from '../_helpers/codevalancheMotionRegression.mts'
-import {CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB} from '../_helpers/codevalancheChromiumComponentBundle.mts'
+import {CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,readCommittedSource} from '../_helpers/codevalancheChromiumComponentBundle.mts'
 
 const common={
   'lib/localization/codevalancheStudioLocalization':CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
@@ -83,7 +82,7 @@ declare global {var __permissionReady:(ready:boolean)=>void}
 test('permission shared adoption preserves the rendered baseline trigger and rich row geometry',async t=>{
   const file='app/studio/_components/CodevalancheStudioNativePermissionPicker.tsx'
   // The mandated product baseline is 1.1.21: trigger 136×32, rows 242×83/67/83 match exactly.
-  const old=execFileSync('git',['show',`d7bf992f5:${file}`],{encoding:'utf8'})
+  const old=readCommittedSource('d7bf992f5',file)
   const oldModule=ts.transpileModule(old,{fileName:file,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText.replace(/require\((['"])(\.[^'"]+)\1\)/gu,(_match,quote,relative)=>`require(${quote}@/${path.posix.normalize(path.posix.join('app/studio/_components',relative))}${quote})`)
   const entry=`import React from 'react';import {createRoot} from 'react-dom/client';import {CodevalancheStudioNativePermissionPicker as Picker} from '@/app/studio/_components/CodevalancheStudioNativePermissionPicker';import {readCodevalancheStudioNativePermissionCatalog} from '@/app/studio/_components/codevalancheStudioNativePermissionModel';const catalog=readCodevalancheStudioNativePermissionCatalog({ok:true,harnessId:'codex',providerSupported:true,profiles:[':read-only',':workspace',':danger-full-access'].map(id=>({id,description:null,allowed:true}))});createRoot(document.getElementById('root')).render(<div data-studio-viewport style={{padding:40}}><Picker harnessId="codex" catalog={catalog} value={{contractId:'codex',value:':workspace',native:{permissions:':workspace'}}} policyReady={true} preferredProfileId={null} vocabulary={null} side="bottom" onChange={()=>{}}/></div>);window.__ready=true;`
   const probes=[]

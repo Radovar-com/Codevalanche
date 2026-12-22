@@ -201,7 +201,7 @@ export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspac
   // Under its project's heading a row does not repeat the project's name.
   const renderRow = (row: Row) => <Button key={row.key} variant="native" size="unstyled" type="button"
     data-testid="agent-activity-row" data-status={row.status}
-    className={"flex w-full items-center justify-between gap-3 rounded-[var(--cv-radius-control)] px-2 py-2 text-start hover:bg-[var(--cv-surface-hover)] " + PLATFORM_FOCUS_RING_INSET_CLASS}
+    className={"flex w-full items-center justify-between gap-3 rounded-[var(--cv-radius-control)] px-2 py-2 text-start ui-hover-surface " + PLATFORM_FOCUS_RING_INSET_CLASS}
     onClick={() => open(row)}>
     <span className="flex min-w-0 flex-col">
       {(!urgent(row) || row.conversationTitle === row.workspaceName) && <span className="truncate font-medium">{row.workspaceName}</span>}

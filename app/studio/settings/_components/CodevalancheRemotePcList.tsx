@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/screen-states"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Monitor } from "@/components/ui/icons"
 import { Input } from "@/components/ui/input"
@@ -120,8 +121,7 @@ export function CodevalancheRemotePcList(input: {
   const [confirming, setConfirming] = useState<CodevalancheRemotePcRow | null>(null)
 
   if (input.pcs.length === 0) {
-    return <p className="text-platform-caption text-[var(--cv-fg-muted)]" data-testid="codevalanche-remote-pcs-empty">
-      {settingsT("settings.remotePcs.empty")}</p>
+    return <EmptyState variant="inline" className="text-platform-caption text-[var(--cv-fg-muted)]" testId="codevalanche-remote-pcs-empty" message={settingsT("settings.remotePcs.empty")} />
   }
 
   async function save(pcId: string) {

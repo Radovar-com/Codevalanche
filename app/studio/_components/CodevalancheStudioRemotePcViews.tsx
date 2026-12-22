@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { DECISION_SURFACE_ACTIONS_CLASS, DECISION_SURFACE_BODY_CLASS, DecisionButton, DecisionSurface } from "@/components/ui/decision-surface"
 import { ChoiceList, ChoiceListItem } from "@/components/ui/choice-list"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { BusyIndicator } from "@/components/ui/screen-states"
 import { Textarea } from "@/components/ui/textarea"
 import {
   DropdownMenu,
@@ -353,7 +353,7 @@ function RemoteQuestionCard({ pcName, question, answering, onAnswer }: {
       ))}
       {complete ? (
         <div className="flex justify-end">
-          {answering ? <Spinner size="sm" /> : <DecisionButton onClick={() => onAnswer(answers)}>{settingsT("settings.remotePcs.question.answer")}</DecisionButton>}
+          {answering ? <BusyIndicator decorative size="sm" /> : <DecisionButton onClick={() => onAnswer(answers)}>{settingsT("settings.remotePcs.question.answer")}</DecisionButton>}
         </div>
       ) : null}
     </DecisionSurface>
@@ -428,9 +428,7 @@ export function CodevalancheStudioRemoteConversationView(input: {
           </p>
         ) : null}
         {live && !run.answer && !run.approval && !run.question ? (
-          <p role="status" className="flex items-center gap-2 text-platform-caption text-[var(--cv-fg-muted)]">
-            <Spinner size="sm" />{settingsT("settings.remotePcs.working", { name })}
-          </p>
+          <BusyIndicator showLabel size="sm" label={settingsT("settings.remotePcs.working", { name })} className="flex text-platform-caption text-[var(--cv-fg-muted)]" />
         ) : null}
         {live && run.approval ? (
           <DecisionSurface tone="waiting">
@@ -440,7 +438,7 @@ export function CodevalancheStudioRemoteConversationView(input: {
               {run.approval.command ? <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-[var(--cv-radius-control)] bg-[var(--cv-surface-raised)] px-2 py-1 font-mono text-platform-caption text-[var(--cv-fg)]">{run.approval.command}</pre> : null}
             </div>
             <div className={`${DECISION_SURFACE_ACTIONS_CLASS} flex flex-wrap items-center justify-end gap-2`} data-testid="codevalanche-remote-approval-actions">
-              {run.answering ? <Spinner size="sm" /> : (
+              {run.answering ? <BusyIndicator decorative size="sm" /> : (
                 <>
                   <DecisionButton variant="outline" onClick={() => actions.onApproval("deny")}>{settingsT("settings.remotePcs.approval.deny")}</DecisionButton>
                   {run.approval.allowAlways ? <DecisionButton variant="outline" onClick={() => actions.onApproval("allowAlways")}>{settingsT("settings.remotePcs.approval.allowAlways")}</DecisionButton> : null}
@@ -455,7 +453,7 @@ export function CodevalancheStudioRemoteConversationView(input: {
           <DecisionSurface tone="warning" align="center">
             <p className={`${DECISION_SURFACE_BODY_CLASS} text-platform-body text-[var(--cv-fg)]`} data-testid="codevalanche-remote-pending">{settingsT("settings.remotePcs.pendingSend", { name })}</p>
             <div className={`${DECISION_SURFACE_ACTIONS_CLASS} flex items-center justify-end gap-2`}>
-              {run.sending ? <Spinner size="sm" /> : (
+              {run.sending ? <BusyIndicator decorative size="sm" /> : (
                 <>
                   <DecisionButton variant="outline" onClick={actions.onDiscard}>{settingsT("settings.remotePcs.discard")}</DecisionButton>
                   <DecisionButton onClick={actions.onResend}>{settingsT("settings.remotePcs.resend")}</DecisionButton>
@@ -478,12 +476,12 @@ export function CodevalancheStudioRemoteConversationView(input: {
               className="max-h-48 min-h-8 flex-1 px-1 py-1 text-platform-body"
             />
             {live ? (
-              run.answering ? <Spinner size="sm" /> : (
+              run.answering ? <BusyIndicator decorative size="sm" /> : (
                 <Button type="button" size="icon-composer" variant="default" aria-label={settingsT("settings.remotePcs.stop")} onClick={actions.onStop} data-testid="codevalanche-remote-stop">
                   <Square aria-hidden />
                 </Button>
               )
-            ) : run.sending && !run.pending ? <Spinner size="sm" /> : input.draft.trim() && !run.pending ? (
+            ) : run.sending && !run.pending ? <BusyIndicator decorative size="sm" /> : input.draft.trim() && !run.pending ? (
               <Button type="submit" size="icon-composer" variant="default" aria-label={settingsT("settings.remotePcs.send")} data-testid="codevalanche-remote-send">
                 <ArrowUp aria-hidden />
               </Button>

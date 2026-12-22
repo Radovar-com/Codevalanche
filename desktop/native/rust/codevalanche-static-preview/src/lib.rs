@@ -46,6 +46,19 @@ impl StaticPreviewServer {
         port: u16,
         launch_id: impl Into<String>,
     ) -> io::Result<Self> {
+        Self::from_listener(root, TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))?, launch_id)
+    }
+
+    /// Serve on a loopback port the caller already holds, so no other process
+    /// can take it, or still hold a copy of it, between a release and a bind.
+    pub fn from_listener(
+        root: impl AsRef<Path>,
+        listener: TcpListener,
+        launch_id: impl Into<String>,
+    ) -> io::Result<Self> {
+        if !listener.local_addr()?.ip().is_loopback() {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "preview listener must be on loopback"));
+        }
         // Resolve the original input physically before any lexical cleanup:
         // `alias/..` follows the symlink target's parent on POSIX. Candidate
         // resolution and realpath checks must then share this same boundary.
@@ -58,7 +71,6 @@ impl StaticPreviewServer {
             ));
         }
         let launch_id = launch_id.into();
-        let listener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))?;
         let port = listener.local_addr()?.port();
         listener.set_nonblocking(true)?;
         // A duplicated listener can leak into an unrelated child on Windows.

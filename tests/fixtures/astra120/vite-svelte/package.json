@@ -6,10 +6,10 @@
     "dev": "vite"
   },
   "dependencies": {
-    "svelte": "5.38.0"
+    "svelte": "5.63.0"
   },
   "devDependencies": {
-    "vite": "6.3.5",
+    "vite": "6.4.6",
     "@sveltejs/vite-plugin-svelte": "5.1.1"
   }
 }

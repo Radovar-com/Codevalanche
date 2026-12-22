@@ -35,7 +35,7 @@ import { ensureRustBinaryBuilt } from "../helpers/rustBuildOrFail.mts"
  * for the deleting authority anywhere in this file.
  */
 
-const rustWorkspaceDir = path.join(process.cwd(), "desktop", "native", "rust", "downloader")
+const rustWorkspaceDir = path.join(process.cwd(), "desktop", "native", "rust")
 const downloaderExe =
   process.env.CODEVALANCHE_RUST_DOWNLOADER_EXE ??
   path.join(
@@ -49,7 +49,7 @@ if (!process.env.CODEVALANCHE_RUST_DOWNLOADER_EXE) {
     label: "the update staging eviction suite",
     workspaceDir: rustWorkspaceDir,
     binaryPath: downloaderExe,
-    cargoArgs: ["--offline"],
+    cargoArgs: ["--offline", "-p", "codevalanche-downloader"],
   })
 }
 

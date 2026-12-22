@@ -37,7 +37,8 @@ import { after, test } from "node:test"
 
 import { ensureRustBinaryBuilt } from "./helpers/rustBuildOrFail.mts"
 
-const rustWorkspaceDir = path.join(process.cwd(), "desktop", "native", "rust", "downloader")
+// One workspace holds every crate, so Cargo writes to its target folder and only this package is built.
+const rustWorkspaceDir = path.join(process.cwd(), "desktop", "native", "rust")
 const downloaderExe =
   process.env.CODEVALANCHE_RUST_DOWNLOADER_EXE ??
   path.join(rustWorkspaceDir, "target", "release", "codevalanche-downloader.exe")
@@ -66,6 +67,7 @@ if (process.env.CODEVALANCHE_RUST_DOWNLOADER_EXE) {
     label: "the Rust downloader integrity suite",
     workspaceDir: rustWorkspaceDir,
     binaryPath: downloaderExe,
+    cargoArgs: ["-p", "codevalanche-downloader"],
   })
 }
 /** Kept so the `{ skip }` option stays a single reviewable place; it is now never a string. */

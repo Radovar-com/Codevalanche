@@ -180,6 +180,25 @@ struct CachedMessages {
     version: String,
     by_conversation: std::collections::HashMap<String, Vec<Value>>,
 }
+/// Which catalog a caller reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CatalogView {
+    Full,
+    /// Workspaces only (id, name, slug, rootDir, updatedAt, repoKey).
+    Placement,
+}
+impl CatalogView {
+    /// Only the exact `view=placement` narrows it; anything else is the full
+    /// catalog, as before.
+    pub fn of_query(query: &std::collections::BTreeMap<String, String>) -> Self {
+        if query.get("view").map(String::as_str) == Some("placement") {
+            Self::Placement
+        } else {
+            Self::Full
+        }
+    }
+}
+
 pub struct CompanionService {
     facts: std::sync::Arc<dyn CompanionFacts>,
     cache: std::sync::Mutex<std::collections::HashMap<(String, String), CachedMessages>>,
@@ -196,20 +215,32 @@ impl CompanionService {
         ctx: &crate::AgentContext,
         lease: &dyn crate::http::RequestLease,
     ) -> super::service::MetadataResponse {
-        self.answer(ctx, lease, false)
+        self.answer(ctx, lease, false, CatalogView::Full)
+    }
+    /// `?view=placement` (several PCs): the workspaces with their `repoKey`
+    /// and nothing else, so another PC can choose where a run goes without
+    /// reading any conversation or message.
+    pub fn handle_view(
+        &self,
+        ctx: &crate::AgentContext,
+        lease: &dyn crate::http::RequestLease,
+        view: CatalogView,
+    ) -> super::service::MetadataResponse {
+        self.answer(ctx, lease, false, view)
     }
     pub fn handle_browser(
         &self,
         ctx: &crate::AgentContext,
         lease: &dyn crate::http::RequestLease,
     ) -> super::service::MetadataResponse {
-        self.answer(ctx, lease, true)
+        self.answer(ctx, lease, true, CatalogView::Full)
     }
     fn answer(
         &self,
         ctx: &crate::AgentContext,
         lease: &dyn crate::http::RequestLease,
         browser: bool,
+        view: CatalogView,
     ) -> super::service::MetadataResponse {
         use super::service::MetadataResponse;
         // The incumbent reads the flag before its session wrapper, and
@@ -229,7 +260,7 @@ impl CompanionService {
                 json!({"ok":false,"error":"codevalanche_agent_run_caller_required"}),
             );
         }
-        match self.catalog(ctx, lease, browser) {
+        match self.catalog(ctx, lease, browser, view) {
             Ok(value) => MetadataResponse::json(200, value),
             Err(e) => MetadataResponse::json(
                 if e == "companion_catalog_metadata_too_large" {
@@ -246,6 +277,7 @@ impl CompanionService {
         ctx: &crate::AgentContext,
         lease: &dyn crate::http::RequestLease,
         browser: bool,
+        view: CatalogView,
     ) -> Result<Value, String> {
         let mut workspaces =
             codevalanche_projects::registry::list(&ctx.projects).map_err(|e| e.message)?;
@@ -278,7 +310,18 @@ impl CompanionService {
                     projected.insert(key.into(), value.clone());
                 }
             }
+            // Several PCs: an additive, private name
+            // for "the same project" on another PC; absent without an origin.
+            if let Some(key) = workspace["rootDir"]
+                .as_str()
+                .and_then(|root| codevalanche_repo_key::repo_key(std::path::Path::new(root)))
+            {
+                projected.insert("repoKey".into(), json!(key));
+            }
             projected_workspaces.push(Value::Object(projected));
+            if view == CatalogView::Placement {
+                continue;
+            }
             let rows = self.facts.conversations(ctx, id).map_err(|e| e.message)?;
             let version = self.facts.message_version(ctx, id).map_err(|e| e.message)?;
             let key = (ctx.projects.tenant_id.clone(), id.to_owned());
@@ -351,6 +394,9 @@ impl CompanionService {
             }
         }
         lease.assert_current().map_err(|e| e.message)?;
+        if view == CatalogView::Placement {
+            return Ok(json!({"ok":true,"view":"placement","workspaces":projected_workspaces}));
+        }
         let protocol: Value = serde_json::from_str(include_str!(
             "../../../../../../bridge/companionProtocol.contract.json"
         ))

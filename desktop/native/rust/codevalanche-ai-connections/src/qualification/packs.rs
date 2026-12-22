@@ -182,6 +182,9 @@ pub fn resolve_active(ctx: &Context, id: &str) -> Result<(Value, PathBuf), Strin
             .join(format!("active-{id}.json")),
     )?
     .ok_or("runtime_pack_missing")?;
+    validate_pointer(ctx, id, &pointer)
+}
+pub(crate) fn validate_pointer(ctx: &Context, id:&str, pointer: &Value) -> Result<(Value,PathBuf),String> {
     if ![
         "codevalanche-runtime-pack-activation/v1",
         "creator-runtime-pack-activation/v1",
@@ -210,6 +213,10 @@ pub fn resolve_active(ctx: &Context, id: &str) -> Result<(Value, PathBuf), Strin
     let mut expected = descriptor(id)?;
     let mut thumbprint =
         "50ed3a9aed7f369600207e5a5f1ad6c18adfe255c909508980701b6fa43880ed".to_owned();
+    #[cfg(feature = "local-ai")]
+    if pointer["descriptor"] != expected && id == windows_packs::LLAMA {
+        expected = crate::local_ai::runtime_packs::channel::anchored(&root)?;
+    }
     if pointer["descriptor"] != expected && id == windows_packs::CODEX {
         let pack = super::manifest::anchored_pack(ctx, &root)?;
         expected = super::manifest::codex_descriptor(&pack)?;
@@ -239,11 +246,10 @@ pub fn resolve_active(ctx: &Context, id: &str) -> Result<(Value, PathBuf), Strin
         thumbprint,
         identities
     ]))
-    .unwrap();
-    static VERIFIED: std::sync::OnceLock<std::sync::Mutex<std::collections::BTreeSet<String>>> =
-        std::sync::OnceLock::new();
-    let verified = VERIFIED.get_or_init(Default::default);
-    if !verified
+    .map_err(|_| "runtime_pack_verification_failed")?;
+    static VERIFIED: std::sync::Mutex<std::collections::BTreeSet<String>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    if !VERIFIED
         .lock()
         .map_err(|_| "runtime_pack_verification_failed")?
         .contains(&key)
@@ -256,7 +262,7 @@ pub fn resolve_active(ctx: &Context, id: &str) -> Result<(Value, PathBuf), Strin
                 &thumbprint,
             )?;
         }
-        let mut cache = verified
+        let mut cache = VERIFIED
             .lock()
             .map_err(|_| "runtime_pack_verification_failed")?;
         if cache.len() >= 64 {

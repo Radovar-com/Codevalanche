@@ -105,6 +105,11 @@ pub trait RelayConnector: Send + Sync {
 /// the response packet. Errors are codes (`companion_relay_request_invalid`, ...).
 pub trait RelayDispatcher: Send + Sync {
     fn dispatch(&self, packet: Value, signal: AbortSignal) -> BoxFuture<Result<Value, String>>;
+    /// [`Self::dispatch`] plus what to fire once the reply frame was sent.
+    fn dispatch_then(&self, packet: Value, signal: AbortSignal) -> BoxFuture<Result<(Value, Option<crate::listener::after_sent::AfterSent>), String>> {
+        let answer = self.dispatch(packet, signal);
+        Box::pin(async move { answer.await.map(|value| (value, None)) })
+    }
     fn close(&self) {}
 }
 

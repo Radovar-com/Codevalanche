@@ -182,3 +182,22 @@ fn a_claude_extra_usage_reading_is_reused_without_quota_windows() {
     }
     assert_eq!(std::fs::read_to_string(log).unwrap().lines().count(), 1);
 }
+
+/// 22 Dec 2026: the CLI was ended by force the moment it answered. One renewing
+/// the person's login then never saves it, and the person is signed out.
+#[test]
+fn the_cli_ends_by_itself_after_its_answer() {
+    let root = tempfile::tempdir().unwrap();
+    let (ctx, _) = signed_in(root.path());
+    let closing = std::fs::File::create(root.path().join("closing.lock")).unwrap();
+    closing.lock().unwrap();
+    ClaudeProbe::default().refresh_within(&ctx, &Value::Null, Some(Duration::from_secs(10)));
+    assert_eq!(read_bound_snapshot(&ctx)["anthropic-cli"]["rateLimitWindows"][0]["usedPercent"], 52.0);
+    // The reading is filed while the CLI is still closing.
+    let running = std::fs::File::open(root.path().join("running.lock")).unwrap();
+    assert!(running.try_lock().is_err(), "the CLI still runs after its answer");
+    drop(closing);
+    // Its lock is released when it ends, by itself or by force (past `CLOSE_GRACE`).
+    running.lock().unwrap();
+    assert!(root.path().join("closed.log").exists(), "the CLI finished its own work");
+}

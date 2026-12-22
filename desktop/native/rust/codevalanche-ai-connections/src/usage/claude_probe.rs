@@ -25,6 +25,8 @@ pub const FRESH_MS: i64 = 120_000;
 /// After a failed or unavailable reading, wait this long before asking again.
 const BACKOFF_MS: i64 = 300_000;
 const TIMEOUT: Duration = Duration::from_secs(20);
+/// How long the CLI may take to end by itself once its stdin closes.
+const CLOSE_GRACE: Duration = Duration::from_secs(10);
 const REQUEST: &str = r#"{"type":"control_request","request_id":"codevalanche-usage","request":{"subtype":"get_usage","skip_behaviors":true}}"#;
 
 fn epoch_seconds(text: &str) -> Option<f64> {
@@ -266,7 +268,12 @@ fn run(ctx: &Context) -> bool {
 }
 
 /// Writes the request, keeps stdin open until the reply (closing it first can
-/// end the CLI before it answers), then ends the child. Returns stdout.
+/// end the CLI before it answers), then lets the child end. Returns stdout.
+///
+/// The CLI may be renewing the person's login meanwhile: ended by force between
+/// the server's new token and its save, it leaves a login that no longer works.
+/// So it closes on its own, behind the reading, and is ended only past
+/// [`CLOSE_GRACE`].
 fn exchange(command: &mut std::process::Command) -> Option<Vec<u8>> {
     let mut process = OwnedProcess::spawn(command).ok()?;
     let mut stdin = process.take_stdin()?;
@@ -317,10 +324,21 @@ fn exchange(command: &mut std::process::Command) -> Option<Vec<u8>> {
         }
     }
     drop(stdin);
-    process.terminate();
-    drop(receiver);
-    let _ = reader.join();
-    let _ = drain.join();
+    std::thread::spawn(move || {
+        let deadline = Instant::now() + CLOSE_GRACE;
+        // Its output is still read, so a last line never blocks or breaks it.
+        while matches!(
+            receiver.recv_timeout(deadline.saturating_duration_since(Instant::now())),
+            Ok(Some(_))
+        ) {}
+        while Instant::now() < deadline && matches!(process.try_wait(), Ok(None)) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        process.terminate();
+        drop(receiver);
+        let _ = reader.join();
+        let _ = drain.join();
+    });
     answered.then_some(out)
 }
 

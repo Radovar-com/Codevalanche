@@ -1,4 +1,4 @@
-//! Validate phone audit entries and the chain returned by the host.
+//! Validate the host's audit page as one chain, including partial reads.
 use super::{has_exact_keys, is_count, is_device_id, Value, JS_MAX_SAFE_INTEGER, MAX_AUDIT_ENTRIES};
 
 fn is_lower_hex_64(value: &str) -> bool {
@@ -49,6 +49,8 @@ fn validate_audit_entry(value: &Value) -> bool {
                     "write_unknown",
                     "replay_refused",
                     "writes_gate_changed",
+                    // A PC the owner allowed on this PC (phase 2, 18 Dec 2026).
+                    "device_approved",
                 ]
                 .contains(&outcome)
             })
@@ -114,7 +116,7 @@ pub(super) fn validate_audit_result(object: &serde_json::Map<String, Value>) -> 
         return false;
     };
     if total > JS_MAX_SAFE_INTEGER
-        || entries.len() > 200
+        || entries.len() > MAX_AUDIT_ENTRIES as usize
         || total < entries.len() as u64
         || !entries.iter().all(validate_audit_entry)
     {

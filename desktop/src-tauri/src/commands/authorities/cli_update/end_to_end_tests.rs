@@ -296,3 +296,11 @@ fn gemini_and_kimi_have_no_install_to_run() {
         assert_eq!(answer["error"], json!(NOT_RUNNABLE), "{cli_id}");
     }
 }
+
+#[cfg(windows)]
+#[test]
+fn a_variable_reaches_the_updater_however_windows_spells_it() {
+    let source = BTreeMap::from([("SYSTEMROOT".to_owned(), "C:\\Windows".to_owned())]);
+    let env = build_host_env(&source, "claude_native_self_update");
+    assert_eq!(env.get("SystemRoot").map(String::as_str), Some("C:\\Windows"));
+}

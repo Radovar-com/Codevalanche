@@ -29,7 +29,7 @@ pub const BRIDGE_AUDIT_SCHEMA: &str = "codevalanche-mobile-bridge-audit-v1";
 /// `BRIDGE_AUDIT_READ_LIMIT`.
 pub const BRIDGE_AUDIT_READ_LIMIT: usize = 200;
 /// `BRIDGE_AUDIT_OUTCOMES`: anything else is refused at append.
-pub const BRIDGE_AUDIT_OUTCOMES: [&str; 9] = [
+pub const BRIDGE_AUDIT_OUTCOMES: [&str; 10] = [
     "device_paired",
     "device_revoked",
     "scopes_changed",
@@ -39,6 +39,8 @@ pub const BRIDGE_AUDIT_OUTCOMES: [&str; 9] = [
     "write_unknown",
     "replay_refused",
     "writes_gate_changed",
+    // A PC the owner allowed on this PC (phase 2, 18 Dec 2026).
+    "device_approved",
 ];
 
 /// The fields of one append (`auditAppend(fields)` in server.mjs).
@@ -214,6 +216,7 @@ impl DeviceAudit for SharedAudit {
             device_id: entry.device_id.clone(),
             route_id: entry.route_id.to_owned(),
             outcome: entry.outcome.to_owned(),
+            decision: entry.decision.map(str::to_owned),
             ..AuditRecord::default()
         })
     }

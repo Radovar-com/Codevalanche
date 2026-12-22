@@ -1,14 +1,14 @@
 {
   "format": "codevalanche.companion-contract@1",
   "source": "desktop/bridge/companionProtocol.schema.json",
-  "schemaSha256": "9ccb1663cf5326eb55f3e6bc861b5f2b878d8904c4880b72433dae91bf6beee3",
+  "schemaSha256": "83cca52fc6493d371d7ad01b7575fe7d2ba5a2168e596ccbe3c09803f0e27981",
   "ajv": "8.20.0",
   "artifacts": {
     "companionContracts.js": "3e5d6ec03001f01973a38e5b5f9ce7ba9008ab35ee6feab720b947b186fa0597",
-    "companionContracts.d.ts": "b811f0dd2f970bb711fa4c40eb914d7a2c852ed7591c65094362a7ab09b59809",
-    "companionValidators.js": "2b92a826646898b3bfc92c3af72d4eafb3e92e574d61cf71a513bcaf1ba2ead4",
-    "companionValidators.d.ts": "37f18f3f2e9b77a34f4d6a5ebf3744b01e52bf7c260c83e2ba93834f9df3af10",
-    "companionProtocol.schema.json": "9ccb1663cf5326eb55f3e6bc861b5f2b878d8904c4880b72433dae91bf6beee3",
+    "companionContracts.d.ts": "bd7372a73122606daa1bbea4de358f7eda3446d4c530a73ddd0e3b6b81d9cd08",
+    "companionValidators.js": "cf34dd77d6ca83b9017d91881f1f4c8cfd21549af8149abdd4505242ac26be1c",
+    "companionValidators.d.ts": "2b152b6bf0a08208c01d43db5e63f68c5ea09c20124334a1c0b1ca236b4199e3",
+    "companionProtocol.schema.json": "83cca52fc6493d371d7ad01b7575fe7d2ba5a2168e596ccbe3c09803f0e27981",
     "companionProtocol.contract.json": "44c128cae91d250236d2f2fb3ee481c4a1363b8849c81ccdcce2894b7fabedbc",
     "companionClientRecovery.contract.d.ts": "33ec4b3fdd743c2c508f05715ed9ff530a3b500657fb3ec1c666e393fa35b388"
   }

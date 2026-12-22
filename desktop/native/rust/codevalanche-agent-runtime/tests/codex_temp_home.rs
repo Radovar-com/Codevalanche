@@ -98,6 +98,7 @@ fn a_home_without_continuity_is_a_private_throwaway_directory() {
         let b = binding(&input["instanceBinding"]);
         let authority = input.get("roundRequestAuthority").and_then(round);
         let made = codex_managed::create_managed_home(&codex_managed::ManagedInput {
+            sees_images: false,
             base: input["baseUrl"].as_str().unwrap(),
             token: input["token"].as_str().unwrap(),
             model_tag: input["modelTag"].as_str().unwrap(),
@@ -133,6 +134,7 @@ fn a_relative_root_falls_back_to_the_system_temp_directory_and_a_missing_one_can
     let fx = fixture();
     let base = "http://127.0.0.1:11540";
     let input = |root: &Path| codex_managed::ManagedInput {
+        sees_images: false,
         base,
         token: "synthetic-engine-token-0005",
         model_tag: "deepseek-r1:14b",
@@ -155,4 +157,15 @@ fn a_relative_root_falls_back_to_the_system_temp_directory_and_a_missing_one_can
     assert_eq!(error.code, "write_failed");
     assert_eq!(fx["errors"][0]["code"], "write_failed");
     assert!(error.message.starts_with("Codevalanche could not create the isolated Codex home for this local run: "));
+}
+
+#[test]
+fn local_vision_is_only_advertised_on_the_served_model_with_an_adapter() {
+    let catalog = |enabled| codex_managed::model_catalog("local-fixture", Some(65536), true, enabled)
+        .unwrap_or_else(|e| panic!("{}", e.message));
+    let mut plain = catalog(false);
+    let visual = catalog(true);
+    assert_eq!(plain["models"][0]["input_modalities"], serde_json::json!(["text"]));
+    plain["models"][0]["input_modalities"] = serde_json::json!(["text", "image"]);
+    assert_eq!(visual, plain);
 }

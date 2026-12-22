@@ -26,12 +26,12 @@ pub use hooks::{
     RelayPendingKey, RegistrySaver,
 };
 pub use live::{
-    BridgeDevices, BridgeDevicesConfig, RegistryWriteError, RenameOutcome, RevokeAllOutcome,
+    ApproveOutcome, BridgeDevices, BridgeDevicesConfig, RegistryWriteError, RenameOutcome, RevokeAllOutcome,
     RevokeOutcome,
 };
 pub use platform::{read_companion_device_platform_from_user_agent, DevicePlatform};
 pub use record::{
-    create_empty_device_registry, enrol_device, is_usable_device_record,
+    approve_device, create_empty_device_registry, PcAdmission, enrol_device, is_usable_device_record,
     is_well_formed_device_name, normalize_device_name, normalize_device_rename,
     read_companion_device_kind, rename_device, revoke_device, stamp_device_platform, touch_device,
     DeviceKind, DeviceRecord, Enrolment, PublicDevice, Registry, LAST_SEEN_PERSIST_INTERVAL_MS,

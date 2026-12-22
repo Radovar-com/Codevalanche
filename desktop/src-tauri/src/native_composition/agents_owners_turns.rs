@@ -15,10 +15,13 @@
 use crate::commands::authorities::update::fn3::{DesktopLifecycleHost, DesktopRunHost, NativeProjectEffects};
 use codevalanche_agent_runtime::runtime::RunScope;
 use codevalanche_agent_runtime::workspace::ports::{TurnMutationOwner, TurnRecoveryGuard};
-use codevalanche_fs_journal::turn::{TurnStatus, TurnStore};
+use codevalanche_fs_journal::turn::{TurnRecord, TurnStatus, TurnStore};
 use codevalanche_projects::{registry::ProjectLifecycleScope, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::Value;
 use std::sync::{Arc, OnceLock};
+
+#[path = "agents_owners_turns_recheck.rs"]
+mod recheck;
 
 fn refused(code: &str) -> ProjectsError {
     ProjectsError::new(503, code, code)
@@ -117,6 +120,11 @@ impl TurnMutationOwner for NativeTurnOwner {
     }
     fn reserve_recovery<'a>(&'a self, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<Box<dyn TurnRecoveryGuard + 'a>> {
         self.lifecycle()?.reserve_recovery(ctx, manifest)
+    }
+    fn recheck(&self, ctx: &ProjectsContext, manifest: &Value, run_id: &str, store: &TurnStore, record: &TurnRecord, folder: &std::path::Path) -> ProjectsResult<Option<(bool, Vec<String>)>> {
+        let Some(journal) = super::agents::composed_journal() else { return Ok(None) };
+        let steps = || codevalanche_agent_runtime::steps::run_steps_for_search(&journal, run_id).ok().flatten();
+        Ok(recheck::recheck(&ctx.profile_dir, &manifest["id"], store, record, folder, now_ms(), steps))
     }
     fn prepare_mutation(&self, ctx: &ProjectsContext, manifest: &Value, store: &TurnStore, _turn_id: &str) -> ProjectsResult<()> {
         ctx.authorize_workspace(manifest, "workspace.edit")?;

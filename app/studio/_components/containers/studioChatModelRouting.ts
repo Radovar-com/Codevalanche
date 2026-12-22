@@ -5,7 +5,6 @@
  * with a different provider merely because that provider is currently ready.
  */
 
-import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { classifyCodevalancheModelSelection } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import { CODEVALANCHE_CHAT_MODEL_AUTO_ID } from "../codevalancheChatModelPolicy.ts"
 // Preserve initialization of the shared desktop models authority at import time.
@@ -74,32 +73,4 @@ export function isCodevalancheDesktopRunnableLocalChatModel(
       && !model.isStaticPlaceholder
       && model.providerStatus === "ready",
   )
-}
-
-export function buildCodevalancheDesktopSelectedModelUnavailableMessage(
-  model: CodevalancheChatModelOption | null | undefined,
-  modelId: string,
-): string {
-  const label = model?.label?.trim() || modelId || studioT("studio.modelRouting.selectedModel")
-  return studioT(readCodevalancheDesktopModelUnavailableKey(model?.providerStatus), { model: label })
-}
-
-/** One whole sentence per status, so each language can place the model name where it reads naturally. */
-function readCodevalancheDesktopModelUnavailableKey(status: CodevalancheChatModelOption["providerStatus"] | undefined) {
-  switch (status) {
-    case "missing_secret":
-      return "studio.modelRouting.unavailable.missingSecret" as const
-    case "not_signed_in":
-      return "studio.modelRouting.unavailable.notSignedIn" as const
-    case "mode_excluded":
-      return "studio.modelRouting.unavailable.modeExcluded" as const
-    case "disabled":
-      return "studio.modelRouting.unavailable.disabled" as const
-    case "degraded":
-      return "studio.modelRouting.unavailable.degraded" as const
-    case "ready":
-      return "studio.modelRouting.unavailable.notRunnable" as const
-    default:
-      return "studio.modelRouting.unavailable.notAvailable" as const
-  }
 }

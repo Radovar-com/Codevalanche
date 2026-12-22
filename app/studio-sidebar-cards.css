@@ -396,6 +396,8 @@ a.cv-sb-head-name { color: inherit; text-decoration: none; }
 .cv-sbc-wrap:hover .cv-sbc-rt,
 .cv-sbc-wrap:has(:focus-visible) .cv-sbc-rt,
 .cv-sbc-wrap[data-menu-open] .cv-sbc-rt { visibility: hidden; min-width: 44px; } /* keeps the title clear of Pin and ⋯ */
+/* A read-only card (another PC's conversation) has no Pin or ⋯: its time stays and the title keeps its width. */
+.cv-sbc-wrap[data-readonly-card]:is(:hover, :has(:focus-visible)) .cv-sbc-rt { visibility: visible; min-width: calc(var(--cv-u) * 20); }
 .cv-sbc-time { color: var(--sb-muted); font-size: var(--type-caption, 12px); font-weight: 400; line-height: calc(var(--cv-u) * 18); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cv-sbc-dot { width: 6px; height: 6px; flex: none; border-radius: 999px; background: var(--sb-blue); }
 

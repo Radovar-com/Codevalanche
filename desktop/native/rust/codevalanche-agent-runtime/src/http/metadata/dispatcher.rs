@@ -35,7 +35,8 @@ impl MetadataService {
                 Some(service::handle_attachment(ctx, request, lease.as_ref()))
             }
             "/api/codevalanche-desktop/agent/companion" if request.method == "GET" => {
-                Some(self.companion.handle(ctx, lease.as_ref()))
+                let view = super::companion::CatalogView::of_query(&request.query);
+                Some(self.companion.handle_view(ctx, lease.as_ref(), view))
             }
             "/api/codevalanche-desktop/permissions" if request.method == "GET" => {
                 use codevalanche_projects::answer_steps;

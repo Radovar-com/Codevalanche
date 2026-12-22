@@ -590,6 +590,7 @@ dependencies = [
  "codevalanche-projects",
  "codevalanche-projects-lead",
  "codevalanche-redaction",
+ "codevalanche-repo-key",
  "fancy-regex",
  "flate2",
  "libc",
@@ -1254,6 +1255,13 @@ name = "codevalanche-redaction"
 version = "0.1.0"
 dependencies = [
  "regex",
+]
+
+[[package]]
+name = "codevalanche-repo-key"
+version = "0.1.0"
+dependencies = [
+ "sha2",
 ]
 
 [[package]]

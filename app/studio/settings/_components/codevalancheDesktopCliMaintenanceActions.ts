@@ -94,7 +94,7 @@ export async function reportCodevalancheDesktopCliAutoUpdateRun(report:unknown,f
 }
 
 /** Whether a run uses the CLI now, from the same gate the update itself takes; a throw means unknown. */
-export async function readCodevalancheDesktopCliUpdateInUse(cliId:"codex"|"gemini"|"kimi",fetchImpl:FetchResponse=codevalancheRouteFetch):Promise<boolean> {
+export async function readCodevalancheDesktopCliUpdateInUse(cliId:"codex"|"claude"|"gemini"|"kimi",fetchImpl:FetchResponse=codevalancheRouteFetch):Promise<boolean> {
   const response=await fetchImpl(`${codevalancheRoutePath("/api/codevalanche-desktop/providers/qualification/updates/active")}?cliId=${cliId}`,{method:"GET",cache:"no-store"})
   const body=await response.json().catch(()=>null)
   if(response.ok&&record(body)&&body.ok===true&&body.cliId===cliId&&typeof body.inUse==="boolean")return body.inUse

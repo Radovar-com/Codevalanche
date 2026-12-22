@@ -26,8 +26,9 @@ fn coordinator_tool_list_fits_the_small_turn_budget() {
             "answer_agent",
         ]);
         let bytes = serde_json::to_vec(tools).unwrap().len();
-        // 18 400: the short descriptions plus the rules they must keep (below).
-        assert!(bytes <= 18_400, "{bytes} bytes of tool definitions");
+        // 18 650: the short descriptions, the rules they must keep (below) and
+        // the read-only verifier of 1.1.89 (216 bytes).
+        assert!(bytes <= 18_650, "{bytes} bytes of tool definitions");
     }
 }
 

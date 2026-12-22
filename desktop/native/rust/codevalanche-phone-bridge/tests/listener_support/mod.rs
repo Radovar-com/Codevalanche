@@ -218,6 +218,13 @@ pub struct StubRegistry {
     pub hold_hydrate: Mutex<Option<Arc<Notify>>>,
 }
 
+impl StubRegistry {
+    /// The window ends (expired, spent or closed), as the real registry does.
+    pub fn close_pairing_for_test(&self) {
+        *self.pending.lock().unwrap() = None;
+    }
+}
+
 impl PairingRegistry for StubRegistry {
     fn hydrate(&self) -> BoxFuture<Result<usize, &'static str>> {
         let fail = self.fail_hydrate.load(Ordering::SeqCst);
@@ -236,6 +243,9 @@ impl PairingRegistry for StubRegistry {
     }
     fn device_count(&self) -> usize {
         self.devices.lock().unwrap().len()
+    }
+    fn paired_pc_count(&self) -> usize {
+        self.devices.lock().unwrap().iter().filter(|device| device["deviceKind"] == "pc").count()
     }
     fn open_pairing(&self) -> Option<PendingPairing> {
         let index = self.opened.fetch_add(1, Ordering::SeqCst);
@@ -344,6 +354,7 @@ impl PushTokens for StubPush {
 
 #[derive(Default)]
 pub struct StubRelay {
+    pub starts: AtomicUsize,
     pub connected: AtomicBool,
     pub stopped: AtomicBool,
     pub fail_start: AtomicBool,
@@ -351,6 +362,7 @@ pub struct StubRelay {
 
 impl RelayLink for StubRelay {
     fn start(&self) -> BoxFuture<Result<(), ()>> {
+        self.starts.fetch_add(1, Ordering::SeqCst);
         let fail = self.fail_start.load(Ordering::SeqCst);
         if !fail {
             self.connected.store(true, Ordering::SeqCst);

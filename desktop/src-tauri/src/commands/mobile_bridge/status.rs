@@ -1,4 +1,6 @@
-//! Phone host state, activation deadline and access decisions.
+//! The host's transport state, activation deadline and access decisions.
+//! This is not a client presence check or a device approval.
+use crate::feature_flags::BridgeMode;
 use super::{has_exact_keys, is_count, is_https_endpoints, Value};
 
 /// The closed refusal vocabulary of the two access commands.
@@ -54,7 +56,13 @@ fn validate_access_activation(value: Option<&Value>, access_enabled: bool) -> bo
     }
 }
 
-pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>) -> bool {
+pub(super) fn local_pc_request(value: &Value) -> bool {
+    value.as_object().is_some_and(|request| {
+        request.len() == 1 && request.get("scope").and_then(Value::as_str) == Some("local_pc")
+    })
+}
+
+pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>, mode: BridgeMode) -> bool {
     if object.get("ok") == Some(&Value::Bool(false))
         && object.get("error") == Some(&Value::String("unauthorized_sender".to_owned()))
     {
@@ -141,7 +149,18 @@ pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>) -> 
     if status != "ready" && !endpoints_empty {
         return false;
     }
-    if pairing == Some("available")
+    // The PC listener (several PCs, phone access off) sits on 127.0.0.1 and
+    // advertises nothing until a pairing window is open or a PC is paired;
+    // on the LAN it must say so exactly as the phone listener does. A phone
+    // listener read through this scope satisfies the same rule.
+    if mode == BridgeMode::Pcs {
+        if bound == Some("127.0.0.1") && !endpoints_empty {
+            return false;
+        }
+        if bound == Some("0.0.0.0") && (status != "ready" || pairing != Some("available") || endpoints_empty) {
+            return false;
+        }
+    } else if pairing == Some("available")
         && (status != "ready" || bound != Some("0.0.0.0") || endpoints_empty)
     {
         return false;

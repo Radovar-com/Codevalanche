@@ -8,6 +8,10 @@
   "app/studio/_components/codevalancheStudioProjectsAttentionStore.ts": {
    "cate": 1,
    "motiv": "Fluxul viu de atenție al proiectelor se redeschide după o cădere cât timp cineva îl urmărește (listeners); scara de așteptare urcă până la ultima treaptă din PROJECTS_ATTENTION_RECONNECT_LADDER_MS; se oprește când nu mai e niciun abonat sau când accesul e refuzat (denied)."
+  },
+  "app/studio/_components/codevalancheStudioRemotePcRuns.ts": {
+   "cate": 1,
+   "motiv": "Urmărirea unei rulări pornite pe alt calculator: ține cât rularea este cea curentă a conversației (runs.get(key)?.runId === runId), fiindcă un calculator care nu răspunde o clipă nu înseamnă că rularea s-a oprit; pauza crește până la 30 s; se oprește când rularea se termină, când conversația trece la alta sau când calculatorul nu mai e asociat (pc_unknown)."
   }
  }
 }

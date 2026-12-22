@@ -7,17 +7,20 @@ import { codevalancheDesktopPlatform } from "./codevalancheDesktopPlatform.ts"
 
 // The directory is data in the environment, never PowerShell source or argv.
 // A fresh descriptor drops inherited AND explicit grants to other accounts.
+// Only .NET calls, no cmdlets: with the module analysis cache off, resolving
+// Get-Item or Get-Acl scanned every module on the path first. That cost about
+// 0.4 s here and about 17 s on a hosted Windows runner, for each worker.
 const ACL_SCRIPT = [
   "$ErrorActionPreference = 'Stop'",
   "try {",
   "  $dir = $env:CODEVALANCHE_PRIVATE_DIRECTORY",
-  "  $item = Get-Item -LiteralPath $dir -Force",
-  "  if (!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { exit 1 }",
+  "  $item = [IO.DirectoryInfo]::new($dir)",
+  "  if (!$item.Exists -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { exit 1 }",
   "  $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User",
   "  $inherit = [Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [Security.AccessControl.InheritanceFlags]::ObjectInherit",
-  // Read without -Audit and persist only modified sections through .NET.
-  // The Set-Acl provider requests SACL privileges on a protected directory.
-  "  $acl = Get-Acl -LiteralPath $dir",
+  // Read without the audit section and persist only modified sections through
+  // .NET: Set-Acl requests SACL privileges on a protected directory.
+  "  $acl = [IO.Directory]::GetAccessControl($dir)",
   // Re-writing an owner that is already us needs WRITE_OWNER, which a
   // folder created under a broad parent (C:\x, Modify-only) does not grant.
   "  if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value) { $acl.SetOwner($sid) }",
@@ -26,12 +29,12 @@ const ACL_SCRIPT = [
   "  $rule = [Security.AccessControl.FileSystemAccessRule]::new($sid, [Security.AccessControl.FileSystemRights]::FullControl, $inherit, [Security.AccessControl.PropagationFlags]::None, [Security.AccessControl.AccessControlType]::Allow)",
   "  $acl.SetAccessRule($rule)",
   "  [IO.Directory]::SetAccessControl($dir, $acl)",
-  "  $check = Get-Acl -LiteralPath $dir",
+  "  $check = [IO.Directory]::GetAccessControl($dir)",
   "  $rules = @($check.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))",
   "  if (!$check.AreAccessRulesProtected -or $check.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value -or $rules.Count -ne 1) { exit 1 }",
   "  $r = $rules[0]",
   "  if ($r.IdentityReference.Value -ne $sid.Value -or $r.IsInherited -or $r.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow -or $r.FileSystemRights -ne [Security.AccessControl.FileSystemRights]::FullControl -or $r.InheritanceFlags -ne $inherit) { exit 1 }",
-  "  if ((Get-Item -LiteralPath $dir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 1 }",
+  "  if ([IO.DirectoryInfo]::new($dir).Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 1 }",
   "  [Console]::Out.Write('ok')",
   "} catch { exit 1 }",
 ].join("\n")

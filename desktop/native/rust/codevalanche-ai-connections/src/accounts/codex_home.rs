@@ -385,11 +385,17 @@ fn scan_writer(root: &Path, home: &Path, mut before_stat: impl FnMut(&Path)) -> 
             let result = check_writer_directory(home, &directory, &mut pending, attempt == 0);
             if let Err(error) = result {
                 #[cfg(windows)]
-                if attempt < 2 && directory == home && journal_gone(&error) {
-                    // SQLite initializes several databases together. Let the
-                    // burst settle, then recheck the entire home, including
-                    // any replacement at this path, within the same scan cap.
-                    std::thread::sleep(std::time::Duration::from_millis(80));
+                if attempt < 2 && entry_retired(&error)
+                    && (directory == home || (plugin_scratch(home, &directory) && plugin_git_metadata(&directory)))
+                {
+                    // SQLite retires journals, Git renames lock files in waves.
+                    // Give a second overlapping checkout time to finish before
+                    // the last full walk. Never accept the interrupted walk.
+                    if directory != home && attempt == 1 {
+                        wait_for_retiring_checkout(home, &directory);
+                    } else {
+                        std::thread::sleep(std::time::Duration::from_millis(80));
+                    }
                     continue 'scan;
                 }
                 let missing = error.kind() == std::io::ErrorKind::NotFound;
@@ -407,8 +413,14 @@ fn scan_writer(root: &Path, home: &Path, mut before_stat: impl FnMut(&Path)) -> 
 
 fn plugin_scratch(home: &Path, directory: &Path) -> bool {
     let Ok(relative) = directory.strip_prefix(home.join(".tmp")) else { return false };
-    relative.as_os_str().is_empty()
-        || relative.iter().next().and_then(|part| part.to_str()).is_some_and(|s| s.starts_with("plugins-clone-"))
+    if relative.as_os_str().is_empty() { return true; }
+    let Some(name) = relative.iter().next().and_then(|part| part.to_str()) else { return false };
+    // Before plugins-clone-* Codex probes Git in a sibling .tmp/git-XXXXXX.
+    // Its removal also invalidates the walk. Never skip or trust the subtree.
+    name.starts_with("plugins-clone-")
+        || name.strip_prefix("git-").is_some_and(|suffix| {
+            suffix.len() == 6 && suffix.bytes().all(|b| b.is_ascii_alphanumeric())
+        })
 }
 
 // Codex removes thousands of files in waves. Either retry can hit another
@@ -503,27 +515,35 @@ fn writer_entry_error(path: &Path, error: std::io::Error) -> std::io::Error {
 
 #[cfg(windows)]
 #[derive(Debug)]
-struct JournalGone;
+struct EntryRetired;
 #[cfg(windows)]
-impl std::fmt::Display for JournalGone {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str("SQLite sidecar removed") }
+impl std::fmt::Display for EntryRetired {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str("temporary entry removed") }
 }
 #[cfg(windows)]
-impl std::error::Error for JournalGone {}
+impl std::error::Error for EntryRetired {}
 
 #[cfg(windows)]
-fn journal_gone(error: &std::io::Error) -> bool {
-    error.get_ref().is_some_and(|e| e.is::<JournalGone>())
+fn entry_retired(error: &std::io::Error) -> bool {
+    error.get_ref().is_some_and(|e| e.is::<EntryRetired>())
 }
 
-// A no-follow Windows handle can name the old journal with zero links
+#[cfg(windows)]
+fn plugin_git_metadata(directory: &Path) -> bool {
+    if !directory.ends_with(".git") { return false; }
+    let Some(checkout) = directory.parent() else { return false };
+    checkout.file_name().and_then(|s| s.to_str()).is_some_and(|s| s.starts_with("plugins-clone-"))
+        && checkout.parent().is_some_and(|p| p.ends_with(".tmp"))
+}
+
+// A no-follow Windows handle can name the replaced file with zero links
 // while the path already names its replacement. A second pathname lookup
 // cannot tell that apart from a hard link. Use the original handle's count.
 #[cfg(windows)]
-fn check_journal(path: &Path) -> std::io::Result<bool> {
+fn check_replaceable_entry(path: &Path) -> std::io::Result<bool> {
     use std::io::{Error, ErrorKind::{InvalidData, NotFound}};
-    let gone = || Error::new(NotFound, JournalGone);
-    match fsx::lstat(path) {
+    let gone = || Error::new(NotFound, EntryRetired);
+    match fsx::entry_handle_stat(path) {
         Ok(stat) if stat.link || (!stat.dir && !stat.file) => Err(InvalidData.into()),
         Ok(stat) if stat.dir => Ok(true),
         Ok(stat) => match stat.nlink {
@@ -543,11 +563,12 @@ fn check_batch(batch: &mut Vec<PathBuf>, pending: &mut Vec<PathBuf>, mode: Scan)
         let mut dirs = Vec::new();
         for path in paths {
             #[cfg(windows)]
-            if matches!(mode, Scan::Writer) && matches!(
+            if matches!(mode, Scan::Writer) && (matches!(
                 path.extension().and_then(|ext| ext.to_str()),
                 Some("sqlite-journal" | "sqlite-shm" | "sqlite-wal")
-            ) {
-                if check_journal(path)? { dirs.push(path.clone()); }
+            ) || ((path.ends_with("config") || path.extension().is_some_and(|ext| ext == "lock"))
+                && path.parent().is_some_and(plugin_git_metadata))) {
+                if check_replaceable_entry(path)? { dirs.push(path.clone()); }
                 continue;
             }
             match fsx::single_entry_is_directory(path) {

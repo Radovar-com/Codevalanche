@@ -89,6 +89,7 @@ type DiscoverSearchRow = {
 type DiscoverQuantOption = {
   readonly file: string
   readonly quant: string
+  readonly downloadBytes?: number
   readonly sizeBytes: number
   readonly sha256: string | null
   /** Every part of a split GGUF set, first part first (bug 11); absent for one file. */
@@ -818,9 +819,9 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
                       data-testid={`local-ai-discover-quant-${option.quant}`}
                     >
                       <span className="min-w-[74px] max-w-full break-words font-mono text-platform-caption font-semibold text-[var(--cv-fg)]">{option.quant}</span>
-                      <span className="min-w-[64px] max-w-full text-platform-caption text-[var(--cv-fg-muted)]">{formatCodevalancheDiscoverBytes(option.sizeBytes)}</span>
-                      <CodevalancheDesktopLocalAiFitBadge verdict={option.fit} />
-                      {typeof option.estimatedTokPerSec === "number" && option.estimatedTokPerSec > 0 && (
+                      <span className="min-w-[64px] max-w-full text-platform-caption text-[var(--cv-fg-muted)]">{formatCodevalancheDiscoverBytes(option.downloadBytes ?? option.sizeBytes)}</span>
+                      {detail.architectureRunnable && <CodevalancheDesktopLocalAiFitBadge verdict={option.fit} />}
+                      {detail.architectureRunnable && typeof option.estimatedTokPerSec === "number" && option.estimatedTokPerSec > 0 && (
                         <span
                           className={
                             "inline-flex flex-none items-center gap-1 rounded-[var(--cv-radius-pill)] border px-2 py-0 text-platform-caption font-mono font-medium " +
@@ -837,7 +838,7 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
                           {settingsT("settings.localModels.runtime.generationSpeed", { value: `~${option.estimatedTokPerSec}` })}
                         </span>
                       )}
-                      {option.recommended && (
+                      {detail.architectureRunnable && option.recommended && (
                         <span
                           className="inline-flex flex-none items-center gap-1 rounded-[var(--cv-radius-control)] border border-[var(--cv-border-strong)] px-1 py-0 text-platform-caption text-[var(--cv-fg-secondary)]"
                           title={settingsT("settings.localModels.discover.recommendedDescription")}

@@ -116,6 +116,13 @@ pub fn lstat(path: &Path) -> std::io::Result<Stat> {
     }
 }
 
+/// Obtain type, reparse bit and link count from one no-follow handle.
+/// Used when the original path can already refer to a different file.
+#[cfg(windows)]
+pub(crate) fn entry_handle_stat(path: &Path) -> std::io::Result<Stat> {
+    fstat(&open_for_stat(path)?)
+}
+
 pub fn fstat(file: &File) -> std::io::Result<Stat> {
     let metadata = file.metadata()?;
     #[cfg(unix)]

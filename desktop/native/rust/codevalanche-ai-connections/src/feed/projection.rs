@@ -332,7 +332,10 @@ fn slot_entry(input: &Input, slot: &Slot) -> J {
     if slot.enabled && slot.local_generation_allowed {
         set(&mut vector, "policy", axis("allowed", "current", "configured_policy_allowed"));
     }
-    if !refs.is_empty() {
+    if refs.iter().any(|reference| text(reference, "source") == Some("live-discovery")) {
+        // The installed CLI named these models itself.
+        set(&mut vector, "catalog", axis("discovered", if slot.fresh { "current" } else { "stale" }, "owner_observation"));
+    } else if !refs.is_empty() {
         fallback_catalog(&mut vector);
     }
     let kimi = slot.driver == "kimi";

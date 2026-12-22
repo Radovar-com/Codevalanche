@@ -1,16 +1,5 @@
-//! Bug 11: the ONE place the built-in engine's model architectures live.
-//!
-//! What a GGUF needs is its `general.architecture`; what the engine can load
-//! is a property of the pinned llama.cpp build, not of any screen. The
-//! download door (`browse::artifact_spec`), the Download Models detail
-//! (`browse_projection::normalize_detail`) and the compatibility verdict all
-//! read this list, and a test ties `ENGINE_BUILD` to the pinned runtime pack
-//! descriptor and the list to the TypeScript mirror, so bumping the engine
-//! without revisiting the list (or the reverse) fails the build's tests.
-//!
-//! llama.cpp's architecture names come from its `LLM_ARCH_NAMES` table
-//! (`src/llama-arch.cpp`) in the pinned build.
-
+//! The original, offline fallback is still accepted. Additional architecture names
+//! are generated from each verified engine release, never from a model publisher.
 /// The pinned llama.cpp release (runtime-packs/llama-cpp-<build>.codevalanche-runtime-pack.json).
 pub(crate) const ENGINE_BUILD: &str = "b12977";
 
@@ -40,6 +29,16 @@ pub(crate) const ENGINE_ARCHITECTURES: &[&str] = &[
 /// Whether the built-in engine can load a GGUF of this architecture.
 pub(crate) fn engine_runs(architecture: &str) -> bool {
     ENGINE_ARCHITECTURES.contains(&architecture)
+        || super::runtime_packs::channel::seed().is_some_and(|r| r.supports(architecture))
+}
+
+pub(crate) fn auxiliary(name: &str) -> bool {
+    matches!(name, "clip" | "dflash" | "mtp" | "mmproj" | "draft")
+}
+
+pub(crate) fn companion(file: &str) -> bool {
+    let name = file.to_ascii_lowercase();
+    name.split(['-', '_', '.']).any(|s| matches!(s, "dflash" | "mtp" | "mmproj" | "draft" | "lilicorr"))
 }
 
 #[cfg(test)]

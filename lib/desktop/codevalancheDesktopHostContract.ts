@@ -8,6 +8,7 @@ import { CODEVALANCHE_DESKTOP_MOBILE_BRIDGE_CUTOVER_SCHEMA_IDS } from "./host-co
 import { CODEVALANCHE_DESKTOP_HOST_PLATFORM_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostPlatformSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_POWER_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostPowerSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_PTY_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostPtySchemas.ts"
+import { CODEVALANCHE_DESKTOP_HOST_REMOTE_PCS_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostRemotePcsSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_SECURITY_STATE_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostSecurityStateSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_UPDATE_CONCRETE_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostUpdateSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_USER_BROWSER_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostUserBrowserSchemas.ts"
@@ -169,6 +170,7 @@ const CODEVALANCHE_DESKTOP_HOST_CAPABILITY_DEFINITIONS = [
   ["listWorkspaceEditors", "command", "read"],
   ["menuKeymap.get", "command", "read"],
   ["menuKeymap.set", "command", "write"],
+  ["mobileBridge.approveDevice", "command", "write"],
   ["mobileBridge.disable", "command", "write"],
   ["mobileBridge.enable", "command", "write"],
   ["mobileBridge.getState", "command", "read"],
@@ -197,6 +199,21 @@ const CODEVALANCHE_DESKTOP_HOST_CAPABILITY_DEFINITIONS = [
   ["pty.start", "command", "write"],
   ["pty.subscribe", "subscription", "event_subscription"],
   ["pty.write", "command", "write"],
+  ["remotePcs.answerApproval", "command", "write"],
+  ["remotePcs.answerQuestion", "command", "write"],
+  ["remotePcs.check", "command", "read"],
+  ["remotePcs.connect", "command", "write"],
+  ["remotePcs.discard", "command", "write"],
+  ["remotePcs.followRun", "command", "read"],
+  ["remotePcs.forget", "command", "write"],
+  ["remotePcs.list", "command", "read"],
+  ["remotePcs.pendingCommands", "command", "read"],
+  ["remotePcs.readConversations", "command", "read"],
+  ["remotePcs.rename", "command", "write"],
+  ["remotePcs.resend", "command", "write"],
+  ["remotePcs.send", "command", "write"],
+  ["remotePcs.startRun", "command", "write"],
+  ["remotePcs.stop", "command", "write"],
   ["revealWorkspace", "command", "external_side_effect"],
   ["safeReset.apply", "command", "write"],
   ["safeReset.preview", "command", "read"],
@@ -309,6 +326,7 @@ export const CODEVALANCHE_DESKTOP_HOST_SCHEMA_SOURCE_MODULES = Object.freeze({
   platform: "./host-contract/codevalancheDesktopHostPlatformSchemas.ts",
   power: "./host-contract/codevalancheDesktopHostPowerSchemas.ts",
   pty: "./host-contract/codevalancheDesktopHostPtySchemas.ts",
+  remotePcs: "./host-contract/codevalancheDesktopHostRemotePcsSchemas.ts",
   securityState: "./host-contract/codevalancheDesktopHostSecurityStateSchemas.ts",
   update: "./host-contract/codevalancheDesktopHostUpdateSchemas.ts",
   userBrowser: "./host-contract/codevalancheDesktopHostUserBrowserSchemas.ts",
@@ -332,6 +350,7 @@ const CODEVALANCHE_DESKTOP_HOST_SCHEMA_SOURCES: readonly (readonly [
   ["platform", CODEVALANCHE_DESKTOP_HOST_PLATFORM_CUTOVER_SCHEMA_IDS],
   ["power", CODEVALANCHE_DESKTOP_HOST_POWER_CUTOVER_SCHEMA_IDS],
   ["pty", CODEVALANCHE_DESKTOP_HOST_PTY_CUTOVER_SCHEMA_IDS],
+  ["remotePcs", CODEVALANCHE_DESKTOP_HOST_REMOTE_PCS_SCHEMA_IDS],
   ["securityState", CODEVALANCHE_DESKTOP_HOST_SECURITY_STATE_CUTOVER_SCHEMA_IDS],
   ["update", CODEVALANCHE_DESKTOP_HOST_UPDATE_CONCRETE_SCHEMA_IDS],
   ["userBrowser", CODEVALANCHE_DESKTOP_HOST_USER_BROWSER_CUTOVER_SCHEMA_IDS],

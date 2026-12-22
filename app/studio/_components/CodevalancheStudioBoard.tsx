@@ -246,7 +246,7 @@ export function CodevalancheStudioBoard({workspaceId,conversationId,boardId,seed
       <div className="flex min-h-0 flex-1 items-center justify-center gap-4 overflow-auto bg-[var(--ui-bg-muted)] p-3">
         {rows.map(f=><div key={f.pageId+":"+f.version} className="flex shrink-0 flex-col items-center gap-2 text-platform-caption">
           <strong>{f.name} · {t("studio.core.aboutVersion",{version:f.version})}</strong>
-          <div className="overflow-hidden rounded-md bg-[var(--ui-bg-surface)] shadow-sm" style={{width:f.width*scale,height:f.height*scale}}>
+          <div className="overflow-hidden rounded-cv-control bg-[var(--ui-bg-surface)] shadow-sm" style={{width:f.width*scale,height:f.height*scale}}>
             <div className="flex flex-col" style={{width:f.width,height:f.height,transform:"scale("+scale+")",transformOrigin:"top left"}}>
               <Page workspaceId={workspaceId} page={nameOf(f)} inline pinnedVersion={f.version}/>
             </div>
@@ -334,16 +334,16 @@ export function CodevalancheStudioBoard({workspaceId,conversationId,boardId,seed
             const side=edge.length===1
             const horizontal=edge==="n"||edge==="s"
             return <span key={edge} data-testid={edge==="se"?"board-resize":undefined} data-resize-edge={edge}
-              className="cv-frame-handle cv-board-handle group absolute grid touch-none place-items-center"
+              className="cv-frame-handle cv-board-handle ui-hover-surface [--cv-surface-hover:transparent] [--cv-hover-surface-ink:var(--ui-brand-accent)] absolute grid touch-none place-items-center text-[var(--ui-bg-surface)]"
               onDoubleClick={e=>e.stopPropagation()} onPointerDown={e=>{e.stopPropagation();start(e,f,edge)}}>
-              <span className={"cv-frame-grip border-2 border-[var(--ui-brand-accent)] bg-[var(--ui-bg-surface)] shadow-xs group-hover:bg-[var(--ui-brand-accent)] "+
+              <span className={"cv-frame-grip border-2 border-[var(--ui-brand-accent)] bg-current shadow-xs "+
                 (!side?"size-3":horizontal?"h-2 w-5":"h-5 w-2")}/>
             </span>
           })}
         </div>
       })}
       {value.notes.map(n=><div key={n.id} style={{left:view.x+n.x*view.zoom,top:view.y+n.y*view.zoom,width:208,height:112}}
-        className={"absolute flex cursor-move flex-col rounded-md p-2 "+(n.kind==="heading"?"text-platform-body font-semibold":"bg-amber-100 text-platform-caption text-amber-950 shadow-md")}
+        className={"absolute flex cursor-move flex-col rounded-cv-control p-2 "+(n.kind==="heading"?"text-platform-body font-semibold":"bg-amber-100 text-platform-caption text-amber-950 shadow-md")}
         onPointerDown={e=>{e.stopPropagation();start(e,undefined,false,n.id)}}>
         <div className="flex items-center justify-between"><span aria-hidden className="mx-2 h-1 w-6 rounded-full bg-current opacity-25"/>
           {icon(t("studio.artifacts.removeElement"),<Trash2/>,()=>change({...board,notes:board.notes.filter(row=>row.id!==n.id)}))}</div>

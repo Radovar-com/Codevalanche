@@ -17,7 +17,7 @@ function readState(input: unknown): WebRemoteSnapshot | null {
   if (!input.browsers.every(row => record(row) && id(row.requestId) && label(row.browser) && label(row.os) && (row.lastUsedAt === null || Number.isSafeInteger(row.lastUsedAt)))) return null
   return input as unknown as WebRemoteSnapshot
 }
-export function parseWebRemoteOwnerResult(input: unknown): WebRemoteOwnerResult {
+function parseWebRemoteOwnerResult(input: unknown): WebRemoteOwnerResult {
   const failed = { ok: false, error: "web_remote_unavailable" } as const
   if (!record(input) || typeof input.ok !== "boolean") return failed
   if (!input.ok) return { ok: false, error: errors.has(String(input.error)) ? String(input.error) : failed.error }

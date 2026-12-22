@@ -9,6 +9,7 @@ import { CHAT_META_CLASS, CHAT_META_NAME_CLASS } from "@/lib/ui/conversation-sty
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { dispatchCodevalancheStudioWorkspaceFilesChanged } from "./codevalancheStudioWorkspaceFilesEvent.ts"
 import { CodevalancheStudioTurnUndoSelection } from "./CodevalancheStudioTurnUndoSelection"
+import { CodevalancheStudioTurnRecheckLine } from "./CodevalancheStudioTurnRecheckLine"
 import { AgentTurnJournalNotReady, changeAgentTurnJournal, readAgentTurnJournal, summarizeTurn, type TurnSummary, type UndoSelection } from "./agentTurnJournalClient.ts"
 
 /** The journal is the authority for this row; a diff is never evidence of a saved snapshot. */
@@ -143,6 +144,7 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
         </div>
 
   return <>
+    {turn?.tests && turn.status === "complete" ? <CodevalancheStudioTurnRecheckLine key={identity} workspaceId={input.workspaceId} runId={input.runId} /> : null}
     {shown ? <div data-testid="agent-turn-journal" className={`mt-[var(--cv-chat-gap-block)] space-y-1 ${CHAT_META_CLASS}`}>
       {controls}
       {conflicts ? <div role="alert"><p>{t("studio.turnJournal.conflict")}</p><ul>{conflicts.map(file => <li key={file}><bdi>{file}</bdi></li>)}</ul></div> : failed ? <p role="alert">{t("studio.turnJournal.failed")}</p> : null}

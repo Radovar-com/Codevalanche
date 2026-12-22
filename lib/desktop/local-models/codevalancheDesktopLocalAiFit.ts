@@ -27,7 +27,7 @@ import type { CodevalancheDesktopHardwareFingerprint } from "../codevalancheDesk
  * "Full GPU Offload Possible" on a 5GB quant and "Likely too large" on a
  * 60GB one — the decision LM Studio's badge supports.
  */
-export type CodevalancheDesktopLocalAiFitVerdict =
+type CodevalancheDesktopLocalAiFitVerdict =
   | "fullGPUOffload"
   | "partialGPUOffload"
   | "fitWithoutGPU"
@@ -330,45 +330,4 @@ export function resolveCodevalancheDesktopLocalAiContextCoherence(input: {
     source: "unknown",
     agreesWithRequest: requested === null,
   }
-}
-
-/**
- * The quant a download sheet preselects (LM Studio's thumbs-up badge).
- *
- * Preference order mirrors the reference experience:
- *   1. only quants this machine can actually hold (full > partial > CPU-fit);
- *   2. among those, the ~4-bit K-quant sweet spot when present (Q4_K_M first),
- *      because it is the best quality-per-byte default for chat;
- *   3. otherwise the LARGEST quant that still fits — more bits, better output.
- * With no KV/context information, Q4_K_M (or the middle option) remains the
- * default preference. That preference is not a hardware fit certificate.
- */
-export function pickCodevalancheDesktopLocalAiRecommendedQuant<
-  T extends { readonly quant: string; readonly sizeBytes: number },
->(
-  options: readonly T[],
-  fingerprint: CodevalancheDesktopLocalAiFitInput["fingerprint"],
-): T | null {
-  if (options.length === 0) return null
-  const ranked = options.map((option) => ({
-    option,
-    verdict: estimateCodevalancheDesktopLocalAiFit({ sizeBytes: option.sizeBytes, fingerprint }),
-  }))
-  const tierOrder: readonly CodevalancheDesktopLocalAiFitVerdict[] = [
-    "fullGPUOffload",
-    "partialGPUOffload",
-    "fitWithoutGPU",
-  ]
-  for (const tier of tierOrder) {
-    const inTier = ranked.filter((entry) => entry.verdict === tier)
-    if (inTier.length === 0) continue
-    const sweetSpot = inTier.find((entry) => /^q4_k_m$/i.test(entry.option.quant))
-      ?? inTier.find((entry) => /^q4_k/i.test(entry.option.quant))
-    if (sweetSpot) return sweetSpot.option
-    return inTier.reduce((largest, entry) =>
-      entry.option.sizeBytes > largest.option.sizeBytes ? entry : largest,
-    ).option
-  }
-  const fallback = options.find((option) => /^q4_k_m$/i.test(option.quant))
-  return fallback ?? options[Math.floor((options.length - 1) / 2)] ?? null
 }

@@ -101,6 +101,22 @@ pub trait PairingRegistry: Send + Sync + 'static {
     /// one durable write, each one's held connections ended and its
     /// revocation told to the relay. Err when the write failed.
     fn revoke_all_devices(&self) -> BoxFuture<Result<RevokeAllOutcome, ()>>;
+    /// "Allow" on a PC waiting for approval (phase 2): `{ok:true}` or a closed
+    /// refusal (`device_not_found`, `device_registry_approve_failed`).
+    /// "Refuse" is `revoke_device`. A registry with no PCs finds nothing.
+    fn approve_device(&self, _device_id: &str) -> BoxFuture<Value> {
+        Box::pin(async { serde_json::json!({ "ok": false, "error": "device_not_found" }) })
+    }
+    /// May a PC pair right now (`remotePcs`)? `openPairing` then also hands
+    /// out the one-line pairing key.
+    fn pcs_allowed(&self) -> bool {
+        false
+    }
+    /// Paired PCs, approved or waiting for approval (an on-demand listener
+    /// stays on the LAN while there is one). A registry with no PCs: none.
+    fn paired_pc_count(&self) -> usize {
+        0
+    }
 }
 
 /// Part (d): the tamper-evident audit chain, as the desktop reads it.

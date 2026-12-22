@@ -13,6 +13,7 @@
  *   node scripts/rust-fleet-gate.mjs              build + test the whole fleet
  *   node scripts/rust-fleet-gate.mjs --no-build   test only (binaries assumed present)
  *   node scripts/rust-fleet-gate.mjs --json       deterministic machine-readable report
+ *   CODEVALANCHE_RUST_FLEET_PART=2/4              the same build, and the second quarter of the test programs
  */
 
 import { spawnSync } from "node:child_process"
@@ -20,7 +21,10 @@ import { existsSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { getEnvironment } from "../lib/config/environment.ts"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
+import { prepareRustFleetTestEnvironment } from "./rust-fleet-test-environment.mjs"
+import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses } from "./rust-fleet-parts.mjs"
 import { parseCargoTestOutput } from "./rust-fleet-test-results.mjs"
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -51,11 +55,12 @@ function outputTail(result) {
   const lines = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.split(/\r?\n/u)
   // The names and panic messages of failing tests, so a hosted run says what failed, not only how many.
   const failures = lines.flatMap((line, i) => /panicked at/u.test(line) ? lines.slice(i, i + 4)
-    : /^test .* FAILED$|STATUS_|exit code: /u.test(line) ? [line] : []).slice(0, 120)
+    : /^test .* FAILED$|STATUS_|exit code: /u.test(line) ? [line] : []).slice(0, 600)
   return [...failures, ...lines.slice(-12)].join("\n")
 }
 
 const cargo = resolveCargo()
+const fleetPart = parseRustFleetPart(getEnvironment().CODEVALANCHE_RUST_FLEET_PART)
 const harness = await import(
   pathToFileURL(path.join(REPO_ROOT, "tests", "helpers", "rustSatelliteHarness.mts")).href
 )
@@ -125,13 +130,29 @@ for (const workspace of plan.workspaces) {
   }
 
   const testPass = workspace.testPasses[0]
-  const testResult = spawnSync(cargo.path, [...testPass.args], {
+  const testEnvironment = prepareRustFleetTestEnvironment({
+    env: getEnvironment(),
+    outputDirectory: resolveCodevalancheCargoOutputDirectory({ workspaceRoot: workspaceDir }),
+    repoRoot: REPO_ROOT,
+    cwd: workspaceDir,
+  })
+  const testRuns = (fleetPart
+    ? rustFleetPartPasses(testPass.args, readRustTestPrograms(cargo.path, workspaceDir), fleetPart)
+    : [testPass.args]).map((passArgs) => spawnSync(cargo.path, [...passArgs], {
     cwd: workspaceDir,
     encoding: "utf8",
+    env: testEnvironment,
     windowsHide: true,
     // A cold release build of the whole workspace on a hosted Windows runner takes longer than 20 minutes.
-    timeout: 60 * 60_000,
-  })
+    timeout: 100 * 60_000,
+    // Every crate runs to its end, so the output of all of them has to fit.
+    maxBuffer: 64 * 1024 * 1024,
+  }))
+  const testResult = {
+    status: testRuns.find((run) => run.status !== 0)?.status ?? (testRuns.every((run) => run.status === 0) ? 0 : null),
+    stdout: testRuns.map((run) => run.stdout ?? "").join("\n"),
+    stderr: testRuns.map((run) => run.stderr ?? "").join("\n"),
+  }
   const tests = {
     ...parseCargoTestOutput(`${testResult.stdout ?? ""}\n${testResult.stderr ?? ""}`),
     args: [...testPass.args],

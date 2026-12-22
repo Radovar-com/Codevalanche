@@ -17,6 +17,7 @@ import { useCodevalancheStudioSidebarRoving } from "./useCodevalancheStudioSideb
 import { CodevalancheStudioSidebarAccountMenu } from "@/app/studio/_components/CodevalancheStudioSidebarAccountMenu"
 import { CodevalancheStudioSidebarOverlays } from "./CodevalancheStudioSidebarOverlays"
 import { CodevalancheStudioSidebarListsView } from "./CodevalancheStudioSidebarListsView"
+import { CodevalancheStudioProfileLists } from "./CodevalancheStudioLocalProfiles"
 import { createCodevalancheStudioSidebarProjectActions } from "./codevalancheStudioSidebarProjectActions"
 import {
   CodevalancheStudioServerRefusalError,
@@ -739,14 +740,9 @@ export function CodevalancheStudioConversationSidebar({
           onOpenAutomations={() => setSimpleOverlayOpen("automations", true)}
         />
       ) : null}
-
-      {/*
-        The one scroll container every sidebar list lives in, so the order
-        freeze is armed from a single place rather than per list (D23). Pointer
-        events only: a keyboard reader moves with the focus ring, which follows
-        its row wherever the row goes.
-      */}
+      {/* The local list owns the shared D23 scroll container and pointer freeze. */}
       <CodevalancheStudioSidebarCardEnvironmentProvider value={sidebarCardEnvironment}>
+      <CodevalancheStudioProfileLists onManage={() => openStudioSettingsSection("connections")}>
       <CodevalancheStudioSidebarListsView {...{
         tabContextRequest, tabContextReady: organizerPreferencesSettled, tabContextWritable: organizerHydrated, onTabContextToggleClosed: toggleTabContextClosed, newBarEnabled, homeBoard, focusedProject, focusedTasks, taskWorkspaceIds, loadWorkspaceConversations,
         projectFavoritesInRail: !!navigationRail,
@@ -775,6 +771,7 @@ export function CodevalancheStudioConversationSidebar({
         onSortKeyChange: (sortKey) => updateOrganizerState((current) => ({ ...current, sortKey })),
         onToggleArchived: () => setIsArchivedOpen((current) => !current),
       }} />
+      </CodevalancheStudioProfileLists>
       </CodevalancheStudioSidebarCardEnvironmentProvider>
       {!navigationRail && account}
       <CodevalancheStudioSidebarOverlays {...{

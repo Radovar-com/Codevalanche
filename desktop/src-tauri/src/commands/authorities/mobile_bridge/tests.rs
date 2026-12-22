@@ -13,6 +13,8 @@ mod transport;
 mod shutdown_races;
 #[path = "tests/in_process.rs"]
 mod in_process;
+#[path = "tests/local_pc_state.rs"]
+mod local_pc_state;
 
 use activation::*;
 #[test]
@@ -517,6 +519,7 @@ fn a_null_request_becomes_an_object_the_host_can_read() {
 fn headless_authority() -> MobileBridgeAuthorityImpl {
     authority_for_test(
         MobileBridgeConfig {
+            mode: BridgeMode::Phone,
             user_data_path: PathBuf::from("."),
             sidecar_origin: "http://127.0.0.1:0".to_owned(),
             launch_token: "test".to_owned(),
@@ -536,6 +539,7 @@ fn headless_authority() -> MobileBridgeAuthorityImpl {
 /// (LAN only), so `enable` genuinely binds and `disable` genuinely stops it.
 fn profile_config(profile: &Path) -> MobileBridgeConfig {
     MobileBridgeConfig {
+        mode: BridgeMode::for_profile(profile),
         user_data_path: profile.to_path_buf(),
         sidecar_origin: "http://127.0.0.1:1".to_owned(),
         launch_token: "test".to_owned(),

@@ -614,6 +614,7 @@ impl NativeAiPort for Fn2AiPort {
         let snapshot = self.owner.snapshot(&self.now()).map_err(refusal)?;
         self.facts(&snapshot, &query.choice, || {
             self.owner.selection_models(&snapshot.context, &query.choice.driver_id)
+                .map(|metadata| self.owner.admit_listed_model(metadata, &query.choice.driver_id, &query.choice.model_id))
                 .map_err(|_| refusal("native_metadata_unavailable"))
         })
     }

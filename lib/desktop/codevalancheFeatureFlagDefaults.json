@@ -1,5 +1,6 @@
 {
   "phoneCompanion": false,
   "webRemote": false,
-  "agentLiveRunningWork": true
+  "agentLiveRunningWork": true,
+  "remotePcs": false
 }

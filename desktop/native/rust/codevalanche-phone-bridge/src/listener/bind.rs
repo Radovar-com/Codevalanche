@@ -1,4 +1,4 @@
-//! Where the bridge listens (Maintainer's rule: local servers on 127.0.0.1; the LAN
+//! Where the bridge listens (the project's rule: local servers on 127.0.0.1; the LAN
 //! only with an identity a phone can pin).
 //!
 //! The shell starts the bridge only while phone access is ON; with access OFF
@@ -32,9 +32,17 @@ pub fn bind_address_for(has_tls: bool) -> IpAddr {
     }
 }
 
-/// `isLoopback` in start.mjs.
+/// `isLoopback` in start.mjs: `localhost`, any 127.0.0.0/8 address, or the
+/// IPv6 loopback `::1` (bare or in brackets; macOS answers the Studio on
+/// `[::1]`). A name that merely starts with `127.` is not an address.
 pub fn is_loopback_host(host: &str) -> bool {
-    host.starts_with("127.") || host == "::1" || host == "localhost"
+    host == "localhost"
+        || host
+            .strip_prefix('[')
+            .and_then(|inner| inner.strip_suffix(']'))
+            .unwrap_or(host)
+            .parse::<IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
 }
 
 /// The operator launcher's rule (start.mjs, `CODEVALANCHE_BRIDGE_HOST`): an
@@ -49,4 +57,21 @@ pub fn operator_bind_host(requested: Option<&str>, has_tls: bool) -> Result<Stri
         return Err("bridge_lan_requires_tls");
     }
     Ok(host)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_ipv6_loopback_is_treated_exactly_like_127_0_0_1() {
+        for loopback in ["127.0.0.1", "127.0.0.2", "::1", "[::1]", "localhost"] {
+            assert!(is_loopback_host(loopback), "{loopback}");
+            assert_eq!(operator_bind_host(Some(loopback), false), Ok(loopback.to_owned()), "{loopback} without TLS");
+        }
+        for outside in ["fd00::5", "[fd00::5]", "fe80::1", "::", "[::]", "0.0.0.0", "192.168.1.20", "127.example.com", "::ffff:192.168.1.20"] {
+            assert!(!is_loopback_host(outside), "{outside}");
+            assert_eq!(operator_bind_host(Some(outside), false), Err("bridge_lan_requires_tls"), "{outside} without TLS");
+        }
+    }
 }

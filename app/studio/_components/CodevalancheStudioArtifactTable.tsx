@@ -35,10 +35,10 @@ export function CodevalancheStudioArtifactTable({ content, path }: { content: st
           aria-label={t("studio.remaining.search")} clearLabel={t("studio.componentCopy.clearSearch")} />
       </div>
       <span role="status" className="shrink-0 tabular-nums text-[var(--ui-text-muted)]">{rows.length} / {view.rows.length}</span>
-      {measures.length > 0 && <div role="group" aria-label={t("studio.artifacts.view")} className="flex rounded-[var(--ui-radius-md)] bg-[var(--ui-bg-muted)] p-0.5">
+      {measures.length > 0 && <div role="group" aria-label={t("studio.artifacts.view")} className="flex rounded-cv-panel bg-[var(--ui-bg-muted)] p-0.5">
         {[{ name: t("studio.message.table.region"), Icon: Table, bars: false }, { name: t("studio.message.diagramView"), Icon: ChartColumn, bars: true }].map(({ name, Icon, bars }) =>
           <Button key={name} title={name} aria-label={name} aria-pressed={plotting === bars} onClick={() => setDisplay(current => ({ ...current, mode: bars ? "chart" : "table" }))} size="unstyled" variant="unstyled"
-            className="grid h-7 w-8 place-items-center rounded-[var(--cv-radius-control)] text-[var(--ui-text-muted)] hover:text-[var(--ui-text-primary)] aria-pressed:bg-[var(--ui-bg-surface)] aria-pressed:text-[var(--ui-text-primary)] aria-pressed:shadow-xs">
+            className="ui-hover-surface [--cv-surface-hover:transparent] grid h-7 w-8 place-items-center rounded-[var(--cv-radius-control)] text-[var(--ui-text-muted)] aria-pressed:bg-[var(--ui-bg-surface)] aria-pressed:text-[var(--ui-text-primary)] aria-pressed:shadow-xs">
             <Icon aria-hidden className="size-4" />
           </Button>)}
       </div>}
@@ -56,15 +56,15 @@ export function CodevalancheStudioArtifactTable({ content, path }: { content: st
         {sort?.column !== series ? <ArrowUpDown /> : sort.descending ? <ArrowDown /> : <ArrowUp />}
       </Button>
     </div>}
-    <div className="min-h-0 overflow-auto rounded-[var(--ui-radius-lg)] border border-[var(--ui-border-subtle)]">
+    <div className="min-h-0 overflow-auto rounded-cv-surface border border-[var(--ui-border-subtle)]">
       {plotting ? <ol aria-label={headers[series]} className="space-y-1 px-2 py-3">
         {rows.map(row => {
           const value = row.numbers[series]
           const bar = barRange(values, value ?? 0)
           const name = row.cells[label] || "#" + (row.index + 1)
-          return <li key={row.index} className="grid cv-artifact-series items-center gap-2 rounded-[var(--ui-radius-md)] px-2 py-2 hover:bg-[var(--ui-bg-muted)]">
+          return <li key={row.index} className="ui-hover-surface grid cv-artifact-series items-center gap-2 rounded-cv-panel px-2 py-2">
             <span className="truncate" title={name}>{name}</span>
-            <span aria-hidden className="relative h-3 rounded-sm bg-[var(--ui-bg-muted)]">
+            <span aria-hidden className="relative h-3 rounded-cv-control bg-[var(--ui-bg-muted)]">
               <svg className="absolute inset-0 size-full overflow-visible">
                 <rect x={bar.zero + "%"} y="-4" width="1" height="calc(100% + 8px)" fill="var(--ui-border-strong)" />
                 <rect x={bar.start + "%"} width={bar.width + "%"} height="100%" rx="var(--radius-sm)" fill="var(--ui-brand-accent)" />
@@ -83,7 +83,7 @@ export function CodevalancheStudioArtifactTable({ content, path }: { content: st
             </Button>
           </th>
         })}</tr></thead>
-        <tbody>{rows.map(row => <tr key={row.index} className="hover:bg-[var(--ui-bg-muted)]">
+        <tbody>{rows.map(row => <tr key={row.index} className="ui-hover-surface">
           {row.cells.map((cell, i) => <td key={i} className={`max-w-96 border-t border-[var(--ui-border-subtle)] px-3 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${measures.includes(i) ? "text-end tabular-nums" : "text-start"}`}>{cell}</td>)}
         </tr>)}</tbody>
       </table>}

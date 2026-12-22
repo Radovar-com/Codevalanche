@@ -1040,7 +1040,7 @@ impl Collector {
         } else {
             json!({"firstByteMs":Value::Null,"firstTokenMs":Value::Null,"exitMs":Value::Null})
         };
-        let mut artifact = json!({"format":"codevalanche.claude_cli.run_telemetry.v1","sessionPresent":self.session.is_some(),"planTier":self.options["planTier"],"rateLimit":self.rate,"usage":usage,"totalCostUsd":number(&e["total_cost_usd"]),"costBasis":"provider_billing","codevalancheTiming":own,"providerTiming":timing,"providerRun":{"numTurns":telemetry["numTurns"],"stopReason":telemetry["stopReason"],"warmSpareClaimed":telemetry["warmSpareClaimed"]}});
+        let mut artifact = json!({"format":usage_rows::RUN_TELEMETRY_FORMAT,"sessionPresent":self.session.is_some(),"planTier":self.options["planTier"],"rateLimit":self.rate,"usage":usage,"totalCostUsd":number(&e["total_cost_usd"]),"costBasis":"provider_billing","codevalancheTiming":own,"providerTiming":timing,"providerRun":{"numTurns":telemetry["numTurns"],"stopReason":telemetry["stopReason"],"warmSpareClaimed":telemetry["warmSpareClaimed"]}});
         if local {
             let external = self.options["externalLocalServer"] == true;
             artifact["totalCostUsd"] = if external { Value::Null } else { json!(0) };

@@ -10,7 +10,7 @@
 //! rather than degrade: a plaintext origin or a missing pin would hand the
 //! nonce to whoever answers first on the Wi-Fi.
 use base64::Engine as _;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -84,7 +84,7 @@ fn is_pairing_code(code: &str) -> bool {
 }
 
 /// The relay route a QR carries while the relay is connected.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RelayQrDescriptor {
     pub v: u64,
@@ -260,6 +260,11 @@ pub struct ParsedEnvelope {
     pub nonce: String,
     pub code: Option<String>,
     pub expires_at: f64,
+    /// The PC's name (`hostName`), when it passed [`normalize_pairing_host_name`].
+    pub host_name: Option<String>,
+    /// The relay route, when present and valid; an invalid block is left out
+    /// (the LAN envelope stays usable), never a refusal.
+    pub relay: Option<RelayQrDescriptor>,
 }
 
 /// `parsePairingEnvelope`: the phone's refusals, before it discloses anything.
@@ -311,6 +316,11 @@ pub fn parse_pairing_envelope(text: &str, now: i64) -> Result<ParsedEnvelope, &'
         nonce: nonce.to_owned(),
         code: payload.get("code").and_then(Value::as_str).map(str::to_owned),
         expires_at,
+        host_name: normalize_pairing_host_name(payload.get("hostName").and_then(Value::as_str)),
+        relay: payload
+            .get("relay")
+            .and_then(|relay| serde_json::from_value::<RelayQrDescriptor>(relay.clone()).ok())
+            .filter(RelayQrDescriptor::is_valid),
     })
 }
 

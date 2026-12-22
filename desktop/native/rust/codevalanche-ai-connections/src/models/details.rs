@@ -255,6 +255,33 @@ pub fn peers(ctx: &Context, item: &Observation, connection: &str) -> Option<Valu
     }
     Some(json!(peers))
 }
+/// The newest known version of the same Claude family, for a version this build
+/// does not know: its window stands until the first run reports the real one.
+fn claude_relative<'a>(rows: &'a [Value], id: &str) -> Option<&'a Value> {
+    let named = |id: &str| -> Option<(String, Vec<u32>)> {
+        let mut parts = id.strip_prefix("claude:claude-")?.split('-');
+        let family = parts.next()?.to_owned();
+        let version = parts.map_while(|part| (part.len() < 8).then(|| part.parse().ok())?).collect::<Vec<_>>();
+        (!version.is_empty()).then_some((family, version))
+    };
+    let (family, _) = named(id)?;
+    rows.iter()
+        .filter_map(|row| Some((named(row["id"].as_str()?)?, row)))
+        .filter(|((other, _), _)| *other == family)
+        .max_by(|((_, a), _), ((_, b), _)| a.cmp(b))
+        .map(|(_, row)| row)
+}
+#[cfg(test)]
+#[test]
+fn a_claude_version_this_build_does_not_know_takes_its_familys_newest_window() {
+    let rows = [("claude:claude-opus-5", 200_000), ("claude:claude-opus-5-5", 1_000_000), ("claude:claude-haiku-4-5-20251001", 200_000)]
+        .map(|(id, tokens)| json!({"id":id,"declaredWindowTokens":tokens}));
+    let tokens = |id: &str| claude_relative(&rows, id).map(|row| row["declaredWindowTokens"].clone());
+    assert_eq!(tokens("claude:claude-opus-9"), Some(json!(1_000_000)));
+    assert_eq!(tokens("claude:claude-haiku-9-1"), Some(json!(200_000)));
+    assert_eq!(tokens("claude:claude-newfamily-1"), None);
+    assert_eq!(tokens("codex:gpt-9"), None);
+}
 pub fn window(
     ctx: &Context,
     windows: &std::cell::OnceCell<Option<Value>>,
@@ -296,10 +323,11 @@ pub fn window(
         })
         .and_then(|r| r["windowTokens"].as_u64())
         .filter(|n| *n > 0 && *n <= 100_000_000);
-    let declared = declarations["models"]
-        .as_array()?
+    let rows = declarations["models"].as_array()?;
+    let declared = rows
         .iter()
         .find(|r| r["id"] == id)
+        .or_else(|| claude_relative(rows, id))
         .and_then(|r| r["declaredWindowTokens"].as_u64());
     let tokens = if native {
         learned.or(declared)

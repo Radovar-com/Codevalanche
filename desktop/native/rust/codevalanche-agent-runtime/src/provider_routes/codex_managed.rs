@@ -262,7 +262,7 @@ fn valid_window(window: Option<u64>) -> Result<(), HomeError> {
 
 /// `buildCodevalancheCodexLocalModelCatalog`: the served tag first (the pinned
 /// row of the same slug, else the fallback model), then the pinned catalog.
-pub fn model_catalog(model_tag: &str, window: Option<u64>, local_agent_policy: bool) -> Result<Value, HomeError> {
+pub fn model_catalog(model_tag: &str, window: Option<u64>, local_agent_policy: bool, sees_images: bool) -> Result<Value, HomeError> {
     valid_window(window)?;
     let metadata = fallback_metadata();
     let native = metadata["nativeCatalog"].as_array().cloned().unwrap_or_default();
@@ -271,7 +271,7 @@ pub fn model_catalog(model_tag: &str, window: Option<u64>, local_agent_policy: b
     first.insert("slug".into(), json!(model_tag));
     let display = known.map(|k| &k["display_name"]).filter(|d| !d.is_null()).cloned().unwrap_or_else(|| json!(model_tag));
     first.insert("display_name".into(), display);
-    first.insert("input_modalities".into(), json!(["text"]));
+    first.insert("input_modalities".into(), if sees_images { json!(["text", "image"]) } else { json!(["text"]) });
     first.insert("auto_review_model_override".into(), json!(model_tag));
     first.insert("apply_patch_tool_type".into(), json!("freeform"));
     if local_agent_policy {
@@ -500,6 +500,7 @@ impl GeneratedWriteHome {
 
 /// What a managed engine run's home is made from.
 pub struct ManagedInput<'a> {
+    pub sees_images: bool,
     pub base: &'a str,
     pub token: &'a str,
     pub model_tag: &'a str,
@@ -625,7 +626,7 @@ pub fn create_managed_home(input: &ManagedInput<'_>) -> Result<ManagedHome, Home
             idle_timeout_ms: Some(input.idle_timeout_ms),
         })
     };
-    let catalog = model_catalog(model_tag, input.window, true).map_err(|e| write_failed(e.message))?;
+    let catalog = model_catalog(model_tag, input.window, true, managed_driver && input.sees_images).map_err(|e| write_failed(e.message))?;
     let write_home = input
         .continuity
         .map(|continuity| GeneratedWriteHome::prepare(continuity.root_dir, &home))

@@ -210,6 +210,25 @@ jobs:
           "TEMP=$temp" >> $env:GITHUB_ENV
           "TMP=$temp" >> $env:GITHUB_ENV
 
+      # The app and these tests start Windows PowerShell 5.1 for folder permissions. On the
+      # runner image its assemblies are not precompiled, so every start re-compiled them (about
+      # 23 s each, against well under 1 s on a Windows install that has run its idle maintenance)
+      # and the app's 30 s worker limit ran out. Precompile them once, as Windows itself does.
+      - name: Precompile the Windows PowerShell assemblies
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          Get-Acl -LiteralPath $env:TEMP | Out-Null
+          Get-Item -LiteralPath $env:TEMP -Force | Out-Null
+          ConvertTo-Json -InputObject 1 | Out-Null
+          $ngen = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) "ngen.exe"
+          foreach ($assembly in [AppDomain]::CurrentDomain.GetAssemblies()) {
+            if ($assembly.Location) { & $ngen install $assembly.Location /nologo | Out-Null }
+          }
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          powershell.exe -NoLogo -NoProfile -NonInteractive -Command "Get-Acl -LiteralPath `$env:TEMP | Out-Null"
+          "A Windows PowerShell start with Get-Acl now takes $($watch.ElapsedMilliseconds) ms."
+
       - name: Install Playwright Chromium for mounted tests
         timeout-minutes: 10
         shell: pwsh
@@ -273,6 +292,25 @@ jobs:
           "TEMP=$temp" >> $env:GITHUB_ENV
           "TMP=$temp" >> $env:GITHUB_ENV
 
+      # The app and these tests start Windows PowerShell 5.1 for folder permissions. On the
+      # runner image its assemblies are not precompiled, so every start re-compiled them (about
+      # 23 s each, against well under 1 s on a Windows install that has run its idle maintenance)
+      # and the app's 30 s worker limit ran out. Precompile them once, as Windows itself does.
+      - name: Precompile the Windows PowerShell assemblies
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          Get-Acl -LiteralPath $env:TEMP | Out-Null
+          Get-Item -LiteralPath $env:TEMP -Force | Out-Null
+          ConvertTo-Json -InputObject 1 | Out-Null
+          $ngen = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) "ngen.exe"
+          foreach ($assembly in [AppDomain]::CurrentDomain.GetAssemblies()) {
+            if ($assembly.Location) { & $ngen install $assembly.Location /nologo | Out-Null }
+          }
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          powershell.exe -NoLogo -NoProfile -NonInteractive -Command "Get-Acl -LiteralPath `$env:TEMP | Out-Null"
+          "A Windows PowerShell start with Get-Acl now takes $($watch.ElapsedMilliseconds) ms."
+
       - name: Install Playwright Chromium for mounted tests
         timeout-minutes: 10
         shell: pwsh
@@ -315,9 +353,17 @@ jobs:
   # workspace, and verifies every declared binary exists. No path filter may make a Rust
   # authority CI-dark again.
   rust-fleet:
-    name: rust-fleet
+    name: rust-fleet (${{ matrix.part }} of 4)
     runs-on: windows-latest
     timeout-minutes: 180
+    # One hosted machine needs more than two hours for the whole fleet. Every part builds the whole
+    # fleet and runs its own share of the test programs; together the four parts run all of them.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    env:
+      CODEVALANCHE_RUST_FLEET_PART: ${{ matrix.part }}/4
     steps:
       - name: Allow long paths on Windows
         if: runner.os == 'Windows'
@@ -344,7 +390,7 @@ jobs:
       - name: Install pinned Rust toolchain
         shell: pwsh
         run: |
-          rustup toolchain install 1.97.1 --profile minimal
+          rustup toolchain install 1.97.1 --profile minimal --component clippy
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           rustup default 1.97.1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -407,6 +453,7 @@ jobs:
       # this step proves they still work: each named test must run and pass, and a filter that
       # matches nothing is red.
       - name: Desktop crash box and main-thread watchdog tests
+        if: matrix.part == 1
         timeout-minutes: 60
         shell: pwsh
         run: |

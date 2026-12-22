@@ -762,7 +762,7 @@
   },
   {
     "name": "missions_start_verifier",
-    "description": "Request a blind check on another model when direct checks fail. Compare via cross. Verifier cannot deliver.",
+    "description": "Request a blind check on another model when direct checks fail. For a read-only verifier use readOnly=true with Codex or ask the owner. Never substitute a regular agent. Compare via cross. Verifier cannot deliver.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -776,6 +776,10 @@
           "minLength": 1,
           "maxLength": 200,
           "description": "Different missions_list_models entry."
+        },
+        "readOnly": {
+          "type": "boolean",
+          "description": "Restrict writing on every turn. Requires a distinct Codex model."
         },
         "effort": {
           "type": "string",

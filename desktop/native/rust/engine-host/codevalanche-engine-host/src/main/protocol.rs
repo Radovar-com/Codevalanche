@@ -306,13 +306,40 @@ pub(super) fn read_request_id(body: &Value) -> Result<Option<String>, &'static s
 
 #[cfg(test)]
 pub(super) fn validate_chat_request(body: &Value) -> Result<Value, &'static str> {
-    take_chat_request(&mut body.clone())
+    take_chat_request(&mut body.clone(), false)
+}
+
+// Both local facades emit the same content parts. Only the image bytes
+// supplied with the turn may reach llama-server, never a path or a URL.
+fn inline_image_part(part: &Value) -> bool {
+    let image = &part["image_url"];
+    if image.as_object().is_none_or(|o| o.len() != 1) { return false; }
+    let Some((kind, data)) = image["url"].as_str().and_then(|s| s.split_once(',')) else { return false };
+    if !matches!(kind, "data:image/png;base64" | "data:image/jpeg;base64"
+        | "data:image/webp;base64" | "data:image/gif;base64") { return false; }
+    let body = data.trim_end_matches('=');
+    !body.is_empty() && data.len().is_multiple_of(4) && data.len() - body.len() <= 2
+        && body.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/'))
+}
+
+fn image_message(content: &Value) -> bool {
+    let Some(parts) = content.as_array() else { return false };
+    let mut image = false;
+    for part in parts {
+        if part.as_object().is_none_or(|o| o.len() != 2) { return false; }
+        match part["type"].as_str() {
+            Some("text") if part["text"].is_string() => {}
+            Some("image_url") if inline_image_part(part) => image = true,
+            _ => return false,
+        }
+    }
+    image
 }
 
 /// Validate before admission. Move only contract fields to the upstream
 /// document. Protocol, request ID and budget remain available to the host.
 /// A refused request is discarded, including any fields already consumed.
-pub(super) fn take_chat_request(body: &mut Value) -> Result<Value, &'static str> {
+pub(super) fn take_chat_request(body: &mut Value, vision: bool) -> Result<Value, &'static str> {
     let record = match body.as_object_mut() {
         Some(record) => record,
         None => return Err("chat_request_not_object"),
@@ -342,6 +369,7 @@ pub(super) fn take_chat_request(body: &mut Value) -> Result<Value, &'static str>
         //   - role "tool" requires a string content AND a string tool_call_id;
         //   - an assistant message carrying a `tool_calls` ARRAY may have a
         //     null/absent content (the OpenAI shape for pure tool turns);
+        //   - user images require a managed visual engine and inline data;
         //   - everything else still requires string content.
         let has_tool_calls = match message.get("tool_calls") {
             None | Some(Value::Null) => false,
@@ -349,7 +377,10 @@ pub(super) fn take_chat_request(body: &mut Value) -> Result<Value, &'static str>
             Some(_) => return Err("chat_tool_calls_not_array"),
         };
         if role == "tool" {
-            if message.get("content").and_then(Value::as_str).is_none() {
+            if vision && role == "user" && !has_tool_calls && image_message(&message["content"]) {
+            continue;
+        }
+        if message.get("content").and_then(Value::as_str).is_none() {
                 return Err("chat_content_not_string");
             }
             if message
@@ -363,6 +394,9 @@ pub(super) fn take_chat_request(body: &mut Value) -> Result<Value, &'static str>
         }
         if !ENGINE_HOST_MESSAGE_ROLES.contains(&role) {
             return Err("chat_role_unknown");
+        }
+        if vision && role == "user" && !has_tool_calls && image_message(&message["content"]) {
+            continue;
         }
         if message.get("content").and_then(Value::as_str).is_none() {
             let content_absent = matches!(message.get("content"), None | Some(Value::Null));

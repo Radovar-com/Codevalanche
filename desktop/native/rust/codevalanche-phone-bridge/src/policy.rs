@@ -119,6 +119,13 @@ pub struct Route {
     query: Option<QueryReader>,
 }
 
+impl Route {
+    /// The desktop path of a route whose upstream takes no parameters.
+    pub fn fixed_upstream_path(&self) -> Option<String> {
+        self.upstream.as_ref().map(|build| build(&Params::default()))
+    }
+}
+
 impl std::fmt::Debug for Route {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Route").field("id", &self.id).field("kind", &self.kind).field("method", &self.method).finish()
@@ -236,6 +243,9 @@ static ROUTES: LazyLock<Vec<Route>> = LazyLock::new(|| {
         route("companion-run-steer", UpstreamWrite, "POST", SIGNED, run_verb("steer"), Some(Box::new(|p| run_path(p, "/steer"))), Some(build_companion_steer_body), Some(COMPANION_PROMPT_BODY_BYTES)),
         route("health", Bridge, "GET", RouteAuth::None, exact(&["health"]), None, None, None),
         route("pair", Bridge, "POST", RouteAuth::PairingCode, exact(&["pair"]), None, None, None),
+        // Several PCs: a device removes itself (Remove on the other PC), with
+        // its own signature; answered by the bridge, never the engine.
+        route("device-self-revoke", Bridge, "POST", SIGNED, exact(&["companion", "devices", "self", "revoke"]), None, None, None),
         route("runs", Upstream, "GET", SIGNED, exact(&["mirror", "runs"]), fixed("/api/codevalanche-desktop/agent/runs"), None, None),
         route(
             "run-events-detail", Upstream, "GET", SIGNED,
@@ -492,11 +502,16 @@ fn permissions_read_allowed(path: &str) -> bool {
 /// True when the bridge may issue this upstream READ. Called immediately
 /// before every upstream GET, so the closed set holds even if a future table
 /// entry is added carelessly.
+/// Several PCs: the catalog's placement view (workspaces only), the one
+/// query the catalog read may carry upstream.
+pub const COMPANION_PLACEMENT_UPSTREAM: &str = "/api/codevalanche-desktop/agent/companion?view=placement";
+
 pub fn is_upstream_request_allowed(method: &str, upstream_path: &str) -> bool {
     if !method.eq_ignore_ascii_case("GET") {
         return false;
     }
     if upstream_path == "/api/codevalanche-desktop/agent/companion"
+        || upstream_path == COMPANION_PLACEMENT_UPSTREAM
         || upstream_path == "/api/codevalanche-desktop/models"
         || upstream_path == HOST_LOAD_UPSTREAM
     {

@@ -63,6 +63,7 @@ import { useCodevalancheStudioComposerSubmitActions } from "./useCodevalancheStu
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
 import type { CodevalancheVoiceFinishOutcome } from "./codevalancheComposerVoiceModel"
 import { useCodevalancheVoiceModeShowsChat } from "./codevalancheVoiceModeLive"
+import { CodevalancheStudioRunOnPicker, useCodevalancheStudioRunOn, useCodevalancheStudioRunOnSubmit } from "./CodevalancheStudioRunOnPicker"
 
 
 type SubmitActions = ReturnType<typeof useCodevalancheStudioComposerSubmitActions>
@@ -172,7 +173,7 @@ const ComposerStartPage = memo(function ComposerStartPage({ selectedProjectLabel
         </h2>
         {/* The project's brief, on its first empty state only (owner, 11 Oct 2026). */}
         {brief !== undefined ? (
-          <div data-testid="codevalanche-project-intake-brief" className="w-full max-w-xl rounded-xl border border-[var(--cv-border-subtle)] px-4 py-3 text-start">
+          <div data-testid="codevalanche-project-intake-brief" className="w-full max-w-xl rounded-cv-panel border border-[var(--cv-border-subtle)] px-4 py-3 text-start">
             <p className="text-platform-caption font-semibold text-[var(--cv-fg-muted)]">{studioT("studio.core.initialBrief")}</p>
             <p className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-platform-caption text-[var(--cv-fg-secondary)]">{brief}</p>
           </div>
@@ -342,7 +343,7 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
   useLayoutEffect(() => guardWebKitComposerClick(composerFormRef.current),
     [composerFormRef, input.selectedWorkspace?.id, input.conversationId, input.selectedChatModelId])
   // Imported tasks must wait for acceptance before releasing their stored context.
-  const submitForm = isolatedPreview || !prepareComposerFormSubmit ? handleComposerFormSubmit
+  const submitHere = isolatedPreview || !prepareComposerFormSubmit ? handleComposerFormSubmit
     : !githubTask.task && input.onRunAgentLoop.forForm ? input.onRunAgentLoop.forForm(prepareSend)
     : (event: FormEvent<HTMLFormElement>) => {
         const prepared = prepareSend(event)
@@ -361,6 +362,8 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
         void Promise.resolve(submitted).then(outcome => githubTask.submitted(context, outcome)).catch(() => githubTask.submitted(context, "refused"))
       }
   const { appendText, showPastedAttachmentInTextField } = useComposerTextInsertion(input, focusComposerAt, composerTextareaDisabled)
+  const runOnChoice = useCodevalancheStudioRunOn()
+  const submitForm = useCodevalancheStudioRunOnSubmit(input, submitHere, !isolatedPreview && isNewConversationDraft && !githubTask.task)
 
   return (
     <>
@@ -528,7 +531,7 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
           {showProjectPicker ? (
             <CodevalancheStudioNewTaskPlace>
               <CodevalancheStudioComposerEnvironmentPicker
-                showComputer={isNewConversationDraft}
+                showComputer={isNewConversationDraft && !runOnChoice.available}
                 environmentSelection={environmentSelection}
                 onSelectEnvironment={manualTask ? undefined : setEnvironmentSelection}
                 workspaceId={input.selectedWorkspace?.id ?? null}
@@ -536,6 +539,7 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
                 isGitRepository={input.selectedWorkspace?.gitInitialized === true}
                 onSelectCheckout={handleSelectCheckout}
               />
+              {isNewConversationDraft ? <CodevalancheStudioRunOnPicker /> : null}
               {projectContextPicker()}
             </CodevalancheStudioNewTaskPlace>
           ) : null}

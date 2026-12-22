@@ -144,7 +144,7 @@ fn stamp_satellite_pin(
     println!("cargo:rustc-env={name}={value}");
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-env-changed=CODEVALANCHE_MISSION_LAB_PROFILES");
     if let Some(root) = std::env::var_os("CODEVALANCHE_MISSION_LAB_PROFILES") {
         assert!(
@@ -207,8 +207,24 @@ fn main() {
             "mobile_bridge_open_pairing",
             "mobile_bridge_read_audit",
             "mobile_bridge_rename_device",
+            "mobile_bridge_approve_device",
             "mobile_bridge_revoke_all_devices",
             "mobile_bridge_revoke_device",
+            "remote_pcs_answer_approval",
+            "remote_pcs_answer_question",
+            "remote_pcs_check",
+            "remote_pcs_connect",
+            "remote_pcs_discard",
+            "remote_pcs_follow_run",
+            "remote_pcs_forget",
+            "remote_pcs_list",
+            "remote_pcs_pending_commands",
+            "remote_pcs_read_conversations",
+            "remote_pcs_rename",
+            "remote_pcs_resend",
+            "remote_pcs_send",
+            "remote_pcs_start_run",
+            "remote_pcs_stop",
             "notifications_publish",
             "open_external",
             "open_workspace_in_editor",
@@ -265,5 +281,6 @@ fn main() {
             "window_toggle_maximize",
         ]),
     ))
-    .expect("failed to build the Codevalanche Tauri manifest")
+    .map_err(|error| format!("failed to build the Codevalanche Tauri manifest: {error:#}"))?;
+    Ok(())
 }

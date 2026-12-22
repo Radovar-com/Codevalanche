@@ -11,6 +11,7 @@
 
 use super::reconnect::{self, race_reconnect, Clock, Random, RaceWinner, ReconnectBackoff};
 use super::{same_channel, AbortSignal, BoxFuture, RelayCallbacks, RelayChannel, RelayConnector, RelayDispatcher};
+use crate::registry::live::lock;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
 use serde::Serialize;
@@ -506,6 +507,14 @@ impl CompanionOutboundRelayRuntime {
         });
     }
 
+    /// [`Self::send`] that hands back the send itself, to wait on.
+    fn send_then(&self, epoch: u64, channel: &Arc<dyn RelayChannel>, value: Value) -> Option<BoxFuture<Result<(), String>>> {
+        if !Self::live(&lock(&self.inner), epoch, channel) {
+            return None;
+        }
+        Some(channel.send(value))
+    }
+
     fn request(&self, epoch: u64, channel: &Arc<dyn RelayChannel>, input: Value) {
         let Some(request_id) = input.get("requestId").and_then(Value::as_str).filter(|id| super::crypto::is_id(id)).map(str::to_string) else { return };
         let decision = {
@@ -542,13 +551,26 @@ impl CompanionOutboundRelayRuntime {
         let channel = channel.clone();
         tokio::spawn(async move {
             let result = match dispatcher {
-                Some(d) => d.dispatch(input, signal.clone()).await,
+                Some(d) => d.dispatch_then(input, signal.clone()).await,
                 None => Err("companion_relay_bridge_unavailable".into()),
             };
             let Some(rt) = me.upgrade() else { return };
             if !signal.is_aborted() {
                 match result {
-                    Ok(answer) => rt.send(epoch, &channel, answer),
+                    Ok((answer, None)) => rt.send(epoch, &channel, answer),
+                    // An answer whose action waits for it to leave: the
+                    // sealed frame is sent first (sent or failed), then fired.
+                    Ok((answer, Some(after))) => {
+                        if let Some(sending) = rt.send_then(epoch, &channel, answer) {
+                            if sending.await.is_err() {
+                                let live = Self::live(&lock(&rt.inner), epoch, &channel);
+                                if live {
+                                    rt.lost(epoch);
+                                }
+                            }
+                        }
+                        after.fire();
+                    }
                     Err(error) => {
                         if Self::live(&rt.inner.lock().unwrap(), epoch, &channel) {
                             let reply = if error == "companion_relay_request_invalid" {

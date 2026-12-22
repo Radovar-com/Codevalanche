@@ -470,7 +470,7 @@ impl EngineRuntime {
                 .as_array()
                 .and_then(|a| a.iter().find(|s| s["modelId"] == id || s["tag"] == id))
             {
-                return browse_entry(&browse::artifact_spec(spec, ctx.now_ms)?);
+                return browse_entry(&browse::resolve_spec(Some(ctx), spec, ctx.now_ms)?);
             }
         }
         Err(LocalError::new(
@@ -534,9 +534,9 @@ impl EngineRuntime {
             },
         );
         drop(jobs);
-        let source = Arc::new(download::GovernedDownloadSource::for_model_job(Arc::clone(
-            &ctx.transport,
-        )));
+        let inspected = extras.is_some().then_some(entry.download_url.as_str());
+        let source = download::GovernedDownloadSource::for_model_job(Arc::clone(&ctx.transport));
+        let source = Arc::new(source.inspecting(inspected, ctx));
         let delays = self.retry_delays.clone();
         let started = ctx.now_ms;
         #[cfg(test)]
@@ -573,7 +573,7 @@ impl EngineRuntime {
                                 || s["id"] == reference
                         })
                     }) {
-                        let spec = browse::artifact_spec(stored, ctx.now_ms)?;
+                        let spec = browse::resolve_spec(Some(ctx), stored, ctx.now_ms)?;
                         return Ok((browse_entry(&spec)?, Some(browse_extras(&spec))));
                     }
                 }
@@ -987,7 +987,7 @@ impl LocalRuntime for EngineRuntime {
                 )))
             }
             "install_browse_model" => {
-                let spec = browse::artifact_spec(&body["artifact"], ctx.now_ms)?;
+                let spec = browse::resolve_spec(Some(ctx), &body["artifact"], ctx.now_ms)?;
                 let entry = browse_entry(&spec)?;
                 let extras = browse_extras(&spec);
                 update_browse_register(ctx, &entry.model_id, Some(spec))?;

@@ -61,6 +61,8 @@ type Props = {
   onOpenProject: (workspaceId: string) => void
   /** n10 A3 UI 0002: the project's coordinator conversation, for the owner's wake cards. */
   coordinatorConversationId?: string | null
+  /** The list of all agents at the top: only what is answered here, no agents at work and no history. */
+  answersOnly?: boolean
 }
 
 const fromSend = (outcome: Awaited<ReturnType<typeof sendCodevalancheAgentApprovalAnswer>>): DecisionSendResult =>
@@ -395,6 +397,10 @@ export function CodevalancheStudioSidebarDecisions(input: Props) {
   const traces = buildCodevalancheStudioDecisionTrace(input.view.ownerDecisions, { nowMs: Date.now(),
     answeredHere: decision => sends.some(send => send.key.startsWith(keyOf(codevalancheStudioDecisionCardKeyPrefix(decision)))) })
   const outcomes = [...sends.map(send => <FoldedLine key={send.key} send={send} />), ...traces.map(line => <TraceLine key={`trace:${line.decisionId}`} line={line} />)]
+  const cards = <CompactDecisionCards>
+    {ownerApprovalCards}
+    {waiting.map(renderCard)}
+  </CompactDecisionCards>
   return <div ref={listRef} className="cv-sb-decisions" data-testid="sidebar-decisions"
     onPointerEnter={() => setHolding(current => ({ ...current, pointer: true }))}
     onPointerLeave={() => setHolding(current => ({ ...current, pointer: false }))}
@@ -415,7 +421,10 @@ export function CodevalancheStudioSidebarDecisions(input: Props) {
         lastFocusIndex.current = null; setHolding(current => ({ ...current, focus: false }))
       }
     }}>
-    <CodevalancheStudioCoordinatorWorkerDock workspaceId={input.workspaceId} dock={dock} hrefOf={conversationId => input.hrefOf(conversationId, null)}
+    {input.answersOnly ? <div data-testid="decisions-waiting" className="cv-sb-cards cv-sb-cards--compact">
+      {sends.map(send => <FoldedLine key={send.key} send={send} />)}
+      {cards}
+    </div> : <CodevalancheStudioCoordinatorWorkerDock workspaceId={input.workspaceId} dock={dock} hrefOf={conversationId => input.hrefOf(conversationId, null)}
       onOpen={(event, conversationId) => input.onOpenConversation(event, conversationId, null)}
       empty={<>{outcomes.length ? <div className="cv-sb-cards cv-sb-cards--compact">{outcomes}</div> : null}
         {!hasWaiting ? <div className="cv-sb-decisions-empty" data-testid="decisions-empty">
@@ -423,11 +432,8 @@ export function CodevalancheStudioSidebarDecisions(input: Props) {
         </div> : null}</>}
       decisions={<div data-testid="decisions-waiting" className="cv-sb-cards cv-sb-cards--compact">
         {outcomes}
-        <CompactDecisionCards>
-          {ownerApprovalCards}
-          {waiting.map(renderCard)}
-        </CompactDecisionCards>
-      </div>} />
+        {cards}
+      </div>} />}
     {elsewhere.length ? <section data-testid="decisions-elsewhere" aria-label={t("studio.decisions.elsewhere")} className="cv-sb-decisions-elsewhere">
       {elsewhere.map(project => <Button key={project.workspaceId} variant="native" size="unstyled" type="button" className={cn("cv-sb-decision-row", PLATFORM_FOCUS_RING_INSET_CLASS)}
         data-testid="decisions-elsewhere-row" onClick={() => input.onOpenProject(project.workspaceId)}>

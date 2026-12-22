@@ -11,6 +11,17 @@ pub fn language(path: &str) -> Option<&'static str> {
     }
 }
 
+/// A test file the app can name on a command line without quoting surprises.
+pub fn is_test_file(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let js = (name.contains(".test.") || name.contains(".spec."))
+        && matches!(name.rsplit('.').next(), Some("js" | "mjs" | "cjs" | "jsx" | "ts" | "mts" | "cts" | "tsx"));
+    let py = name.strip_suffix(".py").is_some_and(|name| name.starts_with("test_") || name.ends_with("_test"));
+    (js || py)
+        && !path.starts_with('-')
+        && path.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-'))
+}
+
 /// Call with both complete sides. Incomplete input can misclassify moves.
 pub fn analyze<'a>(files: impl IntoIterator<Item = (bool, &'a str, &'a str)>) -> Option<Value> {
     analyze_with_locations(files, |_| {})

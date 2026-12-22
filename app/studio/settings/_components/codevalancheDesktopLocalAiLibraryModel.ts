@@ -196,8 +196,8 @@ export function resolveCodevalancheLocalAiCatalogRow(input: {
         return { state: { key: "settings.localModels.library.busy" }, tone: "running", primary: null, primaryPending: false, menu }
       }
       return {
-        state: { key: "settings.localModels.library.running" },
-        tone: "running",
+        state: { key: status === "error" ? "settings.localModels.library.needsRecovery" : "settings.localModels.library.running" },
+        tone: status === "error" ? "attention" : "running",
         primary: status === "error"
           ? { action: "stop_model", label: "settings.localModels.library.stop", emphasis: "secondary" }
           : { action: "stop_model", label: "settings.localModels.runtime.unload", emphasis: "secondary" },

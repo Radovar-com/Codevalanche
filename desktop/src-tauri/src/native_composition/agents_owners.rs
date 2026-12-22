@@ -344,10 +344,16 @@ pub fn model_sees_images(driver_id: &str, model_id: &str) -> bool {
         _ => false,
     }
 }
+// Only the installed local model's projected receipt can vouch for a
+// vision adapter. A suggestive model name or a remote flag is insufficient.
+fn accepts_image_attachment(driver: &str, model: &str, sees_images: bool) -> bool {
+    if driver == "creator-local" { sees_images } else { model_sees_images(driver, model) }
+}
+
 pub struct ModelImageSupport;
 impl ImageSupportOwner for ModelImageSupport {
     fn supports_images(&self, _: &AgentContext, facts: &ModelFacts) -> AgentResult<ImageSupport> {
-        Ok(if model_sees_images(&facts.choice.driver_id, &facts.choice.model_id) {
+        Ok(if accepts_image_attachment(&facts.choice.driver_id, &facts.choice.model_id, facts.model["seesImages"] == true) {
             ImageSupport::Supported
         } else {
             ImageSupport::Unsupported

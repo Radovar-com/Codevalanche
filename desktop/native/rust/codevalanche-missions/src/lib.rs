@@ -36,6 +36,7 @@ pub mod late_observations;
 pub mod peer_lines;
 pub mod questions;
 pub mod check_runner;
+pub mod recheck;
 mod project_commands;
 pub mod corrections;
 pub mod decisions;

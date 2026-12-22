@@ -344,7 +344,7 @@
         });
         let message = request["messages"][0]["content"].as_str().unwrap().as_ptr();
         let tools = request["tools"].as_array().unwrap().as_ptr();
-        let forwarded = take_chat_request(&mut request).unwrap();
+        let forwarded = take_chat_request(&mut request, false).unwrap();
         assert_eq!(forwarded["messages"][0]["content"].as_str().unwrap().as_ptr(), message);
         assert_eq!(forwarded["tools"].as_array().unwrap().as_ptr(), tools);
         assert_eq!(forwarded["model"], "m");
@@ -1493,3 +1493,27 @@ fn n10_r11_vc_runtime_folder_is_appended_last_to_the_engine_path() {
     assert_eq!(bare, vec![("PATH".to_string(), folder)]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+    #[test]
+    fn inline_vision_only_for_managed_user_images_with_adapter() {
+        let image = json!({"type":"image_url","image_url":{"url":"data:image/png;base64,iVBORw0KGgo="}});
+        let text = json!({"type":"text","text":"read"});
+        let chat = |role: &str, content: Value| json!({"model":"m","stream":true,"messages":[{"role":role,"content":content}]});
+        let good = chat("user", json!([text, image]));
+        assert_eq!(take_chat_request(&mut good.clone(), true).unwrap(), good);
+        assert!(take_chat_request(&mut chat("user", json!([image])), true).is_ok());
+        assert!(validate_chat_request(&good).is_err());
+        for role in ["assistant","system","tool","developer"] {
+            assert!(take_chat_request(&mut chat(role, json!([image])), true).is_err());
+        }
+        for content in [json!([]), json!([text]), json!([image, {"type":"input_file"}]),
+            json!([image,{"type":"text","text":1}]),json!([{"type":"image_url","image_url":{"url":null}}])] {
+            assert!(take_chat_request(&mut chat("user",content), true).is_err());
+        }
+        for invalid in ["https://example.invalid/a.png","file:///tmp/x","data:image/png;base64,",
+            "data:image/svg+xml;base64,YQ==","data:image/png;base64,b?d=","data:image/png;base64,YQ==file"] {
+            let mut item = image.clone();
+            item["image_url"]["url"] = json!(invalid);
+            assert!(take_chat_request(&mut chat("user",json!([item])),true).is_err());
+        }
+    }

@@ -345,3 +345,11 @@ fn image_modality_follows_the_incumbents_driver_table() {
         assert_eq!(model_sees_images(driver, model), expected, "{driver} {model}");
     }
 }
+
+#[test]
+fn local_vision_requires_the_installed_adapter() {
+    assert!(accepts_image_attachment("creator-local", "muse-glimmer", true));
+    assert!(!accepts_image_attachment("creator-local", "qwen-vl", false));
+    assert!(!accepts_image_attachment("openai-compatible-local", "unknown", true));
+    assert!(accepts_image_attachment("anthropic-cli", "claude", false));
+}

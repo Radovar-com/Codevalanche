@@ -4,6 +4,11 @@
 //!
 //! This library still reads and writes no store: it only builds the patches.
 //! The run owner decides whose account they describe and files them.
+
+/// Format name of the run-telemetry artifact that carries these usage rows.
+/// Readers compare against this one value.
+pub const RUN_TELEMETRY_FORMAT: &str = "codevalanche.claude_cli.run_telemetry.v1";
+
 use serde_json::{json, Map, Value};
 
 fn finite(value: &Value) -> Option<f64> {

@@ -179,7 +179,7 @@ function SidebarSearchResults(input: Props) {
         {projectWorkspaces.length > 1 && !searchInProject ? (
           <span
             data-testid="sidebar-search-project-count"
-            className="rounded-md bg-[var(--codevalanche-neutral-200)] px-2 py-0 text-platform-caption font-medium text-[var(--codevalanche-neutral-600)]"
+            className="rounded-cv-control bg-[var(--codevalanche-neutral-200)] px-2 py-0 text-platform-caption font-medium text-[var(--codevalanche-neutral-600)]"
           >
             {studioT("studio.sidebar.projectCount", { count: projectWorkspaces.length })}
           </span>
@@ -245,7 +245,7 @@ function SidebarSearchResults(input: Props) {
                     window.history.pushState(null, "", href)
                   }}
                   className={cn(
-                    "flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-start",
+                    "flex min-w-0 items-center gap-3 rounded-cv-control px-3 py-2 text-start",
                     PLATFORM_TRANSITION_COLORS_CLASS,
                     PLATFORM_FOCUS_RING_INSET_CLASS,
                     result.conversation.id === selectedConversationId && !isFromOtherProject
@@ -265,7 +265,7 @@ function SidebarSearchResults(input: Props) {
                         {displayCodevalancheStudioConversationTitle(result.conversation.title)}
                       </span>
                       {isFromOtherProject && !searchQuery.trim() ? (
-                        <span className="shrink-0 truncate rounded-md bg-[var(--codevalanche-neutral-100)] px-2 py-0 text-platform-caption font-medium text-[var(--cv-fg-muted)]">
+                        <span className="shrink-0 truncate rounded-cv-control bg-[var(--codevalanche-neutral-100)] px-2 py-0 text-platform-caption font-medium text-[var(--cv-fg-muted)]">
                           {describeCodevalancheStudioWorkspaceName(result.workspace)}
                         </span>
                       ) : null}

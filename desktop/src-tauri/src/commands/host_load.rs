@@ -124,6 +124,7 @@ mod tests {
 
     #[test]
     fn the_studio_watches_then_unwatches_and_sampling_stops() {
+        let _shared = crate::host_load::shared_sampler_test_guard();
         let service = crate::host_load::service();
         let watched = answer("watch", &Value::Null);
         assert_eq!(watched["ok"], true);

@@ -94,10 +94,13 @@ for (const code of ["EPERM", "EBUSY", "EACCES"]) {
 const WINDOWS = process.platform === "win32"
 const HOLD_MS = 70 // sub fereastra celor 4 incercari ale ledgerului de ture (0, +20, +60, +120 ms)
 
+// The hold is timed by .NET directly. Start-Sleep is a cmdlet: loading its
+// module AFTER the file is open stretched a "70 ms" hold to many seconds on a
+// runner whose PowerShell assemblies are not precompiled.
 function holdOpenWithoutShareDelete(target: string, holdMs: number): Promise<() => Promise<void>> {
   return new Promise((resolve, reject) => {
     const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-      `$f=[IO.File]::Open('${target.replace(/'/g, "''")}','Open','Read','ReadWrite'); [Console]::Out.WriteLine('READY'); [Console]::Out.Flush(); Start-Sleep -Milliseconds ${holdMs}; $f.Close()`], { windowsHide: true })
+      `$f=[IO.File]::Open('${target.replace(/'/g, "''")}','Open','Read','ReadWrite'); [Console]::Out.WriteLine('READY'); [Console]::Out.Flush(); [Threading.Thread]::Sleep(${holdMs}); $f.Close()`], { windowsHide: true })
     // Observe exit immediately. With successful retries, the holder can exit
     // before cleanup is called; registering the listener there would hang.
     const exited = new Promise<void>((done, fail) => {

@@ -2,7 +2,7 @@
   "schema": 1,
   "locks": {
     "desktop/native/rust/Cargo.lock": "3d03d0403f797f47047a1a70a9ce798e08fae5c99038fadbfc14533e4216189f",
-    "desktop/src-tauri/Cargo.lock": "48922ca046a19bc6484e6ab51428894028c0fda8cb72231164ef9b5470520aa7"
+    "desktop/src-tauri/Cargo.lock": "a943074d1a97b70aeab782510c589c35d436dc901903214b09f5bed02002d29e"
   },
   "packages": [
     {

@@ -1752,9 +1752,6 @@
    "Invalid file write request"
   ],
   "desktop/native/rust/codevalanche-projects/src/folders.rs": [
-   "Folders on this Mac",
-   "Folders on this PC",
-   "Folders on this System",
    "That folder could not be opened.",
    "That folder could not be read.",
    "That folder resolves outside the places Codevalanche may browse.",

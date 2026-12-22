@@ -90,8 +90,9 @@ export type AiConnectionCliLine = {
  * Your AIs round 2 (owner, 9 Nov 2026, #7): the AI's program, its version, whether
  * it is current and whether it updates on its own, on one quiet line under the
  * connection's name. Read from the same rows as "AI apps on this PC". Codex is
- * updated by Codevalanche while "Update CLIs automatically" is on; Claude Code
- * updates itself with its own updater; nothing else is said to update itself.
+ * updated by Codevalanche while "Update CLIs automatically" is on, and so is a
+ * Claude Code installed with its official installer; nothing else is said to
+ * update itself.
  */
 export function describeAiConnectionCliLine(cli: Cli | null | undefined, input: { readonly automaticCliUpdates: boolean }): AiConnectionCliLine | null {
   if (!cli || cli.state === "missing" || !cli.detectedVersion) return null
@@ -99,5 +100,7 @@ export function describeAiConnectionCliLine(cli: Cli | null | undefined, input: 
     || (cli.cliId === "claude" && isCodevalancheCliVersionBelow(cli.detectedVersion, CLAUDE_CODE_RECOMMENDED_MINIMUM))
   return { name: cli.label, version: cli.detectedVersion,
     freshness: behind ? "update_available" : cli.update?.kind === "up_to_date" ? "up_to_date" : null,
-    automatic: cli.cliId === "codex" ? input.automaticCliUpdates && !isAiConnectionCodexBundledOnly(cli) : cli.cliId === "claude" }
+    automatic: input.automaticCliUpdates && (cli.cliId === "codex" ? !isAiConnectionCodexBundledOnly(cli)
+      : cli.cliId === "claude" && cli.updateRoute.kind === "claude_native_self_update"
+        && !(cli.update?.kind === "unknown" && cli.update.reason === "no_release_channel")) }
 }

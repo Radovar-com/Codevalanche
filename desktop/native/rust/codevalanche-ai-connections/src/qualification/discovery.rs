@@ -510,6 +510,11 @@ fn qualify_row_once(
         // Off Windows no pack can be installed (see `update_route_on`).
         row["installableNewer"] = json!(newer && cfg!(windows));
     }
+    #[cfg(feature = "connections")]
+    if id == "claude" && executable.is_some() {
+        // What the automatic update and the native update authority act on.
+        row["update"] = super::claude_channel::availability(ctx, os.detected_version.as_deref());
+    }
     if let Some(profiles) = os.permission_profiles {
         row["permissionProfiles"] = json!(profiles)
     }

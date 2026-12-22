@@ -12,6 +12,7 @@ mod browse;
 pub mod browse_installs;
 mod desktop_settings;
 pub(crate) mod engine_architectures;
+mod gguf_prefix;
 mod browse_parts;
 pub mod download;
 pub mod engine;

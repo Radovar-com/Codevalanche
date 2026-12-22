@@ -177,7 +177,8 @@
     "test:account-ecosystem": {
       "profile": "ts-mock-node-test-serial",
       "args": [
-        "tests/settings/codevalanche-feedback-submit.test.mts"
+        "tests/settings/codevalanche-feedback-submit.test.mts",
+        "tests/chat/new-models-reach-the-chat.test.mts"
       ]
     },
     "lint": {
@@ -507,6 +508,9 @@
         "tests/codevalanche-desktop-update-install-owner.test.mts",
         "tests/codevalanche-desktop-update-install-callers.test.mts",
         "tests/updates/codevalanche-update-later-durable-clear.test.mts",
+        "tests/updates/public-docs-current-version.test.mts",
+        "tests/updates/public-release-check.test.mts",
+        "tests/updates/codevalanche-desktop-public-release-publish-order.test.mts",
         "tests/codevalanche-desktop-update-unsigned-result.test.mts",
         "tests/codevalanche-desktop-update-install-on-quit.test.mts"
       ]

@@ -348,7 +348,15 @@ pub(super) fn handle_chat(mut request: tiny_http::Request, config: &Arc<HostConf
     drop(raw);
     // Fail-closed: validation happens BEFORE admission and BEFORE transport —
     // a malformed request must never occupy a slot or a queue place.
-    let mut forward_body = match take_chat_request(&mut parsed) {
+    let has_parts = parsed["messages"].as_array().is_some_and(|messages| {
+        messages.iter().any(|message| message["content"].is_array())
+    });
+    let vision = has_parts && matches!(&config.backing, Backing::Managed(_))
+        && config.spawn_plan.lock().is_ok_and(|plan| {
+            matches!(plan.as_ref().map(|p| &p.launch),
+                Some(BackingLaunch::LlamaServer(launch)) if launch.mmproj_path.is_some())
+        });
+    let mut forward_body = match take_chat_request(&mut parsed, vision) {
         Ok(body) => body,
         Err(code) => {
             respond_json(request, 400, &refusal_envelope(code));

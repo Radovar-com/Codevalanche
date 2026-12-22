@@ -666,7 +666,7 @@ fn fn2_accounts_models_managed_registry_uses_in_process_engine_owner() {
     let (ctx, transport) = context(root.path());
     settings(
         root.path(),
-        json!([{"providerId":"creator-local","enabled":true},{"providerId":"ollama","enabled":false}]),
+        json!([{"providerId":"creator-local","enabled":true},{"providerId":"ollama","enabled":false},{"providerId":"lmstudio","enabled":false},{"providerId":"openai-compatible-local","enabled":false}]),
     );
     let source = root.path().join("native.gguf");
     let mut bytes = b"GGUF".to_vec();
@@ -718,7 +718,7 @@ fn catalog_download(root: &std::path::Path) -> std::path::PathBuf {
 fn fn2_accounts_models_offers_a_catalog_download_the_registry_never_recorded() {
     let root = tempfile::tempdir().unwrap();
     let (ctx, transport) = context(root.path());
-    fs::write(root.path().join("settings.json"),serde_json::to_vec(&json!({"schemaVersion":"1.0.0","defaultProviderId":null,"defaultModelId":"creator-local:gemma4:26b-a4b","providers":[{"providerId":"creator-local","enabled":true},{"providerId":"ollama","enabled":false}]})).unwrap()).unwrap();
+    fs::write(root.path().join("settings.json"),serde_json::to_vec(&json!({"schemaVersion":"1.0.0","defaultProviderId":null,"defaultModelId":"creator-local:gemma4:26b-a4b","providers":[{"providerId":"creator-local","enabled":true},{"providerId":"ollama","enabled":false},{"providerId":"lmstudio","enabled":false},{"providerId":"openai-compatible-local","enabled":false}]})).unwrap()).unwrap();
     let empty = super::evidence::generation(&ctx);
     let directory = catalog_download(root.path());
     // The store holds a receipt and no registry record: the case the list missed.
@@ -1070,7 +1070,7 @@ fn fn2_accounts_models_signed_catalog_refresh_is_native_bounded_and_six_hour_sin
     let (mut ctx, _) = context(root.path());
     settings(
         root.path(),
-        json!([{"providerId":"moonshot","enabled":true,"secretRef":{"secretName":"moonshot"}},{"providerId":"ollama","enabled":false}]),
+        json!([{"providerId":"moonshot","enabled":true,"secretRef":{"secretName":"moonshot"}},{"providerId":"ollama","enabled":false},{"providerId":"lmstudio","enabled":false},{"providerId":"openai-compatible-local","enabled":false}]),
     );
     ctx.env
         .insert("MOONSHOT_API_KEY".into(), "fixture-moonshot".into());
@@ -1603,7 +1603,7 @@ fn fn2_accounts_models_local_resource_retains_known_catalog_until_authority_chan
     let (mut ctx, _) = context(root.path());
     settings(
         root.path(),
-        json!([{"providerId":"lmstudio","enabled":true},{"providerId":"ollama","enabled":false}]),
+        json!([{"providerId":"lmstudio","enabled":true},{"providerId":"ollama","enabled":false},{"providerId":"openai-compatible-local","enabled":false}]),
     );
     let transport = Arc::new(Switchable {
         fail: std::sync::atomic::AtomicBool::new(false),

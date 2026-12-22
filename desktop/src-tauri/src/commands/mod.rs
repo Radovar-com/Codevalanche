@@ -56,6 +56,7 @@ pub mod mobile_bridge;
 pub mod platform;
 pub mod power;
 pub mod pty;
+pub mod remote_pcs;
 pub mod security_state;
 /// The sidecar recovery the Help row runs. A SHELL operation, not a DesktopHost
 /// contract method — see the module header.
@@ -106,6 +107,7 @@ pub fn adapted_command_paths() -> Vec<&'static str> {
         .chain(platform::PATHS.iter().copied())
         .chain(power::PATHS.iter().copied())
         .chain(pty::PATHS.iter().copied())
+        .chain(remote_pcs::PATHS.iter().copied())
         .chain(security_state::PATHS.iter().copied())
         .chain(update::PATHS.iter().copied())
         .chain(user_browser::PATHS.iter().copied())

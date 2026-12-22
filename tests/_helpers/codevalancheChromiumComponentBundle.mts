@@ -14,6 +14,7 @@
  */
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
+import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { createRequire } from "node:module"
 import path from "node:path"
@@ -78,8 +79,20 @@ export const CODEVALANCHE_ICON_STUB = `
  * branch, `HEAD`, an index path) can move and is read every time.
  */
 const committedSources = new Map<string, string>()
+/**
+ * A pinned baseline from history the public repository does not carry (its history starts at the first
+ * source release) is kept, byte for byte, under tests/fixtures/historical-sources/<revision>/<file>.txt.
+ */
+function readArchivedSource(revision: string, file: string): string | undefined {
+  try {
+    return readFileSync(path.join(CODEVALANCHE_TEST_REPO_ROOT, "tests", "fixtures", "historical-sources", revision, `${file}.txt`), "utf8")
+  } catch {
+    return undefined
+  }
+}
+
 export function readCommittedSource(revision: string, file: string): string {
-  const read = () => execFileSync("git", ["show", `${revision}:${file}`], { cwd: CODEVALANCHE_TEST_REPO_ROOT, encoding: "utf8" })
+  const read = () => readArchivedSource(revision, file) ?? execFileSync("git", ["show", `${revision}:${file}`], { cwd: CODEVALANCHE_TEST_REPO_ROOT, encoding: "utf8" })
   if (!/^[0-9a-f]{7,40}$/u.test(revision)) return read()
   const key = `${revision}:${file}`
   let source = committedSources.get(key)

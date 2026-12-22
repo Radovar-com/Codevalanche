@@ -36,6 +36,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use crate::feature_flags::BridgeMode;
 use super::host_process::{HostProcess, HostProcessError, HostProcessKillHandle};
 
 #[path = "mobile_bridge/access_preferences.rs"]
@@ -146,6 +147,7 @@ fn configured_port() -> u16 {
 /// What the shell needs to bring the bridge up. Every field is something only
 /// the shell knows; nothing here is re-derived inside the host.
 pub struct MobileBridgeConfig {
+    pub(crate) mode: BridgeMode,
     /// `%APPDATA%\Codevalanche Desktop`. The device registry, the audit chain,
     /// the access decision and the TLS state all hang off it.
     pub user_data_path: PathBuf,
@@ -235,6 +237,7 @@ const REGISTRY_MUTATIONS: &[&str] = &[
     "mobileBridge.revokeDevice",
     "mobileBridge.revokeAllDevices",
     "mobileBridge.renameDevice",
+    "mobileBridge.approveDevice",
     "mobileBridge.readAudit",
 ];
 
@@ -423,7 +426,7 @@ impl MobileBridgeAuthorityImpl {
         // THE PHONE COMPANION PREVIEW FLAG. Off, a standing decision is held
         // DORMANT: no certificate, no Node child, no listener at launch, and
         // nothing on disk changes, so turning the flag on brings it back.
-        let feature_enabled = crate::feature_flags::is_phone_companion_enabled(&config.user_data_path);
+        let feature_enabled = config.mode.enabled(&config.user_data_path);
         let suspended_by_feature_gate = access_enabled && !feature_enabled;
         let access_enabled = access_enabled && feature_enabled;
         let core = Arc::new(BridgeCore {
@@ -653,7 +656,14 @@ impl MobileBridgeAuthorityImpl {
         // The phone companion preview flag comes first: off, every command
         // (the lifecycle ones included) is a typed refusal, and nothing here
         // may create a certificate, a helper or a listener.
-        if !self.apply_phone_companion_gate() {
+        if !self.apply_bridge_feature_gate() {
+            return json!({ "ok": false, "error": crate::feature_flags::FEATURE_DISABLED_ERROR });
+        }
+        // A scoped status request cannot choose the listener or change its
+        // mode. Do not pass renderer scope through to the bridge runtime.
+        if path == "mobileBridge.getState" && !request.is_null()
+            && !crate::feature_flags::is_remote_pcs_enabled(&self.core.config.user_data_path)
+        {
             return json!({ "ok": false, "error": crate::feature_flags::FEATURE_DISABLED_ERROR });
         }
         // The two lifecycle commands are the authority's own and never reach

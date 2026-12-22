@@ -4,6 +4,8 @@ import { TEST_EVIDENCE_MESSAGES } from "./codevalancheTestEvidenceMessages.ts"
 export const WORK_PROOF_MESSAGES = {
   "en": {
     ...TEST_EVIDENCE_MESSAGES["en"],
+    "studio.turnRecheck.fixed": "I repeated the test “{name}”: it failed on the old code and passes on the new code.",
+    "studio.turnRecheck.both": "The test “{name}” also passes on the old code, so it does not prove a fix.",
     "studio.observation.followUp": "Later checks",
     "studio.observation.unavailable": "No later check could be linked to this version.",
     "studio.observation.scope": "Last test command from the next change to this file. Check the observation separately.",
@@ -16,6 +18,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "ro": {
     ...TEST_EVIDENCE_MESSAGES["ro"],
+    "studio.turnRecheck.fixed": "Am repetat proba „{name}”: pica pe codul vechi și trece pe cel nou.",
+    "studio.turnRecheck.both": "Proba „{name}” trece și pe codul vechi, deci nu dovedește că s-a reparat ceva.",
     "studio.observation.followUp": "Verificări ulterioare",
     "studio.observation.unavailable": "Nu am putut lega o verificare ulterioară de această versiune.",
     "studio.observation.scope": "Ultima comandă de test din următoarea modificare a fișierului. Verifică separat dacă observația a fost rezolvată.",
@@ -28,6 +32,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "fr": {
     ...TEST_EVIDENCE_MESSAGES["fr"],
+    "studio.turnRecheck.fixed": "J’ai relancé le test « {name} » : il échouait sur l’ancien code et réussit sur le nouveau.",
+    "studio.turnRecheck.both": "Le test « {name} » réussit aussi sur l’ancien code : il ne prouve donc pas la correction.",
     "studio.observation.followUp": "Vérifications ultérieures",
     "studio.observation.unavailable": "Aucune vérification ultérieure n’a pu être associée à cette version.",
     "studio.observation.scope": "Dernière commande de test de la modification suivante du fichier. Vérifiez séparément si la remarque a été traitée.",
@@ -40,6 +46,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "de": {
     ...TEST_EVIDENCE_MESSAGES["de"],
+    "studio.turnRecheck.fixed": "Ich habe den Test „{name}“ wiederholt: Mit dem alten Code schlug er fehl, mit dem neuen besteht er.",
+    "studio.turnRecheck.both": "Der Test „{name}“ besteht auch mit dem alten Code und belegt daher keine Korrektur.",
     "studio.observation.followUp": "Spätere Prüfungen",
     "studio.observation.unavailable": "Dieser Version konnte keine spätere Prüfung zugeordnet werden.",
     "studio.observation.scope": "Letzter Testbefehl der nächsten Dateiänderung. Bitte separat prüfen, ob der Hinweis berücksichtigt wurde.",
@@ -52,6 +60,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "es": {
     ...TEST_EVIDENCE_MESSAGES["es"],
+    "studio.turnRecheck.fixed": "Repetí la prueba «{name}»: fallaba con el código anterior y pasa con el nuevo.",
+    "studio.turnRecheck.both": "La prueba «{name}» también pasa con el código anterior, así que no demuestra la corrección.",
     "studio.observation.followUp": "Comprobaciones posteriores",
     "studio.observation.unavailable": "No se pudo vincular ninguna comprobación posterior a esta versión.",
     "studio.observation.scope": "Último comando de prueba del siguiente cambio en el archivo. Comprueba por separado si se atendió la observación.",
@@ -64,6 +74,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "pt-BR": {
     ...TEST_EVIDENCE_MESSAGES["pt-BR"],
+    "studio.turnRecheck.fixed": "Repeti o teste “{name}”: ele falhava no código antigo e passa no novo.",
+    "studio.turnRecheck.both": "O teste “{name}” também passa no código antigo, então não comprova a correção.",
     "studio.observation.followUp": "Verificações posteriores",
     "studio.observation.unavailable": "Não foi possível vincular uma verificação posterior a esta versão.",
     "studio.observation.scope": "Último comando de teste da alteração seguinte do arquivo. Verifique à parte se a observação foi atendida.",
@@ -76,6 +88,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "it": {
     ...TEST_EVIDENCE_MESSAGES["it"],
+    "studio.turnRecheck.fixed": "Ho ripetuto il test “{name}”: falliva sul vecchio codice e passa su quello nuovo.",
+    "studio.turnRecheck.both": "Il test “{name}” passa anche sul vecchio codice, quindi non dimostra la correzione.",
     "studio.observation.followUp": "Verifiche successive",
     "studio.observation.unavailable": "Non è stato possibile collegare una verifica successiva a questa versione.",
     "studio.observation.scope": "Ultimo comando di test della modifica successiva del file. Verifica separatamente se l’osservazione è stata affrontata.",
@@ -88,6 +102,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "ar": {
     ...TEST_EVIDENCE_MESSAGES["ar"],
+    "studio.turnRecheck.fixed": "أعدتُ الاختبار «{name}»: فشل على الكود القديم ونجح على الكود الجديد.",
+    "studio.turnRecheck.both": "ينجح الاختبار «{name}» على الكود القديم أيضًا، لذلك لا يثبت الإصلاح.",
     "studio.observation.followUp": "الفحوصات اللاحقة",
     "studio.observation.unavailable": "تعذّر ربط أي فحص لاحق بهذا الإصدار.",
     "studio.observation.scope": "آخر أمر اختبار في التعديل التالي للملف. تحقّق بشكل منفصل من معالجة الملاحظة.",
@@ -100,6 +116,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "hi": {
     ...TEST_EVIDENCE_MESSAGES["hi"],
+    "studio.turnRecheck.fixed": "मैंने परीक्षण “{name}” दोहराया: यह पुराने कोड पर विफल हुआ और नए कोड पर सफल रहा।",
+    "studio.turnRecheck.both": "परीक्षण “{name}” पुराने कोड पर भी सफल होता है, इसलिए यह सुधार को साबित नहीं करता।",
     "studio.observation.followUp": "बाद की जाँचें",
     "studio.observation.unavailable": "इस संस्करण से बाद की कोई जाँच नहीं जोड़ी जा सकी।",
     "studio.observation.scope": "फ़ाइल के अगले बदलाव का अंतिम परीक्षण आदेश। अलग से जाँचें कि टिप्पणी पर कार्रवाई हुई या नहीं।",
@@ -112,6 +130,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "ja": {
     ...TEST_EVIDENCE_MESSAGES["ja"],
+    "studio.turnRecheck.fixed": "テスト「{name}」を再実行しました。以前のコードでは失敗し、新しいコードでは合格します。",
+    "studio.turnRecheck.both": "テスト「{name}」は以前のコードでも合格するため、修正の証明にはなりません。",
     "studio.observation.followUp": "その後の確認",
     "studio.observation.unavailable": "このバージョンに関連付けられる後続の確認はありません。",
     "studio.observation.scope": "このファイルの次の変更で最後に実行されたテストコマンドです。指摘への対応は別途確認してください。",
@@ -124,6 +144,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "ko": {
     ...TEST_EVIDENCE_MESSAGES["ko"],
+    "studio.turnRecheck.fixed": "테스트 “{name}”을(를) 다시 실행했습니다. 이전 코드에서는 실패했고 새 코드에서는 통과합니다.",
+    "studio.turnRecheck.both": "테스트 “{name}”은(는) 이전 코드에서도 통과하므로 수정되었다는 증거가 되지 않습니다.",
     "studio.observation.followUp": "이후 검사",
     "studio.observation.unavailable": "이 버전에 연결할 수 있는 이후 검사가 없습니다.",
     "studio.observation.scope": "이 파일의 다음 변경에서 마지막으로 실행한 테스트 명령입니다. 검토 의견이 반영되었는지 별도로 확인하세요.",
@@ -136,6 +158,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "zh-Hans": {
     ...TEST_EVIDENCE_MESSAGES["zh-Hans"],
+    "studio.turnRecheck.fixed": "我重新运行了测试“{name}”：它在旧代码上失败，在新代码上通过。",
+    "studio.turnRecheck.both": "测试“{name}”在旧代码上也能通过，因此不能证明问题已修复。",
     "studio.observation.followUp": "后续检查",
     "studio.observation.unavailable": "无法将后续检查关联到此版本。",
     "studio.observation.scope": "这是此文件下一次更改中的最后一条测试命令。请单独确认审阅意见是否已处理。",
@@ -148,6 +172,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "zh-Hant": {
     ...TEST_EVIDENCE_MESSAGES["zh-Hant"],
+    "studio.turnRecheck.fixed": "我重新執行了測試「{name}」：它在舊程式碼上失敗，在新程式碼上通過。",
+    "studio.turnRecheck.both": "測試「{name}」在舊程式碼上也能通過，因此無法證明問題已修正。",
     "studio.observation.followUp": "後續檢查",
     "studio.observation.unavailable": "無法將後續檢查連結至此版本。",
     "studio.observation.scope": "這是此檔案下一次變更中的最後一個測試命令。請另行確認審閱意見是否已處理。",
@@ -160,6 +186,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "ru": {
     ...TEST_EVIDENCE_MESSAGES["ru"],
+    "studio.turnRecheck.fixed": "Тест «{name}» запущен повторно: на старом коде он не проходил, на новом проходит.",
+    "studio.turnRecheck.both": "Тест «{name}» проходит и на старом коде, поэтому не доказывает исправление.",
     "studio.observation.followUp": "Последующие проверки",
     "studio.observation.unavailable": "Не удалось связать последующую проверку с этой версией.",
     "studio.observation.scope": "Последняя тестовая команда при следующем изменении файла. Отдельно проверьте, устранено ли замечание.",
@@ -172,6 +200,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "tr": {
     ...TEST_EVIDENCE_MESSAGES["tr"],
+    "studio.turnRecheck.fixed": "“{name}” testini yineledim: eski kodda başarısız oldu, yeni kodda geçiyor.",
+    "studio.turnRecheck.both": "“{name}” testi eski kodda da geçiyor, bu yüzden düzeltmeyi kanıtlamıyor.",
     "studio.observation.followUp": "Sonraki kontroller",
     "studio.observation.unavailable": "Bu sürümle ilişkilendirilebilecek sonraki bir kontrol bulunamadı.",
     "studio.observation.scope": "Dosyanın sonraki değişikliğine ait son test komutu. İnceleme notunun ele alınıp alınmadığını ayrıca kontrol edin.",
@@ -184,6 +214,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "id": {
     ...TEST_EVIDENCE_MESSAGES["id"],
+    "studio.turnRecheck.fixed": "Saya mengulang pengujian “{name}”: gagal pada kode lama dan lulus pada kode baru.",
+    "studio.turnRecheck.both": "Pengujian “{name}” juga lulus pada kode lama, jadi tidak membuktikan perbaikan.",
     "studio.observation.followUp": "Pemeriksaan berikutnya",
     "studio.observation.unavailable": "Tidak ada pemeriksaan berikutnya yang dapat dikaitkan dengan versi ini.",
     "studio.observation.scope": "Perintah pengujian terakhir dari perubahan berikutnya pada file ini. Periksa secara terpisah apakah catatan sudah ditindaklanjuti.",
@@ -196,6 +228,8 @@ export const WORK_PROOF_MESSAGES = {
   },
   "vi": {
     ...TEST_EVIDENCE_MESSAGES["vi"],
+    "studio.turnRecheck.fixed": "Tôi đã chạy lại kiểm thử “{name}”: thất bại trên mã cũ và đạt trên mã mới.",
+    "studio.turnRecheck.both": "Kiểm thử “{name}” cũng đạt trên mã cũ, nên không chứng minh được là đã sửa.",
     "studio.observation.followUp": "Kiểm tra sau đó",
     "studio.observation.unavailable": "Không thể liên kết lần kiểm tra sau với phiên bản này.",
     "studio.observation.scope": "Lệnh kiểm thử cuối cùng trong lần thay đổi tệp tiếp theo. Hãy kiểm tra riêng xem nhận xét đã được xử lý chưa.",

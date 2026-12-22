@@ -53,12 +53,22 @@ fn summary(turn: &TurnRecord) -> Option<Value> {
             _ => return None,
         }
     }
-    Some(json!({
+    // 1.1.89.3: only a finished turn that also changed code and its tests is asked about.
+    let changed = |test: bool| turn.changes.iter().any(|change| {
+        change.kind != "deleted" && change.path.to_str().is_some_and(|path| {
+            codevalanche_projects::test_changes::is_test_file(&path.replace('\\', "/")) == test
+        })
+    });
+    let mut summary = json!({
         "status": turn.status,
         "partial": !turn.undone_selection.is_empty(),
         "canSelect": matches!(turn.status, TurnStatus::Complete | TurnStatus::Undone) && turn.changes.len() > 1,
         "counts": { "created": created, "modified": modified, "deleted": deleted, "renamed": renamed }
-    }))
+    });
+    if turn.status == TurnStatus::Complete && changed(true) && changed(false) {
+        summary["tests"] = Value::Bool(true);
+    }
+    Some(summary)
 }
 
 /// The skip reason is keyed by run, not by project. Check the recorded
@@ -110,7 +120,7 @@ pub fn handle(
     let mutation = body
         .as_object()
         .is_some_and(|o| o.len() == 2 && o.contains_key("runId") && o.contains_key("action"))
-        && ["undo", "redo", "restore"].contains(&body["action"].as_str().unwrap_or(""));
+        && ["undo", "redo", "restore", "recheck"].contains(&body["action"].as_str().unwrap_or(""));
     let selected = if method == "POST" && body["action"] == "undoSelected" {
         selected_request(body)
     } else {
@@ -143,6 +153,7 @@ pub fn handle(
     } else {
         None
     };
+    let folder = checkout.clone().filter(|_| project_record.is_none()).unwrap_or(root);
     let (store, snapshot) = match checkout {
         Some(checkout) if project_record.is_none() => {
             let store = match TurnStore::open(&checkout, &ctx.profile_dir) {
@@ -210,6 +221,23 @@ pub fn handle(
             .headers
             .insert("cache-control".into(), "no-store".into());
         return Ok(response);
+    }
+    // 1.1.89.3: repeats this turn's own tests on copies of the old and new code.
+    // It changes nothing in the project, and says nothing when it cannot tell.
+    if body["action"] == "recheck" {
+        let record = match store.record_with_overlap(&id) {
+            Ok(record) => record.filter(|(_, shared)| !shared).map(|(record, _)| record),
+            Err(error) => return Ok(failure(error)),
+        };
+        let found = match &record {
+            Some(record) => owner.recheck(ctx, m, run, &store, record, &folder)?,
+            None => None,
+        };
+        let recheck = found.and_then(|(fixed, tests)| {
+            let name = proof::shown_title(tests.first()?);
+            (!name.is_empty()).then(|| json!({"fixed":fixed,"name":name}))
+        });
+        return Ok(NativeResponse::json(200, json!({"ok":true,"recheck":recheck})));
     }
     if body["action"] == "restore" {
         let guard = match owner.reserve_recovery(ctx, m) {

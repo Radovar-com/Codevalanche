@@ -106,15 +106,20 @@ fn listing(ctx: &ProjectsContext, path: Option<&str>, roots: &[PathBuf], cwd: &P
     });
     let parent = resolved.parent().filter(|p| inside(p, roots));
     let sample = registry::path_text(&resolved);
-    let label = if sample.as_bytes().get(1) == Some(&b':') || sample.starts_with(r"\\") {
-        "Folders on this PC"
-    } else if sample.starts_with("/Users/") || sample == "/Users" {
-        "Folders on this Mac"
-    } else {
-        "Folders on this System"
-    };
-    json!({"ok":true,"path":sample,"parentPath":parent.map(registry::path_text),"groupLabel":label,"entries":folders})
+    json!({"ok":true,"parentPath":parent.map(registry::path_text),"groupKind":machine_kind(&sample),"path":sample,"entries":folders})
 }
+/// Which machine the folder list is on, from the shape of its path: the
+/// Studio words the heading in the user's language ("pc", "mac", "system").
+pub fn machine_kind(path: &str) -> &'static str {
+    if path.as_bytes().get(1) == Some(&b':') || path.starts_with(r"\\") {
+        "pc"
+    } else if path.starts_with("/Users/") || path == "/Users" {
+        "mac"
+    } else {
+        "system"
+    }
+}
+
 pub fn handle(ctx: &ProjectsContext, query: &BTreeMap<String, String>) -> ProjectsResult<Value> {
     handle_with_cwd(ctx, query, &std::env::current_dir()?)
 }
@@ -168,5 +173,19 @@ pub(crate) fn handle_with_cwd_and_settings(
         Ok(listing(ctx, None, &roots, cwd))
     } else {
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod machine_kind_tests {
+    use super::machine_kind;
+
+    #[test]
+    fn the_heading_kind_comes_from_the_path_shape_never_as_english_text() {
+        assert_eq!(machine_kind(r"C:\Users\a"), "pc");
+        assert_eq!(machine_kind(r"\\server\share"), "pc");
+        assert_eq!(machine_kind("/Users/a"), "mac");
+        assert_eq!(machine_kind("/Users"), "mac");
+        assert_eq!(machine_kind("/home/a"), "system");
     }
 }

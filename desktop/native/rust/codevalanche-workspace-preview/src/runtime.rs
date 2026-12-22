@@ -263,8 +263,7 @@ pub(super) fn boot(
                 return Ok(None);
             }
             let (mut child_port, mut proxy_port) = ports::Reservation::pair(ctx, port)?;
-            child_port.release_listener();
-            let server = StaticPreviewServer::start(&root, child_port.port, launch)?;
+            let server = StaticPreviewServer::from_listener(&root, child_port.take_listener(), launch)?;
             let proxy = proxy::PreviewProxy::from_listener(
                 proxy_port.take_listener(),
                 server.port(),

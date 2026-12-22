@@ -1,11 +1,4 @@
 import { createCodevalancheOutboundFetch } from "../../runtime/codevalancheOutboundHttpClient.ts"
-import { CODEVALANCHE_ENGINE_SUPPORTED_ARCHITECTURES } from "./codevalancheDesktopManagedLocalEngineSupportedArchitectures.ts"
-import {
-  estimateCodevalancheDesktopLocalAiFit,
-  pickCodevalancheDesktopLocalAiRecommendedQuant,
-  type CodevalancheDesktopLocalAiFitVerdict,
-} from "./codevalancheDesktopLocalAiFit.ts"
-import type { CodevalancheDesktopHardwareFingerprint } from "../codevalancheDesktopHardwareFingerprint.ts"
 
 /**
  * Model discovery over the public Hugging Face Hub API (LM Studio parity,
@@ -40,48 +33,7 @@ export type CodevalancheDesktopLocalAiBrowseSearchRow = {
   readonly blurb: string | null
 }
 
-type CodevalancheDesktopLocalAiBrowseQuantOption = {
-  readonly file: string
-  readonly quant: string
-  readonly sizeBytes: number
-  /** Hex sha256 from the repo's Git-LFS record; absent for non-LFS files. */
-  readonly sha256: string | null
-  /** Every part of a split GGUF set, first part first (bug 11); absent for one file. */
-  readonly parts?: readonly { readonly file: string; readonly sizeBytes: number; readonly sha256: string }[]
-  readonly fit: CodevalancheDesktopLocalAiFitVerdict
-  readonly recommended: boolean
-}
-
 export type CodevalancheDesktopLocalAiBrowseCapability = "vision" | "tools" | "reasoning" | "embedding"
-
-export type CodevalancheDesktopLocalAiBrowseDetail = {
-  readonly repoId: string
-  readonly publisher: string
-  readonly name: string
-  readonly downloads: number
-  readonly likes: number
-  readonly updatedAt: string | null
-  /** The immutable commit `main` pointed at when this detail was read. */
-  readonly revision: string | null
-  readonly licenseId: string | null
-  readonly licenseLink: string | null
-  readonly architecture: string | null
-  readonly architectureRunnable: boolean
-  readonly contextLength: number | null
-  readonly parametersLabel: string | null
-  readonly capabilities: readonly CodevalancheDesktopLocalAiBrowseCapability[]
-  readonly quants: readonly CodevalancheDesktopLocalAiBrowseQuantOption[]
-  /** Vision adapters published beside the quants (`mmproj-*.gguf`). */
-  readonly mmprojFiles: readonly { readonly file: string; readonly sizeBytes: number; readonly sha256: string | null }[]
-  /**
-   * Multi-part shards were found but are not offered: the managed transfer
-   * publishes exactly one artifact per model today. Honest count over silence.
-   */
-  readonly shardedFileCount: number
-  readonly readmeMarkdown: string | null
-  readonly staffPick: boolean
-  readonly blurb: string | null
-}
 
 /**
  * The curated staff picks (owner mandate 20260829: recent models that make
@@ -233,23 +185,6 @@ export function isCodevalancheBrowseRepoId(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(value)
 }
 
-/**
- * Quant marker parsed from a GGUF file name — the vocabulary quantizers
- * actually publish (Q4_K_M, Q6_K, Q8_0, IQ4_XS, F16, BF16, "UD-Q4_K_M"…).
- * Null when the name carries none, which real repos use for single-precision
- * or exotic exports; those still list, labeled by their stem.
- */
-export function parseCodevalancheBrowseQuantFromFileName(fileName: string): string | null {
-  const stem = fileName.replace(/\.gguf$/i, "")
-  const match = stem.match(/(?:^|[-_.])((?:UD-)?(?:I?Q\d+(?:_[A-Z0-9]+)*|F16|F32|BF16))(?:$|[-_.])/i)
-  if (!match) return null
-  return match[1].toUpperCase()
-}
-
-export function isCodevalancheBrowseShardedGgufFileName(fileName: string): boolean {
-  return /-\d{5}-of-\d{5}\.gguf$/i.test(fileName)
-}
-
 function isMmprojFileName(fileName: string): boolean {
   // `mmproj-F16.gguf` and `gemma-4-26B-it-mmproj.gguf`, never `mmproject.gguf`.
   return /(?:^|[-_.])mmproj[-_.]/i.test(fileName) && /\.gguf$/i.test(fileName)
@@ -265,18 +200,6 @@ type HubSibling = {
    * being the one that actually arrives (20260829).
    */
   readonly lfs?: { readonly sha256?: string; readonly oid?: string; readonly size?: number } | null
-}
-
-function readSiblingSha256(sibling: HubSibling): string | null {
-  const raw = sibling.lfs?.sha256 ?? sibling.lfs?.oid
-  if (typeof raw !== "string") return null
-  const hex = raw.replace(/^sha256:/, "").trim().toLowerCase()
-  return /^[a-f0-9]{64}$/.test(hex) ? hex : null
-}
-
-function readSiblingSize(sibling: HubSibling): number | null {
-  const size = typeof sibling.lfs?.size === "number" ? sibling.lfs.size : sibling.size
-  return typeof size === "number" && Number.isSafeInteger(size) && size > 0 ? size : null
 }
 
 export function normalizeCodevalancheBrowseSearchResults(
@@ -354,113 +277,6 @@ function readCodevalancheBrowseRecordCapabilities(payload: unknown): Codevalanch
         isMmprojFileName((entry as HubSibling).rfilename))),
     pipelineTag: typeof record.pipeline_tag === "string" ? record.pipeline_tag : null,
   })
-}
-
-/** "27B" from repo naming or absent — a label, never a computed claim. */
-export function parseCodevalancheBrowseParametersLabel(repoName: string): string | null {
-  const match = repoName.match(/(?:^|[-_.])(\d+(?:\.\d+)?[BM])(?:$|[-_.])/i)
-  return match ? match[1].toUpperCase() : null
-}
-
-export function normalizeCodevalancheBrowseDetail(
-  payload: unknown,
-  options: {
-    readonly fingerprint: CodevalancheDesktopHardwareFingerprint
-    readonly staffPickRepoIds: ReadonlySet<string>
-    readonly blurbsByRepoId: ReadonlyMap<string, string>
-  },
-): CodevalancheDesktopLocalAiBrowseDetail | null {
-  if (!payload || typeof payload !== "object") return null
-  const record = payload as Record<string, unknown>
-  const repoId = typeof record.id === "string" ? record.id : null
-  if (!repoId || !isCodevalancheBrowseRepoId(repoId)) return null
-  const { publisher, name } = splitCodevalancheBrowseRepoId(repoId)
-
-  const siblingsRaw = Array.isArray(record.siblings) ? record.siblings : []
-  const siblings = siblingsRaw.filter(
-    (entry): entry is HubSibling =>
-      Boolean(entry && typeof entry === "object" && typeof (entry as HubSibling).rfilename === "string"),
-  )
-
-  const quants: CodevalancheDesktopLocalAiBrowseQuantOption[] = []
-  const mmprojFiles: { file: string; sizeBytes: number; sha256: string | null }[] = []
-  let shardedFileCount = 0
-  for (const sibling of siblings) {
-    const file = sibling.rfilename
-    if (!/\.gguf$/i.test(file)) continue
-    if (file.includes("/")) continue
-    if (isMmprojFileName(file)) {
-      const sizeBytes = readSiblingSize(sibling)
-      if (sizeBytes !== null) {
-        mmprojFiles.push({ file, sizeBytes, sha256: readSiblingSha256(sibling) })
-      }
-      continue
-    }
-    if (isCodevalancheBrowseShardedGgufFileName(file)) {
-      shardedFileCount += 1
-      continue
-    }
-    const sizeBytes = readSiblingSize(sibling)
-    if (sizeBytes === null) continue
-    quants.push({
-      file,
-      quant: parseCodevalancheBrowseQuantFromFileName(file) ?? file.replace(/\.gguf$/i, ""),
-      sizeBytes,
-      sha256: readSiblingSha256(sibling),
-      fit: estimateCodevalancheDesktopLocalAiFit({ sizeBytes, fingerprint: options.fingerprint }),
-      recommended: false,
-    })
-  }
-  quants.sort((left, right) => left.sizeBytes - right.sizeBytes)
-  const recommended = pickCodevalancheDesktopLocalAiRecommendedQuant(quants, options.fingerprint)
-  const quantsWithBadge = quants.map((option) =>
-    recommended && option.file === recommended.file ? { ...option, recommended: true } : option,
-  )
-
-  const gguf = record.gguf && typeof record.gguf === "object" ? record.gguf as Record<string, unknown> : null
-  const cardData = record.cardData && typeof record.cardData === "object"
-    ? record.cardData as Record<string, unknown>
-    : null
-  const tags = Array.isArray(record.tags)
-    ? record.tags.filter((tag): tag is string => typeof tag === "string")
-    : []
-  const architecture = gguf && typeof gguf.architecture === "string" ? gguf.architecture : null
-  const chatTemplate = gguf && typeof gguf.chat_template === "string" ? gguf.chat_template : null
-
-  return {
-    repoId,
-    publisher,
-    name,
-    downloads: typeof record.downloads === "number" ? record.downloads : 0,
-    likes: typeof record.likes === "number" ? record.likes : 0,
-    updatedAt: typeof record.lastModified === "string" ? record.lastModified : null,
-    revision: typeof record.sha === "string" && /^[a-f0-9]{40}$/.test(record.sha) ? record.sha : null,
-    licenseId: cardData && typeof cardData.license === "string" ? cardData.license : null,
-    licenseLink: cardData && typeof cardData.license_link === "string" ? cardData.license_link : null,
-    architecture,
-    // Unknown architecture keeps the resolver's optimism (the load is the
-    // final check); a KNOWN architecture outside the build's table is an
-    // honest "unlocks with an update", enforced before any byte moves.
-    architectureRunnable: architecture === null
-      ? true
-      : CODEVALANCHE_ENGINE_SUPPORTED_ARCHITECTURES.has(architecture),
-    contextLength: gguf && typeof gguf.context_length === "number" && Number.isSafeInteger(gguf.context_length)
-      ? gguf.context_length
-      : null,
-    parametersLabel: parseCodevalancheBrowseParametersLabel(name),
-    capabilities: inferCodevalancheBrowseCapabilities({
-      tags,
-      chatTemplate,
-      hasMmproj: mmprojFiles.length > 0,
-      pipelineTag: typeof record.pipeline_tag === "string" ? record.pipeline_tag : null,
-    }),
-    quants: quantsWithBadge,
-    mmprojFiles,
-    shardedFileCount,
-    readmeMarkdown: null,
-    staffPick: options.staffPickRepoIds.has(repoId),
-    blurb: options.blurbsByRepoId.get(repoId) ?? null,
-  }
 }
 
 // -------------------------------------------------------------------- reads

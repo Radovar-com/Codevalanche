@@ -37,7 +37,7 @@ use serde_json::{json, Value};
 use tauri::{Emitter, State, WebviewWindow};
 
 use crate::commands::{
-    account_auth, app_shell, cli_update, mobile_bridge, platform, power, pty, security_state,
+    account_auth, app_shell, cli_update, mobile_bridge, platform, power, pty, remote_pcs, security_state,
     update, user_browser, workspace_selection, ShellState,
 };
 use crate::contract::authorize_main_studio_caller;
@@ -61,6 +61,7 @@ pub enum HostGroup {
     Platform,
     Power,
     Pty,
+    RemotePcs,
     SecurityState,
     Update,
     UserBrowser,
@@ -77,6 +78,7 @@ impl HostGroup {
             Self::Platform => "platform",
             Self::Power => "power",
             Self::Pty => "pty",
+            Self::RemotePcs => "remotePcs",
             Self::SecurityState => "securityState",
             Self::Update => "update",
             Self::UserBrowser => "userBrowser",
@@ -155,6 +157,7 @@ forward_authority!(
     platform::PlatformAuthority,
     power::PowerAuthority,
     pty::PtyAuthority,
+    remote_pcs::RemotePcsAuthority,
     security_state::SecurityStateAuthority,
     update::UpdateAuthority,
     user_browser::UserBrowserAuthority,
@@ -213,6 +216,7 @@ fn run(
         HostGroup::Platform => platform::dispatch(&authority, path, &request),
         HostGroup::Power => power::dispatch(&authority, path, &request),
         HostGroup::Pty => pty::dispatch(&authority, path, &request),
+        HostGroup::RemotePcs => remote_pcs::dispatch(&authority, path, &request),
         HostGroup::SecurityState => security_state::dispatch(&authority, path, &request),
         HostGroup::Update => update::dispatch(&authority, path, &request),
         HostGroup::UserBrowser => user_browser::dispatch(&authority, path, &request),
@@ -230,6 +234,8 @@ fn dispatch_blocking_authority(
     match group {
         HostGroup::AccountAuth => account_auth::dispatch(&authority, path, &request),
         HostGroup::Update => update::dispatch(&authority, path, &request),
+        // Several PCs: every call may wait on the network (a pinned TLS read).
+        HostGroup::RemotePcs => remote_pcs::dispatch(&authority, path, &request),
         _ => refusal(AUTHORITY_UNAVAILABLE),
     }
 }
@@ -271,7 +277,7 @@ macro_rules! host_commands {
                 authorities: State<'_, HostAuthorities>,
                 request: Value,
             ) -> Result<Value, ()> {
-                if matches!($group, HostGroup::AccountAuth | HostGroup::Update) {
+                if matches!($group, HostGroup::AccountAuth | HostGroup::Update | HostGroup::RemotePcs) {
                     if let Err(error) = authorize_studio_caller(&window, &state) {
                         return Ok(refusal(error));
                     }
@@ -281,6 +287,7 @@ macro_rules! host_commands {
                     let validated = match $group {
                         HostGroup::AccountAuth => account_auth::validate_request($path, &request),
                         HostGroup::Update => update::validate_request($path, &request),
+                        HostGroup::RemotePcs => remote_pcs::validate_request($path, &request),
                         _ => unreachable!("only blocking groups enter this branch"),
                     };
                     if let Err(refusal) = validated {
@@ -316,7 +323,8 @@ host_commands! {
     cli_updates_install => ("cliUpdates.install", HostGroup::CliUpdate),
     cli_updates_update => ("cliUpdates.update", HostGroup::CliUpdate),
 
-    // mobileBridge — 7 commands
+    // mobileBridge — 10 commands
+    mobile_bridge_approve_device => ("mobileBridge.approveDevice", HostGroup::MobileBridge),
     mobile_bridge_disable => ("mobileBridge.disable", HostGroup::MobileBridge),
     mobile_bridge_enable => ("mobileBridge.enable", HostGroup::MobileBridge),
     mobile_bridge_get_state => ("mobileBridge.getState", HostGroup::MobileBridge),
@@ -351,6 +359,23 @@ host_commands! {
     pty_resize => ("pty.resize", HostGroup::Pty),
     pty_start => ("pty.start", HostGroup::Pty),
     pty_write => ("pty.write", HostGroup::Pty),
+
+    // remotePcs — 15 commands (several PCs, parts 4 to 6, 18 Dec 2026: Calculatoare)
+    remote_pcs_answer_approval => ("remotePcs.answerApproval", HostGroup::RemotePcs),
+    remote_pcs_answer_question => ("remotePcs.answerQuestion", HostGroup::RemotePcs),
+    remote_pcs_check => ("remotePcs.check", HostGroup::RemotePcs),
+    remote_pcs_connect => ("remotePcs.connect", HostGroup::RemotePcs),
+    remote_pcs_discard => ("remotePcs.discard", HostGroup::RemotePcs),
+    remote_pcs_follow_run => ("remotePcs.followRun", HostGroup::RemotePcs),
+    remote_pcs_forget => ("remotePcs.forget", HostGroup::RemotePcs),
+    remote_pcs_list => ("remotePcs.list", HostGroup::RemotePcs),
+    remote_pcs_pending_commands => ("remotePcs.pendingCommands", HostGroup::RemotePcs),
+    remote_pcs_read_conversations => ("remotePcs.readConversations", HostGroup::RemotePcs),
+    remote_pcs_rename => ("remotePcs.rename", HostGroup::RemotePcs),
+    remote_pcs_resend => ("remotePcs.resend", HostGroup::RemotePcs),
+    remote_pcs_send => ("remotePcs.send", HostGroup::RemotePcs),
+    remote_pcs_start_run => ("remotePcs.startRun", HostGroup::RemotePcs),
+    remote_pcs_stop => ("remotePcs.stop", HostGroup::RemotePcs),
 
     // securityState — 6 commands (sidecar.onEvent is a subscription)
     safe_reset_apply => ("safeReset.apply", HostGroup::SecurityState),
@@ -593,7 +618,7 @@ mod tests {
 
     #[test]
     fn the_surface_splits_into_group_shell_voice_pc_commands_and_nine_subscriptions() {
-        assert_eq!(WIRED_COMMANDS.len(), 65);
+        assert_eq!(WIRED_COMMANDS.len(), 81);
         assert_eq!(SHELL_WIRED_COMMANDS.len(), 7);
         assert_eq!(HOST_LOAD_WIRED_COMMANDS.len(), 3);
         assert_eq!(SUBSCRIPTION_CHANNELS.len(), 9);
@@ -604,8 +629,8 @@ mod tests {
                 + crate::commands::voice_synthesis::WIRED_COMMANDS.len()
                 + crate::commands::attachment_selection::WIRED_COMMANDS.len()
                 + SUBSCRIPTION_CHANNELS.len(),
-            87,
-            "the census pins 87 DesktopHost methods"
+            103,
+            "the census pins 103 DesktopHost methods"
         );
     }
 
@@ -653,7 +678,9 @@ mod tests {
         // owner 10 Oct 2026: updates.installOnQuit; owner
         // 11 Oct 2026: no cliUpdates.revert, no updates.rollbackInfo/rollbackInstall;
         // #91, 11 Oct 2026: no mobileBridge.setScopes / setWrites; owner 12 Oct
-        // 2026: no pty.tree / transcriptList / transcriptRead / transcriptExport)
+        // 2026: no pty.tree / transcriptList / transcriptRead / transcriptExport;
+        // several PCs, 18 Dec 2026: + mobileBridge.approveDevice and the six
+        // remotePcs commands of Calculatoare)
         // + 5 Computer Use + 3 window controls + 1 sidecar
         // recovery + 1 keyboard menu door + 1 close question (Lot E — E5, Q87)
         // + 1 diagnostic export destination picker + 1 page watchdog heartbeat
@@ -663,7 +690,7 @@ mod tests {
         // `tests/command_wiring.rs` keeps them out of the snapshot.
         assert_eq!(crate::window::page_watchdog::PAGE_WATCHDOG_COMMANDS, ["window_page_heartbeat"]);
         // PC resources (18 Dec 2026): + 3 host-load commands (watch, unwatch, snapshot).
-        assert_eq!(names.len(), 75 + 5 + 3 + 1 + 1 + 1 + 1 + 1 + 3 + crate::playlist_mode::COMMAND_NAMES.len());
+        assert_eq!(names.len(), 91 + 5 + 3 + 1 + 1 + 1 + 1 + 1 + 3 + crate::playlist_mode::COMMAND_NAMES.len());
         assert!(names.contains(&"host_load_watch"));
         assert!(names.contains(&"window_page_heartbeat"));
         assert!(names.contains(&"diagnostic_export_save"));

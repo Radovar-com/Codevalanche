@@ -213,14 +213,14 @@ fn an_old_registry_file_stays_readable_and_a_rename_persists_without_unpairing_a
     let f = state_fixture(Some(old_registry_file()));
     let listed: Vec<String> = f.devices.list_devices().iter().map(|device| device.device_id.clone()).collect();
     assert_eq!(listed, [OLD_DEVICE_ID, OTHER_DEVICE_ID]);
-    assert_eq!(f.devices.rename_device(OLD_DEVICE_ID, &json!("Maintainer's Pixel")).unwrap(), RenameOutcome::Renamed { name: "Maintainer's Pixel".into() });
+    assert_eq!(f.devices.rename_device(OLD_DEVICE_ID, &json!("Studio's Pixel")).unwrap(), RenameOutcome::Renamed { name: "Studio's Pixel".into() });
     let reloaded = load_device_registry(&f.path);
     assert_eq!(reloaded.devices.len(), 2, "nobody was unpaired by the rename");
-    assert_eq!(reloaded.devices[0].name, "Maintainer's Pixel");
+    assert_eq!(reloaded.devices[0].name, "Studio's Pixel");
     assert_eq!(reloaded.devices[0].secret, "a".repeat(64));
     assert_eq!(reloaded.devices[1].name, "unnamed device");
     assert_eq!(reloaded.devices[1].extra.get("scopes"), Some(&json!(["read"])), "an old field is written back unchanged");
-    assert_eq!(f.devices.list_devices()[0].name, "Maintainer's Pixel");
+    assert_eq!(f.devices.list_devices()[0].name, "Studio's Pixel");
     // The file Node reads: version 1, two-space JSON, the load migration applied.
     let written: Value = serde_json::from_str(&std::fs::read_to_string(&f.path).unwrap()).unwrap();
     assert_eq!(written["version"], 1);
@@ -240,7 +240,7 @@ fn a_rename_refuses_an_invalid_name_or_an_unknown_device_and_writes_nothing() {
 
 #[test]
 fn a_rename_is_trimmed_and_refused_when_empty_too_long_or_carrying_control_or_direction_characters() {
-    assert_eq!(normalize_device_rename(&json!("  Telefonul lui Maintainer  ")), Ok("Telefonul lui Maintainer".to_owned()));
+    assert_eq!(normalize_device_rename(&json!("  Telefonul de birou  ")), Ok("Telefonul de birou".to_owned()));
     assert_eq!(normalize_device_rename(&json!("📱".repeat(32))), Ok("📱".repeat(32)));
     for hostile in [
         json!(""), json!("   "), json!("a".repeat(65)), json!("📱".repeat(33)), json!("tab\there"), json!("line\nbreak"),

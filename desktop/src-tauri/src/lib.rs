@@ -29,6 +29,7 @@ pub mod host_load;
 pub mod logging;
 mod main_thread_watchdog;
 mod packaged_dirs;
+mod production_seams;
 use packaged_dirs::{packaged_native_dir, packaged_runtime_dir};
 pub mod menu;
 pub mod native_composition;
@@ -316,8 +317,24 @@ pub fn run() {
             host_bridge::mobile_bridge_open_pairing,
             host_bridge::mobile_bridge_read_audit,
             host_bridge::mobile_bridge_rename_device,
+            host_bridge::mobile_bridge_approve_device,
             host_bridge::mobile_bridge_revoke_all_devices,
             host_bridge::mobile_bridge_revoke_device,
+            host_bridge::remote_pcs_answer_approval,
+            host_bridge::remote_pcs_answer_question,
+            host_bridge::remote_pcs_check,
+            host_bridge::remote_pcs_connect,
+            host_bridge::remote_pcs_discard,
+            host_bridge::remote_pcs_follow_run,
+            host_bridge::remote_pcs_forget,
+            host_bridge::remote_pcs_list,
+            host_bridge::remote_pcs_pending_commands,
+            host_bridge::remote_pcs_read_conversations,
+            host_bridge::remote_pcs_rename,
+            host_bridge::remote_pcs_resend,
+            host_bridge::remote_pcs_send,
+            host_bridge::remote_pcs_start_run,
+            host_bridge::remote_pcs_stop,
             host_bridge::notifications_publish,
             commands::list_workspace_editors,
             commands::open_external,
@@ -620,35 +637,6 @@ pub fn run() {
     boot_preparations.close();
     let _ = boot_preparations.join_workers();
     logging::shutdown_file_logging();
-}
-
-/// Opens a URI through the OS, on the platforms that have an implementation.
-///
-/// Only ever called with `ms-settings:powersleep`, which is a constant inside
-/// the power authority — nothing a renderer sends reaches it.
-fn production_uri_opener() -> Option<commands::authorities::power::UriOpener> {
-    #[cfg(windows)]
-    {
-        Some(commands::authorities::power::windows_uri_opener())
-    }
-    #[cfg(not(windows))]
-    {
-        None
-    }
-}
-
-/// Whether the Studio window has focus, which is what the `unfocused`
-/// notification frequencies are about.
-///
-/// A window that cannot be found or cannot answer reads as NOT focused: at
-/// worst the user gets a notification they did not need, where the opposite
-/// default would silence the channel entirely.
-fn production_focus_reader(app: tauri::AppHandle) -> commands::authorities::app_shell::FocusReader {
-    std::sync::Arc::new(move || {
-        app.get_webview_window(MAIN_STUDIO_LABEL)
-            .and_then(|window| window.is_focused().ok())
-            .unwrap_or(false)
-    })
 }
 
 fn cancel_boot_preparation(app: &tauri::AppHandle) {
@@ -1368,7 +1356,7 @@ fn attach_runtime(
                 commands::authorities::workspace_selection::TauriFolderPicker::new(app.clone()),
             ),
             sidecar_state,
-            uri_opener: production_uri_opener(),
+            uri_opener: production_seams::uri_opener(),
             computer_use_pip: {
                 // CU-PRESENCE-26n: the desktop light and Stop pill load their
                 // pages from the same origin as the mini-window.
@@ -1402,7 +1390,7 @@ fn attach_runtime(
             notification_presenter: commands::authorities::app_shell::notification_taps::presenter(
                 app.clone(), node_demand_jar.clone(),
             ),
-            studio_focused: production_focus_reader(app.clone()),
+            studio_focused: production_seams::focus_reader(app.clone()),
         },
     );
     // W6-TRAY (item 21): the tray's "agent working" state is the power

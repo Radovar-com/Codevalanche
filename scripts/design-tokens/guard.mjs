@@ -23,6 +23,7 @@ const REGISTRIES = new Map([
   ["lib/ui/studio-palette.ts", new Set(["PALETTES"])],
   ["lib/ui/provider-brand-identity.ts", new Set(["PROVIDER_BRANDS"])],
   ["lib/companion/companionPetSprites.ts", new Set(["COMPANION_DECORATION_COLORS", "NINJA", "DRIP", "EMBER", "HOOT", "BOULDER", "SPROUT", "STACKBOT", "GREMLIN", "NULLGHOST"])],
+  ["lib/ui/painted-colors.ts", new Set(["PAINTED_COLORS"])],
   ["app/studio/_components/codevalancheStudioProjectIcons.ts", new Set(["CODEVALANCHE_STUDIO_PROJECT_ICON_COLORS", "CODEVALANCHE_STUDIO_DEFAULT_PROJECT_ICON_COLOR"])],
 ])
 const RADIUS_PROPERTY = /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/u

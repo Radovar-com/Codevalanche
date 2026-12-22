@@ -1320,6 +1320,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
     "./CodevalancheStudioChatComposerAttachments": empty(["CodevalancheStudioChatPendingAttachments", "CodevalancheStudioComposerAddMenu", "CodevalancheStudioComposerReferenceChips", "CodevalancheStudioComposerReferenceMenu", "CodevalancheStudioComposerModelNotice"]),
     "./CodevalancheStudioChatProjectContextPicker": empty(["CodevalancheStudioChatProjectContextPicker"]),
     "./CodevalancheStudioComposerEnvironmentPicker": empty(["CodevalancheStudioComposerEnvironmentPicker"]),
+    "./CodevalancheStudioRunOnPicker": `${empty(["CodevalancheStudioRunOnPicker"])} exports.useCodevalancheStudioRunOn = () => ({ available: false, runOn: "thisPc", pcs: [] }); exports.useCodevalancheStudioRunOnSubmit = (_input, submitHere) => (event) => { void submitHere(event); };`,
     "./codevalancheStudioProjectPickerModel": "exports.codevalancheProjectNameFromPath = () => 'Project'; exports.normalizeCodevalancheProjectPath = (value) => value;",
     "./CodevalancheComposerVoiceRecorder": empty(["CodevalancheComposerVoiceRecorder"]),
     // The hook's contract includes the voice-mode preferences the composer reads
@@ -1348,6 +1349,8 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
     // Retain the real conversation-key owner without loading the unrelated reducer.
     "./containers/studioConversationChatState": await compile(path.join(ROOT, "app/studio/_components/containers/studioConversationChatState.ts"), "buildStudioChatConversationKey"),
     "./containers/codevalancheStudioConversationProjection": await compile(path.join(ROOT, "app/studio/_components/containers/codevalancheStudioConversationProjection.ts")),
+    "./useCodevalancheStudioStablePendingPromptEntry": await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioStablePendingPromptEntry.ts")),
+    "@/app/studio/_components/transcript/useCodevalancheStudioTranscriptTurnSplit.ts": await compile(path.join(ROOT, "app/studio/_components/transcript/useCodevalancheStudioTranscriptTurnSplit.ts")),
     "./codevalancheDesktopAgentRunStorage.ts": await compile(path.join(ROOT, "app/studio/_components/containers/codevalancheDesktopAgentRunStorage.ts")),
     // Item 2: the projection and the panel read the steer pieces of an answer.
     "./codevalancheStudioSteerSegments.ts": await compile(path.join(ROOT, "app/studio/_components/containers/codevalancheStudioSteerSegments.ts")),

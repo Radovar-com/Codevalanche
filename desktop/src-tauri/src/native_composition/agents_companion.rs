@@ -22,11 +22,18 @@ fn visible(ctx: &AgentContext, workspace_id: &str) -> AgentResult<Vec<Value>> {
     Ok(conversations::list(&store(ctx), workspace_id, "")?)
 }
 
+/// The read-only catalog serves the phone companion AND paired PCs: another
+/// computer reads this one's conversations through the same bridge route.
+/// The bridge already refuses each device kind whose own switch is off (a
+/// phone while `phoneCompanion` is off), so the catalog opens with either.
+fn catalog_enabled(profile: &std::path::Path) -> bool {
+    crate::feature_flags::is_phone_companion_enabled(profile)
+        || crate::feature_flags::is_remote_pcs_enabled(profile)
+}
+
 impl CompanionFacts for ShellCompanion {
     fn enabled(&self, ctx: &AgentContext) -> AgentResult<bool> {
-        Ok(crate::feature_flags::is_phone_companion_enabled(
-            &ctx.projects.profile_dir,
-        ))
+        Ok(catalog_enabled(&ctx.projects.profile_dir))
     }
     fn browser_enabled(&self, ctx: &AgentContext) -> bool {
         crate::feature_flags::web_remote_enabled_for(Some(&ctx.projects.profile_dir))
@@ -79,4 +86,27 @@ impl CompanionFacts for ShellCompanion {
 
 pub fn service() -> Arc<CompanionService> {
     Arc::new(CompanionService::new(Arc::new(ShellCompanion)))
+}
+
+#[cfg(test)]
+mod catalog_switch_tests {
+    use super::catalog_enabled;
+
+    #[test]
+    fn several_pcs_on_opens_the_catalog_even_with_the_phone_companion_off() {
+        let profile = tempfile::tempdir().unwrap();
+        // Tests run with the phone companion on by default; the owner's
+        // local choice switches it off here.
+        std::fs::write(
+            crate::feature_flags::feature_flags_path(profile.path()),
+            br#"{"schema":"codevalanche.feature-flags@1","flags":{"phoneCompanion":false}}"#,
+        )
+        .unwrap();
+        assert!(!crate::feature_flags::is_phone_companion_enabled(profile.path()));
+        assert!(!catalog_enabled(profile.path()), "both switches off: closed");
+        crate::feature_flags::test_seam::set_remote_pcs(profile.path(), true);
+        assert!(catalog_enabled(profile.path()), "a paired PC reads the conversations");
+        crate::feature_flags::test_seam::set_remote_pcs(profile.path(), false);
+        assert!(!catalog_enabled(profile.path()));
+    }
 }

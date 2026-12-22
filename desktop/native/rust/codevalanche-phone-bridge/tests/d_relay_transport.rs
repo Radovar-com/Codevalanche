@@ -383,7 +383,7 @@ impl BridgeRequestHandler for Bridge {
     fn handle(&self, request: RelayHttpRequest, _signal: AbortSignal) -> BoxFuture<Result<RelayHttpResponse, String>> {
         let r = self.0.clone();
         Box::pin(async move {
-            let reply = |status: u16, body: Value| Ok(RelayHttpResponse { status, content_type: Some("application/json".into()), headers: vec![], body: body.to_string().into_bytes() });
+            let reply = |status: u16, body: Value| Ok(RelayHttpResponse { status, content_type: Some("application/json".into()), headers: vec![], body: body.to_string().into_bytes(), after_sent: None });
             if request.method == "POST" && request.path == "/pair" {
                 let asked: Value = serde_json::from_slice(&request.body).unwrap();
                 let open = r.pending.lock().unwrap().take();

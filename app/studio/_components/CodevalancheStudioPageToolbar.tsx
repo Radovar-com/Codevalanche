@@ -125,7 +125,7 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
           </span>
         <DropdownMenu><DropdownMenuTrigger asChild>
           <Button variant="unstyled" size="unstyled" title={versionLabel(doc.version)} aria-label={versionLabel(doc.version)}
-            className="flex h-7 shrink-0 items-center gap-1 rounded-[var(--ui-radius-md)] px-1.5 text-platform-caption tabular-nums text-[var(--ui-text-muted)] hover:bg-[var(--ui-bg-muted)]">
+            className="ui-hover-surface flex h-7 shrink-0 items-center gap-1 rounded-cv-panel px-1.5 text-platform-caption tabular-nums text-[var(--ui-text-muted)]">
             <History aria-hidden className="size-3.5" /><span>{doc.version}</span><ChevronDown aria-hidden className="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
@@ -137,7 +137,7 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
           </DropdownMenuContent>
         </DropdownMenu>
         </>}
-        <div role="group" aria-label={t("studio.artifacts.view")} className="flex shrink-0 items-center gap-0.5 rounded-[var(--ui-radius-md)] bg-[var(--ui-bg-muted)] p-0.5">
+        <div role="group" aria-label={t("studio.artifacts.view")} className="flex shrink-0 items-center gap-0.5 rounded-cv-panel bg-[var(--ui-bg-muted)] p-0.5">
           {controls.map(({mode: option, label, Icon}) => <Button key={option} variant="unstyled" size="unstyled"
             aria-label={label} title={label} aria-pressed={mode === option}
             data-testid={option === "source" ? "page-source-toggle" : `page-viewport-${option}`}
@@ -146,7 +146,7 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
               if (option !== "source") lastViewport.current = option
               setMode(option === "source" && mode === option ? lastViewport.current : option)
             }}
-            className="inline-flex h-7 w-7 items-center justify-center gap-1.5 rounded-[var(--cv-radius-control)] text-platform-caption font-medium text-[var(--ui-text-muted)] hover:text-[var(--ui-text-primary)] aria-pressed:bg-[var(--ui-bg-surface)] aria-pressed:text-[var(--ui-text-primary)] aria-pressed:shadow-xs">
+            className="ui-hover-surface [--cv-surface-hover:transparent] inline-flex h-7 w-7 items-center justify-center gap-1.5 rounded-[var(--cv-radius-control)] text-platform-caption font-medium text-[var(--ui-text-muted)] aria-pressed:bg-[var(--ui-bg-surface)] aria-pressed:text-[var(--ui-text-primary)] aria-pressed:shadow-xs">
             <Icon aria-hidden className="size-4" />
           </Button>)}
         </div>

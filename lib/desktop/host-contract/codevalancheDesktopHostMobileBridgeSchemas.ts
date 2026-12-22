@@ -21,8 +21,13 @@ export type CodevalancheDesktopMobileBridgeDevice = {
   readonly lastSeenAt: number
   /** Owner, 12 Oct 2026: the phone's real platform, when the bridge learned it. */
   readonly platform?: "android" | "ios"
-  /** What the record says the device is; absent for an unclassified old record. */
-  readonly deviceKind?: "phone" | "browser"
+  /** What the record says the device is; absent for an unclassified old record.
+   * `pc`: another Codevalanche desktop (several PCs, 18 Dec 2026). */
+  readonly deviceKind?: "phone" | "browser" | "pc"
+  /** Only on a PC the owner has not allowed yet, together with `matchNumber`. */
+  readonly approval?: "pending"
+  /** The 4 digits both PCs show while this one waits for approval. */
+  readonly matchNumber?: string
 }
 
 /** Devices screen: the owner's new name for one paired device. */
@@ -35,7 +40,7 @@ export type CodevalancheDesktopMobileBridgeDeviceRequest = {
   readonly deviceId: string
 }
 
-export type CodevalancheDesktopMobileBridgeReadAuditRequest = {
+type CodevalancheDesktopMobileBridgeReadAuditRequest = {
   readonly limit: number
 }
 
@@ -55,6 +60,10 @@ const MAX_RUN_ID_LENGTH = 128
 const MAX_SAFE_MS = Number.MAX_SAFE_INTEGER
 const SHA256_HEX = /^[0-9a-f]{64}$/u
 const SPKI_SHA256_BASE64 = /^[A-Za-z0-9+/]{43}=$/u
+/** The 4-digit number both PCs show while one waits for approval. */
+const MATCH_NUMBER_PATTERN = /^[0-9]{4}$/u
+/** The one-line pairing key for a PC: `cva-pair:` + base64url of `qrPayload`. */
+const PAIRING_KEY_PREFIX = "cva-pair:"
 /** `mintPairingCode`: six digits, zero-padded. */
 const PAIRING_CODE_PATTERN = /^[0-9]{6}$/u
 
@@ -104,6 +113,8 @@ const MOBILE_BRIDGE_AUDIT_OUTCOMES: ReadonlySet<string> = new Set([
   "write_unknown",
   "replay_refused",
   "writes_gate_changed",
+  // A PC the owner allowed on this PC (phase 2, 18 Dec 2026).
+  "device_approved",
 ])
 const MOBILE_BRIDGE_PAIRING_ERRORS: ReadonlySet<string> = new Set([
   "unauthorized_sender",
@@ -132,6 +143,13 @@ const MOBILE_BRIDGE_RENAME_ERRORS: ReadonlySet<string> = new Set([
   "device_name_invalid",
   "device_not_found",
   "device_registry_rename_failed",
+])
+const MOBILE_BRIDGE_APPROVE_ERRORS: ReadonlySet<string> = new Set([
+  "unauthorized_sender",
+  "bridge_not_ready",
+  "device_id_invalid",
+  "device_not_found",
+  "device_registry_approve_failed",
 ])
 const MOBILE_BRIDGE_REVOKE_ALL_ERRORS: ReadonlySet<string> = new Set([
   "unauthorized_sender",
@@ -327,18 +345,27 @@ function isCompletePairingPayload(
     && payloadEndpoints.every((entry, index) => entry === resultEndpoints[index] && isBridgeEndpoint(entry))
 }
 
-export function isCodevalancheDesktopMobileBridgeDevice(
+function isCodevalancheDesktopMobileBridgeDevice(
   value: unknown,
 ): value is CodevalancheDesktopMobileBridgeDevice {
   const keys = ["deviceId", "name", "createdAt", "lastSeenAt"]
-  // The platform and the kind are the optional keys, and only known values cross.
-  const record = readExactSerializableRecord(value, keys)
-    ?? readExactSerializableRecord(value, [...keys, "platform"])
-    ?? readExactSerializableRecord(value, [...keys, "deviceKind"])
-    ?? readExactSerializableRecord(value, [...keys, "platform", "deviceKind"])
+  // The platform and the kind are the optional keys, and only known values
+  // cross. A PC waiting for approval adds `approval` and `matchNumber` together.
+  let record: Record<string, unknown> | null = null
+  for (const waiting of [[], ["approval", "matchNumber"]]) {
+    for (const optional of [[], ["platform"], ["deviceKind"], ["platform", "deviceKind"]]) {
+      record ??= readExactSerializableRecord(value, [...keys, ...optional, ...waiting])
+    }
+  }
   return record !== null
     && (!("platform" in record) || record.platform === "android" || record.platform === "ios")
-    && (!("deviceKind" in record) || record.deviceKind === "phone" || record.deviceKind === "browser")
+    && (!("deviceKind" in record) || record.deviceKind === "phone" || record.deviceKind === "browser" || record.deviceKind === "pc")
+    && (!("approval" in record) || (
+      record.approval === "pending"
+      && record.deviceKind === "pc"
+      && typeof record.matchNumber === "string"
+      && MATCH_NUMBER_PATTERN.test(record.matchNumber)
+    ))
     && typeof record.deviceId === "string"
     && DEVICE_ID_PATTERN.test(record.deviceId)
     && isBoundedText(record.name, MAX_DEVICE_NAME_LENGTH)
@@ -346,7 +373,7 @@ export function isCodevalancheDesktopMobileBridgeDevice(
     && isEpochMs(record.lastSeenAt)
 }
 
-export function isCodevalancheDesktopMobileBridgeDeviceRequest(
+function isCodevalancheDesktopMobileBridgeDeviceRequest(
   value: unknown,
 ): value is CodevalancheDesktopMobileBridgeDeviceRequest {
   const record = readExactSerializableRecord(value, ["deviceId"])
@@ -364,7 +391,7 @@ export function isCodevalancheDesktopMobileBridgeDeviceRename(value: unknown): v
     && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value)
 }
 
-export function isCodevalancheDesktopMobileBridgeRenameDeviceRequest(
+function isCodevalancheDesktopMobileBridgeRenameDeviceRequest(
   value: unknown,
 ): value is CodevalancheDesktopMobileBridgeRenameDeviceRequest {
   const record = readExactSerializableRecord(value, ["deviceId", "name"])
@@ -417,7 +444,14 @@ function isAccessActivation(value: unknown): boolean {
   return trial?.temporary === false && trial.expiresAt === null
 }
 
-export function isCodevalancheDesktopMobileBridgeStateResult(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeStateRequest(value: unknown): boolean {
+  return value === null || readExactSerializableRecord(value, ["scope"])?.scope === "local_pc"
+}
+
+// Phone callers always get the original LAN contract. The scope of the read
+// is never inferred from an address supplied by the responding listener.
+export function isCodevalancheDesktopMobileBridgeStateResult(value: unknown, request: unknown = null): boolean {
+  if (!isCodevalancheDesktopMobileBridgeStateRequest(request)) return false
   if (isUnauthorized(value) || isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
   const base = [
     "ok",
@@ -471,7 +505,15 @@ export function isCodevalancheDesktopMobileBridgeStateResult(value: unknown): bo
     "pairing" in record
     && !(typeof record.pairing === "string" && MOBILE_BRIDGE_PAIRING_STATES.has(record.pairing))
   ) return false
-  if (record.pairing === "available") {
+  if (request !== null) {
+    // The PC listener stays on this computer and advertises nothing until a
+    // pairing window is open or a PC is paired; on the LAN it says so exactly
+    // as the phone listener does.
+    if (record.boundHost === "127.0.0.1" && endpoints.length !== 0) return false
+    if (record.boundHost === "0.0.0.0" && (
+      record.status !== "ready" || record.pairing !== "available" || endpoints.length === 0
+    )) return false
+  } else if (record.pairing === "available") {
     if (record.status !== "ready" || record.boundHost !== "0.0.0.0" || endpoints.length === 0) return false
   }
   if (record.pairing === "requires_tls") {
@@ -511,7 +553,7 @@ type CodevalancheDesktopMobileBridgeAccessError =
   | "bridge_not_ready"
   | "feature_disabled"
 
-export type CodevalancheDesktopMobileBridgeAccessResult =
+type CodevalancheDesktopMobileBridgeAccessResult =
   | { readonly ok: true; readonly accessEnabled: boolean }
   | { readonly ok: false; readonly error: CodevalancheDesktopMobileBridgeAccessError }
 
@@ -535,12 +577,24 @@ export function isCodevalancheDesktopMobileBridgeAccessResult(
     && MOBILE_BRIDGE_ACCESS_ERRORS.has(refusal.error)
 }
 
-export function isCodevalancheDesktopMobileBridgeOpenPairingResult(value: unknown): boolean {
+/** base64url without padding of the UTF-8 bytes, as the host encodes it. */
+function base64UrlOfText(text: string): string {
+  let binary = ""
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/gu, "-").replace(/\//gu, "_").replace(/=+$/u, "")
+}
+
+/** The pairing key a PC pastes: exactly the QR payload, as one line. */
+function codevalanchePairingKeyOf(qrPayload: string): string {
+  return `${PAIRING_KEY_PREFIX}${base64UrlOfText(qrPayload)}`
+}
+
+function isCodevalancheDesktopMobileBridgeOpenPairingResult(value: unknown): boolean {
   if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
-  const success = readExactSerializableRecord(
-    value,
-    ["ok", "code", "expiresAt", "endpoints", "qrPayload"],
-  )
+  const keys = ["ok", "code", "expiresAt", "endpoints", "qrPayload"]
+  // `pairingKey` only while PCs may pair, and only the key of this payload.
+  const success = readExactSerializableRecord(value, keys)
+    ?? readExactSerializableRecord(value, [...keys, "pairingKey"])
   if (
     success?.ok === true
     && typeof success.code === "string"
@@ -551,6 +605,7 @@ export function isCodevalancheDesktopMobileBridgeOpenPairingResult(value: unknow
     && success.endpoints.length > 0
     && isBoundedText(success.qrPayload, MAX_QR_PAYLOAD_LENGTH)
     && isCompletePairingPayload(success.qrPayload, success.code, success.expiresAt, success.endpoints)
+    && (!("pairingKey" in success) || success.pairingKey === codevalanchePairingKeyOf(success.qrPayload))
   ) return true
 
   const failure = readExactSerializableRecord(value, ["ok", "error"])
@@ -559,7 +614,7 @@ export function isCodevalancheDesktopMobileBridgeOpenPairingResult(value: unknow
     && MOBILE_BRIDGE_PAIRING_ERRORS.has(failure.error)
 }
 
-export function isCodevalancheDesktopMobileBridgeListDevicesResult(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeListDevicesResult(value: unknown): boolean {
   if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
   const success = readExactSerializableRecord(value, ["ok", "devices"])
   if (
@@ -610,7 +665,7 @@ export function isCodevalancheDesktopMobileBridgeRevokeDeviceResult(value: unkno
     && MOBILE_BRIDGE_REVOKE_ERRORS.has(failure.error)
 }
 
-export function isCodevalancheDesktopMobileBridgeRenameDeviceResult(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeRenameDeviceResult(value: unknown): boolean {
   if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
   const renamed = readExactSerializableRecord(value, ["ok", "name"])
   if (renamed?.ok === true && isCodevalancheDesktopMobileBridgeDeviceRename(renamed.name)) return true
@@ -620,8 +675,19 @@ export function isCodevalancheDesktopMobileBridgeRenameDeviceResult(value: unkno
     && MOBILE_BRIDGE_RENAME_ERRORS.has(failure.error)
 }
 
+/** "Allow" on a PC waiting for approval: nothing but the answer. */
+function isCodevalancheDesktopMobileBridgeApproveDeviceResult(value: unknown): boolean {
+  if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
+  const approved = readExactSerializableRecord(value, ["ok"])
+  if (approved?.ok === true) return true
+  const failure = readExactSerializableRecord(value, ["ok", "error"])
+  return failure?.ok === false
+    && typeof failure.error === "string"
+    && MOBILE_BRIDGE_APPROVE_ERRORS.has(failure.error)
+}
+
 /** "Revoke all others": counts only — never the ids of what was removed. */
-export function isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult(value: unknown): boolean {
   if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
   const revoked = readExactSerializableRecord(value, ["ok", "deviceCount", "revokedCount", "pushTokensRemoved"])
   if (
@@ -745,6 +811,10 @@ export function isCodevalancheDesktopMobileBridgeReadAuditResult(value: unknown)
 }
 
 export const CODEVALANCHE_DESKTOP_MOBILE_BRIDGE_CUTOVER_SCHEMA_IDS = Object.freeze({
+  "mobileBridge.approveDevice": Object.freeze([
+    "CodevalancheDesktopMobileBridgeDeviceRequest",
+    "CodevalancheDesktopMobileBridgeApproveDeviceResult",
+  ]),
   "mobileBridge.disable": Object.freeze([
     "CodevalancheDesktopMobileBridgeEmptyRequest",
     "CodevalancheDesktopMobileBridgeAccessResult",
@@ -754,7 +824,7 @@ export const CODEVALANCHE_DESKTOP_MOBILE_BRIDGE_CUTOVER_SCHEMA_IDS = Object.free
     "CodevalancheDesktopMobileBridgeAccessResult",
   ]),
   "mobileBridge.getState": Object.freeze([
-    "CodevalancheDesktopMobileBridgeEmptyRequest",
+    "CodevalancheDesktopMobileBridgeStateRequest",
     "CodevalancheDesktopMobileBridgeStateResult",
   ]),
   "mobileBridge.listDevices": Object.freeze([
@@ -782,3 +852,17 @@ export const CODEVALANCHE_DESKTOP_MOBILE_BRIDGE_CUTOVER_SCHEMA_IDS = Object.free
     "CodevalancheDesktopMobileBridgeRevokeDeviceResult",
   ]),
 })
+
+/** The checks the parity corpus shared with the shell and the phone reads. */
+export const CODEVALANCHE_MOBILE_BRIDGE_PARITY_GUARDS = {
+  codevalanchePairingKeyOf,
+  isCodevalancheDesktopMobileBridgeApproveDeviceResult,
+  isCodevalancheDesktopMobileBridgeDevice,
+  isCodevalancheDesktopMobileBridgeDeviceRequest,
+  isCodevalancheDesktopMobileBridgeListDevicesResult,
+  isCodevalancheDesktopMobileBridgeOpenPairingResult,
+  isCodevalancheDesktopMobileBridgeRenameDeviceRequest,
+  isCodevalancheDesktopMobileBridgeRenameDeviceResult,
+  isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult,
+  isCodevalancheDesktopMobileBridgeStateRequest,
+} as const

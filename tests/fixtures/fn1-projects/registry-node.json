@@ -166,7 +166,7 @@
       "ok": true,
       "path": "$ROOT\\home",
       "parentPath": null,
-      "groupLabel": "Folders on this PC",
+      "groupKind": "pc",
       "entries": [
         {
           "name": "Repo",

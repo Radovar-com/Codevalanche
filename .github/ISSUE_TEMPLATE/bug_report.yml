@@ -34,7 +34,7 @@ body:
     attributes:
       label: Codevalanche version
       description: Settings > About
-      placeholder: "1.1.87"
+      placeholder: "1.1.90"
     validations:
       required: true
   - type: dropdown

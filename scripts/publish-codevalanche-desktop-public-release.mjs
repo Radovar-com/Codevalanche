@@ -87,6 +87,7 @@ import {
   resolveCodevalancheDesktopReleaseRepo,
 } from "./codevalanche-desktop-release-destination.mjs"
 import { assertCodevalancheDesktopUpdateFeedPublicationTrust } from "./release/update-feed-trust-gate.mjs"
+import { publicSourceCalls, publicSourceProblem } from "./release/public-source-gate.mjs"
 import { DEFENDER_SCAN_RECEIPT_FILE_NAME, defenderScanReceiptProblems } from "./release/defender-installer-scan.mjs"
 import { compareCodevalancheDesktopVersions } from "../lib/desktop/updates/codevalancheDesktopUpdateStatus.ts"
 
@@ -341,6 +342,21 @@ if (
   }
 }
 
+// 0b2. Maintainer, 22 Dec 2026: the public repository is never behind a public
+// version. The commit this installer was built from is already on its main
+// branch, with the same version number. A dry run makes no network call, so it
+// lists the two reads and does not judge them.
+if (channel === CODEVALANCHE_DESKTOP_PUBLIC_RELEASE_CHANNEL) {
+  if (dryRun) {
+    for (const call of Object.values(publicSourceCalls(releaseBinding.commit))) gh(call)
+    console.log("[publish] DRY RUN: the public source is checked only by a real publish")
+  } else {
+    const problem = publicSourceProblem({ version, commit: releaseBinding.commit, read: gh })
+    if (problem) block(`[publish] ${problem}`)
+    else console.log(`[publish] public source: ${version} at ${releaseBinding.commit}`)
+  }
+}
+
 // 0c. Owner 20 Oct 2026: each EXE has its own, higher number. A client offers
 // only a version its own comparator ranks above the one it runs, so a publish
 // whose version is not above what the channel's live feed already offers would
@@ -557,6 +573,7 @@ if (dryRun) {
 }
 console.log(`[publish] uploaded to ${releaseRepo}@${releaseTag}: ${uploads.join(", ")}`)
 console.log(`[publish] clients read the feed at: ${clientFeedUrl}`)
+if (isPublicChannel) console.log(`[publish] after the website is updated: node scripts/release/public-release-check.mjs ${version}`)
 
 function resolveProcessBoundary(envName, fallbackExecutable) {
   const executable = process.env[envName] || fallbackExecutable

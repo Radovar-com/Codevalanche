@@ -47,7 +47,7 @@ export function CodevalancheStudioPageMargin({ threads, marks, frameTop, version
   const pointed = cards.find(card => card.thread.id === (hover ?? selected))
   return <>
     {pointed && canvas && createPortal(<span aria-hidden data-testid="page-margin-highlight"
-      className="pointer-events-none absolute z-1 rounded-sm bg-[color-mix(in_srgb,var(--ui-brand-accent)_18%,transparent)]"
+      className="pointer-events-none absolute z-1 rounded-cv-control bg-[color-mix(in_srgb,var(--ui-brand-accent)_18%,transparent)]"
       style={{ left: pointed.rect.x - 2, top: frameTop + pointed.rect.y - 1, width: pointed.rect.width + 4, height: pointed.rect.height + 2 }} />, canvas)}
     <div data-testid="page-margin" aria-label={t("studio.artifacts.comments")} className="absolute inset-y-0 end-0 w-64 overflow-hidden">
       {cards.map(({ thread, index, top }) => {
@@ -55,7 +55,7 @@ export function CodevalancheStudioPageMargin({ threads, marks, frameTop, version
         const working = pageThreadAwaitsAgent(thread, version, turn)
         return <div key={thread.id} data-testid="page-margin-card" data-thread-id={thread.id} style={{ top }}
           onPointerEnter={() => setHover(thread.id)} onPointerLeave={() => setHover(null)}
-          className={`absolute inset-x-2 rounded-[var(--ui-radius-lg)] bg-[var(--ui-bg-surface)] text-platform-caption shadow-sm ring-1 motion-safe:transition-[top] ${open ? "z-3 ring-[var(--ui-brand-accent)]" : "z-2 ring-[var(--ui-border-subtle)]"}`}>
+          className={`absolute inset-x-2 rounded-cv-surface bg-[var(--ui-bg-surface)] text-platform-caption shadow-sm ring-1 motion-safe:transition-[top] ${open ? "z-3 ring-[var(--ui-brand-accent)]" : "z-2 ring-[var(--ui-border-subtle)]"}`}>
           {open ? <div className="max-h-[60vh] overflow-auto">{children}</div> :
             <Button variant="unstyled" size="unstyled" onClick={() => choose(thread.id)} onFocus={() => setHover(thread.id)} onBlur={() => setHover(null)}
               className="flex w-full flex-col items-start gap-1 rounded-[inherit] p-2.5 text-start">

@@ -1,6 +1,6 @@
 {
   "name": "creator-desktop",
-  "version": "1.1.88",
+  "version": "1.1.90",
   "description": "Codevalanche is a local-first AI coding workspace.",
   "author": "Codevalanche",
   "private": true,
@@ -116,7 +116,7 @@
     "micromark-util-decode-string": "2.0.1",
     "next": "16.4.5",
     "onnxruntime-node": "1.30.0",
-    "parse5": "7.3.0",
+    "parse5": "8.1.1",
     "pdfjs-dist": "6.4.299",
     "pg": "8.23.1",
     "pino": "10.4.0",
@@ -182,6 +182,9 @@
     },
     "katex": "$katex",
     "@radix-ui/react-presence": "1.1.2",
+    "hast-util-from-html": {
+      "parse5": "$parse5"
+    },
     "glob@^13": "14.0.9",
     "minimatch@^10": "11.0.20",
     "dependency-cruiser": {

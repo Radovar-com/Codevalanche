@@ -1,5 +1,6 @@
 "use client"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
+import { folderGroupHeadingKey, type CodevalancheFolderGroupKind } from "@/lib/localization/codevalancheFolderGroupHeading"
 import { createCodevalancheStudioMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import { presentCodevalancheFailure } from "@/lib/agent/codevalancheUserFacingFailure"
@@ -117,7 +118,8 @@ type CodevalancheFolderListingResponse = {
   ok?: boolean
   path?: string
   parentPath?: string | null
-  groupLabel?: string
+  /** Which machine the list is on; the heading is worded here, in the UI language. */
+  groupKind?: CodevalancheFolderGroupKind
   entries?: ReadonlyArray<{ name: string; path: string; isGitRepository: boolean }>
   message?: string
 }
@@ -398,7 +400,7 @@ export function CodevalancheStudioChatProjectContextPicker(input: {
               UI can be a browser on a different machine than the sidecar. */}
           <div className="flex items-center justify-between gap-1 pr-1">
             <DropdownMenuLabel>
-              {folders.listing?.groupLabel ?? studioT("studio.core.foldersOnThisSystem")}
+              {studioT(folderGroupHeadingKey(folders.listing?.groupKind))}
             </DropdownMenuLabel>
             {folders.listing?.parentPath ? (
               <Button variant="native" size="unstyled"

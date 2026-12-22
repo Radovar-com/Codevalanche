@@ -1,3 +1,4 @@
+import { LOCAL_PC_APPROVAL_KEYS, LOCAL_PC_PROFILE_KEYS } from "./localPcProfiles.ts"
 import { SETTINGS_PLUGIN_EVIDENCE_LOCALE_KEYS } from "./pluginEvidence.ts"
 import { CODEVALANCHE_SETTINGS_SETUP_LOCALE_KEY_DEFINITIONS } from "../codevalancheSettingsSetupLocaleKeys.ts"
 
@@ -397,6 +398,7 @@ export const SETTINGS_COMPANION_PLUGINS_AND_DIAGNOSTICS_LOCALE_KEYS = [
     key: "settings.connections.deviceKindPhone",
     description: "Settings UI copy used in app/studio/settings/_components/CodevalancheMobileBridgeDeviceList.tsx (Devices screen): Phone",
   },
+  ...LOCAL_PC_APPROVAL_KEYS,
   {
     key: "settings.connections.error.deviceNameInvalid",
     description: "Settings UI copy used in app/studio/settings/_components/CodevalancheMobileBridgeDeviceList.tsx (Devices screen): Use a name of 1 to 64 characters, on one line.",
@@ -766,4 +768,5 @@ export const SETTINGS_COMPANION_PLUGINS_AND_DIAGNOSTICS_LOCALE_KEYS = [
   { key: "settings.diagnosticExport.failed", description: "Local diagnostic export failed; a new filename avoids overwriting an existing file." },
   { key: "settings.diagnosticExport.collectFailed", description: "Export logs failed because the diagnostic route answered diagnostic_export_failed (lib/desktop/exportLogs/codevalancheExportLogsClient.ts): Codevalanche could not collect the logs. Try again in a moment. If it keeps happening, restart Codevalanche." },
   { key: "settings.diagnosticExport.saveFailed", description: "Export logs failed because the save dialog answered diagnostic_save_failed (lib/desktop/exportLogs/codevalancheExportLogsClient.ts): The file could not be saved there. Choose another folder or a new file name, then try again." },
+  ...LOCAL_PC_PROFILE_KEYS,
 ] as const

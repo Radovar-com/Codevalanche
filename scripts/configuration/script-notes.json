@@ -10,6 +10,7 @@
   "scripts/contracts/generate-import-source-types.mjs": "Derivă forma sursei de import din declarația Serde Rust. Verificarea canonică oprește deriva și poate fi rulată și direct cu --check.",
   "scripts/contracts/serde-struct-fields.mjs": "Citește submulțimea Serde acceptată de generatoarele offline pentru Activity Context și sursele de import.",
   "scripts/contracts/workspace-routes-gen.mjs": "Ș3: scrie contractul rutelor cerute de ecrane (contracts/workspace_routes.json) și căile tipizate din lib/generated/contracts/workspace-routes; --check oprește când sunt vechi. Rulat de oameni după o rută nouă; testul tests/contracts/workspace-routes-contract îl verifică.",
+  "scripts/disciplina/biblioteci.test.mjs": "Testele regulii de inventar a bibliotecilor: dublurile și combinațiile Cargo trebuie să fie revizuite în biblioteci.json.",
   "scripts/disciplina/fs-sync-ui.mjs": "Poarta de disciplină urmărește apelurile sincrone la fișiere din interfață și din pornire.",
   "scripts/disciplina/motor-node-reachability.mjs": "Cartografiază intrările interfeței, rutele de construire și restul modulelor Node prin importuri de valoare, fără a muta fișiere.",
   "scripts/disciplina/node-ci.mjs": "Poarta verifică versiunea Node fixată și npm ci --engine-strict în joburile Windows.",

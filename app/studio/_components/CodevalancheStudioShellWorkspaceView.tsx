@@ -28,6 +28,7 @@ import { CodevalancheSessionSaveIndicator } from "./CodevalancheSessionSaveIndic
 import { useCodevalancheStudioTabContextMenu } from "./codevalancheStudioTabContextMenu.ts"
 import { CodevalancheStudioConversationSidebar } from "./CodevalancheStudioConversationSidebar"
 import { CodevalancheStudioShellLayoutFrame } from "./CodevalancheStudioShellLayoutFrame"
+import { CodevalancheStudioProfileChat } from "./CodevalancheStudioLocalProfiles"
 import { CodevalancheStudioSidebarResizeHandle } from "./CodevalancheStudioSidebarResizeHandle"
 import { CodevalancheStudioShellChatHeader, CodevalancheStudioShellChatBanners } from "./CodevalancheStudioShellChatHeader"
 import { CodevalancheStudioSideChatPanel } from "./CodevalancheStudioSideChatPanel"
@@ -467,11 +468,9 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
           onRetry={sessionAutosave.retry}
           onTakeOver={() => void sessionAutosave.takeOver()}
         /></CodevalancheStudioPanelBoundary>
-        <div
-          className="contents"
-          data-cv-opening={newBarEnabled && isOpeningWorkspace ? "" : undefined}
-          inert={chatCovered || undefined}
-          aria-hidden={chatCovered || undefined}
+        <CodevalancheStudioProfileChat
+          opening={newBarEnabled && isOpeningWorkspace}
+          covered={chatCovered}
         >
         <CodevalancheStudioPanelBoundary name="conversation" resetKey={`${selectedWorkspace.id}:${effectiveSelectedConversationId ?? ""}`}>
         <AgentChatContainer
@@ -638,7 +637,7 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
           )}
         </AgentChatContainer>
         </CodevalancheStudioPanelBoundary>
-        </div>
+        </CodevalancheStudioProfileChat>
         {/* The new bar keeps what is on screen for a quick switch (no flash between tabs); a slow one gets this cover. */}
         {coverOpeningWorkspace || isOpeningConversation ? (
           <div

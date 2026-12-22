@@ -570,6 +570,7 @@ dependencies = [
  "codevalanche-projects",
  "codevalanche-projects-lead",
  "codevalanche-redaction",
+ "codevalanche-repo-key",
  "codevalanche-store",
  "fancy-regex",
  "flate2",
@@ -1439,6 +1440,37 @@ name = "codevalanche-redaction"
 version = "0.1.0"
 dependencies = [
  "regex",
+]
+
+[[package]]
+name = "codevalanche-remote-pc"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bytes",
+ "codevalanche-bridge-tls",
+ "codevalanche-fs-journal",
+ "codevalanche-native-secret-store",
+ "codevalanche-phone-bridge",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "rustls",
+ "rustls-webpki",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-rustls",
+ "url",
+]
+
+[[package]]
+name = "codevalanche-repo-key"
+version = "0.1.0"
+dependencies = [
+ "sha2",
+ "tempfile",
 ]
 
 [[package]]

@@ -537,7 +537,7 @@ pub fn parse_saved_descriptor(path: &Path) -> Result<Descriptor, AclError> {
         .map(str::trim)
         .find(|line| line.starts_with("D:"))
         .map(|dacl| Descriptor {
-            dacl: dacl.to_owned(),
+            dacl: win32::expand_domain_aliases(dacl),
         })
         .ok_or(AclError::ReadFailed)
 }

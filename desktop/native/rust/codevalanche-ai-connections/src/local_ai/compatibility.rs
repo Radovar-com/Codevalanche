@@ -108,5 +108,5 @@ pub fn build(tag: &str, runtime: &Value, fp: &Value, judgements: &Value) -> Valu
     let runnable = model["architecture"].as_str().is_none_or(|a| {
         crate::local_ai::engine_architectures::engine_runs(a)
     });
-    json!({"modelId":id,"verdict":if runnable{"runnable"}else{"blocked"},"blockedReason":if runnable{Value::Null}else{json!(format!("Codevalanche's built-in local engine (llama.cpp {}) can't run {} yet. It unlocks automatically in a future Codevalanche update — no external app is needed.",crate::local_ai::engine_architectures::ENGINE_BUILD,model["label"].as_str().unwrap()))},"facts":facts,"hardwareVerdict":hardware["verdict"],"hardwareReason":hardware["reason"]})
+    json!({"modelId":id,"verdict":if runnable{"runnable"}else{"blocked"},"blockedReason":if runnable{Value::Null}else{json!(format!("Codevalanche's built-in local engine (llama.cpp {}) can't run {} yet. No compatible engine has been verified for this model.",crate::local_ai::engine_architectures::ENGINE_BUILD,model["label"].as_str().unwrap()))},"facts":facts,"hardwareVerdict":hardware["verdict"],"hardwareReason":hardware["reason"]})
 }

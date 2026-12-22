@@ -9,6 +9,8 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
 };
+#[cfg(feature = "connections")]
+pub mod claude_channel;
 pub(crate) mod discovery;
 mod launch;
 pub mod manifest;

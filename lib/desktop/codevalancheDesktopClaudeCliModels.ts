@@ -115,9 +115,23 @@ readonly CodevalancheDesktopClaudeCliModelCapability[] = [
   },
   // New documented rows extend the catalog without changing its legacy order.
   {
+    qualifiedModelId: "claude:claude-opus-5-6",
+    cliModelId: "claude-opus-5-6",
+    label: "Opus 5.6",
+    supportedReasoningEfforts: CLAUDE_FULL_REASONING_EFFORTS,
+    defaultReasoningEffort: null,
+  },
+  {
     qualifiedModelId: "claude:claude-opus-5-5",
     cliModelId: "claude-opus-5-5",
     label: "Opus 5.5",
+    supportedReasoningEfforts: CLAUDE_FULL_REASONING_EFFORTS,
+    defaultReasoningEffort: null,
+  },
+  {
+    qualifiedModelId: "claude:claude-sonnet-5-6",
+    cliModelId: "claude-sonnet-5-6",
+    label: "Sonnet 5.6",
     supportedReasoningEfforts: CLAUDE_FULL_REASONING_EFFORTS,
     defaultReasoningEffort: null,
   },

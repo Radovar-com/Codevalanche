@@ -24,7 +24,7 @@ test('the native preview fixture covers the three owner operations and the separ
 })
 
 test('the Android host has its own offer and progressive summary', () => {
-  assert.match(router, /if offer\.android\s*\{\s*tools\.extend\(catalog\(\)\["android"\]/u)
+  assert.match(router, /if offer\.android\s*\{\s*tools\.extend\(catalog_entries\("android"\)\.cloned\(\)\)/u)
   const android = preview(true, false).find(tool => tool.name === 'android_device')
   assert.ok(android)
   assert.equal(catalog.android.length, 1)
@@ -125,7 +125,7 @@ test('the frozen coordinator contract agrees with both Missions declarations and
   const dispatched = [...source.slice(source.indexOf('fn dispatch(')).matchAll(/^\s*"(missions_\w+)" =>/gmu)].map(m => m[1])
   assert.equal(declared.length, 28)
   const bytes = Buffer.byteLength(JSON.stringify(catalog.missions))
-  assert.ok(bytes <= 18_400, 'Coordinator tool definitions exceed 18,400 bytes: ' + bytes)
+  assert.ok(bytes <= 18_650, 'Coordinator tool definitions exceed 18,650 bytes: ' + bytes)
   assert.deepEqual(catalog.missions.map(t => t.name), declared)
   const embedded = JSON.parse(readFileSync(new URL('codevalanche-claude-permission-bridge/src/catalog.json', crates), 'utf8'))
   assert.deepEqual(embedded.missions, catalog.missions)

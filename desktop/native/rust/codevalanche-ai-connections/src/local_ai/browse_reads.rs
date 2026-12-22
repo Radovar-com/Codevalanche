@@ -260,6 +260,7 @@ pub fn handle(profile: &Context, req: &Request, cancel: crate::Cancellation) -> 
         );
     }
     let result = (|| {
+        crate::local_ai::runtime_packs::channel::refresh(ctx.profile);
         if op == "search" {
             return Ok(json!({"ok":true,"op":op,"rows":search(ctx,req)?}));
         }
@@ -280,7 +281,7 @@ pub fn handle(profile: &Context, req: &Request, cancel: crate::Cancellation) -> 
             get(ctx, &format!("/api/models/{repo}?blobs=true"), true)
         })?;
         let fingerprint = status::browse_fingerprint();
-        let mut detail = projection::normalize_detail(&raw, &fingerprint);
+        let mut detail = projection::detail_for(Some(ctx.profile), &raw, &fingerprint);
         if detail.is_null() {
             return Err(LocalError::new(
                 404,

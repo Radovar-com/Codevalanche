@@ -74,7 +74,7 @@ fn token_end(bytes: &[u8], start: usize) -> Option<usize> {
         }
         return Some(i);
     }
-    for token in [b"BF16".as_slice(), b"F16", b"F32"] {
+    for token in [b"MXFP4_MOE".as_slice(), b"MXFP4", b"NVFP4", b"BF16", b"F16", b"F32"] {
         if bytes
             .get(begin..begin + token.len())
             .is_some_and(|b| b.eq_ignore_ascii_case(token))
@@ -416,6 +416,9 @@ pub fn record_capabilities(v: &Value) -> Value {
     )
 }
 pub fn normalize_detail(v: &Value, fp: &Value) -> Value {
+    detail_for(None, v, fp)
+}
+pub(super) fn detail_for(ctx: Option<&Context>, v: &Value, fp: &Value) -> Value {
     let Some(mut detail) = row(v) else {
         return Value::Null;
     };
@@ -446,7 +449,7 @@ pub fn normalize_detail(v: &Value, fp: &Value) -> Value {
             continue;
         }
         // A multi-token-prediction head is a companion of a model, not one to run.
-        if base.to_ascii_lowercase().starts_with("mtp-") {
+        if crate::local_ai::engine_architectures::companion(base) {
             continue;
         }
         if let Some((prefix, index, count)) = super::split_part(base) {
@@ -481,16 +484,31 @@ pub fn normalize_detail(v: &Value, fp: &Value) -> Value {
         quants.push(json!({"file":parts[0]["file"],"quant":quant,"sizeBytes":total,"sha256":parts[0]["sha256"],"parts":parts,"fit":fit(total,fp),"recommended":false}));
     }
     let arch = v["gguf"]["architecture"].as_str();
+    let allowed = arch.is_none_or(|a| ctx.map_or_else(
+        || crate::local_ai::engine_architectures::engine_runs(a),
+        |c| crate::local_ai::runtime_packs::channel::supports(c,a)));
+    if arch.is_some_and(crate::local_ai::engine_architectures::auxiliary) { quants.clear(); }
+    // Match pickCodevalancheDiscoverVisionAdapter. Only one adapter is downloaded.
+    let verified = adapters.iter().filter(|a| a["sha256"].is_string());
+    let vision = verified.clone().find(|a| {
+        a["file"].as_str().is_some_and(|file| file.split(['-', '_', '.'])
+            .any(|token| token.eq_ignore_ascii_case("f16")))
+    }).or_else(|| verified.into_iter().next())
+        .and_then(|a| a["sizeBytes"].as_u64()).unwrap_or(0);
     let name = detail["name"].as_str().unwrap_or("").to_string();
     for q in &mut quants {
         let bytes = q["sizeBytes"].as_u64().unwrap_or(0);
+        let total = bytes.saturating_add(vision);
+        q["downloadBytes"] = json!(total);
+        q["fit"] = json!(fit(total, fp));
+        if !allowed || arch.is_none() || q["fit"] == "willNotFit" {continue;}
         let verdict = q["fit"].as_str().unwrap_or("unknown");
         let (est_tps, tier) = estimate_speed(bytes, &name, arch, verdict, fp);
         q["estimatedTokPerSec"] = json!(est_tps);
         q["speedTier"] = json!(tier);
     }
     quants.sort_by_key(|q| q["sizeBytes"].as_u64());
-    if !quants.is_empty() {
+    if allowed && arch.is_some() && !quants.is_empty() {
         let fits = |q: &Value| q["fit"].as_str().is_some_and(|f| f != "willNotFit");
         let chosen = quants
             .iter()
@@ -509,7 +527,7 @@ pub fn normalize_detail(v: &Value, fp: &Value) -> Value {
                 })
             })
             .unwrap_or((quants.len() - 1) / 2);
-        quants[chosen]["recommended"] = json!(true)
+        if fits(&quants[chosen]) && quants[chosen]["sha256"].is_string() {quants[chosen]["recommended"] = json!(true)}
     }
     let revision = v["sha"].as_str().filter(|s| {
         s.len() == 40
@@ -531,7 +549,7 @@ pub fn normalize_detail(v: &Value, fp: &Value) -> Value {
     detail["licenseId"] = json!(v["cardData"]["license"].as_str());
     detail["licenseLink"] = json!(v["cardData"]["license_link"].as_str());
     detail["architecture"] = json!(arch);
-    detail["architectureRunnable"] = json!(arch.is_none_or(|a| crate::local_ai::engine_architectures::engine_runs(a)));
+    detail["architectureRunnable"] = json!(allowed);
     detail["contextLength"] = context.unwrap_or(Value::Null);
     detail["parametersLabel"] = json!(label);
     detail["capabilities"] = capabilities(v, !adapters.is_empty());

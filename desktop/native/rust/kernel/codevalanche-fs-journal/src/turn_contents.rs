@@ -11,6 +11,12 @@ pub enum TurnEntryKind {
     Directory,
     Symlink,
 }
+/// Which version of a path [`TurnContents::export`] writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageSide {
+    Before,
+    After,
+}
 /// One side of a changed entry. `bytes` is `None` for a directory, or for a
 /// file larger than the caller's bound (named, never read).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -123,6 +129,58 @@ impl TurnContents<'_> {
         Some((true, latest))
     }
 
+    /// Write one image of the project into the new folder `dest`, never into
+    /// the workspace. `side` picks the turn's before or after version of each
+    /// path, or leaves it out. A link or an image over the limits is refused.
+    pub fn export(
+        &self,
+        dest: &Path,
+        max_files: usize,
+        max_bytes: u64,
+        side: impl Fn(&Path) -> Option<ImageSide>,
+    ) -> FsResult<()> {
+        if self.snapshot.shared || !self.snapshot.volatile.is_empty() {
+            return Err(state_error("the turn has no complete image"));
+        }
+        let after = self.snapshot.after.as_ref().ok_or_else(|| state_error(MISSING_AFTER))?;
+        let before = &self.snapshot.before;
+        fs::create_dir(dest)
+            .map_err(|e| FsError::from_io(&e, Some(dest), "cannot create the image folder"))?;
+        let (mut files, mut bytes) = (0usize, 0u64);
+        let paths: BTreeSet<&PathBuf> = before.keys().chain(after.keys()).collect();
+        for path in paths {
+            let node = match side(path) {
+                Some(ImageSide::Before) => before.get(path),
+                Some(ImageSide::After) => after.get(path),
+                None => None,
+            };
+            let Some(node) = node else { continue };
+            SafeRelPath::parse(path)?;
+            let target = dest.join(path);
+            if node.kind == NodeKind::Directory {
+                fs::create_dir_all(&target).map_err(io_error)?;
+                continue;
+            }
+            let (NodeKind::File, Some(digest)) = (node.kind, &node.blob) else {
+                return Err(state_error("the image has a link").with_path(path));
+            };
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent).map_err(io_error)?;
+            }
+            files += 1;
+            if files > max_files {
+                return Err(FsError::limit_exceeded("the image has too many files"));
+            }
+            let mut file = atomic::create_new_handle(&target).map_err(io_error)?;
+            self.store.blobs.copy_verified_to(digest, &mut file, &self.bounded)?;
+            bytes = bytes.saturating_add(file.metadata().map_err(io_error)?.len());
+            if bytes > max_bytes {
+                return Err(FsError::limit_exceeded("the image is too large"));
+            }
+        }
+        Ok(())
+    }
+
     /// Each yielded change owns only its own sides. The iterator retains
     /// the manifest but no file contents from previous changes.
     pub fn entries(&self) -> impl Iterator<Item = FsResult<TurnChangeContents>> + '_ {
@@ -139,6 +197,13 @@ impl TurnContents<'_> {
         let change =
             self.snapshot.record.changes.get(index).ok_or_else(|| state_error("unknown change"))?;
         self.side(self.snapshot.before.get(change.from_path.as_ref().unwrap_or(&change.path)), true)
+    }
+
+    pub fn after(&self, index: usize) -> FsResult<Option<TurnEntrySide>> {
+        let change =
+            self.snapshot.record.changes.get(index).ok_or_else(|| state_error("unknown change"))?;
+        let after = self.snapshot.after.as_ref().ok_or_else(|| state_error(MISSING_AFTER))?;
+        self.side(after.get(&change.path), true)
     }
 
     fn entry(&self, change: &TurnChange, load: bool) -> FsResult<TurnChangeContents> {

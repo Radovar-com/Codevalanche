@@ -148,7 +148,8 @@ test("the fleet planner preserves workspace policy and pins exact Cargo args", (
   // shell both serve.
   // 75 (10 Dec 2026): the fleet is ONE workspace, desktop/native/rust, since the consolidated
   // desktop domains (8168f8eedf) and the later crates; the count is still the ratchet.
-  assert.equal(plan.packages.length, 75)
+  // 82 (22 Dec 2026): the crates that came with 1.1.86-1.1.89.
+  assert.equal(plan.packages.length, 82)
   // The deleted satellites are deliberately NOT named here. A first draft listed
   // them so a re-introduction would say which one came back, and
   // tests/codevalanche-dead-code-deletion-guards refused it: naming a retired
@@ -172,7 +173,7 @@ test("the fleet planner preserves workspace policy and pins exact Cargo args", (
   const root = plan.workspaces.find((entry) => entry.workspaceDir === "desktop/native/rust")
   assert.ok(root)
   assert.deepEqual(root.buildPasses[0]?.args, ["build", "--release", "--workspace", "--offline"])
-  assert.deepEqual(root.testPasses[0]?.args, ["test", "--release", "--workspace", "--offline"])
+  assert.deepEqual(root.testPasses[0]?.args, ["test", "--release", "--workspace", "--no-fail-fast", "--offline"])
   assert.deepEqual(
     plan.workspaces.flatMap((workspace) =>
       workspace.buildPasses
@@ -277,7 +278,7 @@ test("Cargo metadata includes a non-default member in explicit workspace passes"
     const workspace = planRustFleetExecution(discovered, satellites).workspaces[0]
     assert.deepEqual(workspace?.packages, ["member", "nondefault"])
     assert.deepEqual(workspace?.buildPasses[0]?.args, ["build", "--release", "--workspace"])
-    assert.deepEqual(workspace?.testPasses[0]?.args, ["test", "--release", "--workspace"])
+    assert.deepEqual(workspace?.testPasses[0]?.args, ["test", "--release", "--workspace", "--no-fail-fast"])
   } finally {
     rmSync(repoRoot, { recursive: true, force: true })
   }

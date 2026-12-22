@@ -33,6 +33,10 @@ use super::interfaces::{lan_endpoints, NetworkInterfaces};
 use super::server::{bind, BindError, ListenerConfig, ListenerLimits, RunningListener};
 use super::tls::{load_tls, resolve_tls_material};
 
+#[path = "exposure.rs"]
+mod exposure;
+use exposure::{spawn_relay_on, Exposer};
+
 /// The closed `errorDetail` set host.mjs could report (`CLOSED_ERROR_DETAILS`).
 const CLOSED_ERROR_DETAILS: &[&str] = &[
     "bridge_tls_options_invalid",
@@ -78,7 +82,39 @@ struct ActiveBridge {
     listener: Option<RunningListener>,
     tls: Option<TlsIdentity>,
     bound_host: &'static str,
+    /// What a rebind needs (on-demand exposure): the routes and the TLS
+    /// identity the first bind used.
+    handler: Option<Arc<dyn super::handler::BridgeHandler>>,
+    tls_config: Option<Arc<rustls::ServerConfig>>,
 }
+
+/// When the listener may be on the network.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LanExposure {
+    /// Phones: on the LAN (with the relay) whenever an identity exists.
+    Always,
+    /// Never beyond 127.0.0.1 (tests of two profiles on one computer).
+    Never,
+    /// Several PCs without phone access: 127.0.0.1 by default; the LAN and the
+    /// relay only while a pairing window is open or a PC is paired.
+    OnDemand,
+}
+
+/// The rule, as a pure function (tested on its own): may the listener be on
+/// the LAN right now? `paired_pcs` counts PCs that are approved or still
+/// waiting for the owner's answer (a waiting PC must reach the approval
+/// check; it can reach nothing else).
+pub fn lan_wanted(exposure: LanExposure, pairing_open: bool, paired_pcs: usize) -> bool {
+    match exposure {
+        LanExposure::Always => true,
+        LanExposure::Never => false,
+        LanExposure::OnDemand => pairing_open || paired_pcs > 0,
+    }
+}
+
+/// How often an on-demand listener re-checks the rule, so an expired
+/// pairing window or a PC that removed itself closes the LAN again.
+const EXPOSURE_RECHECK: Duration = Duration::from_secs(2);
 
 struct Inner {
     status: BridgeStatus,
@@ -93,6 +129,12 @@ struct Inner {
     /// The last start's parameters, for `restart`. Memory only: they carry the
     /// launch token.
     last_start: Option<Value>,
+    /// The running start's context, so an on-demand listener can bring the
+    /// relay up later. Memory only.
+    relay_context: Option<StartContext>,
+    /// Bumped when an on-demand listener drops the relay, so a relay still
+    /// connecting from before cannot install itself afterwards.
+    relay_epoch: u64,
 }
 
 /// The in-process bridge host. Cheap to share (`Arc`); every method is async
@@ -101,6 +143,13 @@ pub struct BridgeRuntime {
     components: Arc<dyn BridgeComponents>,
     interfaces: Arc<dyn NetworkInterfaces>,
     limits: ListenerLimits,
+    exposure: LanExposure,
+    /// One exposure change at a time (open pairing, revoke, the recheck).
+    exposure_gate: Arc<tokio::sync::Mutex<()>>,
+    /// Tests only: the LAN decision is unchanged (state, endpoints, pairing),
+    /// but the socket itself is bound on 127.0.0.1, so a test run never
+    /// listens on the network. Production never sets it.
+    lan_sockets_on_loopback: bool,
     inner: Arc<Mutex<Inner>>,
 }
 
@@ -142,6 +191,9 @@ impl BridgeRuntime {
             components,
             interfaces,
             limits,
+            exposure: LanExposure::Always,
+            exposure_gate: Arc::new(tokio::sync::Mutex::new(())),
+            lan_sockets_on_loopback: false,
             inner: Arc::new(Mutex::new(Inner {
                 status: BridgeStatus::Stopped,
                 lifecycle: 0,
@@ -153,8 +205,50 @@ impl BridgeRuntime {
                 relay: None,
                 relay_ready: None,
                 last_start: None,
+                relay_context: None,
+                relay_epoch: 0,
             })),
         }
+    }
+
+    /// Keep a synthetic TLS host private to this computer, including restarts.
+    #[doc(hidden)]
+    pub fn loopback_only(mut self) -> Self {
+        self.exposure = LanExposure::Never;
+        self
+    }
+
+    /// Several PCs with phone access off: the listener starts on 127.0.0.1
+    /// and goes on the LAN (and the relay) only while a pairing window is open
+    /// or a PC is paired, and comes back to 127.0.0.1 when neither holds.
+    pub fn lan_on_demand(mut self) -> Self {
+        self.exposure = LanExposure::OnDemand;
+        self
+    }
+
+    pub fn exposure(&self) -> LanExposure {
+        self.exposure
+    }
+
+    /// Is the live listener on the LAN right now (the decision, not the test
+    /// socket)?
+    pub fn listening_on_lan(&self) -> bool {
+        let inner = self.lock();
+        inner.bridge.as_ref().is_some_and(|bridge| bridge.listener.is_some() && bridge.bound_host == super::bind::LAN_HOST)
+    }
+
+    /// Tests: decide and report the LAN exactly as production does, but bind
+    /// every socket on 127.0.0.1 (no listener on the network, no firewall
+    /// prompt). Never called by the shell.
+    #[doc(hidden)]
+    pub fn lan_sockets_on_loopback_for_tests(mut self) -> Self {
+        self.lan_sockets_on_loopback = true;
+        self
+    }
+
+    /// The address a socket is actually bound to for this decision.
+    fn socket_address_for(&self, listen_on_lan: bool) -> std::net::IpAddr {
+        bind_address_for(listen_on_lan && !self.lan_sockets_on_loopback)
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -191,7 +285,9 @@ impl BridgeRuntime {
             .as_ref()
             .and_then(|bridge| bridge.listener.as_ref().and(bridge.tls.as_ref()))
             .map(|tls| tls.spki_sha256.clone());
-        let endpoints = if ready && spki.is_some() {
+        let on_lan_or_fixed = self.exposure != LanExposure::OnDemand
+            || inner.bridge.as_ref().is_some_and(|bridge| bridge.bound_host == super::bind::LAN_HOST);
+        let endpoints = if ready && spki.is_some() && on_lan_or_fixed {
             lan_endpoints(self.interfaces.as_ref(), inner.active_port)
         } else {
             Vec::new()
@@ -349,11 +445,13 @@ impl BridgeRuntime {
         }
 
         // Phase "listen": EADDRINUSE is another process on the port.
-        let has_tls = loaded.is_some();
+        let listen_on_lan = loaded.is_some()
+            && lan_wanted(self.exposure, composed.registry.pairing_open(), composed.registry.paired_pc_count());
+        let tls_config = loaded.map(|loaded| loaded.config);
         let config = ListenerConfig {
-            host: bind_address_for(has_tls),
+            host: self.socket_address_for(listen_on_lan),
             port,
-            tls: loaded.map(|loaded| loaded.config),
+            tls: tls_config.clone(),
             limits: self.limits,
         };
         // `/health` is answered here, ahead of the routes: unsigned and cheap.
@@ -362,7 +460,7 @@ impl BridgeRuntime {
             Arc::new(move || registry_for_health.pairing_open()),
             Arc::clone(&composed.handler),
         ));
-        let listener = match bind(config, handler).await {
+        let listener = match bind(config, Arc::clone(&handler)).await {
             Ok(listener) => listener,
             Err(BindError::PortInUse) => return self.fail(Some(lifecycle), "port_in_use", None),
             Err(BindError::Failed(_)) => {
@@ -380,9 +478,12 @@ impl BridgeRuntime {
                     composed: composed.clone(),
                     listener: Some(listener),
                     tls,
-                    bound_host: bind_host_for(has_tls),
+                    bound_host: bind_host_for(listen_on_lan),
+                    handler: Some(handler),
+                    tls_config,
                 });
                 inner.status = BridgeStatus::Ready;
+                inner.relay_context = Some(context.clone());
                 Ok(previous)
             }
         };
@@ -400,54 +501,53 @@ impl BridgeRuntime {
                 listener.stop().await;
             }
         }
-        self.spawn_relay(lifecycle, context, composed);
+        // An on-demand listener still on 127.0.0.1 registers nothing with the
+        // relay until it widens; the other exposures keep their relay as before.
+        if listen_on_lan || self.exposure != LanExposure::OnDemand {
+            self.spawn_relay(lifecycle, context, composed);
+        }
+        if self.exposure == LanExposure::OnDemand {
+            self.spawn_exposure_recheck(lifecycle);
+        }
         self.get_state()
+    }
+
+    fn exposer(&self) -> Exposer {
+        Exposer {
+            inner: Arc::downgrade(&self.inner),
+            components: Arc::clone(&self.components),
+            limits: self.limits,
+            lan_sockets_on_loopback: self.lan_sockets_on_loopback,
+            gate: Arc::clone(&self.exposure_gate),
+        }
+    }
+
+    /// Bring an on-demand listener in line with the rule now (no-op for the
+    /// other exposures).
+    pub async fn recheck_exposure(&self) {
+        if self.exposure != LanExposure::OnDemand {
+            return;
+        }
+        let lifecycle = self.lock().lifecycle;
+        self.exposer().reconcile(lifecycle).await;
+    }
+
+    /// The periodic recheck of one start: ends with that start.
+    fn spawn_exposure_recheck(&self, lifecycle: u64) {
+        let exposer = self.exposer();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(EXPOSURE_RECHECK).await;
+                if !exposer.reconcile(lifecycle).await {
+                    return;
+                }
+            }
+        });
     }
 
     /// The outbound relay, in the background; a failure leaves LAN as it is.
     fn spawn_relay(&self, lifecycle: u64, context: StartContext, composed: ComposedBridge) {
-        let (ready_tx, ready_rx) = watch::channel(false);
-        self.lock().relay_ready = Some(ready_rx);
-        let relay_future = self.components.relay(&context, &composed);
-        // Weak: the background task must not keep a dropped runtime alive.
-        let slot = Arc::downgrade(&self.inner);
-        tokio::spawn(async move {
-            let relay = relay_future.await;
-            let installed = relay.as_ref().is_some_and(|relay| {
-                let Some(inner) = slot.upgrade() else {
-                    return false;
-                };
-                let mut inner = inner
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                // Only the start that asked for it, and only while it is live.
-                if inner.lifecycle != lifecycle || inner.status != BridgeStatus::Ready {
-                    return false;
-                }
-                inner.relay = Some(Arc::clone(relay));
-                true
-            });
-            if let Some(relay) = relay {
-                if !installed {
-                    relay.stop();
-                } else if relay.start().await.is_err() {
-                    relay.stop();
-                    if let Some(inner) = slot.upgrade() {
-                        let mut inner = inner
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
-                        if inner
-                            .relay
-                            .as_ref()
-                            .is_some_and(|current| Arc::ptr_eq(current, &relay))
-                        {
-                            inner.relay = None;
-                        }
-                    }
-                }
-            }
-            let _ = ready_tx.send(true);
-        });
+        spawn_relay_on(&self.inner, self.components.as_ref(), lifecycle, context, composed);
     }
 
     /// `stop`: close the pairing window, the relay, the socket and every
@@ -520,6 +620,8 @@ impl BridgeRuntime {
                 listener: None,
                 tls: None,
                 bound_host: LOOPBACK_HOST,
+                handler: None,
+                tls_config: None,
             });
             inner.push = push;
             inner.status = BridgeStatus::Stopped;
@@ -559,6 +661,18 @@ impl BridgeRuntime {
         let Some(pending) = registry.open_pairing() else {
             registry.close_pairing();
             return json!({ "ok": false, "error": "lan_pairing_nonce_unavailable" });
+        };
+        // An on-demand listener goes on the LAN (and brings the relay up) now
+        // that a window is open, before the key names its addresses.
+        let relay_ready = if self.exposure == LanExposure::OnDemand {
+            self.recheck_exposure().await;
+            if !self.listening_on_lan() {
+                registry.close_pairing();
+                return json!({ "ok": false, "error": "bridge_not_ready" });
+            }
+            self.lock().relay_ready.clone()
+        } else {
+            relay_ready
         };
         let input = LanEnvelopeInput {
             code: pending.code.clone(),
@@ -603,13 +717,19 @@ impl BridgeRuntime {
                 }
             }
         }
-        json!({
+        let mut answer = json!({
             "ok": true,
             "code": pending.code,
             "expiresAt": pending.expires_at,
             "endpoints": endpoints,
             "qrPayload": qr_payload,
-        })
+        });
+        // The same envelope as one line of text, for a PC (no camera), only
+        // while PCs may pair: with `remotePcs` off the answer is unchanged.
+        if registry.pcs_allowed() {
+            answer["pairingKey"] = json!(crate::pairing::pairing_key_from_envelope(&qr_payload));
+        }
+        answer
     }
 
     fn registry(&self) -> Option<ComposedBridge> {
@@ -651,6 +771,8 @@ impl BridgeRuntime {
         } else {
             outcome.get("deviceCount").cloned().unwrap_or(Value::Null)
         };
+        // The last PC gone: an on-demand listener leaves the LAN now.
+        self.recheck_exposure().await;
         let push = self.lock().push.clone();
         let push_token_removed = match push {
             Some(push) => push.revoke(device_id).await.unwrap_or(false),
@@ -661,6 +783,18 @@ impl BridgeRuntime {
         } else {
             json!({ "ok": true, "deviceCount": device_count, "pushTokenRemoved": push_token_removed })
         }
+    }
+
+    /// `approveDevice` (Devices screen, "Allow" on a waiting PC): durable
+    /// before the PC may use any route. "Refuse" is `revokeDevice`.
+    pub async fn approve_device(&self, device_id: Option<&Value>) -> Value {
+        let Some(bridge) = self.registry() else {
+            return json!({ "ok": false, "error": "bridge_not_ready" });
+        };
+        let Some(device_id) = device_id.and_then(Value::as_str).filter(|id| !id.is_empty()) else {
+            return json!({ "ok": false, "error": "device_id_invalid" });
+        };
+        bridge.registry.approve_device(device_id).await
     }
 
     /// `renameDevice` (Devices screen, "Rename"): the owner's label, durable
@@ -685,6 +819,7 @@ impl BridgeRuntime {
         let Ok(outcome) = bridge.registry.revoke_all_devices().await else {
             return json!({ "ok": false, "error": "device_registry_revoke_failed" });
         };
+        self.recheck_exposure().await;
         let push = self.lock().push.clone();
         let mut push_tokens_removed = 0usize;
         if let Some(push) = push {
@@ -729,6 +864,7 @@ impl BridgeRuntime {
             "listDevices" => self.list_devices(),
             "revokeDevice" => self.revoke_device(params.get("deviceId")).await,
             "renameDevice" => self.rename_device(&params).await,
+            "approveDevice" => self.approve_device(params.get("deviceId")).await,
             "revokeAllDevices" => self.revoke_all_devices().await,
             "readAudit" => self.read_audit(params.get("limit").cloned()).await,
             "notifyPhones" => self.notify_phones(params).await,

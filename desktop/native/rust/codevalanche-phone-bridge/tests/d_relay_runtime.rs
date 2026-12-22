@@ -165,7 +165,7 @@ impl BridgeRequestHandler for Shared<FakeBridge> {
         let me = self.clone();
         Box::pin(async move {
             let header = |n: &str| request.headers.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
-            let ok = |status: u16, body: Value, headers: Vec<(String, String)>| Ok(RelayHttpResponse { status, content_type: Some("application/json".into()), headers, body: body.to_string().into_bytes() });
+            let ok = |status: u16, body: Value, headers: Vec<(String, String)>| Ok(RelayHttpResponse { status, content_type: Some("application/json".into()), headers, body: body.to_string().into_bytes(), after_sent: None });
             let device = header(DEVICE_ID_HEADER);
             let signature = header(DEVICE_SIGNATURE_HEADER);
             let authorized = device.as_ref().is_some_and(|d| !me.revoked.lock().unwrap().contains(d)) && signature.is_some();

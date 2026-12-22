@@ -29,7 +29,7 @@ function sender() {
     readComposer: () => state, project: entry => { entries.push(entry); state.localEntries.push(entry) },
     changePrompt: prompt => { state.agentPrompt = prompt; patches.push(prompt) }, rememberPending() {}, forgetPending() {}, onUnknown() {},
   }) })
-  const bindings = { followUpCapability: { effectiveBehavior: "steer", steerSupported: true }, steerOutbox: runtime }
+  const bindings = { steerReceipts: { isCurrent: () => true }, followUpCapability: { effectiveBehavior: "steer", steerSupported: true }, steerOutbox: runtime }
   const compiled = ts.transpileModule(node.getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   const invoke = new Function(...Object.keys(bindings), compiled + ";return steerRunningAgent")(...Object.values(bindings))
   const attempt = { runId: "run_A", messageId: "intent_A", message: "exact text" }

@@ -132,6 +132,8 @@ import {
 } from "@/lib/desktop/settings/index.ts"
 import { CodevalancheDesktopMobileBridgeSection } from "./CodevalancheDesktopMobileBridgeSection"
 import { CodevalancheDesktopWebRemoteSection } from "./CodevalancheDesktopWebRemoteSection"
+const CodevalancheRemotePcsSection = lazy(() => import("./CodevalancheRemotePcsSection").then(m => ({ default: m.CodevalancheRemotePcsSection })))
+import { useCodevalancheRemotePcs } from "@/lib/desktop/useCodevalancheRemotePcs"
 import { CodevalancheDesktopImportSection } from "./CodevalancheDesktopImportSection"
 import {
   CodevalancheDesktopUpdateDownloadCard,
@@ -165,7 +167,7 @@ export type { CodevalancheDesktopCodexAuthAction, CodevalancheDesktopSettingsSec
  * now announced once, from the skeleton region, rather than rendered as the
  * only visible content.
  */
-export function CodevalancheDesktopSettingsSectionLoading(input: { readonly label: string }) {
+function CodevalancheDesktopSettingsSectionLoading(input: { readonly label: string }) {
   return (
     <LoadingState label={`${settingsT("common.loading")}${input.label} ${settingsT("settings.navigation.settings")}`}><CodevalancheSettingsSectionSkeleton
       label={`${settingsT("common.loading")}${input.label} ${settingsT("settings.navigation.settings")}`}
@@ -224,6 +226,8 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   const browserSettings = isBrowserRemoteSettingsPolicy(input.sectionPolicy)
   const phoneCompanionEnabled = useCodevalanchePhoneCompanionEnabled({ read: !browserSettings })
   const webRemoteEnabled = !browserSettings && remoteDefaults.webRemote === true
+  // Several PCs: Connections also holds Computers, on its own switch.
+  const remotePcsEnabled = useCodevalancheRemotePcs().enabled === true && !browserSettings
   const requestedSection = resolveCodevalancheSettingsSection(input.activeSection, input.sectionPolicy)
   const sectionScrollRef = useRef<HTMLElement>(null)
   // Every page starts at its top, wherever the last one was left.
@@ -232,7 +236,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   // its own. Every link that still asks for it (first-run guide, the composer's
   // "fix it", an empty model list, a saved address) opens "Your AIs" on it.
   const localModelsRequested = requestedSection === "localAi"
-  const activeSection = !phoneCompanionEnabled && !webRemoteEnabled && isCodevalanchePhoneCompanionSettingsSection(requestedSection)
+  const activeSection = !phoneCompanionEnabled && !webRemoteEnabled && !remotePcsEnabled && isCodevalanchePhoneCompanionSettingsSection(requestedSection)
     ? "general"
     : localModelsRequested ? "providers" : requestedSection
   // The canonical localization runtime is the only locale store. Descendant
@@ -319,7 +323,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   useEffect(() => {
     setPowerSurfaceAvailable(isCodevalancheDesktopPowerSurfaceAvailable())
   }, [])
-  const { navGroups, activeNavId, activeSectionLabel, normalizedSettingsSearchQuery, visibleSearchEntries } = buildCodevalancheDesktopSettingsNavigation({ ...input, activeSection, phoneCompanionEnabled, webRemoteEnabled }, settingsSearchQuery)
+  const { navGroups, activeNavId, activeSectionLabel, normalizedSettingsSearchQuery, visibleSearchEntries } = buildCodevalancheDesktopSettingsNavigation({ ...input, activeSection, phoneCompanionEnabled, webRemoteEnabled, remotePcsEnabled }, settingsSearchQuery)
 
   function handleSectionSelect(section: CodevalancheDesktopSettingsSection) {
     if (!isCodevalancheSettingsSectionAllowed(section, input.sectionPolicy)) return
@@ -542,10 +546,11 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                   ) : null}
                 </div>
               ) : null}
-              {activeSection === "connections" && (phoneCompanionEnabled || webRemoteEnabled) ? (
+              {activeSection === "connections" && (phoneCompanionEnabled || webRemoteEnabled || remotePcsEnabled) ? (
                 <div className={SETTINGS_PAGE_CLASS}>
                   <h2 className={SETTINGS_PAGE_TITLE_CLASS}>{settingsT("settings.connections.title")}</h2>
                   {phoneCompanionEnabled && <CodevalancheDesktopMobileBridgeSection />}
+                  {remotePcsEnabled && <CodevalancheRemotePcsSection />}
                   {webRemoteEnabled && <CodevalancheDesktopWebRemoteSection />}
                 </div>
               ) : null}

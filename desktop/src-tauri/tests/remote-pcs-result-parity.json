@@ -1,0 +1,194 @@
+{
+  "comment": "Several PCs, part 4 (18 Dec 2026): what the Calculatoare commands may answer. Read by commands/remote_pcs.rs and by tests/settings/codevalanche-remote-pcs-schemas.test.mts; both must agree.",
+  "validListResults": [
+    { "ok": true, "enabled": false, "pcs": [] },
+    { "ok": true, "enabled": true, "pcs": [] },
+    { "ok": true, "enabled": true, "pcs": [
+      { "id": "0123456789abcdef", "name": "Birou", "state": "connected", "route": "home" },
+      { "id": "0123456789abcde1", "name": "Acasa", "state": "connected", "route": "internet" },
+      { "id": "0123456789abcde2", "name": "Vechi", "state": "waitingForApproval" },
+      { "id": "0123456789abcde0", "name": "Laptop", "state": "connected", "route": "home", "load": { "overall": "elevated", "cpuPercent": 93.5, "memoryAvailableBytes": 4294967296, "memoryTotalBytes": 17179869184, "receivedAt": 1766050000000, "heaviest": "Refactor the parser" } },
+      { "id": "0123456789abcde1", "name": "Acasă", "state": "reconnecting", "lostAt": 1766050000000 },
+      { "id": "0123456789abcde2", "name": "Studio", "state": "offline", "lastSeenAt": null },
+      { "id": "0123456789abcde3", "name": "Studio 2", "state": "offline", "lastSeenAt": 1766050000000, "load": { "overall": "none", "cpuPercent": 3, "memoryAvailableBytes": 1, "memoryTotalBytes": 2, "receivedAt": 1 } },
+      { "id": "0123456789abcde4", "name": "Nou", "state": "waitingForApproval", "matchNumber": "0427" },
+      { "id": "0123456789abcde5", "name": "Vechi", "state": "removed" },
+      { "id": "0123456789abcde6", "name": "Vechi 2", "state": "updateHost" },
+      { "id": "0123456789abcde7", "name": "Ceas", "state": "clockSkew" },
+      { "id": "0123456789abcde8", "name": "Oprit", "state": "turnedOffOnHost" }
+    ] },
+    { "ok": false, "error": "feature_disabled" },
+    { "ok": false, "error": "unauthorized_sender" }
+  ],
+  "invalidListResults": [
+    { "ok": true, "pcs": [] },
+    { "ok": true, "enabled": false, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "removed" }] },
+    { "ok": true, "enabled": true, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "connected" }] },
+    { "ok": true, "enabled": true, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "connected", "route": "relay" }] },
+    { "ok": true, "enabled": true, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "waitingForApproval", "matchNumber": "42" }] },
+    { "ok": true, "enabled": true, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "removed", "matchNumber": "0427" }] },
+    { "ok": true, "enabled": true, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "connected", "route": "home", "deviceId": "dev_0123456789abcdef" }] },
+    { "ok": true, "enabled": true, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "connected", "route": "home", "endpoint": "https://192.168.1.4:8443" }] },
+    { "ok": true, "enabled": true, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "connected", "route": "home", "load": { "overall": "high", "cpuPercent": 3, "memoryAvailableBytes": 1, "memoryTotalBytes": 2, "receivedAt": 1 } }] },
+    { "ok": true, "enabled": true, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "connected", "route": "home", "load": { "overall": "none", "cpuPercent": 300, "memoryAvailableBytes": 1, "memoryTotalBytes": 2, "receivedAt": 1 } }] },
+    { "ok": true, "enabled": true, "pcs": [{ "id": "0123456789abcdef", "name": "Birou", "state": "lost" }] },
+    { "ok": false, "error": "device_pending_approval" }
+  ],
+  "validConnectResults": [
+    { "ok": true, "pc": { "id": "0123456789abcdef", "name": "Birou", "state": "waitingForApproval", "matchNumber": "4821" } },
+    { "ok": true, "pc": { "id": "0123456789abcdef", "name": "Birou", "state": "connected", "route": "home" } },
+    { "ok": false, "error": "pc_key_invalid" },
+    { "ok": false, "error": "pc_key_expired" },
+    { "ok": false, "error": "pc_unreachable" },
+    { "ok": false, "error": "pc_update_host" },
+    { "ok": false, "error": "pc_turned_off_on_host" }
+  ],
+  "invalidConnectResults": [
+    { "ok": true },
+    { "ok": true, "pc": null },
+    { "ok": true, "pc": { "id": "0123456789abcdef", "name": "Birou", "state": "waitingForApproval", "matchNumber": "4821" }, "deviceSecret": "00" },
+    { "ok": false, "error": "pc_not_connected" },
+    { "ok": false, "error": "pc_key_invalid", "detail": "envelope_malformed" }
+  ],
+  "validCheckResults": [
+    { "ok": true, "pc": null },
+    { "ok": true, "pc": { "id": "0123456789abcdef", "name": "Birou", "state": "notApproved" } },
+    { "ok": false, "error": "pc_unknown" }
+  ],
+  "invalidCheckResults": [
+    { "ok": true },
+    { "ok": false, "error": "pc_key_invalid" }
+  ],
+  "validConversationResults": [
+    { "ok": true, "workspaces": [], "conversations": [], "readAt": 1 },
+    { "ok": true, "workspaces": [{ "id": "w1", "name": "creator" }], "conversations": [
+      { "id": "c1", "workspaceId": "w1", "title": "Fix the build", "updatedAt": "2026-12-18T09:00:00.000Z", "messages": [
+        { "id": "m1", "role": "user", "body": "Why is the build red?" },
+        { "id": "m2", "role": "assistant", "body": "The lock file moved." }
+      ] }
+    ], "readAt": 1766050000000 },
+    { "ok": false, "error": "pc_not_connected" },
+    { "ok": false, "error": "pc_read_failed" }
+  ],
+  "invalidConversationResults": [
+    { "ok": true, "workspaces": [{ "id": "w1", "name": "creator", "rootDir": "C:\\Work\\x" }], "conversations": [], "readAt": 1 },
+    { "ok": true, "workspaces": [], "conversations": [{ "id": "c1", "workspaceId": "w1", "title": "t", "messages": [{ "id": "m1", "role": "system", "body": "x" }] }], "readAt": 1 },
+    { "ok": true, "workspaces": [], "conversations": [{ "id": "c1", "workspaceId": "w1", "title": "t", "messages": [], "modelId": "codex:gpt" }], "readAt": 1 },
+    { "ok": true, "workspaces": [], "conversations": [] }
+  ],
+  "validRenameRequests": [
+    { "pcId": "0123456789abcdef", "name": "Birou" },
+    { "pcId": "0123456789abcdef", "name": "Biroul lui Ștefan" }
+  ],
+  "invalidRenameRequests": [
+    { "pcId": "0123456789abcdef", "name": "" },
+    { "pcId": "0123456789abcdef", "name": " Birou" },
+    { "pcId": "0123456789abcdef", "name": "a\u0000b" },
+    { "pcId": "0123456789abcdef", "name": "a\u202eb" },
+    { "pcId": "0123456789ABCDEF", "name": "Birou" },
+    { "pcId": "0123456789abcdef" }
+  ],
+  "validConnectRequests": [
+    { "key": "cva-pair:eyJ2IjozfQ" },
+    { "key": "  cva-pair:eyJ2IjozfQ\n" }
+  ],
+  "invalidConnectRequests": [
+    { "key": "" },
+    { "key": "   " },
+    { "key": 5 },
+    {}
+  ],
+  "validWriteResults": [
+    {"ok": true, "commandId": "cmd_0123456789abcdef", "replayed": false, "runId": "run_1"},
+    {"ok": true, "commandId": "cmd_0123456789abcdef", "replayed": true},
+    {"ok": false, "error": "pc_command_unsent", "commandId": "cmd_0123456789abcdef"},
+    {"ok": false, "error": "pc_command_refused", "commandId": "cmd_0123456789abcdef"},
+    {"ok": false, "error": "pc_conversation_unknown"},
+    {"ok": false, "error": "pc_not_connected"}
+  ],
+  "invalidWriteResults": [
+    {"ok": true, "commandId": "cmd_0123456789abcdef"},
+    {"ok": true, "commandId": "x", "replayed": false},
+    {"ok": true, "commandId": "cmd_0123456789abcdef", "replayed": false, "runId": "../etc"},
+    {"ok": false, "error": "pc_command_unsent"},
+    {"ok": false, "error": "pc_command_refused", "commandId": "cmd_0123456789abcdef", "status": 500},
+    {"ok": false, "error": "model_unavailable"},
+    {"ok": true, "commandId": "cmd_0123456789abcdef", "replayed": false, "body": {"workspaceRoot": "C:\\x"}}
+  ],
+  "validFollowResults": [
+    {"ok": true, "runId": "run_1", "answer": "", "approval": null, "question": null, "ended": null},
+    {"ok": true, "runId": "run_1", "answer": "Done.", "approval": {"approvalId": "ap_1", "allowAlways": true, "title": "Run a command", "command": "npm test"}, "question": null, "ended": null},
+    {"ok": true, "runId": "run_1", "answer": "Done.", "approval": null, "question": {"requestId": "q_1", "questions": [{"id": "q", "prompt": "Which?", "multiSelect": false, "allowOther": true, "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B", "description": "second"}]}]}, "ended": null},
+    {"ok": true, "runId": "run_1", "answer": "Done.", "approval": null, "question": null, "ended": "finished"},
+    {"ok": false, "error": "pc_run_unknown"}
+  ],
+  "invalidFollowResults": [
+    {"ok": true, "runId": "run_1", "answer": "", "approval": null, "question": null},
+    {"ok": true, "runId": "run_1", "answer": "", "approval": {"approvalId": "ap_1", "allowAlways": true, "title": "Run a command", "command": "npm test", "scope": "terminal.exec", "cwd": "C:\\x"}, "question": null, "ended": null},
+    {"ok": true, "runId": "run_1", "answer": "", "approval": null, "question": {"requestId": "q_1", "questions": [{"id": "q", "prompt": "Which?", "multiSelect": false, "allowOther": true, "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B", "description": "second"}]}], "toolCallId": "t"}, "ended": null},
+    {"ok": true, "runId": "run_1", "answer": "", "approval": null, "question": null, "ended": "exploded"},
+    {"ok": false, "error": "upstream_status"}
+  ],
+  "validPendingResults": [
+    {"ok": true, "commands": []},
+    {"ok": true, "commands": [{"commandId": "cmd_0123456789abcdef", "kind": "send"}]}
+  ],
+  "invalidPendingResults": [
+    {"ok": true, "commands": [{"commandId": "cmd_0123456789abcdef", "kind": "send", "body": "{}"}]},
+    {"ok": true, "commands": [{"commandId": "cmd_0123456789abcdef", "kind": "delete"}]}
+  ],
+  "validSendRequests": [
+    {"pcId": "0123456789abcdef", "conversationId": "c1", "text": "Fix the parser"}
+  ],
+  "invalidSendRequests": [
+    {"pcId": "0123456789abcdef", "conversationId": "c1", "text": ""},
+    {"pcId": "0123456789abcdef", "conversationId": "", "text": "x"},
+    {"pcId": "0123456789abcdef", "conversationId": "c1", "text": "x", "modelId": "m"},
+    {"pcId": "dev_x", "conversationId": "c1", "text": "x"}
+  ],
+  "validAnswerQuestionRequests": [
+    {"pcId": "0123456789abcdef", "runId": "run_1", "requestId": "q_1", "answers": {"q": {"selectedOptionIds": ["a"]}}},
+    {"pcId": "0123456789abcdef", "runId": "run_1", "requestId": "q_1", "answers": {"q": {"freeText": "my own"}}}
+  ],
+  "invalidAnswerQuestionRequests": [
+    {"pcId": "0123456789abcdef", "runId": "run_1", "requestId": "q_1", "answers": {}},
+    {"pcId": "0123456789abcdef", "runId": "run_1", "requestId": "q_1", "answers": {"q": {}}},
+    {"pcId": "0123456789abcdef", "runId": "run_1", "requestId": "q 1", "answers": {"q": {"freeText": "x"}}}
+  ],
+  "validForgetResults": [
+    { "ok": true, "confirmed": true },
+    { "ok": true, "confirmed": false },
+    { "ok": false, "error": "pc_store_failed" }
+  ],
+  "invalidForgetResults": [
+    { "ok": true },
+    { "ok": true, "confirmed": "yes" },
+    { "ok": true, "confirmed": true, "status": 200 }
+  ],
+  "validStartResults": [
+    {"ok": true, "ranOn": "thisPc", "reason": "thisPcLeastBusy"},
+    {"ok": true, "ranOn": "thisPc", "reason": "noOtherPc"},
+    {"ok": true, "ranOn": "otherPc", "reason": "leastBusy", "pcId": "0123456789abcdef", "name": "Laptop", "commandId": "cmd_0123456789abcdef", "runId": "run_1", "conversationId": "c9"},
+    {"ok": true, "ranOn": "otherPc", "reason": "chosen", "pcId": "0123456789abcdef", "name": "Laptop", "commandId": "cmd_0123456789abcdef", "runId": "run_1"},
+    {"ok": false, "error": "pc_cannot_run", "name": "Laptop", "why": "noProject"},
+    {"ok": false, "error": "pc_command_unsent", "name": "Laptop"},
+    {"ok": false, "error": "pc_unknown"}
+  ],
+  "invalidStartResults": [
+    {"ok": true, "ranOn": "thisPc", "reason": "cheapest"},
+    {"ok": true, "ranOn": "otherPc", "reason": "leastBusy", "pcId": "0123456789abcdef", "name": "Laptop", "commandId": "cmd_0123456789abcdef", "runId": "run_1", "workspaceRoot": "D:\\x"},
+    {"ok": true, "ranOn": "otherPc", "reason": "leastBusy", "pcId": "dev_1", "name": "Laptop", "commandId": "cmd_0123456789abcdef", "runId": "run_1"},
+    {"ok": false, "error": "pc_cannot_run", "name": "Laptop", "why": "overloaded"},
+    {"ok": false, "error": "pc_command_unsent"},
+    {"ok": true, "ranOn": "phone", "reason": "leastBusy"}
+  ],
+  "validStartRequests": [
+    {"target": "auto", "projectRoot": "C:\\Proiecte\\creator", "modelId": "gpt-5", "text": "Fix it"},
+    {"target": "0123456789abcdef", "projectRoot": "/home/me/creator", "modelId": "gpt-5", "text": "Fix it"}
+  ],
+  "invalidStartRequests": [
+    {"target": "everywhere", "projectRoot": "C:\\x", "modelId": "gpt-5", "text": "Fix it"},
+    {"target": "auto", "projectRoot": " ", "modelId": "gpt-5", "text": "Fix it"},
+    {"target": "auto", "projectRoot": "C:\\x", "modelId": "gpt-5", "text": "Fix it", "workspaceRoot": "D:\\y"}
+  ]
+}

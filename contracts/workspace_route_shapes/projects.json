@@ -5,7 +5,7 @@
       "entries": [
         "empty"
       ],
-      "groupLabel": "string",
+      "groupKind": "string",
       "ok": "boolean",
       "parentPath": "null",
       "path": "string"

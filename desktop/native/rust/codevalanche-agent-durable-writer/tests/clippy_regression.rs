@@ -151,7 +151,6 @@ fn infrastructure_detail(error: &(dyn Error + 'static)) -> (&'static str, String
             | "The pinned Cargo did not report its host"
             | "Cargo did not report the archived Rust pin"
             | "The pinned Clippy driver did not report its version"
-            | "Missing isolated Cargo target"
             | "The Clippy proof requires an external Cargo target directory"
             | "Clippy changed the archived Cargo lockfile"
             | "Clippy error has no lint code"
@@ -242,8 +241,10 @@ fn run_archived_clippy(stage: &mut &'static str) -> ProofResult<()> {
     }
 
     *stage = "isolated-target";
-    let target_root =
-        PathBuf::from(env::var_os("CARGO_TARGET_DIR").ok_or("Missing isolated Cargo target")?);
+    // A plain workspace test run sets no target: it gets its own scratch root.
+    let scratch = tempfile::Builder::new().prefix("durable-writer-proof-").tempdir()?;
+    let target_root = env::var_os("CARGO_TARGET_DIR")
+        .map_or_else(|| scratch.path().to_owned(), PathBuf::from);
     if !target_root.is_absolute() || target_root.starts_with(workspace) {
         return Err("The Clippy proof requires an external Cargo target directory".into());
     }

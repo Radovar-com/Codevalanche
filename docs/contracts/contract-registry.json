@@ -1636,7 +1636,7 @@
     },
     {
       "id": "desktop-host.mobile-bridge",
-      "title": "DesktopHost mobileBridge group (9 methods)",
+      "title": "DesktopHost mobileBridge group (10 methods)",
       "boundary": { "from": "Renderer", "to": "Tauri shell mobile bridge authority", "transport": "tauri-ipc" },
       "direction": "bidirectional",
       "pattern": "request-reply",
@@ -1658,6 +1658,30 @@
       ],
       "sideTests": [],
       "notes": "A JSON parity corpus is shared with Rust; the TS side has its own cutover completion test."
+    },
+    {
+      "id": "desktop-host.remote-pcs",
+      "title": "DesktopHost remotePcs group (15 methods)",
+      "boundary": { "from": "Renderer", "to": "Tauri shell remote PCs authority", "transport": "tauri-ipc" },
+      "direction": "bidirectional",
+      "pattern": "request-reply",
+      "kind": "ts-owned",
+      "state": "hand-written-duplicate",
+      "owner": ["lib/desktop/host-contract/codevalancheDesktopHostRemotePcsSchemas.ts:CODEVALANCHE_DESKTOP_HOST_REMOTE_PCS_SCHEMA_IDS"],
+      "versions": ["unversioned"],
+      "validation": ["lib/desktop/codevalancheRemotePcs.ts:createCodevalancheRemotePcsClient"],
+      "validationDepth": "shape-full",
+      "consumers": [
+        "desktop/src-tauri/src/commands/authorities/remote_pcs.rs",
+        "lib/desktop/codevalancheRemotePcs.ts"
+      ],
+      "copies": ["desktop/src-tauri/src/commands/authorities/remote_pcs.rs:row", "desktop/src-tauri/src/commands/authorities/remote_pcs.rs:follow_view"],
+      "driftGuards": [
+        "desktop/src-tauri/tests/remote-pcs-result-parity.json",
+        "tests/settings/codevalanche-remote-pcs-schemas.test.mts"
+      ],
+      "sideTests": [],
+      "notes": "A JSON parity corpus is shared with Rust. Secrets, device ids, endpoints and the other PC's error codes never fit a row."
     },
     {
       "id": "desktop-host.platform",

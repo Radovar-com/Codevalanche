@@ -48,24 +48,24 @@ function badge(label: string, color: string): ProviderBrandGlyph {
   return props => (
     <svg {...glyphFrame(props, "0 0 32 32")}>
       <rect x="1" y="1" width="30" height="30" rx="9" fill={color} />
-      <text x="16" y="22" textAnchor="middle" fill="#fff" fontFamily="system-ui, sans-serif" fontWeight="750" fontSize={label.length === 1 ? 18 : 15}>{label}</text>
+      <text x="16" y="22" textAnchor="middle" fill="var(--cv-color-provider-badge-ink)" fontFamily="system-ui, sans-serif" fontWeight="750" fontSize={label.length === 1 ? 18 : 15}>{label}</text>
     </svg>
   )
 }
 
-const OpenAiGlyph = badge("OA", "#126959")
-const ClaudeGlyph = badge("C", "#a44124")
-const GeminiGlyph = badge("GE", "#305aa8")
-const GrokGlyph = badge("GR", "#364154")
-const DeepSeekGlyph = badge("DS", "#3543a3")
-const ZaiGlyph = badge("Z", "#742a6e")
-const MoonshotGlyph = badge("M", "#85365d")
-const MetaGlyph = badge("ME", "#175582")
-const LmStudioGlyph = badge("LM", "#693897")
-const AntigravityGlyph = badge("A", "#17667c")
-const KimiGlyph = badge("K", "#364a63")
-const OpenCodeGlyph = badge("OC", "#405065")
-const PiGlyph = badge("P", "#93420e")
+const OpenAiGlyph = badge("OA", "var(--cv-color-provider-badge-openai)")
+const ClaudeGlyph = badge("C", "var(--cv-color-provider-badge-claude)")
+const GeminiGlyph = badge("GE", "var(--cv-color-provider-badge-gemini)")
+const GrokGlyph = badge("GR", "var(--cv-color-provider-badge-grok)")
+const DeepSeekGlyph = badge("DS", "var(--cv-color-provider-badge-deepseek)")
+const ZaiGlyph = badge("Z", "var(--cv-color-provider-badge-zai)")
+const MoonshotGlyph = badge("M", "var(--cv-color-provider-badge-moonshot)")
+const MetaGlyph = badge("ME", "var(--cv-color-provider-badge-meta)")
+const LmStudioGlyph = badge("LM", "var(--cv-color-provider-badge-lmstudio)")
+const AntigravityGlyph = badge("A", "var(--cv-color-provider-badge-antigravity)")
+const KimiGlyph = badge("K", "var(--cv-color-provider-badge-kimi)")
+const OpenCodeGlyph = badge("OC", "var(--cv-color-provider-badge-opencode)")
+const PiGlyph = badge("P", "var(--cv-color-provider-badge-pi)")
 export const OpenAiSymbolGlyph = OpenAiGlyph
 
 // ── Codevalanche's own marks for generic endpoints ──────────────────────────

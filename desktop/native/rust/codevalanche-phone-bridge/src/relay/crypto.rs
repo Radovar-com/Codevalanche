@@ -318,20 +318,24 @@ pub(super) fn open_peer(d: &super::peer::Peer, frame: &Value) -> Result<Value, C
     {
         return Err(CryptoError::FrameContextMismatch);
     }
-    let nonce = s("nonce").map(unb64);
     let valid = s("type") == Some("opaque")
         && frame.get("v").and_then(Value::as_u64) == Some(1)
         && frame.get("v").map(|v| v.is_u64()).unwrap_or(false)
         && safe_positive(frame.get("sequence")).is_some()
         && s("requestId").map(is_id).unwrap_or(false)
-        && s("direction").and_then(Direction::parse).is_some()
-        && matches!(&nonce, Some(Ok(n)) if n.len() == 12)
-        && s("ciphertext").map(|c| c.len() <= MAX_CIPHERTEXT_CHARS).unwrap_or(false);
-    if !valid {
+        && s("direction").and_then(Direction::parse).is_some();
+    // The checks above and these bindings are one gate: a frame that fails any of them is invalid.
+    let (true, Some(Ok(nonce)), Some(ciphertext)) = (
+        valid,
+        s("nonce").map(unb64),
+        s("ciphertext").filter(|c| c.len() <= MAX_CIPHERTEXT_CHARS),
+    ) else {
+        return Err(CryptoError::InvalidFrame);
+    };
+    if nonce.len() != 12 {
         return Err(CryptoError::InvalidFrame);
     }
-    let nonce = nonce.unwrap().unwrap();
-    let ciphertext = unb64(s("ciphertext").unwrap())?;
+    let ciphertext = unb64(ciphertext)?;
     let cipher = Aes256Gcm::new_from_slice(&d.key).map_err(|_| CryptoError::InvalidKeyDescriptor)?;
     let aad = aad(frame);
     let plain = cipher

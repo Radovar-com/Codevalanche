@@ -899,6 +899,8 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
       "codevalanche-projects",
       "codevalanche-projects-lead",
       "codevalanche-redaction",
+      "codevalanche-remote-pc",
+      "codevalanche-repo-key",
       "codevalanche-static-pages",
       "codevalanche-voice",
       "codevalanche-workspace-github",

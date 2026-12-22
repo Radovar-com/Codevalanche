@@ -60,6 +60,7 @@ fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
 pub struct WsReader<R> {
     inner: R,
     expect_masked: bool,
+    close_code: Option<u16>,
 }
 
 pub struct WsWriter<W> {
@@ -91,7 +92,7 @@ pub async fn client_handshake<S: AsyncRead + AsyncWrite + Unpin>(mut stream: S, 
         return Err(bad("ws_accept_invalid"));
     }
     let (r, w) = tokio::io::split(stream);
-    Ok((WsReader { inner: r, expect_masked: false }, WsWriter { inner: w, mask: true }))
+    Ok((WsReader { inner: r, expect_masked: false, close_code: None }, WsWriter { inner: w, mask: true }))
 }
 
 /// Server handshake (local fakes). Returns the request path too.
@@ -106,7 +107,14 @@ pub async fn accept<S: AsyncRead + AsyncWrite + Unpin>(mut stream: S) -> std::io
     stream.write_all(response.as_bytes()).await?;
     stream.flush().await?;
     let (r, w) = tokio::io::split(stream);
-    Ok((path, head, (WsReader { inner: r, expect_masked: true }, WsWriter { inner: w, mask: false })))
+    Ok((path, head, (WsReader { inner: r, expect_masked: true, close_code: None }, WsWriter { inner: w, mask: false })))
+}
+
+impl<R> WsReader<R> {
+    /// The status code of the close frame that ended the stream, if any.
+    pub fn close_code(&self) -> Option<u16> {
+        self.close_code
+    }
 }
 
 impl<R: AsyncRead + Unpin> WsReader<R> {
@@ -154,7 +162,12 @@ impl<R: AsyncRead + Unpin> WsReader<R> {
                 }
             }
             match opcode {
-                0x8 => return Ok(None),
+                0x8 => {
+                    // The peer's status code, when it sent one (4001 = the relay
+                    // replaced or revoked this device's socket).
+                    self.close_code = (payload.len() >= 2).then(|| u16::from_be_bytes([payload[0], payload[1]]));
+                    return Ok(None);
+                }
                 0x9 | 0xA => {
                     if !fin || payload.len() > 125 {
                         return Err(bad("ws_control_invalid"));
@@ -222,7 +235,13 @@ impl<W: AsyncWrite + Unpin> WsWriter<W> {
         self.frame(0xA, payload).await
     }
     pub async fn close(&mut self) -> std::io::Result<()> {
-        let _ = self.frame(0x8, &1000u16.to_be_bytes()).await;
+        self.close_with(1000, "").await
+    }
+    /// Close with a status code and a short reason (local fakes of the relay).
+    pub async fn close_with(&mut self, code: u16, reason: &str) -> std::io::Result<()> {
+        let mut payload = code.to_be_bytes().to_vec();
+        payload.extend_from_slice(&reason.as_bytes()[..reason.len().min(123)]);
+        let _ = self.frame(0x8, &payload).await;
         self.inner.shutdown().await
     }
 }
@@ -258,17 +277,36 @@ pub async fn connect(url: &str, timeout: Duration) -> std::io::Result<WsPair<Box
         None => host.clone(),
     };
     let work = async {
-        let tcp = tokio::net::TcpStream::connect((host.as_str(), port)).await?;
+        // `[::1]` is the URL's spelling; the socket wants the bare address.
+        let dial_host = host.strip_prefix('[').and_then(|inner| inner.strip_suffix(']')).unwrap_or(&host).to_owned();
+        let tcp = tokio::net::TcpStream::connect((dial_host.as_str(), port)).await?;
         tcp.set_nodelay(true)?;
         let stream: BoxStream = match parsed.scheme() {
             "wss" => {
-                let name = rustls::pki_types::ServerName::try_from(host.clone()).map_err(|_| bad("ws_host_invalid"))?;
+                let name = rustls::pki_types::ServerName::try_from(dial_host.clone()).map_err(|_| bad("ws_host_invalid"))?;
                 Box::new(tokio_rustls::TlsConnector::from(tls_config()).connect(name, tcp).await?)
             }
-            "ws" if host == "127.0.0.1" || host == "localhost" || host == "[::1]" => Box::new(tcp),
+            "ws" if crate::listener::bind::is_loopback_host(&host) => Box::new(tcp),
             _ => return Err(bad("ws_scheme_refused")),
         };
         client_handshake(stream, &host_header, &path).await
     };
     tokio::time::timeout(timeout, work).await.map_err(|_| Error::new(ErrorKind::TimedOut, "ws_connect_timeout"))?
+}
+
+#[cfg(test)]
+mod close_code_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_reader_keeps_the_close_code_the_peer_sent() {
+        let (client, server) = tokio::io::duplex(4096);
+        let (_, mut server_writer) = tokio::io::split(server);
+        let mut writer = WsWriter { inner: &mut server_writer, mask: false };
+        writer.close_with(4001, "replaced_or_revoked").await.unwrap();
+        let (client_read, _) = tokio::io::split(client);
+        let mut reader = WsReader { inner: client_read, expect_masked: false, close_code: None };
+        assert_eq!(reader.next().await.unwrap(), None);
+        assert_eq!(reader.close_code(), Some(4001));
+    }
 }

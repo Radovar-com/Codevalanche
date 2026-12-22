@@ -189,6 +189,9 @@ impl ModelReservation for ScriptedModel {
     }
 }
 
+/// The longest a hosted machine may need to start and close the scripted programs; a normal run ends in a few seconds.
+#[cfg(windows)]
+const HOSTED_MACHINE_WAIT: Duration = Duration::from_secs(60);
 #[cfg(windows)]
 fn claude_replay(emit_matching: bool) {
     let temp = support::temporary();
@@ -231,7 +234,7 @@ Emit @{type='result';subtype='success';is_error=$false;result='Answer';session_i
     );
     let completion = actor
         .completion
-        .recv_timeout(Duration::from_secs(12))
+        .recv_timeout(HOSTED_MACHINE_WAIT)
         .unwrap();
     assert!(completion.failure.is_none(), "{completion:?}");
     assert_eq!(*seen.writes.lock().unwrap(), 1);

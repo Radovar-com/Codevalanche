@@ -337,12 +337,119 @@ fn read_models(ctx: &Context, guard: &Guard, plan: &Plan) -> Result<Vec<CatalogM
     Ok(models)
 }
 
+#[derive(Clone)]
 pub struct Verifier {
     pub observer: Observer,
     pub authority: Arc<crate::connections_runtime::RuntimeAuthority>,
 }
 
+/// How long a saved key's model list stands before it is read again.
+const LIST_REFRESH_MS: i64 = 6 * 60 * 60 * 1000;
+/// After a provider that did not answer, and after a key that was not ready yet.
+const LIST_RETRY_MS: i64 = 30 * 60 * 1000;
+const LIST_NOT_READY_MS: i64 = 60 * 1000;
+#[derive(Default)]
+struct Lists {
+    /// When each saved key (connection, revision, activation) is read again.
+    due: std::collections::HashMap<String, i64>,
+    flight: bool,
+}
+type ListsByProfile = std::sync::Mutex<std::collections::BTreeMap<std::path::PathBuf, Lists>>;
+
 impl Verifier {
+    /// Reads, in the background, the model list of every saved key whose list is due:
+    /// the same read `connections/verify` makes (no prompt, not billable). Before 22 Dec
+    /// 2026 only opening "Your AIs" did it, so a model a provider had just released
+    /// never reached the chat. True while a read runs: the answer is not the last one.
+    pub fn refresh_lists(&self, ctx: &Context) -> bool {
+        if ctx.env("CODEVALANCHE_DESKTOP_CURRENT_VERSION").is_none_or(|s| s.trim().is_empty()) {
+            return false;
+        }
+        static LISTS: ListsByProfile = std::sync::Mutex::new(std::collections::BTreeMap::new());
+        self.refresh_lists_in(ctx, &LISTS).0
+    }
+    /// Whether an enabled key saved for `provider_id` lists `model_id`: the list the chat offers.
+    pub fn lists_model(&self, provider_id: &str, model_id: &str) -> bool {
+        let Some(snapshot) = runtime_view::public_inventory(&self.authority).1 else { return false };
+        let catalog = self.observer.catalog();
+        snapshot.connections.iter().any(|row| {
+            row.get("providerId").and_then(J::as_str) == Some(provider_id)
+                && activation_of(row).is_some_and(|a| a.enabled_for_new_runs)
+                && api_catalog_binding(row, &snapshot.store_epoch)
+                    .and_then(|binding| catalog.read(&binding).value)
+                    .is_some_and(|models| {
+                        models.iter().any(|model| {
+                            let id = model.id.as_str();
+                            id == model_id || id.strip_prefix(provider_id).and_then(|rest| rest.strip_prefix(':')) == Some(model_id)
+                        })
+                    })
+        })
+    }
+    /// Whether a read runs, with its thread when this call started it.
+    fn refresh_lists_in(&self, ctx: &Context, lists: &'static ListsByProfile) -> (bool, Option<std::thread::JoinHandle<()>>) {
+        let (state, snapshot) = runtime_view::public_inventory(&self.authority);
+        let mut held = lists.lock().unwrap_or_else(|e| e.into_inner());
+        let cell = held.entry(ctx.user_data.clone()).or_default();
+        if cell.flight {
+            return (true, None);
+        }
+        let Some(snapshot) = snapshot.filter(|_| state == "current") else { return (false, None) };
+        let targets: Vec<(String, Request)> = snapshot
+            .connections
+            .iter()
+            .filter_map(|row| {
+                let provider_id = row.get("providerId").and_then(J::as_str)?;
+                let definition = provider(provider_id)?;
+                if definition.kind != "remote_api" || definition.default_base_url.is_none() {
+                    return None;
+                }
+                credential_of(row)?;
+                let activation = activation_of(row).filter(|a| a.enabled_for_new_runs)?;
+                // A check the person asked for is running: a newer read would make it fail.
+                if self.observer.catalog().read(&api_catalog_binding(row, &snapshot.store_epoch)?).verification.state == "checking" {
+                    return None;
+                }
+                let request = Request {
+                    connection_id: row.get("connectionId").and_then(J::as_str)?.to_owned(),
+                    revision: revision_of(row, "configRevision")?,
+                    activation_id: activation.activation_id,
+                    defer: false,
+                };
+                let key = format!("{} {} {}", request.connection_id, request.revision, request.activation_id);
+                cell.due.get(&key).is_none_or(|due| ctx.now_ms >= *due).then_some((key, request))
+            })
+            .collect();
+        if targets.is_empty() {
+            return (false, None);
+        }
+        cell.flight = true;
+        drop(held);
+        let (verifier, ctx) = (self.clone(), ctx.clone());
+        let reader = std::thread::spawn(move || {
+            let read: Vec<(String, i64)> = targets
+                .into_iter()
+                .map(|(key, request)| {
+                    let wait = match verifier.verify(&ctx, &request) {
+                        Err(_) => LIST_NOT_READY_MS,
+                        Ok(_) => {
+                            let verified = verifier.observer.catalog().snapshot().iter().any(|entry| {
+                                entry.explicit_scope.connection_id == request.connection_id && entry.verification.state == "verified"
+                            });
+                            if verified { LIST_REFRESH_MS } else { LIST_RETRY_MS }
+                        }
+                    };
+                    (key, ctx.now_ms + wait)
+                })
+                .collect();
+            let mut held = lists.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(cell) = held.get_mut(&ctx.user_data) {
+                cell.flight = false;
+                cell.due.extend(read);
+            }
+        });
+        (true, Some(reader))
+    }
+
     /// The route's POST.
     pub fn serve(&self, ctx: &Context, body: &[u8]) -> Reply {
         let parsed = match managed::object_body(body, INVALID) {
@@ -496,3 +603,6 @@ impl Verifier {
         Ok(receipt(&request.connection_id, &entry))
     }
 }
+#[cfg(test)]
+#[path = "list_refresh_tests.rs"]
+mod list_refresh_tests;

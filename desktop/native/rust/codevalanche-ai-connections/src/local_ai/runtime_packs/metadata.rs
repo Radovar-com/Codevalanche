@@ -84,6 +84,9 @@ pub(super) fn load(
     id: &str,
     from: Option<&str>,
 ) -> Result<VerifiedMetadata, LocalError> {
+    if id == LLAMA_PACK && from.is_none() {
+        return super::channel::metadata(ctx);
+    }
     let mut s = source(id);
     let metadata = resources(ctx).join("runtime-packs");
     let signed = if from == Some("manifest") {

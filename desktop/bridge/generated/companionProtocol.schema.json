@@ -35,6 +35,10 @@
       "request": "CompanionEmptyRequest",
       "response": "CompanionModelsResponse"
     },
+    "device-self-revoke": {
+      "request": "CompanionEmptyRequest",
+      "response": "CompanionDeviceSelfRevokeResponse"
+    },
     "companion-host-load": {
       "request": "CompanionEmptyRequest",
       "response": "CompanionHostLoadResponse"
@@ -1094,6 +1098,9 @@
             },
             "name": {
               "type": "string"
+            },
+            "deviceKind": {
+              "$ref": "#/$defs/CompanionPairDeviceKind"
             }
           },
           "required": [
@@ -1111,6 +1118,9 @@
             },
             "name": {
               "type": "string"
+            },
+            "deviceKind": {
+              "$ref": "#/$defs/CompanionPairDeviceKind"
             }
           },
           "required": [
@@ -1150,6 +1160,10 @@
               "type": "null"
             }
           ]
+        },
+        "approval": {
+          "const": "pending",
+          "description": "Only for deviceKind pc: every signed route answers 403 device_pending_approval until the owner allows it on the host. A phone's answer never carries it."
         }
       },
       "required": [
@@ -1157,6 +1171,20 @@
         "deviceSecret"
       ],
       "additionalProperties": true
+    },
+    "CompanionPairDeviceKind": {
+      "enum": [
+        "phone",
+        "browser",
+        "pc"
+      ],
+      "description": "What the pairing client is. Absent: a phone (or an old record). pc: another Codevalanche desktop (several PCs, 18 Dec 2026)."
+    },
+    "CompanionPairingKey": {
+      "type": "string",
+      "maxLength": 11000,
+      "pattern": "^cva-pair:[A-Za-z0-9_-]+$",
+      "description": "The QR envelope (CompanionPairingEnvelope) as one line for a PC: cva-pair: + base64url without padding of the envelope JSON text."
     },
     "CompanionPairingEnvelope": {
       "type": "object",
@@ -1501,6 +1529,23 @@
       ],
       "additionalProperties": true
     },
+    "CompanionDeviceSelfRevokeResponse": {
+      "description": "Several PCs: a device removed itself with its own signature; the bridge answers before it revokes.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "revoked": {
+          "const": true
+        }
+      },
+      "required": [
+        "ok",
+        "revoked"
+      ],
+      "additionalProperties": false
+    },
     "CompanionWorkspace": {
       "type": "object",
       "properties": {
@@ -1520,6 +1565,11 @@
         },
         "updatedAt": {
           "type": "string"
+        },
+        "repoKey": {
+          "description": "Several PCs: SHA-256 of the normalised git origin URL; the same project on another PC has the same key. Optional.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       },
       "required": [
@@ -2940,6 +2990,9 @@
         },
         "updatedAt": {
           "$ref": "#/$defs/CompanionWorkspace/properties/updatedAt"
+        },
+        "repoKey": {
+          "$ref": "#/$defs/CompanionWorkspace/properties/repoKey"
         }
       },
       "required": [

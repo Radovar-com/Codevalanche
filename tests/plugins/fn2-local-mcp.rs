@@ -367,9 +367,8 @@ fn services_local_mcp_rejects_untrusted_scope_credentials_commands_and_changed_e
     );
 }
 
-// Opt in with --include-ignored services_local_mcp. Chromium is not a dependency of the Rust unit suite.
+// Needs Node 24 and the pinned Playwright Chromium, which the Rust fleet lane installs.
 #[test]
-#[ignore = "Requires local Playwright Chromium and Node 24"]
 fn services_local_mcp_browser_to_native() {
     use std::io::{BufRead, BufReader, Write};
     use std::process::{Command, Stdio};

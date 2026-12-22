@@ -7,7 +7,7 @@ use serde_json::Value;
 
 const JS_MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
-// ---- guarded ---- (desktop/src-tauri/src/commands/mobile_bridge.rs at d1517b9d55)
+// ---- guarded ---- (desktop/src-tauri/src/commands/mobile_bridge.rs at d1517b9d55; pc rows and the pairing key, 18 Dec 2026)
 fn is_device_id(value: &str) -> bool {
     value.strip_prefix("dev_").is_some_and(|digest| {
         digest.len() == 16
@@ -76,10 +76,12 @@ fn validate_pairing_result(object: &serde_json::Map<String, Value>) -> bool {
                     .contains(&error)
                 });
     }
+    // `pairingKey` (phase 2, several PCs): the SAME envelope as one line,
+    // `cva-pair:` + base64url of `qrPayload`, present only while PCs may pair.
     if !has_exact_keys(
         object,
         &["ok", "code", "expiresAt", "endpoints", "qrPayload"],
-        &[],
+        &["pairingKey"],
     ) || object.get("ok") != Some(&Value::Bool(true))
         || !object
             .get("code")
@@ -94,6 +96,18 @@ fn validate_pairing_result(object: &serde_json::Map<String, Value>) -> bool {
         return false;
     };
     if payload.is_empty() || payload.len() > 8_192 {
+        return false;
+    }
+    if object.get("pairingKey").is_some_and(|key| {
+        key.as_str()
+            != Some(
+                format!(
+                    "cva-pair:{}",
+                    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(payload.as_bytes())
+                )
+                .as_str(),
+            )
+    }) {
         return false;
     }
     let Ok(envelope) = serde_json::from_str::<Value>(payload) else {
@@ -252,7 +266,7 @@ fn validate_device_list_result(object: &serde_json::Map<String, Value>) -> bool 
             has_exact_keys(
                 device,
                 &["deviceId", "name", "createdAt", "lastSeenAt"],
-                &["platform", "deviceKind"],
+                &["platform", "deviceKind", "approval", "matchNumber"],
             )
                 && device.get("platform").is_none_or(|platform| {
                     matches!(platform.as_str(), Some("android" | "ios"))
@@ -260,8 +274,21 @@ fn validate_device_list_result(object: &serde_json::Map<String, Value>) -> bool 
                 // What the record says the device is; an unclassified old
                 // record carries no kind rather than a guessed one.
                 && device.get("deviceKind").is_none_or(|kind| {
-                    matches!(kind.as_str(), Some("phone" | "browser"))
+                    matches!(kind.as_str(), Some("phone" | "browser" | "pc"))
                 })
+                // A PC waiting for the owner's approval: both keys or neither,
+                // and only on a PC. The match number is 4 decimal digits.
+                && match (device.get("approval"), device.get("matchNumber")) {
+                    (None, None) => true,
+                    (Some(approval), Some(number)) => {
+                        approval.as_str() == Some("pending")
+                            && device.get("deviceKind").and_then(Value::as_str) == Some("pc")
+                            && number.as_str().is_some_and(|number| {
+                                number.len() == 4 && number.bytes().all(|byte| byte.is_ascii_digit())
+                            })
+                    }
+                    _ => false,
+                }
                 && device
                 .get("deviceId")
                 .and_then(Value::as_str)

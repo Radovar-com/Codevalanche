@@ -339,7 +339,7 @@ pub fn api_key_launch(input: &super::launch::LaunchInput<'_>) -> AgentResult<(En
         return Ok((env, Some(run)));
     }
     let Some(lease) = bound.lease else {
-        return Ok((bound.env, Some(run)));
+        return Ok((super::env::terminal_child(&bound.env, &["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]), Some(run)));
     };
     let key = bound.env.get(env_var(provider).unwrap_or_default()).cloned().unwrap_or_default();
     if key.trim().is_empty() {
@@ -378,9 +378,7 @@ fn codex_api_key_environment(env: Env, lease: Option<&RunLease>, root: &Path) ->
     let key = env.get("OPENAI_API_KEY").map(String::as_str).unwrap_or_default();
     let home = codex_api_key_home(root, lease, key)?;
     let write_home = prepare_codex_api_key_config(root, &home)?;
-    // A leased run already holds only its own key (`bind`); the ambient run
-    // drops the other keys the app loaded.
-    let mut child = if lease.is_some() { env } else { super::env::strip_loaded_provider_keys(&env, &["OPENAI_API_KEY"], &env) };
+    let mut child = super::env::terminal_child(&env, &["OPENAI_API_KEY"]);
     child.retain(|name, _| !["OPENAI_BASE_URL", "CODEX_API_KEY", "CODEX_HOME"].contains(&name.to_uppercase().as_str()));
     set_write_home(&mut child, &home).map_err(|code| AgentError::new(409, code, code))?;
     Ok((child, write_home))

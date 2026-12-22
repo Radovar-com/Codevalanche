@@ -881,6 +881,7 @@ dependencies = [
  "codevalanche-projects",
  "codevalanche-projects-lead",
  "codevalanche-redaction",
+ "codevalanche-repo-key",
  "fancy-regex",
  "flate2",
  "libc",
@@ -1288,7 +1289,7 @@ dependencies = [
 
 [[package]]
 name = "codevalanche-desktop-shell"
-version = "1.1.88"
+version = "1.1.90"
 dependencies = [
  "aes-gcm",
  "base64 0.23.1",
@@ -1297,6 +1298,7 @@ dependencies = [
  "codevalanche-agent-process",
  "codevalanche-agent-runtime",
  "codevalanche-ai-connections",
+ "codevalanche-bridge-tls",
  "codevalanche-browser-cdp",
  "codevalanche-browser-runtime",
  "codevalanche-claude-permission-bridge",
@@ -1322,6 +1324,8 @@ dependencies = [
  "codevalanche-process-supervisor",
  "codevalanche-projects",
  "codevalanche-redaction",
+ "codevalanche-remote-pc",
+ "codevalanche-repo-key",
  "codevalanche-static-pages",
  "codevalanche-store",
  "codevalanche-voice",
@@ -1744,6 +1748,35 @@ name = "codevalanche-redaction"
 version = "0.1.0"
 dependencies = [
  "regex",
+]
+
+[[package]]
+name = "codevalanche-remote-pc"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bytes",
+ "codevalanche-bridge-tls",
+ "codevalanche-fs-journal",
+ "codevalanche-native-secret-store",
+ "codevalanche-phone-bridge",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "rustls",
+ "rustls-webpki",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-rustls",
+ "url",
+]
+
+[[package]]
+name = "codevalanche-repo-key"
+version = "0.1.0"
+dependencies = [
+ "sha2 0.10.9",
 ]
 
 [[package]]

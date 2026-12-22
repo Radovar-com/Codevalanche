@@ -67,6 +67,8 @@ export function buildCodevalancheDesktopSettingsNavigation(
      */
     phoneCompanionEnabled?: boolean
     webRemoteEnabled?: boolean
+    /** Several PCs: Connections also holds Computers, on its own switch. */
+    remotePcsEnabled?: boolean
   },
   settingsSearchQuery: string,
 ) {
@@ -173,7 +175,7 @@ export function buildCodevalancheDesktopSettingsNavigation(
     ...group,
     items: group.items
       .filter((item) => isCodevalancheSettingsSectionAllowed(item.id, input.sectionPolicy))
-      .filter((item) => input.phoneCompanionEnabled !== false || input.webRemoteEnabled === true || !isCodevalanchePhoneCompanionSettingsSection(item.id))
+      .filter((item) => input.phoneCompanionEnabled !== false || input.webRemoteEnabled === true || input.remotePcsEnabled === true || !isCodevalanchePhoneCompanionSettingsSection(item.id))
       .map((item) => isBrowserRemoteSettingsPolicy(input.sectionPolicy) && item.id === "general"
         ? { ...item, description: settingsT("settings.languageAndTime.title") } : item),
   })).filter((group) => group.items.length > 0)
@@ -452,7 +454,7 @@ export function buildCodevalancheDesktopSettingsNavigation(
   const visibleSearchEntries = normalizedSettingsSearchQuery
     ? settingsSearchEntries
         .filter((entry) => isCodevalancheSettingsSearchEntryAllowed(entry.id, entry.section, input.sectionPolicy))
-        .filter((entry) => input.phoneCompanionEnabled !== false || input.webRemoteEnabled === true || !isCodevalanchePhoneCompanionSettingsSection(entry.section))
+        .filter((entry) => input.phoneCompanionEnabled !== false || input.webRemoteEnabled === true || input.remotePcsEnabled === true || !isCodevalanchePhoneCompanionSettingsSection(entry.section))
         .filter((entry) => {
           const text = `${entry.label} ${entry.description} ${entry.group} ${entry.keywords}`
           const folded = normalizeConversationSearchNeedle(text)

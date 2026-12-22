@@ -252,13 +252,35 @@
     mobileBridge: {
       enable: () => noArgs('mobile_bridge_enable'),
       disable: () => noArgs('mobile_bridge_disable'),
-      getState: () => noArgs('mobile_bridge_get_state'),
+      getState: (request) => call('mobile_bridge_get_state', request),
       openPairing: () => noArgs('mobile_bridge_open_pairing'),
       listDevices: () => noArgs('mobile_bridge_list_devices'),
       revokeDevice: (deviceId) => call('mobile_bridge_revoke_device', { deviceId }),
       renameDevice: (deviceId, name) => call('mobile_bridge_rename_device', { deviceId, name }),
+      approveDevice: (deviceId) => call('mobile_bridge_approve_device', { deviceId }),
       revokeAllDevices: () => noArgs('mobile_bridge_revoke_all_devices'),
       readAudit: (limit) => call('mobile_bridge_read_audit', { limit }),
+    },
+
+    // Several PCs, part 4 (18 Dec 2026): Calculatoare. Secrets never cross here.
+    remotePcs: {
+      list: () => noArgs('remote_pcs_list'),
+      connect: (key) => call('remote_pcs_connect', { key }),
+      check: (pcId) => call('remote_pcs_check', { pcId }),
+      rename: (pcId, name) => call('remote_pcs_rename', { pcId, name }),
+      forget: (pcId) => call('remote_pcs_forget', { pcId }),
+      readConversations: (pcId) => call('remote_pcs_read_conversations', { pcId }),
+      // Part 5: writes. The shell mints the command id and finds the folder and model.
+      send: (pcId, conversationId, text) => call('remote_pcs_send', { pcId, conversationId, text }),
+      stop: (pcId, runId) => call('remote_pcs_stop', { pcId, runId }),
+      answerApproval: (pcId, runId, approvalId, decision) => call('remote_pcs_answer_approval', { pcId, runId, approvalId, decision }),
+      answerQuestion: (pcId, runId, requestId, answers) => call('remote_pcs_answer_question', { pcId, runId, requestId, answers }),
+      followRun: (pcId, runId) => call('remote_pcs_follow_run', { pcId, runId }),
+      pendingCommands: (pcId) => call('remote_pcs_pending_commands', { pcId }),
+      resend: (pcId, commandId) => call('remote_pcs_resend', { pcId, commandId }),
+      discard: (pcId, commandId) => call('remote_pcs_discard', { pcId, commandId }),
+      // Part 6: a new conversation's first run on another PC ("auto" or a PC id).
+      startRun: (target, projectRoot, modelId, text) => call('remote_pcs_start_run', { target, projectRoot, modelId, text }),
     },
 
     userBrowser: {

@@ -174,3 +174,37 @@ fn rust_and_typescript_share_the_device_management_corpus() {
         assert!(validate_response("mobileBridge.revokeAllDevices", &result).is_err(), "{result}");
     }
 }
+
+/// Several PCs, part 1 (18 Dec 2026): the pairing key, a PC waiting for
+/// approval on the Devices screen and the "Allow" command, judged by the same
+/// corpus the TypeScript schemas read.
+#[test]
+fn rust_and_typescript_share_the_pc_approval_corpus() {
+    let corpus = corpus();
+    let cases = &corpus["pcs"];
+    let each = |key: &str| cases[key].as_array().expect(key).clone();
+    for result in each("validPairingResults") {
+        assert!(validate_response("mobileBridge.openPairing", &result).is_ok(), "{result}");
+    }
+    for result in each("invalidPairingResults") {
+        assert!(validate_response("mobileBridge.openPairing", &result).is_err(), "{result}");
+    }
+    for result in each("validDeviceLists") {
+        assert!(validate_response("mobileBridge.listDevices", &result).is_ok(), "{result}");
+    }
+    for result in each("invalidDeviceLists") {
+        assert!(validate_response("mobileBridge.listDevices", &result).is_err(), "{result}");
+    }
+    for request in each("validApproveRequests") {
+        assert!(validate_request("mobileBridge.approveDevice", &request).is_ok(), "{request}");
+    }
+    for request in each("invalidApproveRequests") {
+        assert!(validate_request("mobileBridge.approveDevice", &request).is_err(), "{request}");
+    }
+    for result in each("validApproveResults") {
+        assert!(validate_response("mobileBridge.approveDevice", &result).is_ok(), "{result}");
+    }
+    for result in each("invalidApproveResults") {
+        assert!(validate_response("mobileBridge.approveDevice", &result).is_err(), "{result}");
+    }
+}

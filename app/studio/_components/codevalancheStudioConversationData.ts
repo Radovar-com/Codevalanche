@@ -1,6 +1,6 @@
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { publishConversationChangeAcrossWindows } from "./codevalancheConversationChanges.ts"
-import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
+import { readCodevalancheStudioFormattingLocale, translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheWorkspaceConversationSummary } from "../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { normalizeConversationSearchNeedle } from "../../../lib/codevalanche/workspace/workspaceConversationSearchText.ts"
 import type { CodevalancheWorkspaceConversationSearchHit, CodevalancheWorkspaceConversationSearchPage } from "../../../lib/codevalanche/workspace/workspaceConversationSearchText.ts"
@@ -458,10 +458,38 @@ export function formatConversationUpdatedAt(value: string) {
   const dayMs = 24 * hourMs
   const weekMs = 7 * dayMs
 
-  if (diffMs < hourMs) return `${Math.max(1, Math.floor(diffMs / minuteMs))}m`
-  if (diffMs < dayMs) return `${Math.floor(diffMs / hourMs)}h`
-  if (diffMs < weekMs) return `${Math.floor(diffMs / dayMs)}d`
-  return `${Math.floor(diffMs / weekMs)}w`
+  // The short age in the interface language ("3w" in English, "3 săpt." in
+  // Romanian, Arabic digits and units in Arabic): Intl's narrow unit, never
+  // English letters glued to a number (18 Dec 2026).
+  if (diffMs < hourMs) return formatShortAge(Math.max(1, Math.floor(diffMs / minuteMs)), "minute")
+  if (diffMs < dayMs) return formatShortAge(Math.floor(diffMs / hourMs), "hour")
+  if (diffMs < weekMs) return formatShortAge(Math.floor(diffMs / dayMs), "day")
+  return formatShortAge(Math.floor(diffMs / weekMs), "week")
+}
+
+const shortAgeFormats = new Map<string, Intl.NumberFormat>()
+
+function shortAgeLocale(): string {
+  try {
+    return readCodevalancheStudioFormattingLocale() || "en"
+  } catch {
+    return "en" // no snapshot yet
+  }
+}
+
+function formatShortAge(value: number, unit: "minute" | "hour" | "day" | "week"): string {
+  const locale = shortAgeLocale()
+  const key = `${locale}/${unit}`
+  let format = shortAgeFormats.get(key)
+  if (!format) {
+    try {
+      format = new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" })
+    } catch {
+      format = new Intl.NumberFormat("en", { style: "unit", unit, unitDisplay: "narrow" })
+    }
+    shortAgeFormats.set(key, format)
+  }
+  return format.format(value)
 }
 
 // The conversation list's hover title. It used to pin "en-US", so the date read

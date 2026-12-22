@@ -16,30 +16,10 @@ use super::*;
 
 use codevalanche_phone_bridge::compose::{normalize_desktop_session, web_remote::web_remote_dispatch, EngineFactory, PhoneBridgeComponents, PhoneBridgeOptions};
 use codevalanche_phone_bridge::listener::{BlockingBridgeRuntime, CallError, StartContext, SystemInterfaces};
+use codevalanche_phone_bridge::pairing::{DeviceKindGate, DeviceKinds};
+use std::time::Instant;
 use codevalanche_phone_bridge::policy::dispatch::{BoxFuture, Engine, EngineError, EngineRequest, EngineResponse};
 use std::sync::OnceLock;
-
-pub(crate) fn shell_config(
-    profile: &Path,
-    sidecar_origin: String,
-    launch_token: String,
-    session_secret: Option<String>,
-    tls_host: Option<PathBuf>,
-) -> MobileBridgeConfig {
-    MobileBridgeConfig {
-        user_data_path: profile.to_owned(),
-        // The native proxy supplies this launch's existing session.
-        sidecar_origin,
-        launch_token,
-        session_secret,
-        tls_host,
-        tls_spawn_hook: None,
-        tls_result_hook: None,
-        tls_before_spawn_hook: None,
-        tls_after_spawn_hook: None,
-        in_process_host: Some(rust_bridge_factory()),
-    }
-}
 
 /// Where the engine's native routes are: the proxy origin, known now or later.
 #[derive(Clone)]
@@ -162,29 +142,146 @@ fn bridge_log() -> codevalanche_phone_bridge::registry::Logger {
 /// beside the registry are the Node host's (audit-log.jsonl, push-tokens.json,
 /// companion-relay-*), in the same formats: a profile moves between the two
 /// hosts with nothing lost.
-fn components_with(engine: Arc<dyn EngineFactory>, relay_origin: Option<&str>) -> Arc<PhoneBridgeComponents> {
+fn components_with(
+    engine: Arc<dyn EngineFactory>,
+    relay_origin: Option<&str>,
+    device_kinds: Arc<dyn DeviceKindGate>,
+) -> Arc<PhoneBridgeComponents> {
     let mut options = PhoneBridgeOptions::new(engine);
     options.log = bridge_log();
     options.relay_origin = relay_origin.map(str::to_owned);
+    options.device_kinds = device_kinds;
     Arc::new(PhoneBridgeComponents::new(options))
 }
 
+/// The two switches of this profile, as the bridge reads them per request:
+/// phones and the legacy browser follow `phoneCompanion`, PCs follow
+/// `remotePcs` (several PCs, 18 Dec 2026). Re-read at most once a second, so
+/// a busy phone does not read two files per request.
+pub struct ProfileSwitches {
+    profile: PathBuf,
+    cached: Mutex<Option<(Instant, DeviceKinds)>>,
+    mode: BridgeMode,
+}
+
+impl ProfileSwitches {
+    pub fn new(profile: &Path) -> Self {
+        Self { profile: profile.to_path_buf(), cached: Mutex::new(None), mode: BridgeMode::for_profile(profile) }
+    }
+}
+
+impl DeviceKindGate for ProfileSwitches {
+    fn kinds(&self) -> DeviceKinds {
+        let mut cached = self.cached.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((read_at, kinds)) = *cached {
+            if read_at.elapsed() < Duration::from_secs(1) {
+                return kinds;
+            }
+        }
+        let kinds = DeviceKinds {
+            phones: self.mode == BridgeMode::Phone && crate::feature_flags::is_phone_companion_enabled(&self.profile),
+            pcs: crate::feature_flags::is_remote_pcs_enabled(&self.profile),
+        };
+        *cached = Some((Instant::now(), kinds));
+        kinds
+    }
+}
+
 /// A factory over any engine and relay origin (tests: their engine, no relay).
+/// Phones only, as before PCs existed.
 pub fn rust_bridge_factory_with(engine: Arc<dyn EngineFactory>, relay_origin: Option<&str>) -> InProcessBridgeFactory {
-    let components = components_with(engine, relay_origin);
+    rust_bridge_factory_with_kinds(engine, relay_origin, Arc::new(DeviceKinds::PHONES_ONLY))
+}
+
+/// The same with the kinds this bridge accepts.
+pub fn rust_bridge_factory_with_kinds(
+    engine: Arc<dyn EngineFactory>,
+    relay_origin: Option<&str>,
+    device_kinds: Arc<dyn DeviceKindGate>,
+) -> InProcessBridgeFactory {
+    let kinds = device_kinds.kinds();
+    let mode = if kinds.pcs && !kinds.phones { BridgeMode::Pcs } else { BridgeMode::Phone };
+    bridge_transport(engine, relay_origin, device_kinds, mode)
+}
+
+fn bridge_transport(
+    engine: Arc<dyn EngineFactory>,
+    relay_origin: Option<&str>,
+    device_kinds: Arc<dyn DeviceKindGate>,
+    mode: BridgeMode,
+) -> InProcessBridgeFactory {
+    let components = components_with(engine, relay_origin, device_kinds);
     Arc::new(move || {
-        let runtime = BlockingBridgeRuntime::new(components.clone(), Arc::new(SystemInterfaces))
-            .map_err(host_error)?;
+        let runtime = lan_runtime(components.clone(), mode).map_err(host_error)?;
         Ok(Box::new(RustBridgeHost::new(runtime)) as Box<dyn InProcessBridgeHost>)
     })
 }
 
+/// The LAN-capable host. In this crate's tests the LAN is decided and
+/// reported exactly as in production, but every socket is bound on
+/// 127.0.0.1 and the only "home network" address advertised is 127.0.0.1,
+/// so a test run never listens on the network and a test client can still
+/// dial what the key names.
+///
+/// Phones: on the LAN whenever an identity exists. PCs alone: 127.0.0.1 by
+/// default, the LAN and the relay only while pairing is open or a PC is
+/// paired.
+fn lan_runtime(components: Arc<PhoneBridgeComponents>, mode: BridgeMode) -> Result<BlockingBridgeRuntime, CallError> {
+    #[cfg(not(test))]
+    let interfaces: Arc<dyn codevalanche_phone_bridge::listener::NetworkInterfaces> = Arc::new(SystemInterfaces);
+    #[cfg(test)]
+    let interfaces: Arc<dyn codevalanche_phone_bridge::listener::NetworkInterfaces> =
+        Arc::new(codevalanche_phone_bridge::listener::FixedInterfaces(vec![codevalanche_phone_bridge::listener::InterfaceAddress {
+            name: "Test network".into(),
+            address: std::net::Ipv4Addr::LOCALHOST.into(),
+            internal: false,
+        }]));
+    let runtime = codevalanche_phone_bridge::listener::BridgeRuntime::new(components, interfaces);
+    let runtime = match mode {
+        BridgeMode::Phone => runtime,
+        BridgeMode::Pcs => runtime.lan_on_demand(),
+    };
+    #[cfg(test)]
+    let runtime = runtime.lan_sockets_on_loopback_for_tests();
+    BlockingBridgeRuntime::from_runtime(runtime)
+}
+
+/// Bind the host to the existing proxy and its current session. Only this
+/// side owns the listener and certificate. The PC client has neither.
+pub(crate) fn shell_config(
+    profile: &Path,
+    sidecar_origin: String,
+    launch_token: String,
+    session_secret: Option<String>,
+    tls_host: Option<PathBuf>,
+) -> MobileBridgeConfig {
+    let kinds = ProfileSwitches::new(profile);
+    MobileBridgeConfig {
+        mode: kinds.mode,
+        user_data_path: profile.to_owned(),
+        sidecar_origin,
+        launch_token,
+        session_secret,
+        tls_host,
+        tls_spawn_hook: None,
+        tls_result_hook: None,
+        tls_before_spawn_hook: None,
+        tls_after_spawn_hook: None,
+        in_process_host: Some(rust_bridge_factory(kinds)),
+    }
+}
+
 /// THE production switch: the Rust bridge on the native routes in process,
-/// with this desktop's companion relay (host.mjs: `COMPANION_RELAY_PUBLIC_ORIGIN`).
-pub fn rust_bridge_factory() -> InProcessBridgeFactory {
-    rust_bridge_factory_with(
+/// with this desktop's companion relay and this profile's `phoneCompanion` /
+/// `remotePcs` switches. With PCs alone the relay registers only while the
+/// listener is on the LAN.
+pub fn rust_bridge_factory(kinds: ProfileSwitches) -> InProcessBridgeFactory {
+    let mode = kinds.mode;
+    bridge_transport(
         Arc::new(InProcessEngineFactory),
         Some(codevalanche_phone_bridge::relay::owner::COMPANION_RELAY_PUBLIC_ORIGIN),
+        Arc::new(kinds),
+        mode,
     )
 }
 

@@ -65,8 +65,8 @@ import {
   recomputeCodevalancheComposerEffortContract,
 } from "@/lib/ai/codevalancheComposerFastModeCapability"
 import { getCodevalancheStudioShownModelBrandDriverId } from "@/app/studio/_components/codevalancheStudioModelPickerGroups"
-import { splitCodevalancheTranscriptTurns } from "@/app/studio/_components/transcript/visibleWindow.ts"
 import { useCodevalancheTranscriptWindow } from "@/app/studio/_components/transcript/useCodevalancheTranscriptWindow.ts"
+import { useCodevalancheStudioTranscriptTurnSplit } from "@/app/studio/_components/transcript/useCodevalancheStudioTranscriptTurnSplit.ts"
 import { deriveTranscriptRows, planTranscriptForkPresentation } from "@/app/studio/_components/transcript/timelineRowModel"
 import { codevalancheDensityScale } from "@/lib/ui/codevalanche-appearance-density.ts"
 import { useCodevalancheAppearance } from "@/lib/ui/codevalancheAppearanceRuntime.ts"
@@ -129,37 +129,7 @@ import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatP
 import { hasCodevalancheStudioAgentActivityToShow } from "./codevalancheStudioAgentActivityVisibility"
 import { hasCodevalancheTerminalVerdictInTranscript } from "./codevalancheResponseTimelineModel"
 import { CodevalancheStudioPanelBoundary } from "./CodevalancheStudioPanelBoundary"
-
-function isSamePendingPromptModelChoice(
-  a: CodevalancheStudioChatPanelProps["selectedChatRunModelChoice"],
-  b: CodevalancheStudioChatPanelProps["selectedChatRunModelChoice"],
-): boolean {
-  if (a === b) return true
-  if (!a || !b) return false
-  const keysA = Object.keys(a) as Array<keyof typeof a>
-  const keysB = Object.keys(b) as Array<keyof typeof b>
-  if (keysA.length !== keysB.length) return false
-  return keysA.every((key) => Object.is(a[key], b[key]))
-}
-
-function isSamePendingPromptEntry(
-  a: ReturnType<typeof buildCodevalancheStudioPendingPromptEntry>,
-  b: ReturnType<typeof buildCodevalancheStudioPendingPromptEntry>,
-): boolean {
-  if (a === b) return true
-  if (!a || !b) return false
-  return a.id === b.id
-    && a.role === b.role
-    && a.title === b.title
-    && a.body === b.body
-    && a.createdAt === b.createdAt
-    && a.runId === b.runId
-    && a.modelId === b.modelId
-    && isSamePendingPromptModelChoice(
-      "modelChoice" in a ? a.modelChoice : undefined,
-      "modelChoice" in b ? b.modelChoice : undefined,
-    )
-}
+import { useCodevalancheStudioStablePendingPromptEntry } from "./useCodevalancheStudioStablePendingPromptEntry"
 
 function useChatTranscriptProjection(
   input: CodevalancheStudioChatPanelProps,
@@ -326,28 +296,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     () => input.localEntries.filter(isVisibleStudioChatLocalEntry),
     [input.localEntries],
   )
-  const youLabel = studioT("studio.core.you")
-  const pendingPromptEntryRef = useRef<ReturnType<typeof buildCodevalancheStudioPendingPromptEntry>>(undefined)
-  const pendingPromptEntry = useMemo(() => {
-    const next = buildCodevalancheStudioPendingPromptEntry(input, visibleLocalEntryCandidates, youLabel)
-    if (isSamePendingPromptEntry(pendingPromptEntryRef.current, next)) {
-      return pendingPromptEntryRef.current
-    }
-    pendingPromptEntryRef.current = next
-    return next
-  }, [
-    input.isRunningAgent,
-    input.pendingPrompt,
-    input.pendingPromptCreatedAt,
-    input.pendingPromptAttachments,
-    input.desktopAgentProjection?.runId,
-    input.desktopAgentProjection?.status,
-    input.desktopAgentProjection?.nativeRunStatus,
-    input.desktopAgentProjection?.modelChoice,
-    input.selectedChatModel?.id,
-    visibleLocalEntryCandidates,
-    youLabel,
-  ])
+  const pendingPromptEntry = useCodevalancheStudioStablePendingPromptEntry(input, visibleLocalEntryCandidates)
   const {
     visibleConversationTurns,
     conversationEntries,
@@ -558,41 +507,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     hasUnreadHistory: (input.historyOlderRemaining ?? 0) > 0,
     onRevealUnreadHistory: input.onRequestWholeHistory,
   })
-  const {
-    windowed: transcriptWindowed,
-    renderedFrom: transcriptRenderedFrom,
-    renderedCount: transcriptRenderedCount,
-    collapsedCount: transcriptCollapsedCount,
-    totalTurns: transcriptTotalTurns,
-  } = transcriptWindow.window
-  const { renderedConversationTurns, collapsedConversationTurns } = useMemo(() => {
-    const split = splitCodevalancheTranscriptTurns(
-      visibleConversationTurns,
-      {
-        windowed: transcriptWindowed,
-        renderedFrom: transcriptRenderedFrom,
-        renderedCount: transcriptRenderedCount,
-        collapsedCount: transcriptCollapsedCount,
-        totalTurns: transcriptTotalTurns,
-      },
-    )
-    return {
-      renderedConversationTurns: split.rendered,
-      collapsedConversationTurns: split.collapsed.map((turn) => ({
-        id: turn.id,
-        role: turn.role,
-        title: String(turn.serverEntry?.title ?? turn.localEntry?.title ?? ""),
-        body: turn.steerSegment ? turn.body : String(turn.serverEntry?.body ?? turn.localEntry?.body ?? ""),
-      })),
-    }
-  }, [
-    visibleConversationTurns,
-    transcriptWindowed,
-    transcriptRenderedFrom,
-    transcriptRenderedCount,
-    transcriptCollapsedCount,
-    transcriptTotalTurns,
-  ])
+  const { renderedConversationTurns, collapsedConversationTurns } = useCodevalancheStudioTranscriptTurnSplit(visibleConversationTurns, transcriptWindow.window)
   // The mount decision is about what will actually be RENDERED, not about how
   // long the conversation is: with the window in place a long thread mounts the
   // same number of turns a short one does.

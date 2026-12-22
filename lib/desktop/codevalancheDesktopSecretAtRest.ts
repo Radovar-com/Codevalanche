@@ -86,9 +86,12 @@ export function isCodevalancheEncryptedValue(value: unknown): value is Codevalan
 /** Runs DPAPI (CurrentUser scope) over a batch. Exported for the test seam only. */
 export type CodevalancheDpapiBatch = (mode: "protect" | "unprotect", inputs: readonly Buffer[]) => Promise<Buffer[]>
 
+// The assembly is loaded by name, not with Add-Type: resolving a cmdlet makes a
+// PowerShell started without a module path scan every installed module first,
+// which took tens of seconds per call on a hosted Windows runner.
 const DPAPI_SCRIPT = [
   "$ErrorActionPreference = 'Stop'",
-  "Add-Type -AssemblyName System.Security",
+  "[void][System.Reflection.Assembly]::Load('System.Security, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a')",
   "$mode = [Console]::In.ReadLine()",
   "$scope = [System.Security.Cryptography.DataProtectionScope]::CurrentUser",
   "while ($null -ne ($line = [Console]::In.ReadLine())) {",

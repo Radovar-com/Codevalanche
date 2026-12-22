@@ -1,4 +1,5 @@
 import type { CodevalancheChatModelOption } from "../../app/studio/_components/CodevalancheStudioModelPicker.tsx"
+import { addCodevalancheConfiguredKeyModels } from "./codevalancheDesktopConfiguredKeyModels.ts"
 import type { CodevalancheModelChoice } from "../ai/codevalancheProviderContracts.ts"
 import type { CodevalancheConfiguredConnectionInventory } from "../ai/codevalancheConfiguredConnections.ts"
 import type { CodevalancheProviderConnectionEntry } from "../ai/codevalancheProviderConnections.ts"
@@ -68,7 +69,7 @@ export function mapCodevalancheDesktopModelsToUiOptions(
   modelsResponse: CodevalancheDesktopModelApiResponse,
   statusResponse: CodevalancheDesktopProviderStatusApiResponse | null,
 ): CodevalancheDesktopModelApiResponse {
-  const result: CodevalancheDesktopModelApiResponse = JSON.parse(JSON.stringify(modelsResponse))
+  const result = addCodevalancheConfiguredKeyModels(JSON.parse(JSON.stringify(modelsResponse)) as CodevalancheDesktopModelApiResponse)
 
   const mapModel = (model: CodevalancheChatModelOption) => {
     let label = model.label

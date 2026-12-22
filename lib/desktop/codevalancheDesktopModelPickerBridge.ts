@@ -124,7 +124,9 @@ const CONCRETE_REMOTE_MODEL_LABELS: Readonly<Record<string, string>> = {
   "gemini:gemini-3.5-flash": "Gemini 3.5 Flash",
   "gemini:gemini-3.1-pro": "Gemini 3.1 Pro",
   "anthropic:claude-3-5-haiku-latest": "Claude 3.5 Haiku",
+  "anthropic:claude-opus-5-6": "Claude Opus 5.6",
   "anthropic:claude-opus-5-5": "Claude Opus 5.5",
+  "anthropic:claude-sonnet-5-6": "Claude Sonnet 5.6",
   "anthropic:claude-sonnet-5-5": "Claude Sonnet 5.5",
   "anthropic:claude-fable-5-1": "Claude Fable 5.1",
   "anthropic:claude-haiku-4-5-20251001": "Claude Haiku 4.5",
@@ -206,7 +208,9 @@ export const CODEVALANCHE_DESKTOP_ANTHROPIC_MODELS: readonly DesktopLocalModelOp
   buildConcreteRemoteApiModels({
     providerId: "anthropic",
     modelIds: [
+      "anthropic:claude-opus-5-6",
       "anthropic:claude-opus-5-5",
+      "anthropic:claude-sonnet-5-6",
       "anthropic:claude-sonnet-5-5",
       "anthropic:claude-fable-5-1",
       "anthropic:claude-haiku-4-5-20251001",

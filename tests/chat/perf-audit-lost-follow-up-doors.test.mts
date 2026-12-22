@@ -14,13 +14,13 @@
  * reținut după GC.
  */
 import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import test from "node:test"
 import { pathToFileURL } from "node:url"
 import v8 from "node:v8"
-import { readCommittedSource } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import vm from "node:vm"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
@@ -44,7 +44,7 @@ async function loadBase(t: test.TestContext): Promise<DoorModule> {
   const directory = mkdtempSync(path.join(os.tmpdir(), "perf-audit-doors-"))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const file = path.join(directory, "agentChatLostFollowUps.base.ts")
-  writeFileSync(file, readCommittedSource(BASE, MODULE))
+  writeFileSync(file, execFileSync("git", ["show", `${BASE}:${MODULE}`], { cwd: ROOT, encoding: "utf8" }))
   return await import(pathToFileURL(file).href) as DoorModule
 }
 

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
 import path from "node:path"
 import test, { type TestContext } from "node:test"
 import postcss from "postcss"
 import tailwind from "@tailwindcss/postcss"
 import ts from "typescript"
-import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_TEST_REPO_ROOT, readCommittedSource } from "../_helpers/codevalancheChromiumComponentBundle.mts"
+import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_TEST_REPO_ROOT } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
 import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
 
@@ -28,7 +29,7 @@ const historicalSources = new Map<string, string>()
 function historicalSource(file: string) {
   let source = historicalSources.get(file)
   if (source === undefined) {
-    source = readCommittedSource(baselineSha, file)
+    source = execFileSync("git", ["show", `${baselineSha}:${file}`], { cwd: CODEVALANCHE_TEST_REPO_ROOT, encoding: "utf8" })
     historicalSources.set(file, source)
   }
   return source

@@ -22439,8 +22439,29 @@
       "status": "numai în teste",
       "reads": [
         {
+          "file": "tests/voice/fn4a-voice-adapters.rs",
+          "line": 18,
+          "key": "FN4A_NODE_EXE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4a-voice-dialogue.rs",
+          "line": 18,
+          "key": "FN4A_NODE_EXE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
           "file": "tests/voice/fn4a-voice-differential.rs",
           "line": 13,
+          "key": "FN4A_NODE_EXE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4a-voice-whisper.rs",
+          "line": 245,
           "key": "FN4A_NODE_EXE",
           "kind": "native-read",
           "fallback": null
@@ -22472,7 +22493,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4a-voice-dialogue.rs",
-          "line": 49,
+          "line": 52,
           "key": "FN4A_RECORD_TS_ORACLE",
           "kind": "native-read",
           "fallback": null
@@ -49767,7 +49788,7 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 346,
+          "line": 349,
           "usage": "harness/test"
         },
         {
@@ -52178,7 +52199,7 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 346,
+          "line": 349,
           "usage": "harness/test"
         },
         {

@@ -52,7 +52,9 @@ test("the Rust fleet tests get every fixture they ask for by name", () => {
   assert.equal(env.FN3_ACTOR_FIXTURE, path.join(fleetBase.outputDirectory, "examples", "fn3_actor_probe.exe"))
   assert.equal(env.FN3_AGENT_HELPER, path.join(fleetBase.outputDirectory, "codevalanche-agent-process-host.exe"))
   assert.equal(env.CARGO_TARGET_DIR, path.resolve("target"))
-  assert.equal(env.FN4_TEST_ROOT, fleetBase.root)
+  assert.equal(env.FN3_TEST_ROOT, fleetBase.root)
+  assert.equal(rustFleetTestEnvironment({ ...fleetBase, checkoutRoot: "inside-checkout", env: {} }).FN4_TEST_ROOT, "inside-checkout")
+  assert.equal(env.FN4A_NODE_EXE, "node-under-test")
   assert.equal(env.FN3_TEST_NODE, "node-under-test")
 })
 

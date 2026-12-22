@@ -12,7 +12,7 @@ const C=await import('../../lib/codevalanche/workspace/conversationTurnLedgerCon
 const J=await import('../../lib/codevalanche/workspace/conversationTurnLedgerJournal.ts');
 const I=await import('../../lib/codevalanche/workspace/conversationTurnLedgerIo.ts');
 const M=await import('../../lib/codevalanche/workspace/conversationTurnLedgerDomainMigration.ts');
-const S=await import('../../lib/codevalanche/workspace/conversationTurnLedgerStoreSupport.ts');
+const S=await import('../../lib/codevalanche/workspace/conversationTurnLedgerSnapshots.ts');
 const identity=C.assertCodevalancheConversationTurnIdentity(input.identity??{tenantId:'tenant-fixture',workspaceId:'workspace-fixture',conversationId:'conversation-fixture'});
 const domains=C.CODEVALANCHE_CONVERSATION_TURN_HASH_DOMAINS,legacyDomains=C.CODEVALANCHE_CONVERSATION_TURN_LEGACY_HASH_DOMAINS;
 const identityHash=C.buildCodevalancheConversationTurnIdentityHash(identity);

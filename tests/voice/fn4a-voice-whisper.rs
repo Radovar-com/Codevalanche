@@ -242,7 +242,10 @@ fn diagnose_one_real_whisper_response_body_completion_against_connection_eof() {
 }
 fn ts(target: &Target, input: &Request) -> Value {
     let mut child =
-        Command::new(root().join("scratchpad/fn4a-tools/node-v24.18.1-win-x64/node.exe"))
+        Command::new(std::env::var_os("FN4A_NODE_EXE").map_or_else(
+            || root().join("scratchpad/fn4a-tools/node-v24.18.1-win-x64/node.exe"),
+            PathBuf::from,
+        ))
             .arg("tests/voice/fn4a-voice-adapter-oracle.mts")
             .current_dir(root())
             .stdin(Stdio::piped())

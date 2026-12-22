@@ -2131,8 +2131,7 @@ mod tests {
     #[test]
     #[expect(clippy::expect_used, reason = "The native fixture must join its real pipe reader even if cancellation settlement fails")]
     fn a_native_read_started_after_a_missed_cancel_is_retired() {
-        use std::sync::Barrier;
-        use std::time::Duration;
+        use std::{sync::Barrier, time::Duration};
         use windows_sys::Win32::System::Pipes::CreatePipe;
 
         let (mut input, mut output) = (std::ptr::null_mut(), std::ptr::null_mut());
@@ -2148,19 +2147,16 @@ mod tests {
         let worker_done = Arc::clone(&done);
         let worker = std::thread::spawn(move || {
             let input = input;
-            // First rendezvous: this thread has finished starting. Second: it may read.
+            // First rendezvous: started, with no start-up I/O left to cancel. Second: it may read.
             worker_before_read.wait();
             worker_before_read.wait();
             let (mut byte, mut read) = (0u8, 0u32);
-            // SAFETY: The test retains input_owner until this worker joins;
-            // byte and read are writable buffers for the synchronous read.
+            // SAFETY: input_owner outlives this worker; byte and read are writable buffers.
             let _ = unsafe { ReadFile(input.0, &mut byte, 1, &mut read, std::ptr::null_mut()) };
             worker_done.store(true, Ordering::SeqCst);
         });
         let thread = worker.as_raw_handle() as HANDLE;
         let mut first_result = None;
-        // A thread that is still starting can have synchronous I/O of its own to
-        // cancel, so the first cancellation is judged only after it has started.
         before_read.wait();
         let settled = super::super::settle_watcher(&done, true, Duration::from_secs(5), || {
             // SAFETY: The worker JoinHandle retains this live thread handle.
@@ -2174,8 +2170,7 @@ mod tests {
             };
             if first_result.is_none() {
                 first_result = Some((cancelled, error));
-                // The first cancellation sees a worker held before ReadFile.
-                // Release that gap only after the real Win32 result is known.
+                // Release the held worker only after the real Win32 result is known.
                 before_read.wait();
             }
             cancelled != FALSE || error == ERROR_NOT_FOUND

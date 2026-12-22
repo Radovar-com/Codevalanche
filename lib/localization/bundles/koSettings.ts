@@ -262,7 +262,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_KO: Readonly<Record<string, Codevala
   "settings.connections.thisLinkOpensTheInstalledCodevalancheMobileApp": "이 링크는 휴대폰에 Codevalanche Mobile 앱이 설치되어 있으면 해당 앱을 엽니다.",
   "settings.connections.title": "연결",
   "settings.connections.validFor5MinutesAndOneUse": "5 분 및 1회 사용 기간 동안 유효합니다.",
-  "settings.connections.working": "일하고...",
+  "settings.connections.working": "작업 중…",
   "settings.connections.bridgeStarting": "휴대폰 연결을 시작하는 중…",
   "settings.connections.bridgeNotRunning": "휴대폰 연결이 꺼져 있어 어떤 휴대폰도 연결할 수 없습니다.",
   "settings.connections.connectPhone": "휴대폰 연결",

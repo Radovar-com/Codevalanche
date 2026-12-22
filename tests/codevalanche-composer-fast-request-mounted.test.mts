@@ -1320,6 +1320,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
     "./CodevalancheStudioChatComposerAttachments": empty(["CodevalancheStudioChatPendingAttachments", "CodevalancheStudioComposerAddMenu", "CodevalancheStudioComposerReferenceChips", "CodevalancheStudioComposerReferenceMenu", "CodevalancheStudioComposerModelNotice"]),
     "./CodevalancheStudioChatProjectContextPicker": empty(["CodevalancheStudioChatProjectContextPicker"]),
     "./CodevalancheStudioComposerEnvironmentPicker": empty(["CodevalancheStudioComposerEnvironmentPicker"]),
+    "./CodevalancheStudioRunOnPicker": `${empty(["CodevalancheStudioRunOnPicker"])} exports.useCodevalancheStudioRunOn = () => ({ available: false, runOn: "thisPc", pcs: [] }); exports.useCodevalancheStudioRunOnSubmit = (_input, submitHere) => (event) => { void submitHere(event); };`,
     "./codevalancheStudioProjectPickerModel": "exports.codevalancheProjectNameFromPath = () => 'Project'; exports.normalizeCodevalancheProjectPath = (value) => value;",
     "./CodevalancheComposerVoiceRecorder": empty(["CodevalancheComposerVoiceRecorder"]),
     // The hook's contract includes the voice-mode preferences the composer reads

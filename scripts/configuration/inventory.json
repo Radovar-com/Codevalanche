@@ -2799,14 +2799,14 @@
         },
         {
           "file": "tests/git/fn6-preview-contract.rs",
-          "line": 764,
+          "line": 781,
           "key": "CARGO_TARGET_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/git/fn6-preview-contract.rs",
-          "line": 1123,
+          "line": 1140,
           "key": "CARGO_TARGET_DIR",
           "kind": "native-read",
           "fallback": null
@@ -22868,7 +22868,7 @@
         },
         {
           "file": "tests/git/fn6-preview-contract.rs",
-          "line": 1229,
+          "line": 1246,
           "key": "FN6_NODE_EXECUTABLE",
           "kind": "native-read",
           "fallback": null
@@ -22898,14 +22898,14 @@
         },
         {
           "file": "tests/git/fn6-preview-contract.rs",
-          "line": 1161,
+          "line": 1178,
           "key": "FN6_PREVIEW_NODE",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/git/fn6-preview-contract.rs",
-          "line": 1228,
+          "line": 1245,
           "key": "FN6_PREVIEW_NODE",
           "kind": "native-read",
           "fallback": null
@@ -22921,7 +22921,7 @@
       "reads": [
         {
           "file": "tests/git/fn6-preview-contract.rs",
-          "line": 1166,
+          "line": 1183,
           "key": "FN6_PREVIEW_NODE_VERSION",
           "kind": "native-read",
           "fallback": null
@@ -22937,7 +22937,7 @@
       "reads": [
         {
           "file": "tests/git/fn6-preview-contract.rs",
-          "line": 1120,
+          "line": 1137,
           "key": "FN6_PREVIEW_VITE_FIXTURE",
           "kind": "native-read",
           "fallback": null
@@ -22953,7 +22953,7 @@
       "reads": [
         {
           "file": "tests/git/fn6-preview-contract.rs",
-          "line": 1172,
+          "line": 1189,
           "key": "FN6_PREVIEW_VITE_VERSION",
           "kind": "native-read",
           "fallback": null

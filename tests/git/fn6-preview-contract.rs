@@ -17,6 +17,23 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// The tests share one process and start children in parallel. On Unix a child
+/// holds a copy of every open listener from its fork until its exec, so a port
+/// that was just closed can look taken for a moment. A port that stays taken
+/// still fails here.
+fn port_released(port: u16) -> bool {
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        if std::net::TcpListener::bind(("127.0.0.1", port)).is_ok() {
+            return true;
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 struct Guard;
 impl RootGuard for Guard {
     fn check(&self, _: &ProjectsContext, root: &Path, _: Option<&str>) -> WebResult<()> {
@@ -446,7 +463,7 @@ fn owned_preview_without_a_browser_stops_and_releases_its_port() {
     let running = wait_running(&service, &ctx, &manifest);
     let port = running["port"].as_u64().unwrap() as u16;
     assert_eq!(service.stop(&ctx, id, None).unwrap()["status"], "stopped");
-    assert!(std::net::TcpListener::bind(("127.0.0.1", port)).is_ok());
+    assert!(port_released(port));
 }
 
 #[test]
@@ -527,7 +544,7 @@ fn owned_preview_stop_revokes_registration_and_drains_pinned_work_before_close()
         assert!(retained);
         assert!(observed_close.recv_timeout(Duration::from_secs(3)).unwrap());
     });
-    assert!(std::net::TcpListener::bind(("127.0.0.1", port)).is_ok());
+    assert!(port_released(port));
 }
 
 #[derive(Default)]
@@ -1274,8 +1291,8 @@ setInterval(() => {}, 60000);
     let running = wait_running(&service, &ctx, &manifest);
     neighbor.shutdown();
     server.shutdown().unwrap();
-    let server_released = TcpListener::bind(("127.0.0.1", server_port)).is_ok();
-    let released = TcpListener::bind(("127.0.0.1", neighbor_port)).is_ok();
+    let server_released = port_released(server_port);
+    let released = port_released(neighbor_port);
     let proxy_port = running["port"].as_u64().unwrap() as u16;
     let target_port: u16 = fs::read_to_string(root.join("target-port.txt")).unwrap().parse().unwrap();
     assert!(service.owned_browser(&ctx, &manifest, "connected-proof", &root, running["url"].as_str().unwrap()).unwrap().is_some());
@@ -1897,7 +1914,7 @@ fn bulk_tenant_cleanup_disposes_each_browser_before_ports_and_retains_other_tena
             0,
             "cleanup must not reread revoked root authority"
         );
-        assert!(std::net::TcpListener::bind(("127.0.0.1", *port)).is_ok());
+        assert!(port_released(*port));
     }
     assert!(std::net::TcpListener::bind(("127.0.0.1", fixtures[2].2)).is_err());
     service.dispose_tenant("synthetic-tenant");
@@ -1929,7 +1946,7 @@ fn bulk_shutdown_disposes_every_browser_once_before_releasing_ports() {
     worker.join().unwrap();
     for (_, _, port, checks) in &fixtures {
         assert_eq!(checks.load(Ordering::SeqCst), 0);
-        assert!(std::net::TcpListener::bind(("127.0.0.1", *port)).is_ok());
+        assert!(port_released(*port));
     }
     let calls = hooks.calls.lock().unwrap().clone();
     assert_eq!(calls.len(), 3);
@@ -2085,7 +2102,7 @@ fn bulk_cleanup_coordinates_with_a_runtime_still_owned_by_the_boot_worker() {
         hooks.release();
         cleanup.join().unwrap();
         stopped.recv_timeout(Duration::from_secs(2)).unwrap();
-        assert!(std::net::TcpListener::bind(("127.0.0.1", proxy_port)).is_ok());
+        assert!(port_released(proxy_port));
         assert_eq!(hooks.calls.lock().unwrap().len(), 1);
         service.shutdown();
         drop(service);

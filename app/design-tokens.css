@@ -27,6 +27,21 @@
   --cv-color-google-green: #34a853;
   --cv-color-google-yellow: #fbbc05;
   --cv-color-google-red: #ea4335;
+  /* Provider badges: a letter mark on the brand's own colour, white ink. */
+  --cv-color-provider-badge-ink: #fff;
+  --cv-color-provider-badge-openai: #126959;
+  --cv-color-provider-badge-claude: #a44124;
+  --cv-color-provider-badge-gemini: #305aa8;
+  --cv-color-provider-badge-grok: #364154;
+  --cv-color-provider-badge-deepseek: #3543a3;
+  --cv-color-provider-badge-zai: #742a6e;
+  --cv-color-provider-badge-moonshot: #85365d;
+  --cv-color-provider-badge-meta: #175582;
+  --cv-color-provider-badge-lmstudio: #693897;
+  --cv-color-provider-badge-antigravity: #17667c;
+  --cv-color-provider-badge-kimi: #364a63;
+  --cv-color-provider-badge-opencode: #405065;
+  --cv-color-provider-badge-pi: #93420e;
   --cv-size-browser-remote-settings-dialog-h: min(920px,calc(100vh - 32px));
   --cv-size-browser-remote-settings-dialog-w: min(1440px,calc(100vw - 24px));
   --cv-size-composer-voice-mode-max-w: 10rem;

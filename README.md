@@ -33,10 +33,10 @@ Your projects stay where they are on your PC. Your conversations and code go str
 
 | Platform | Package | |
 |---|---|---|
-| **Windows 11** (x64) | `Codevalanche-Setup-1.1.89.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.89/Codevalanche-Setup-1.1.89.exe) |
-| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.89-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.89/codevalanche_1.1.89-1_amd64.deb) |
+| **Windows 11** (x64) | `Codevalanche-Setup-1.1.90.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.90/Codevalanche-Setup-1.1.90.exe) |
+| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.90-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.90/codevalanche_1.1.90-1_amd64.deb) |
 
-Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.89/SHA256SUMS.txt). The app updates itself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
+Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.90/SHA256SUMS.txt). The app updates itself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
 
 ## What it does
 

@@ -37,6 +37,15 @@ Rules:
 
 ---
 
+## v1.1.90 — 2026-12-22
+
+### New Features
+- Answer every agent that waits for you from one list at the top of the window, without switching projects.
+- After a repair, Codevalanche can run the agent's test on the old and the new code and say whether the repair really worked.
+
+### Bug Fixes
+- ⚠ Claude Code and Codex no longer receive the app's own settings. In 1.1.89 one of them could make `npm install` skip or remove a project's development packages; if packages went missing, run `npm install` again.
+
 ## v1.1.89 — 2026-12-22
 
 ### New Features

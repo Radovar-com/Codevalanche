@@ -1,0 +1,210 @@
+/**
+ * The recording track: a dotted line that fills with real bars as you speak.
+ *
+ * WHAT THIS IS MODELLING. A fixed-width strip inside the composer. Before any
+ * sound it is a row of dots. As audio arrives, bars appear at the RIGHT edge
+ * and the history pushes left, so the newest instant is always under the timer
+ * and the dots that remain on the left are the part of the strip not yet used.
+ * Once the strip is full the oldest bar falls off the left and it scrolls.
+ *
+ * THE DEFECT THIS PREVENTS. Almost every "recording" animation in the wild is a
+ * loop of random or sine-driven bars that plays whether or not a microphone is
+ * connected. It is worse than no animation: it is an affirmative lie, and it
+ * costs the user the one thing the indicator exists for — finding out that
+ * their mic is muted BEFORE they finish a two-minute thought. Every bar here is
+ * a measurement of a real 20 ms frame. Mute the mic and the strip stays flat,
+ * which is exactly the information the user needs.
+ *
+ * PURE, AND THAT IS DELIBERATE. The bar geometry is derived from levels by a
+ * function with no DOM and no clock, so "does silence render flat" and "does a
+ * loud frame clip rather than overflow" are unit tests rather than things
+ * somebody eyeballs once on their own laptop.
+ */
+
+import { CODEVALANCHE_VOICE_FRAME_MS } from "./codevalancheVoiceAudioFrames.ts"
+import { CODEVALANCHE_VOICE_ABSOLUTE_SPEECH_FLOOR } from "./codevalancheVoiceActivityDetection.ts"
+
+/**
+ * Frames per bar. At 20 ms a frame this is 12.5 bars a second.
+ *
+ * One bar per frame (50/s) reads as noise — the eye cannot follow it and it
+ * looks like static. Below about 8/s the strip lags behind the voice and feels
+ * broken. Twelve is where a bar lines up with roughly a syllable.
+ */
+export const CODEVALANCHE_VOICE_FRAMES_PER_BAR = 4
+
+export const CODEVALANCHE_VOICE_BAR_MS = CODEVALANCHE_VOICE_FRAME_MS * CODEVALANCHE_VOICE_FRAMES_PER_BAR
+
+/**
+ * Speech RMS lives around 0.02–0.25, so raw values would render as a flat line
+ * two pixels tall. This lifts a normal speaking voice into the upper half of
+ * the strip without letting a shout paint a solid block.
+ */
+export const CODEVALANCHE_VOICE_LEVEL_GAIN = 4.2
+
+/**
+ * Square root, not linear. Loudness is perceived closer to logarithmic, and a
+ * linear map makes ordinary speech look uniformly quiet with occasional spikes
+ * — the strip stops carrying information. The curve is what makes the shape
+ * read as the rhythm of a sentence.
+ */
+export const CODEVALANCHE_VOICE_LEVEL_CURVE = 0.5
+
+/**
+ * A bar is never shorter than this fraction of the strip.
+ *
+ * A zero-height bar is invisible, so a quiet passage would read as "the
+ * recorder stopped" rather than "you paused". The floor keeps the track
+ * continuous while still being visibly distinct from a loud frame.
+ */
+export const CODEVALANCHE_VOICE_MIN_BAR_HEIGHT = 0.12
+
+/** One slot on the strip: either measured audio, or track not yet used. */
+export type CodevalancheVoiceWaveformSlot =
+  | { readonly kind: "bar"; readonly height: number }
+  | { readonly kind: "dot" }
+
+/**
+ * Maps one frame level to a bar height in 0..1.
+ *
+ * Clamps before and after the curve. A level above 1 (possible with an
+ * aggressive input gain) would otherwise produce a bar taller than the strip,
+ * which in a flex row silently pushes the timer and the buttons out of place —
+ * a layout bug that only appears when somebody shouts.
+ */
+export function measureCodevalancheVoiceBarHeight(
+  level: number,
+  gain: number = CODEVALANCHE_VOICE_LEVEL_GAIN,
+  curve: number = CODEVALANCHE_VOICE_LEVEL_CURVE,
+): number {
+  if (!Number.isFinite(level) || level <= 0) return CODEVALANCHE_VOICE_MIN_BAR_HEIGHT
+  const amplified = Math.min(1, Math.max(0, level * gain))
+  const shaped = Math.pow(amplified, curve)
+  const height = CODEVALANCHE_VOICE_MIN_BAR_HEIGHT + shaped * (1 - CODEVALANCHE_VOICE_MIN_BAR_HEIGHT)
+  return Math.min(1, Math.max(CODEVALANCHE_VOICE_MIN_BAR_HEIGHT, height))
+}
+
+/**
+ * Folds frame levels into bar levels.
+ *
+ * PEAK, not mean, within a bar. Averaging four frames flattens the attack of
+ * every consonant, and the attacks are what make the strip look like speech
+ * rather than a slow wobble. The trailing partial group is included so the
+ * newest bar appears immediately instead of after a 80 ms wait — at the right
+ * edge, where the eye is, that delay is noticeable.
+ */
+export function foldCodevalancheVoiceLevelsToBars(
+  levels: readonly number[],
+  framesPerBar: number = CODEVALANCHE_VOICE_FRAMES_PER_BAR,
+): number[] {
+  if (!Number.isSafeInteger(framesPerBar) || framesPerBar <= 0) {
+    throw new Error("Frames per bar must be a positive integer.")
+  }
+  const bars: number[] = []
+  for (let index = 0; index < levels.length; index += framesPerBar) {
+    let peak = 0
+    for (let offset = 0; offset < framesPerBar && index + offset < levels.length; offset += 1) {
+      const level = levels[index + offset] ?? 0
+      if (level > peak) peak = level
+    }
+    bars.push(peak)
+  }
+  return bars
+}
+
+/**
+ * Builds the strip: a dotted baseline with measured speech bars.
+ *
+ * Right alignment is the whole visual grammar. The newest sound sits next to
+ * the timer and the stop button, so the eye tracks one place; a left-aligned
+ * strip would make the live edge march away from the controls as the recording
+ * grows. When there are more bars than slots the OLDEST are dropped, which is
+ * what makes a long recording scroll rather than compress into illegibility.
+ * Recorded silence stays dotted too. That is what makes the line answer the
+ * microphone instead of merely showing that time passed: pause and it becomes
+ * flat, speak and the next slots grow into bars.
+ */
+export function buildCodevalancheVoiceWaveform(
+  levels: readonly number[],
+  slotCount: number,
+  framesPerBar: number = CODEVALANCHE_VOICE_FRAMES_PER_BAR,
+): CodevalancheVoiceWaveformSlot[] {
+  if (!Number.isSafeInteger(slotCount) || slotCount <= 0) return []
+
+  const bars = foldCodevalancheVoiceLevelsToBars(levels, framesPerBar)
+  const visible = bars.length > slotCount ? bars.slice(bars.length - slotCount) : bars
+  const dots = slotCount - visible.length
+
+  const slots: CodevalancheVoiceWaveformSlot[] = []
+  for (let index = 0; index < dots; index += 1) {
+    slots.push({ kind: "dot" })
+  }
+  for (const level of visible) {
+    slots.push(
+      level < CODEVALANCHE_VOICE_ABSOLUTE_SPEECH_FLOOR
+        ? { kind: "dot" }
+        : { kind: "bar", height: measureCodevalancheVoiceBarHeight(level) },
+    )
+  }
+  return slots
+}
+
+/**
+ * How many slots fit a given pixel width.
+ *
+ * Read from the measured element rather than hardcoded, because the composer
+ * is resizable and the side panel is narrow. A fixed count would either overflow
+ * the narrow case or leave the wide case half empty.
+ */
+export function countCodevalancheVoiceWaveformSlots(
+  availableWidthPx: number,
+  slotWidthPx = 4,
+): number {
+  if (!Number.isFinite(availableWidthPx) || availableWidthPx <= 0) return 0
+  if (!Number.isFinite(slotWidthPx) || slotWidthPx <= 0) return 0
+  return Math.max(1, Math.floor(availableWidthPx / slotWidthPx))
+}
+
+/**
+ * A bounded level history.
+ *
+ * THE DEFECT THIS PREVENTS. The obvious implementation appends every frame
+ * level to an array for the whole recording. At 50 frames a second and a
+ * five-minute bound that is 15,000 numbers, re-rendered on every frame — and
+ * the render cost grows with recording length, so the strip gets janky exactly
+ * when someone is mid-sentence in a long dictation. Only the visible tail can
+ * ever be drawn, so only a bounded tail is kept: cost is constant whether the
+ * recording is two seconds or five minutes.
+ */
+export class CodevalancheVoiceLevelHistory {
+  #levels: number[] = []
+  readonly #capacity: number
+
+  constructor(capacity: number) {
+    if (!Number.isSafeInteger(capacity) || capacity <= 0) {
+      throw new Error("Level history capacity must be a positive integer.")
+    }
+    this.#capacity = capacity
+  }
+
+  get size(): number {
+    return this.#levels.length
+  }
+
+  push(level: number): void {
+    const safe = Number.isFinite(level) ? Math.max(0, level) : 0
+    this.#levels.push(safe)
+    if (this.#levels.length > this.#capacity) {
+      this.#levels.splice(0, this.#levels.length - this.#capacity)
+    }
+  }
+
+  /** A copy: a caller holding the internal array would see it mutate mid-render. */
+  snapshot(): number[] {
+    return this.#levels.slice()
+  }
+
+  clear(): void {
+    this.#levels = []
+  }
+}

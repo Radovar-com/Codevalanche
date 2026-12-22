@@ -1,0 +1,99 @@
+"use client"
+import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
+
+import { ExternalLink, Gauge, X } from "lucide-react"
+
+import type { CodevalancheStudioUsageLimitWarningView } from "./containers/codevalancheDesktopUsageLimitWarning.ts"
+
+/**
+ * The standing usage-limit card above the composer — the in-product sibling of
+ * the CLI providers' own "Approaching weekly usage limit" strip. Presentational
+ * only: everything it states (title, reset phrase, link, severity) was derived
+ * and freshness-checked in codevalancheDesktopUsageLimitWarning.ts, so this file
+ * cannot invent a claim.
+ *
+ * Deliberately NOT the fused-rail chrome: this is ambient account state, not an
+ * operational panel the composer is waiting on, so it reads as a detached card
+ * (own rounding, severity-tinted surface) that the banner stack keeps above the
+ * goal card and every operational banner. No upgrade button on purpose — the
+ * one action besides dismissing is reading the provider's own usage page.
+ *
+ * NARROW WIDTHS ARE THE DESIGNED CASE, not a fallback. Codevalanche's phone
+ * companion mirrors this card at ~390px, and the first version truncated there
+ * — losing the reset time, which is the single most actionable fact on the
+ * card ("when can I work again?"). Two consequences, both visible below:
+ * the headline WRAPS rather than truncating, so the reset always survives; and
+ * the usage link collapses to its icon under the `sm` breakpoint, buying back
+ * the ~85px that caused the truncation in the first place.
+ */
+export function CodevalancheStudioUsageLimitBanner({ view, onDismiss }: {
+  view: CodevalancheStudioUsageLimitWarningView
+  onDismiss: () => void
+}) {
+  const reached = view.severity === "reached"
+  // The headline owns one line; every supporting fact shares the next one.
+  //
+  // The reset used to ride beside the title, which is fine at 680px and breaks
+  // at 390px: the line wraps mid-phrase and leaves a separator dangling at the
+  // end of the first line ("… reached ·" / "Resets 14:00"). Facts on their own
+  // line wrap as a block, and the reset itself is `nowrap` so a clock reading
+  // never splits across lines. No fact is dropped at any width.
+  const metaLine = [view.resetText, view.detail].filter((part): part is string => Boolean(part))
+  return (
+    <section
+      role="status"
+      aria-label={view.title}
+      data-testid="codevalanche-usage-limit-banner"
+      data-usage-limit-severity={view.severity}
+      className={[
+        "flex items-center gap-2.5 rounded-xl border border-[var(--ui-border-subtle)] px-3 py-2 shadow-sm",
+        reached
+          ? "bg-[color-mix(in_srgb,var(--codevalanche-danger)_7%,var(--ui-bg-surface))]"
+          : "bg-[color-mix(in_srgb,var(--codevalanche-amber)_7%,var(--ui-bg-surface))]",
+      ].join(" ")}
+    >
+      <Gauge
+        aria-hidden
+        className={`h-4 w-4 shrink-0 ${reached ? "text-[var(--codevalanche-danger)]" : "text-[var(--codevalanche-amber)]"}`}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="text-platform-caption font-medium leading-snug text-[var(--codevalanche-neutral-900)]">
+          {view.title}
+        </p>
+        {metaLine.length > 0 ? (
+          <p className="text-platform-meta leading-4 text-[var(--codevalanche-neutral-600)]">
+            {metaLine.map((part, index) => (
+              <span key={part} className={index === 0 ? "whitespace-nowrap" : undefined}>
+                {index > 0 ? " · " : ""}
+                {part}
+              </span>
+            ))}
+          </p>
+        ) : null}
+      </div>
+      {view.usagePageUrl ? (
+        <a
+          href={view.usagePageUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={studioT("studio.core.viewUsage")}
+          // Same 24px box as the dismiss button beside it, so the two
+          // right-hand controls sit on one line instead of the link riding
+          // its own line-height while the button centres on its square.
+          className="flex h-6 shrink-0 items-center gap-1 text-platform-caption font-medium text-[var(--codevalanche-primary)] hover:underline"
+        >
+          <span className="hidden sm:inline">{studioT("studio.core.viewUsage")}</span>
+          <ExternalLink aria-hidden className="h-3.5 w-3.5 sm:hidden" />
+        </a>
+      ) : null}
+      <button
+        type="button"
+        aria-label={studioT("studio.core.dismissUsageLimitWarning")}
+        onClick={onDismiss}
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-bg-surface-hover)] hover:text-[var(--codevalanche-neutral-800)]"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </section>
+  )
+}

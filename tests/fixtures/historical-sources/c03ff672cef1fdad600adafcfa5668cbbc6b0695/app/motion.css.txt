@@ -1,0 +1,259 @@
+/* Shared interaction language. No JavaScript clock, layout animation, or
+   permanent compositor promotion. Existing geometry and focus rings stay owned
+   by each control; these rules own only feedback and surface presence. */
+:root {
+  --motion-press: 90ms;
+  --motion-state: 160ms;
+  --motion-enter: 180ms;
+  --motion-exit: 120ms;
+  --ease-control: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-dismiss: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Shell disclosures move their layout with the sidebar's existing curve.
+   Track structures stay stable across states; drag resizing remains immediate. */
+.cv-studio-panel-columns,
+.cv-studio-panel-rows {
+  transition-duration: var(--motion-panel);
+  transition-timing-function: var(--ease-panel);
+}
+.cv-studio-panel-columns { transition-property: grid-template-columns; }
+.cv-studio-panel-rows { transition-property: grid-template-rows; }
+.cv-studio-panel-columns[data-resizing="true"] { transition: none; }
+
+.cv-studio-shell-layout {
+  grid-template-columns: var(--codevalanche-studio-shell-columns);
+  grid-template-rows: minmax(0, 1fr);
+  transition: grid-template-columns var(--motion-panel) var(--ease-panel), grid-template-rows var(--motion-panel) var(--ease-panel);
+}
+.cv-studio-shell-layout[data-resizing="true"] { transition: none; }
+@media (max-width: 640px) {
+  .cv-studio-shell-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, var(--codevalanche-studio-sidebar-row-height, 0px)) minmax(0, 1fr);
+  }
+}
+
+/* Particle motion follows only the supported native Fast toggle. */
+@keyframes cv-effort-particles-flow {
+  from { transform: translateX(-3%); }
+  to { transform: translateX(3%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .codevalanche-effort-fill-comet[data-fast-mode]::before {
+    animation-name: codevalanche-effort-star-twinkle, cv-effort-particles-flow;
+    animation-duration: 2.8s, 6s;
+    animation-timing-function: ease-in-out, linear;
+    animation-direction: normal, alternate;
+  }
+  .codevalanche-effort-fill-comet[data-fast-mode]::after {
+    animation-name: codevalanche-effort-star-twinkle, cv-effort-particles-flow;
+    animation-duration: 4.1s, 8s;
+    animation-timing-function: ease-in-out, linear;
+    animation-direction: reverse, alternate-reverse;
+  }
+  .codevalanche-effort-fill-comet[data-fast-mode="true"] { animation-duration: 2.4s; }
+  .codevalanche-effort-fill-comet[data-fast-mode="true"]::before { animation-duration: 1.1s, 2.4s; }
+  .codevalanche-effort-fill-comet[data-fast-mode="true"]::after { animation-duration: 1.6s, 3.2s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .codevalanche-effort-fill-comet[data-fast-mode],
+  .codevalanche-effort-fill-comet[data-fast-mode]::before,
+  .codevalanche-effort-fill-comet[data-fast-mode]::after { animation: none; }
+}
+
+@keyframes cv-surface-in {
+  from { opacity: 0; translate: var(--cv-enter-x, 0px) var(--cv-enter-y, 4px); scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes cv-surface-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes cv-value-in {
+  from { opacity: 0.65; translate: 0 2px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes cv-dialog-in {
+  from { opacity: 0; scale: 0.985; }
+  to { opacity: 1; scale: 1; }
+}
+
+/* Nonvisual lifecycle signals keep Radix Presence mounted for the CSS exit.
+   Visible values use transitions, preserving their current value on reversal.
+   The ref hook establishes the first endpoint on supported WebView2 110+;
+   no @starting-style support, frame loop, or per-consumer timer is required. */
+@keyframes cv-presence-open { from { --cv-presence-phase: 0; } to { --cv-presence-phase: 1; } }
+@keyframes cv-presence-close { from { --cv-presence-phase: 1; } to { --cv-presence-phase: 0; } }
+
+/* Unlayered on purpose: old per-consumer duration/transition utility classes
+   must not create a second motion vocabulary. Never transition `all`. */
+.cv-control,
+[data-studio-viewport] :where(button, input:not([type="range"]), textarea),
+[data-slot="button"],
+[data-slot="switch"],
+[data-slot="select-trigger"],
+[data-slot="input"],
+[data-slot="textarea"] {
+  transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+  transition-duration: var(--motion-state);
+  transition-timing-function: var(--ease-control);
+}
+.cv-press:active:not(:disabled):not([aria-disabled="true"]),
+[data-studio-viewport] button:has(> svg):not([role]):active:not(:disabled):not([aria-disabled="true"]),
+[data-slot="button"]:active:not(:disabled):not([aria-disabled="true"]) {
+  scale: 0.97;
+  transition-duration: var(--motion-press);
+}
+[data-slot="switch-thumb"] {
+  transition-property: translate, transform, scale;
+  transition-duration: var(--motion-state);
+  transition-timing-function: var(--ease-control);
+}
+.cv-chevron {
+  transition: rotate var(--motion-state) var(--ease-control);
+}
+[data-state="open"] > .cv-chevron { rotate: 180deg; }
+
+.cv-surface {
+  opacity: 0;
+  scale: 0.985;
+  transition-property: opacity, scale, translate;
+  transition-duration: var(--motion-enter);
+  transition-timing-function: var(--ease-control);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin,
+    var(--radix-select-content-transform-origin,
+    var(--radix-context-menu-content-transform-origin,
+    var(--radix-tooltip-content-transform-origin, center))));
+}
+.cv-surface[data-side="bottom"] { --cv-enter-y: -4px; }
+.cv-surface[data-side="top"] { --cv-enter-y: 4px; }
+.cv-surface[data-side="left"] { --cv-enter-x: 4px; --cv-enter-y: 0px; }
+.cv-surface[data-side="right"] { --cv-enter-x: -4px; --cv-enter-y: 0px; }
+.cv-surface:is([data-state="open"], [data-state="delayed-open"], [data-state="instant-open"]) {
+  animation: cv-presence-open var(--motion-enter) linear;
+}
+.cv-surface:not([data-slot="dialog-content"]):not([data-slot="alert-dialog-content"]) {
+  translate: var(--cv-enter-x, 0px) var(--cv-enter-y, 4px);
+}
+.cv-surface[data-cv-motion-ready]:is([data-state="open"], [data-state="delayed-open"], [data-state="instant-open"]) {
+  opacity: 1; scale: 1;
+}
+.cv-surface:not([data-slot="dialog-content"]):not([data-slot="alert-dialog-content"])[data-cv-motion-ready]:is([data-state="open"], [data-state="delayed-open"], [data-state="instant-open"]) {
+  translate: 0 0;
+}
+.cv-surface-enter {
+  animation: cv-surface-in var(--motion-enter) var(--ease-control) both;
+}
+/* A positioned surface already owns translate (for example -50% centering).
+   Animate opacity/scale only, without replacing that positioning property. */
+.cv-surface-enter.cv-surface-positioned { animation-name: cv-dialog-in; }
+.cv-surface[data-state="closed"] {
+  animation: cv-presence-close var(--motion-exit) linear;
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-dismiss);
+  pointer-events: none;
+}
+.cv-menu-item {
+  transition: color var(--motion-press) var(--ease-control), background-color var(--motion-press) var(--ease-control);
+}
+.cv-ledger-chevron, .cv-tree-chevron, .cv-disclosure-chevron { transition: rotate var(--motion-state) var(--ease-control); }
+.cv-tree-children { animation: cv-value-in var(--motion-state) var(--ease-control); }
+.cv-attachment-preview-image { transition: transform var(--motion-state) var(--ease-control); }
+.cv-progress-fill {
+  transition: width var(--motion-state) var(--ease-control), background-color var(--motion-state) var(--ease-control);
+}
+.cv-switch:active:not(:disabled) [data-slot="switch-thumb"] {
+  scale: 0.92;
+  transition-duration: var(--motion-press);
+}
+.cv-search-icon,
+.cv-segment-item > svg {
+  transition: color var(--motion-state) var(--ease-control);
+}
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"] {
+  opacity: 0; scale: 0.985;
+  transition: opacity var(--motion-enter) var(--ease-control), scale var(--motion-enter) var(--ease-control);
+}
+[data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="dialog-backdrop"] {
+  opacity: 0;
+  transition: opacity var(--motion-enter) var(--ease-control);
+}
+[data-slot="dialog-content"][data-state="open"],
+[data-slot="alert-dialog-content"][data-state="open"] {
+  animation: cv-presence-open var(--motion-enter) linear;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-cv-motion-ready][data-state="open"] {
+  opacity: 1; scale: 1;
+}
+[data-slot="dialog-overlay"][data-state="open"],
+[data-slot="alert-dialog-overlay"][data-state="open"], [data-slot="dialog-backdrop"][data-state="open"] {
+  animation: cv-presence-open var(--motion-enter) linear;
+}
+:is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="dialog-backdrop"])[data-cv-motion-ready][data-state="open"] {
+  opacity: 1;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+    [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="dialog-backdrop"])[data-state="closed"] {
+  animation: cv-presence-close var(--motion-exit) linear;
+  transition-duration: var(--motion-exit);
+  transition-timing-function: var(--ease-dismiss);
+  pointer-events: none;
+}
+/* Disclosure content appears once on expansion, without replaying every time
+   the text or timer changes. Native details keep their keyboard semantics. */
+[data-studio-viewport] details[open] > :not(summary) {
+  animation: cv-dialog-in var(--motion-state) var(--ease-control);
+}
+/* New markdown blocks settle once. Already mounted text is never reanimated
+   on a token update, and the initial opacity keeps it readable immediately. */
+.cv-response-body > :is(p, pre, ul, ol, h3, blockquote, .cv-response-block) {
+  animation: cv-value-in var(--motion-state) var(--ease-control);
+}
+.cv-value {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  animation: cv-value-in var(--motion-state) var(--ease-control);
+}
+/* Compact existing labels retain their original digit metrics. */
+.cv-value-proportional { font-variant-numeric: normal; }
+/* Link and span actions use the same timing as the shared button primitive. */
+.cv-interactive {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: var(--motion-state);
+  transition-timing-function: var(--ease-control);
+}
+/* Touch pointers have no hover; retain the same overlaid removal control. */
+@media (pointer: coarse) {
+  .cv-composer-attachment-remove:not(:disabled) { opacity: 1; }
+  .cv-composer-attachment-remove:disabled { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-studio-panel-columns, .cv-studio-panel-rows, .cv-studio-shell-layout { transition: none; }
+  .cv-control, .cv-press, .cv-chevron, .cv-ledger-chevron, .cv-tree-chevron, .cv-disclosure-chevron, .cv-interactive, .cv-attachment-preview-image, .cv-progress-fill,
+  [data-studio-viewport] :where(button, input:not([type="range"]), textarea),
+  [data-slot="button"], [data-slot="switch"], [data-slot="switch-thumb"],
+  [data-slot="select-trigger"], [data-slot="input"], [data-slot="textarea"] {
+    transition: none;
+  }
+  .cv-press:active:not(:disabled), [data-slot="button"]:active:not(:disabled) { scale: 1; }
+  .cv-switch:active:not(:disabled) [data-slot="switch-thumb"] { scale: 1; }
+  [data-studio-viewport] button:has(> svg):not([role]):active:not(:disabled) { scale: 1; }
+  .cv-surface, .cv-surface-enter, .cv-value, .cv-tree-children,
+  .cv-response-body > :is(p, pre, ul, ol, h3, blockquote, .cv-response-block) { animation: none !important; }
+  .cv-progress-fill, .cv-permission-loading { animation: none !important; }
+  .cv-surface { transition: none; }
+  .cv-surface[data-cv-motion-ready]:not([data-state="closed"]) { scale: 1; }
+  .cv-surface:not([data-slot="dialog-content"]):not([data-slot="alert-dialog-content"])[data-cv-motion-ready]:not([data-state="closed"]) { translate: 0 0; }
+  [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+  [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="dialog-backdrop"],
+  [data-studio-viewport] details[open] > :not(summary) { animation: none !important; transition: none; }
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-cv-motion-ready][data-state="open"] { scale: 1; }
+  /* Keep the completion signal when reduce is enabled during an existing exit.
+     It has zero duration and animates no visible property. */
+  :is(.cv-surface, [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+      [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="dialog-backdrop"])[data-state="closed"] {
+    animation: cv-presence-close 0s linear !important;
+  }
+}

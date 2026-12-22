@@ -1,0 +1,418 @@
+"use client"
+
+/**
+ * Voice mode in the composer: started from the microphone's menu, shown as a
+ * strip that says what it is doing and where the voice goes.
+ *
+ * THE VISIBLE STATE MACHINE IS THE FEATURE. A hands-free mode where the user
+ * cannot tell whether it is listening, thinking, or about to talk over them is
+ * unusable — they end up saying "hello?" to find out. So the same five phases
+ * the reducer owns are shown here as a dot, a word, and a level meter driven by
+ * real frame RMS. A muted microphone renders a flat meter within one second,
+ * which is the difference between an indicator and a decoration.
+ *
+ * ONE MICROPHONE, ONE HOME FOR SETTINGS (owner-approved simplification,
+ * 2026-09-23). Voice mode used to have its own sound-wave button beside the
+ * dictation microphone, and a settings menu on its strip that could only be
+ * reached after starting it. Now the dictation microphone's menu offers
+ * "Talk hands-free" (`renderIdle` below hands it the start), the strip keeps
+ * only the status, the destination, a gear that opens Settings > Voice, and
+ * Stop, and every voice preference lives in Settings > Voice.
+ *
+ * BRAND. One accent token (`--codevalanche-teal`, which app/globals.css maps to
+ * `--codevalanche-brand-primary` = #6C5CFF — the name says teal, the pixels are
+ * the brand violet; the remap belongs to the appearance lane, not this one) and
+ * only on interactive or active state; running text is `--ui-text-primary` /
+ * neutral-600. Every control is a real button with a visible `focus-visible`
+ * ring, the strip carries a live region so the phase is announced once, and
+ * the meter is `aria-hidden` because a screen reader does not want forty
+ * updates a second.
+ *
+ * DEGRADATION IS A NORMAL PATH, NOT AN ERROR. Nowhere to send the voice:
+ * starting points at Settings > Voice instead of opening a microphone that will
+ * refuse after the user has spoken. No Windows voice: listening and sending
+ * still work, and replies stay on screen — said once, in the strip.
+ */
+
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
+import { Settings2, Square } from "lucide-react"
+
+import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization.ts"
+import type { CodevalancheVoiceEngineResolution } from "@/lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts"
+import type { CodevalancheVoiceConversationPhase } from "@/lib/codevalanche/voice/codevalancheVoiceConversation.ts"
+import { openCodevalancheVoiceSettings } from "@/lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
+import { buildCodevalancheKeyboardContext } from "@/lib/ui/keyboard-keymap.ts"
+import {
+  resolveCodevalancheKeyboardPlatform,
+  type CodevalancheKeyboardPlatform,
+} from "@/lib/ui/keyboard-shortcuts.ts"
+import { useCodevalancheKeymap } from "@/lib/ui/codevalancheKeymapRuntime.ts"
+import {
+  formatCodevalancheVoiceModeShortcut,
+  resolveCodevalancheVoiceModeShortcut,
+} from "./codevalancheVoiceModeShortcut.ts"
+import type { CodevalancheVoiceModePreferences } from "./codevalancheVoiceModePreferences.ts"
+import {
+  useCodevalancheVoiceMode,
+  type CodevalancheVoiceModeReply,
+  type CodevalancheVoiceModeSeams,
+  type CodevalancheVoiceModeSurface,
+} from "./useCodevalancheVoiceMode.ts"
+import { useCodevalancheVoiceDialogue, type CodevalancheVoiceDialogueBinding } from "./useCodevalancheVoiceDialogue.ts"
+import type { CodevalancheVoiceTranscriptionResult } from "@/lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts"
+
+/** What the idle composer is handed so its microphone menu can start voice mode. */
+export type CodevalancheComposerVoiceModeIdleControls = {
+  /** The same path as the shortcut: opens Settings > Voice when nothing can take the voice. */
+  readonly start: () => void
+  /** The live shortcut, as the user has it; `null` when they removed it. */
+  readonly shortcutLabel: string | null
+  /**
+   * The id of the notice saying why voice mode could not start, while one is
+   * shown; the microphone points `aria-describedby` at it, so the reason is
+   * read with the control the user just used. `null` when nothing blocks.
+   */
+  readonly noticeId: string | null
+}
+
+export type CodevalancheComposerVoiceModeProps = {
+  readonly ownerId?: string
+  readonly hasSelectedWorkspace: boolean
+  readonly engine: CodevalancheVoiceEngineResolution
+  readonly isRunningAgent: boolean
+  readonly workerStatus?: string | null
+  readonly newestReply: CodevalancheVoiceModeReply | null
+  readonly dialogue?: CodevalancheVoiceDialogueBinding | null
+  transcribe(clip: {
+    wav: Uint8Array
+    durationMs: number
+    sampleRate: number
+    signal?: AbortSignal
+  }): Promise<CodevalancheVoiceTranscriptionResult>
+  onSend: import("./useCodevalancheVoiceMode.ts").CodevalancheVoiceModeInput["onSend"]
+  /** Where the voice goes, in plain words; shown on the strip (audit V-2). */
+  readonly destinationLabel?: string | null
+  /** The spoken-reply preferences from Settings > Voice. */
+  readonly preferences?: CodevalancheVoiceModePreferences
+  /**
+   * The dictation control, drawn while voice mode is idle and handed what it
+   * needs to offer "Talk hands-free". Nothing is drawn for idle voice mode
+   * itself: the microphone's menu is its only door, besides the shortcut.
+   */
+  readonly renderIdle?: (controls: CodevalancheComposerVoiceModeIdleControls) => ReactNode
+  /** True while a dictation is recording; the shortcut stands down meanwhile. */
+  readonly dictating?: boolean
+  /** Opens Settings > Voice. Defaults to the shared opener. */
+  onOpenVoiceSettings?: () => void
+  /** Test seam: the surface is normally built by the hook below. */
+  readonly surface?: CodevalancheVoiceModeSurface
+  readonly seams?: CodevalancheVoiceModeSeams
+}
+
+const PHASE_KEYS = {
+  idle: "studio.remaining.voiceMode.start",
+  listening: "studio.remaining.voiceMode.listening",
+  transcribing: "studio.remaining.voiceMode.transcribing",
+  thinking: "studio.remaining.voiceMode.thinking",
+  speaking: "studio.remaining.voiceMode.speaking",
+} as const satisfies Record<CodevalancheVoiceConversationPhase, string>
+
+/**
+ * The dot separates the two phases where a microphone or a speaker is LIVE
+ * (accent) from the two where the machine is merely busy (neutral). It is a
+ * second reading of the same fact, not a second vocabulary: the word beside it
+ * always names the exact phase, which is what a colour-blind user reads and
+ * what the live region announces. One accent, per the brand spec.
+ */
+const PHASE_DOT: Record<CodevalancheVoiceConversationPhase, string> = {
+  idle: "bg-[var(--codevalanche-neutral-500)]",
+  listening: "bg-[var(--codevalanche-teal)]",
+  transcribing: "bg-[var(--codevalanche-neutral-500)]",
+  thinking: "bg-[var(--codevalanche-neutral-500)]",
+  speaking: "bg-[var(--codevalanche-teal)]",
+}
+
+const REFUSAL_KEYS = {
+  "too-short": "studio.remaining.voiceMode.tooShort",
+  "empty-transcript": "studio.remaining.voiceMode.notHeard",
+  "transcription-failed": "studio.remaining.voiceMode.transcriptionFailed",
+  "self-echo": "studio.remaining.voiceMode.selfEcho",
+} as const
+
+const CONTROL_CLASS = [
+  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent transition-colors",
+  "bg-transparent text-[var(--codevalanche-neutral-600)] hover:bg-[var(--ui-bg-surface-hover)] hover:text-[var(--ui-text-primary)]",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--codevalanche-teal)]",
+].join(" ")
+
+/**
+ * Eight bars from one level reading. Not a history buffer: the meter answers
+ * "is sound reaching us right now", and a decaying tail would keep moving after
+ * the microphone died, which is the failure it exists to reveal.
+ */
+function meterHeights(level: number): readonly number[] {
+  const normalized = Math.min(1, Math.max(0, level / 0.25))
+  return [0.35, 0.6, 0.9, 1, 1, 0.9, 0.6, 0.35].map((weight) =>
+    Math.max(2, Math.round(2 + weight * normalized * 10)),
+  )
+}
+
+export function CodevalancheComposerVoiceMode(props: CodevalancheComposerVoiceModeProps) {
+  const dialogue = useCodevalancheVoiceDialogue(props.dialogue ?? null, props.onSend)
+  const usingDialogueReply = Boolean(props.dialogue && dialogue.hasSession)
+  const hookSurface = useCodevalancheVoiceMode(
+    {
+      ownerId: props.ownerId,
+      enabled: props.hasSelectedWorkspace,
+      engine: props.engine,
+      isRunningAgent: usingDialogueReply ? dialogue.running : props.isRunningAgent,
+      newestReply: usingDialogueReply ? dialogue.reply : props.newestReply,
+      transcribe: props.transcribe,
+      onSend: props.dialogue ? dialogue.send : props.onSend,
+      onVoiceStop: props.dialogue ? dialogue.stop : undefined,
+      onDialogueInterruption: props.dialogue ? dialogue.interrupt : undefined,
+      onPlaybackProgress: props.dialogue ? dialogue.onPlaybackProgress : undefined,
+      preferences: props.preferences,
+    },
+    props.seams ?? {},
+  )
+  const voice = props.surface ?? hookSurface
+  useEffect(() => {
+    if (!props.dialogue) return
+    dialogue.observeWorker({ runId: props.dialogue.workerRunId, running: props.isRunningAgent,
+      finished: props.workerStatus === "finished", voiceActive: voice.active })
+  }, [props.dialogue?.workerRunId, props.isRunningAgent, props.workerStatus, voice.active, dialogue.hasSession, dialogue.observeWorker])
+  const panelId = useId()
+  const keymap = useCodevalancheKeymap()
+  // Read after mount, like capability: the server has no navigator, and a
+  // label that differs between the two renders is a hydration mismatch.
+  const [platform, setPlatform] = useState<CodevalancheKeyboardPlatform>("other")
+  useEffect(() => {
+    setPlatform(resolveCodevalancheKeyboardPlatform(typeof navigator === "undefined" ? null : navigator))
+  }, [])
+  const shortcutLabel = formatCodevalancheVoiceModeShortcut(keymap, platform)
+
+  const engineMissing = props.engine.kind === "none"
+  // The same door the dictation install dialog uses, so "Settings > Voice"
+  // means one place rather than two.
+  const openSettings = props.onOpenVoiceSettings ?? (() => openCodevalancheVoiceSettings())
+
+  const handleToggle = useCallback(() => {
+    if (engineMissing) {
+      openSettings()
+      return
+    }
+    voice.toggle()
+  }, [engineMissing, openSettings, voice])
+
+  // ONE toggle path. Holding `voice.toggle` here instead — as this component
+  // did until the verifier caught it — let the chord open a microphone on a
+  // machine with no whisper engine, where the button correctly opens
+  // Settings > Voice.
+  const toggleRef = useRef(handleToggle)
+  toggleRef.current = handleToggle
+  const activeRef = useRef(voice.active || voice.starting)
+  activeRef.current = voice.active || voice.starting
+  const keymapRef = useRef(keymap)
+  keymapRef.current = keymap
+  const dictatingRef = useRef(props.dictating === true)
+  dictatingRef.current = props.dictating === true
+
+  // The shortcut is bound at the document so it works from the transcript, the
+  // sidebar and the file tree — a hands-free mode you must click into first is
+  // not hands-free. It is the registry's `voice-mode` row, matched through the
+  // keymap, so paste keeps its keys and the user can move the chord.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Escape while listening ends the session (D65, 2026-09-06): a mode you
+      // can only leave by finding the button again is not a transient state.
+      if (event.key === "Escape" && activeRef.current && !event.defaultPrevented) {
+        event.preventDefault()
+        toggleRef.current()
+        return
+      }
+      if (dictatingRef.current) return
+      const context = buildCodevalancheKeyboardContext({ activeElement: document.activeElement })
+      if (!resolveCodevalancheVoiceModeShortcut(event, keymapRef.current, platform, context)) return
+      event.preventDefault()
+      toggleRef.current()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [platform])
+
+  /**
+   * What STOPS voice mode starting, which is the half that must survive an
+   * inactive control. Every path in the hook that sets `blocked` either calls
+   * `stop()` first or never starts, so this notice shows exactly when these are
+   * true, beside the microphone the user just used.
+   *
+   * NOWHERE TO SEND THE VOICE is said in the engine's own words when it has
+   * them — "add your Groq key", "no speech engine on this computer yet" — so
+   * the notice is accurate for every destination (audit V-6); the generic
+   * sentence covers the rest.
+   */
+  const blockerNotice = useMemo(() => {
+    if (voice.blocked === "transcription-backlog") return studioT("studio.voice.pauseForTranscription")
+    if (voice.blocked === "capture-failed") return studioT("studio.remaining.voiceMode.captureFailed")
+    if (voice.blocked === "no-engine") {
+      return props.engine.kind === "none" && props.engine.message.trim().length > 0
+        ? props.engine.message
+        : studioT("studio.voice.noEngine")
+    }
+    if (voice.blocked === "no-workspace") return studioT("studio.remaining.voiceMode.noWorkspace")
+    return null
+  }, [props.engine, voice.blocked])
+
+  const notice = useMemo(() => {
+    if (blockerNotice) return blockerNotice
+    if (voice.refusal) return studioT(REFUSAL_KEYS[voice.refusal])
+    if (voice.speechFailed) return settingsT("settings.voice.naturalSpeechFailed")
+    if (voice.speechAvailability.kind === "no-voices" || voice.speechAvailability.kind === "unsupported") {
+      return studioT("studio.remaining.voiceMode.noVoices")
+    }
+    return null
+  }, [blockerNotice, voice.refusal, voice.speechAvailability.kind, voice.speechFailed])
+
+  if (!voice.active && !voice.starting) {
+    const noticeId = blockerNotice ? `${panelId}-blocked` : null
+    const idle = props.renderIdle?.({ start: handleToggle, shortcutLabel, noticeId }) ?? null
+    // Idle says only what BLOCKS starting. "No Windows voice" is true here too
+    // but premature: it is about reading replies aloud, and there are none.
+    if (!blockerNotice) return <>{idle}</>
+    return (
+      <>
+        {idle}
+        <span
+          id={`${panelId}-blocked`}
+          data-testid="composer-voice-mode-notice"
+          role="status"
+          aria-live="polite"
+          className="min-w-0 truncate text-platform-caption text-[var(--codevalanche-neutral-600)]"
+          title={blockerNotice}
+        >
+          {blockerNotice}
+        </span>
+      </>
+    )
+  }
+
+  const phaseLabel = voice.starting ? studioT("studio.voice.openingMicrophone") : voice.phase === "thinking" ? studioT("studio.voice.listeningWhileWorking") : studioT(PHASE_KEYS[voice.phase])
+  const destination = typeof props.destinationLabel === "string" && props.destinationLabel.trim().length > 0
+    ? props.destinationLabel.trim()
+    : null
+  const stopTitle = shortcutLabel
+    ? `${studioT("studio.remaining.voiceMode.stop")} (${shortcutLabel})`
+    : studioT("studio.remaining.voiceMode.stop")
+
+  return (
+    <div
+      data-testid="composer-voice-mode-bar"
+      data-phase={voice.phase}
+      className="flex h-8 min-w-0 flex-1 items-center gap-2"
+    >
+      <span
+        data-testid="composer-voice-mode-phase"
+        role="status"
+        aria-live="polite"
+        className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface-hover)] px-2 py-1 text-platform-caption text-[var(--ui-text-primary)]"
+      >
+        <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${PHASE_DOT[voice.phase]}`} />
+        <span className="truncate">{phaseLabel}</span>
+      </span>
+
+      {/*
+        Where the voice goes, beside the phase, for as long as the microphone is
+        live (audit V-2). Hands-free sends every utterance, so this is the one
+        strip where the destination matters most.
+      */}
+      {destination ? (
+        <span
+          data-testid="composer-voice-mode-destination"
+          title={destination}
+          className="max-w-[10rem] shrink-0 truncate text-platform-caption text-[var(--codevalanche-neutral-600)]"
+        >
+          {destination}
+        </span>
+      ) : null}
+
+      {/*
+        Real frames, not an animation. `motion-reduce:hidden` because a bar that
+        moves fifty times a second is exactly what "reduce motion" is about; the
+        phase word above still says whether we are listening.
+      */}
+      <span
+        aria-hidden
+        data-testid="composer-voice-mode-meter"
+        data-level={voice.level.toFixed(4)}
+        className="hidden h-4 shrink-0 items-end gap-0.5 motion-reduce:hidden sm:flex"
+      >
+        {meterHeights(voice.level).map((height, index) => (
+          <span
+            key={index}
+            style={{ height: `${height}px` }}
+            className="w-0.5 rounded-full bg-[var(--codevalanche-teal)]"
+          />
+        ))}
+      </span>
+
+      {notice ? (
+        <span
+          data-testid="composer-voice-mode-notice"
+          role={voice.speechFailed ? "alert" : "status"}
+          aria-live={voice.speechFailed ? "assertive" : "polite"}
+          className="min-w-0 truncate text-platform-caption text-[var(--codevalanche-neutral-600)]"
+          title={notice}
+        >
+          {notice}
+        </span>
+      ) : null}
+      {props.dialogue && dialogue.error ? (
+        <span role="alert" className="min-w-0 truncate text-platform-caption text-[var(--ui-danger-text)]" title={dialogue.error}>
+          {dialogue.error}
+        </span>
+      ) : null}
+
+      {(voice.pendingUtterances?.length ?? 0) > 0 ? (
+        <details className="relative min-w-0 text-platform-caption">
+          <summary className="cursor-pointer truncate">{studioT("studio.voice.pendingSpeech", { count: voice.pendingUtterances!.length })}</summary>
+          <div className="absolute bottom-full z-50 mb-2 max-h-60 w-72 overflow-auto rounded-lg border border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] p-3">
+            <ol className="list-inside list-decimal space-y-2 break-words">{voice.pendingUtterances!.map((text, index) => <li key={index}>{text}</li>)}</ol>
+            {voice.deliveryFailed ? <p role="alert" className="mt-2">{studioT("studio.voice.deliveryFailed")}</p> : null}
+          </div>
+        </details>
+      ) : null}
+      {voice.deliveryFailed ? <button type="button" onClick={voice.retryPending} className={`${CONTROL_CLASS} w-auto px-2`} title={studioT("studio.voice.retrySpeech")}>{studioT("studio.voice.retrySpeech")}</button> : null}
+
+      <span className="ml-auto flex shrink-0 items-center gap-1">
+        {/*
+          A gear that OPENS Settings > Voice, not a menu to learn: the voice,
+          the speed, the pause and "read replies aloud" live there now, next to
+          where the voice goes.
+        */}
+        <button
+          type="button"
+          data-testid="composer-voice-mode-settings"
+          aria-label={studioT("studio.voice.openSettings")}
+          title={studioT("studio.voice.openSettings")}
+          onClick={openSettings}
+          className={CONTROL_CLASS}
+        >
+          <Settings2 className="h-4 w-4" aria-hidden />
+        </button>
+
+        <button
+          type="button"
+          data-testid="composer-voice-mode-stop"
+          onClick={voice.stop}
+          aria-label={studioT("studio.remaining.voiceMode.stop")}
+          title={stopTitle}
+          className={CONTROL_CLASS}
+        >
+          <Square className="h-4 w-4" aria-hidden />
+        </button>
+      </span>
+    </div>
+  )
+}

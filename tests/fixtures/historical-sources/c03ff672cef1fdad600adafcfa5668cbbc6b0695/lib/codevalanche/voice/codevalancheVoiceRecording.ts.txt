@@ -1,0 +1,344 @@
+/**
+ * The voice recording state machine. Pure, no DOM, no timers, no `navigator`.
+ *
+ * THE DEFECT THIS PREVENTS. Recorder code that lives inside a React component
+ * mixes three things that fail differently: hardware permission, wall-clock
+ * bookkeeping, and the decision about whether a clip is acceptable. When they
+ * are entangled, the failure paths get tested by clicking, which is to say not
+ * at all, and the ones that never get clicked (device unplugged mid-recording,
+ * a browser that encodes to a container the server refuses) end up as an
+ * unhandled rejection and a control that just stops responding.
+ *
+ * Here the decisions are a total reducer over `(state, event)`, so every
+ * refusal reason is reachable, distinct, and testable without a microphone.
+ *
+ * TWO HONESTY LAWS ARE ENCODED IN THE TYPES.
+ *
+ * 1. A refusal is a STATE, not a swallowed exception. `refused` carries a typed
+ *    reason and a message, so the surface cannot render "nothing happened".
+ *    An event that does not apply to the current phase returns the SAME state
+ *    object — identity-equal, so a caller can tell "ignored" from "changed"
+ *    without guessing, and nothing is silently half-applied.
+ *
+ * 2. Audio is dropped the moment it stops being needed. `CodevalancheVoiceClip` owns
+ *    the bytes behind a real private field and `release()` nulls it; `released`
+ *    is DERIVED from that field rather than tracked by a separate flag, so
+ *    "released" cannot be true while the buffer is still held. The reducer
+ *    releases the clip itself on discard and on a refused encode — leaving that
+ *    to the caller means the one caller who forgets keeps the audio forever.
+ *
+ * ---------------------------------------------------------------------------
+ * The phase vocabulary, the mm:ss elapsed formatting and the "cancel drops
+ * everything" lifecycle are adapted from Synara's
+ * `apps/web/src/lib/voiceRecorder.ts` (MIT licence).
+ * Copyright (c) Synara contributors. Licensed under the MIT Licence.
+ *
+ * What is NOT copied: the donor was a `useState`/`useRef` hook with the browser
+ * audio graph inline, and it had no duration bound, no byte bound and no MIME
+ * check anywhere on the client — a five-minute clip in a container the server
+ * refused was discovered only after the upload. Those bounds are imported from
+ * the admission gate below, so the client cannot offer to send something the
+ * server has already decided to refuse.
+ * ---------------------------------------------------------------------------
+ */
+
+import {
+  CODEVALANCHE_VOICE_MAX_ENCODED_BYTES,
+  CODEVALANCHE_VOICE_MAX_RECORDING_MS,
+  formatCodevalancheVoiceLimitMegabytes,
+  formatCodevalancheVoiceLimitMinutes,
+  isCodevalancheVoiceMimeTypeAccepted,
+  normalizeCodevalancheVoiceMimeType,
+} from "./codevalancheVoiceUploadAdmission.ts"
+
+export type CodevalancheVoiceRefusalReason =
+  | "permission-denied"
+  | "no-input-device"
+  | "too-long"
+  | "too-large"
+  | "unsupported-mime"
+  | "capture-failed"
+
+export type CodevalancheVoiceRecordingPhase =
+  | "idle"
+  | "requesting-permission"
+  | "recording"
+  | "encoding"
+  | "ready"
+  | "refused"
+
+/**
+ * The recorded bytes, and the only thing that holds them.
+ *
+ * `byteLength`, `durationMs` and `mimeType` are captured at construction so the
+ * surface can still say "0:12 - 84 KB" after the audio is gone. Metadata about
+ * a clip is not the clip.
+ */
+export class CodevalancheVoiceClip {
+  #bytes: Uint8Array | null
+  readonly mimeType: string
+  readonly durationMs: number
+  readonly byteLength: number
+
+  constructor(input: { bytes: Uint8Array; mimeType: string; durationMs: number }) {
+    this.#bytes = input.bytes
+    this.mimeType = normalizeCodevalancheVoiceMimeType(input.mimeType)
+    this.durationMs = Math.max(0, Math.trunc(input.durationMs))
+    this.byteLength = input.bytes.byteLength
+  }
+
+  /** Derived, never stored: a flag could say "released" while the buffer lives. */
+  get released(): boolean {
+    return this.#bytes === null
+  }
+
+  /** Reads without giving up ownership. Throws rather than returning a lie. */
+  peekBytes(): Uint8Array {
+    if (this.#bytes === null) {
+      throw new Error("This voice recording was already released.")
+    }
+    return this.#bytes
+  }
+
+  /**
+   * Hands the bytes to the sender AND drops this object's reference in one
+   * step, so "sent" and "still held" cannot both be true. There is no path that
+   * reads the audio without transferring it.
+   */
+  takeBytes(): Uint8Array {
+    const bytes = this.peekBytes()
+    this.#bytes = null
+    return bytes
+  }
+
+  /** Idempotent. Dropping audio twice must never be an error. */
+  release(): void {
+    this.#bytes = null
+  }
+}
+
+export type CodevalancheVoiceRecordingState =
+  | { phase: "idle" }
+  | { phase: "requesting-permission" }
+  | { phase: "recording"; startedAtMs: number; elapsedMs: number }
+  | { phase: "encoding"; durationMs: number }
+  | { phase: "ready"; clip: CodevalancheVoiceClip }
+  | { phase: "refused"; reason: CodevalancheVoiceRefusalReason; message: string }
+
+export type CodevalancheVoiceRecordingEvent =
+  | { kind: "request-permission" }
+  | { kind: "permission-granted"; startedAtMs: number }
+  | { kind: "permission-denied" }
+  | { kind: "no-input-device" }
+  | { kind: "tick"; nowMs: number }
+  | { kind: "stop"; nowMs: number }
+  | { kind: "encoded"; clip: CodevalancheVoiceClip }
+  | { kind: "capture-failed" }
+  | { kind: "discard" }
+
+/**
+ * Every reason, spelled once. Built from the bound constants rather than typed
+ * out, so raising a limit cannot leave the message quoting the old one.
+ */
+export const CODEVALANCHE_VOICE_REFUSAL_MESSAGE: Record<CodevalancheVoiceRefusalReason, string> = {
+  "permission-denied": "Microphone access was blocked. Allow it in your browser settings to record.",
+  "no-input-device": "No microphone was found.",
+  "too-long": `Voice notes are limited to ${formatCodevalancheVoiceLimitMinutes()} minutes.`,
+  "too-large": `Voice notes are limited to ${formatCodevalancheVoiceLimitMegabytes()} MB.`,
+  "unsupported-mime": "This browser recorded a format Codevalanche cannot send.",
+  "capture-failed": "Could not record audio. Try again.",
+}
+
+export const CODEVALANCHE_VOICE_IDLE_STATE: CodevalancheVoiceRecordingState = { phase: "idle" }
+
+/**
+ * Builds a refused state from the shared message table.
+ *
+ * Exported because surfaces need to refuse too (a browser that cannot encode an
+ * accepted container, a transcription that failed), and a surface that types
+ * its own message drifts from the table the moment a bound changes.
+ */
+export function refuseCodevalancheVoiceRecording(
+  reason: CodevalancheVoiceRefusalReason,
+  message?: string,
+): CodevalancheVoiceRecordingState {
+  return { phase: "refused", reason, message: message ?? CODEVALANCHE_VOICE_REFUSAL_MESSAGE[reason] }
+}
+
+function refuse(reason: CodevalancheVoiceRefusalReason): CodevalancheVoiceRecordingState {
+  return refuseCodevalancheVoiceRecording(reason)
+}
+
+/**
+ * Total over `(phase, event)`. An event that does not apply returns `state`
+ * itself — identity-equal, which is the caller's signal that nothing happened.
+ *
+ * The single side effect is `clip.release()`: dropping audio is a security
+ * action, and deferring it to the caller means it eventually does not happen.
+ */
+export function reduceCodevalancheVoiceRecording(
+  state: CodevalancheVoiceRecordingState,
+  event: CodevalancheVoiceRecordingEvent,
+): CodevalancheVoiceRecordingState {
+  // Discard is legal from every phase and always ends in the same place: no
+  // audio held, no refusal banner left over from a previous attempt.
+  if (event.kind === "discard") {
+    if (state.phase === "ready") {
+      state.clip.release()
+    }
+    return state.phase === "idle" ? state : CODEVALANCHE_VOICE_IDLE_STATE
+  }
+
+  // Audio that arrives after the machine has moved on — an encoder finishing
+  // after a too-long stop, or after the user discarded — belongs to nobody.
+  // Without this arm the clip is simply not consumed, and the bytes live on in
+  // whatever closure the browser handed them to.
+  if (event.kind === "encoded" && state.phase !== "encoding") {
+    event.clip.release()
+    return state
+  }
+
+  switch (state.phase) {
+    case "idle":
+      return event.kind === "request-permission" ? { phase: "requesting-permission" } : state
+
+    case "requesting-permission":
+      switch (event.kind) {
+        case "permission-granted":
+          return { phase: "recording", startedAtMs: event.startedAtMs, elapsedMs: 0 }
+        case "permission-denied":
+          return refuse("permission-denied")
+        case "no-input-device":
+          return refuse("no-input-device")
+        case "capture-failed":
+          return refuse("capture-failed")
+        default:
+          return state
+      }
+
+    case "recording":
+      switch (event.kind) {
+        case "tick": {
+          const elapsedMs = elapsedSince(state.startedAtMs, event.nowMs)
+          // The bound is enforced while recording, not at stop: waiting for the
+          // user to stop means an unattended tab records without limit.
+          if (elapsedMs > CODEVALANCHE_VOICE_MAX_RECORDING_MS) {
+            return refuse("too-long")
+          }
+          return elapsedMs === state.elapsedMs
+            ? state
+            : { phase: "recording", startedAtMs: state.startedAtMs, elapsedMs }
+        }
+        case "stop": {
+          const elapsedMs = elapsedSince(state.startedAtMs, event.nowMs)
+          if (elapsedMs > CODEVALANCHE_VOICE_MAX_RECORDING_MS) {
+            return refuse("too-long")
+          }
+          return { phase: "encoding", durationMs: elapsedMs }
+        }
+        // A microphone can be unplugged mid-sentence. Without this arm the
+        // machine sits in `recording` forever and the timer keeps counting.
+        case "no-input-device":
+          return refuse("no-input-device")
+        case "capture-failed":
+          return refuse("capture-failed")
+        default:
+          return state
+      }
+
+    case "encoding":
+      switch (event.kind) {
+        case "encoded": {
+          // A clip that fails a bound is released HERE. Refusing while still
+          // holding the audio is the leak this whole module is about.
+          if (!isCodevalancheVoiceMimeTypeAccepted(event.clip.mimeType)) {
+            event.clip.release()
+            return refuse("unsupported-mime")
+          }
+          if (event.clip.byteLength > CODEVALANCHE_VOICE_MAX_ENCODED_BYTES) {
+            event.clip.release()
+            return refuse("too-large")
+          }
+          if (event.clip.durationMs > CODEVALANCHE_VOICE_MAX_RECORDING_MS) {
+            event.clip.release()
+            return refuse("too-long")
+          }
+          return { phase: "ready", clip: event.clip }
+        }
+        case "capture-failed":
+          return refuse("capture-failed")
+        default:
+          return state
+      }
+
+    case "ready":
+      return state
+
+    case "refused":
+      // Retrying is the only way out other than discard, and it starts clean.
+      return event.kind === "request-permission" ? { phase: "requesting-permission" } : state
+
+    default:
+      return state
+  }
+}
+
+/**
+ * Ends the session and drops the audio, from any phase. The reducer already
+ * does this for `discard`; this is the name a surface reaches for.
+ */
+export function discardCodevalancheVoiceRecording(
+  state: CodevalancheVoiceRecordingState,
+): CodevalancheVoiceRecordingState {
+  return reduceCodevalancheVoiceRecording(state, { kind: "discard" })
+}
+
+/**
+ * The send path: transfers the bytes out and returns to idle in one step, so
+ * there is no window where the draft has been sent and the clip is still held.
+ * Returns `null` when there is nothing ready — never a partial success.
+ */
+export function takeCodevalancheVoiceRecording(state: CodevalancheVoiceRecordingState): {
+  state: CodevalancheVoiceRecordingState
+  bytes: Uint8Array
+  mimeType: string
+  durationMs: number
+} | null {
+  if (state.phase !== "ready" || state.clip.released) {
+    return null
+  }
+  const { clip } = state
+  return {
+    state: CODEVALANCHE_VOICE_IDLE_STATE,
+    bytes: clip.takeBytes(),
+    mimeType: clip.mimeType,
+    durationMs: clip.durationMs,
+  }
+}
+
+/** `0:03`, `1:05`, `12:00`. Negative and non-finite input clamp to `0:00`. */
+export function formatCodevalancheVoiceElapsed(elapsedMs: number): string {
+  const safeMs = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0
+  const totalSeconds = Math.floor(safeMs / 1000)
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${String(seconds).padStart(2, "0")}`
+}
+
+/** How much recording time is left, for a surface that wants to warn early. */
+export function codevalancheVoiceRemainingMs(elapsedMs: number): number {
+  const safeMs = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0
+  return Math.max(0, CODEVALANCHE_VOICE_MAX_RECORDING_MS - safeMs)
+}
+
+/**
+ * A clock that jumps backwards (system time change, a stale `nowMs`) must not
+ * produce a negative duration that then formats as `0:00` while the bound
+ * check reads it as "plenty of time left".
+ */
+function elapsedSince(startedAtMs: number, nowMs: number): number {
+  if (!Number.isFinite(startedAtMs) || !Number.isFinite(nowMs)) {
+    return 0
+  }
+  return Math.max(0, Math.trunc(nowMs - startedAtMs))
+}

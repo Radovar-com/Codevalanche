@@ -56,7 +56,8 @@ if($Payload -eq 'exit three') { exit 3 }
 exit 0
 "#).unwrap();
         let shim = root.join("shim directory/fakebuild.exe");
-        fs::hard_link(HELPER, &shim).unwrap();
+        // The temp folder and the build output may be on different drives, where a hard link is refused.
+        fs::hard_link(HELPER, &shim).or_else(|_| fs::copy(HELPER, &shim).map(|_| ())).unwrap();
         fs::write(root.join("shim directory/codevalanche-heavy.json"), serde_json::to_vec(&serde_json::json!({
             "version": 1, "lockFile": root.join("heavy-jobs.lock"),
             "commands": {"fakebuild": program},

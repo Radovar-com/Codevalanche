@@ -64,6 +64,8 @@ fn runner() -> Arc<dyn HelperRunner> {
     std::thread::spawn(move || while release.send(true).is_ok() {});
     runner
 }
+/// The longest a hosted machine may need to start and close the scripted programs; a normal run ends in a few seconds.
+const HOSTED_MACHINE_WAIT: Duration = Duration::from_secs(60);
 fn lines(path: &Path) -> Vec<String> {
     std::fs::read_to_string(path).unwrap_or_default().lines().map(str::to_owned).collect()
 }
@@ -80,7 +82,7 @@ fn start(dir: &Path, silent: usize) -> (RunningActor, Arc<Sink>) {
 fn a_silent_initialize_starts_the_cli_again_once_and_the_turn_runs() {
     let temp = support::temporary();
     let (actor, sink) = start(temp.path(), 1);
-    let done = actor.completion.recv_timeout(Duration::from_secs(20)).expect("actor ends");
+    let done = actor.completion.recv_timeout(HOSTED_MACHINE_WAIT).expect("actor ends");
     assert_eq!(done.failure, None, "the second CLI answers, so the run succeeds");
     assert_eq!(lines(&temp.path().join("spawns.log")).len(), 2, "one restart, no more");
     let methods = lines(&temp.path().join("methods.log"));
@@ -95,7 +97,7 @@ fn a_silent_initialize_starts_the_cli_again_once_and_the_turn_runs() {
 fn a_cli_silent_twice_fails_as_a_startup_timeout_after_one_restart() {
     let temp = support::temporary();
     let (actor, _sink) = start(temp.path(), 2);
-    let done = actor.completion.recv_timeout(Duration::from_secs(20)).expect("actor ends");
+    let done = actor.completion.recv_timeout(HOSTED_MACHINE_WAIT).expect("actor ends");
     assert_eq!(done.failure.as_deref(), Some("codex_startup_timeout"));
     assert!(done.closure_confirmed, "both silent CLIs are closed");
     assert_eq!(lines(&temp.path().join("spawns.log")).len(), 2);
@@ -108,7 +110,7 @@ fn a_stop_during_the_silence_starts_nothing_again() {
     let (actor, sink) = start(temp.path(), 1);
     support::wait_until(|| lines(&temp.path().join("methods.log")).iter().any(|m| m == "initialize"));
     let _ = actor.handle.stop();
-    let _ = actor.completion.recv_timeout(Duration::from_secs(20)).expect("actor ends");
+    let _ = actor.completion.recv_timeout(HOSTED_MACHINE_WAIT).expect("actor ends");
     assert_eq!(lines(&temp.path().join("spawns.log")).len(), 1, "a Stop is never followed by a restart");
     assert!(!sink.steps.lock().unwrap().iter().any(|s| s == "cli_respawned_after_initialize_timeout"));
     assert!(!lines(&temp.path().join("methods.log")).iter().any(|m| m == "turn/start"));

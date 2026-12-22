@@ -10,7 +10,7 @@ import test from "node:test"
  *
  * `scripts/api-release-regression.mjs:127-135`: „skills refuses without a workspace root” cheama `GET /api/codevalanche-desktop/skills` si cere `400 workspace_root_required`. Ruta
  * `app/api/codevalanche-desktop/skills/route.ts` (87 de linii) a fost stearsa; un server real raspunde 404 (nu 400), deci verificarea pica prin constructie la fiecare rulare a portii.
- * Testul ruleaza STATIC (fara server): extrage fiecare cale `/api/...` pe care o apeleaza scriptul si verifica ca exista un fisier `route.ts` care o serveste (segmentele `[param]` potrivesc orice).
+ * Testul ruleaza STATIC (fara server): extrage fiecare cale `/api/...` pe care o apeleaza scriptul si verifica ca motorul o declara in `contracts/workspace_routes.json` (segmentele `:param` potrivesc orice).
  * Controale: caile care exista (providers/status, models, workspaces, conversations) sunt gasite — aparatul de masura functioneaza.
  *
  * Comanda: node --experimental-strip-types --experimental-specifier-resolution=node --experimental-test-module-mocks \
@@ -18,29 +18,15 @@ import test from "node:test"
  */
 
 const root = path.resolve(import.meta.dirname, "../..")
-const apiRoot = path.join(root, "app", "api")
 const script = fs.readFileSync(path.join(root, "scripts", "api-release-regression.mjs"), "utf8")
+// The Next `app/api/**/route.ts` tree is gone: every route is served by the Rust engine now, and the engine's
+// declared routes are the generated contract `contracts/workspace_routes.json` (a `:param` segment matches any value).
+const declared = (JSON.parse(fs.readFileSync(path.join(root, "contracts", "workspace_routes.json"), "utf8")) as { routes: { path: string }[] })
+  .routes.map((route) => route.path.split("/").filter(Boolean))
 
-function routeFileExists(directory: string, segments: readonly string[]): boolean {
-  if (segments.length === 0) return ["route.ts", "route.tsx", "route.js", "route.mts"].some((name) => fs.existsSync(path.join(directory, name)))
-  const [head, ...rest] = segments
-  let entries: fs.Dirent[]
-  try {
-    entries = fs.readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isDirectory())
-  } catch {
-    return false
-  }
-  for (const entry of entries) {
-    const name = entry.name
-    if (name === head && routeFileExists(path.join(directory, name), rest)) return true
-    if (/^\(.+\)$/.test(name) && routeFileExists(path.join(directory, name), segments)) return true
-    if (/^\[\[?\.\.\.[^\]]+\]\]?$/.test(name)) {
-      if (["route.ts", "route.tsx", "route.js", "route.mts"].some((file) => fs.existsSync(path.join(directory, name, file)))) return true
-      continue
-    }
-    if (/^\[[^\].]+\]$/.test(name) && routeFileExists(path.join(directory, name), rest)) return true
-  }
-  return false
+function routeIsDeclared(segments: readonly string[]): boolean {
+  return declared.some((pattern) => pattern.length === segments.length
+    && pattern.every((part, index) => part.startsWith(":") || part === segments[index]))
 }
 
 const calls = [...script.matchAll(/call\(\s*"(GET|POST|PUT|PATCH|DELETE)"\s*,\s*(["'`])(\/api\/[^"'`]*)\2/g)].map((match) => {
@@ -55,29 +41,34 @@ const calls = [...script.matchAll(/call\(\s*"(GET|POST|PUT|PATCH|DELETE)"\s*,\s*
   }
 })
 
-test("aparat: scriptul are apeluri `call(...)` si cel putin 15 se rezolva la un fisier route.ts", () => {
+test("aparat: scriptul are apeluri `call(...)` si cel putin 15 se rezolva la o ruta declarata de motor", () => {
   assert.ok(calls.length >= 15, `doar ${calls.length} apeluri extrase`)
-  const resolved = calls.filter((call) => routeFileExists(apiRoot, call.route.replace(/^\/api\//, "").split("/").filter(Boolean)))
+  const resolved = calls.filter((call) => routeIsDeclared(call.route.split("/").filter(Boolean)))
   assert.ok(resolved.length >= 15, `doar ${resolved.length} din ${calls.length} se rezolva`)
 })
 
 for (const known of ["/api/codevalanche-desktop/providers/status", "/api/codevalanche-desktop/models", "/api/codevalanche/workspaces", "/api/codevalanche/workspaces/x/conversations"]) {
   test(`control: ruta ${known} exista`, () => {
-    assert.ok(routeFileExists(apiRoot, known.replace(/^\/api\//, "").split("/")), `lipseste ${known}`)
+    assert.ok(routeIsDeclared(known.split("/").filter(Boolean)), `lipseste ${known}`)
   })
 }
 
-test("fiecare ruta apelata de scriptul portii de release, a carei verificare NU accepta un 404, are un fisier route.ts", () => {
+test("control: o ruta stearsa (skills) si una inventata nu sunt gasite", () => {
+  assert.equal(routeIsDeclared("/api/codevalanche-desktop/skills".split("/").filter(Boolean)), false)
+  assert.equal(routeIsDeclared("/api/codevalanche-desktop/nu-exista/deloc".split("/").filter(Boolean)), false)
+})
+
+test("fiecare ruta apelata de scriptul portii de release, a carei verificare NU accepta un 404, e declarata de motor", () => {
   const missing = [...new Set(calls
-    .filter((call) => !routeFileExists(apiRoot, call.route.replace(/^\/api\//, "").split("/").filter(Boolean)))
+    .filter((call) => !routeIsDeclared(call.route.split("/").filter(Boolean)))
     .map((call) => `${call.method} ${call.raw}`))]
-  assert.deepEqual(missing, [], `rute apelate de scripts/api-release-regression.mjs fara fisier route.ts, cu o verificare care cere alt raspuns decat 404: ${missing.join(", ")}`)
+  assert.deepEqual(missing, [], `rute apelate de scripts/api-release-regression.mjs nedeclarate de motor, cu o verificare care cere alt raspuns decat 404: ${missing.join(", ")}`)
 })
 
 test("informativ (nu pica): verificari care trec doar pentru ca un 404 conteaza ca „refuz” (ruta nu exista)", (t) => {
   const accidental = [...new Set(calls
     .filter((call) => call.acceptsAnyRefusal)
-    .filter((call) => !routeFileExists(apiRoot, call.route.replace(/^\/api\//, "").split("/").filter(Boolean)))
+    .filter((call) => !routeIsDeclared(call.route.split("/").filter(Boolean)))
     .map((call) => `${call.method} ${call.raw}`))]
   t.diagnostic(`verificari satisfacute de un 404: ${JSON.stringify(accidental)}`)
 })

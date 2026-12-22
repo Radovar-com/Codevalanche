@@ -18,6 +18,8 @@
  * QR code, because there is no code path from here that produces one.
  */
 
+import type { CodevalancheMobilePairingResult } from "../../../../lib/desktop/codevalancheDesktopMobileBridge.ts"
+
 type CodevalancheOnboardingMobileBridgeState = {
   readonly ok?: boolean
   readonly status?: string
@@ -30,17 +32,9 @@ type CodevalancheOnboardingMobileBridgeDevice = {
   readonly name: string
 }
 
-type CodevalancheOnboardingPairingResult = {
-  readonly ok?: boolean
-  readonly code?: string
-  readonly expiresAt?: number
-  readonly qrPayload?: string
-  readonly error?: string
-}
-
 export type CodevalancheOnboardingMobileBridge = {
   getState(): Promise<CodevalancheOnboardingMobileBridgeState>
-  openPairing(): Promise<CodevalancheOnboardingPairingResult>
+  openPairing(): Promise<CodevalancheMobilePairingResult>
   listDevices?(): Promise<{ readonly devices?: readonly CodevalancheOnboardingMobileBridgeDevice[] }>
 }
 

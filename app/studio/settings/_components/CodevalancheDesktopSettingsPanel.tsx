@@ -167,7 +167,7 @@ export type { CodevalancheDesktopCodexAuthAction, CodevalancheDesktopSettingsSec
  * now announced once, from the skeleton region, rather than rendered as the
  * only visible content.
  */
-export function CodevalancheDesktopSettingsSectionLoading(input: { readonly label: string }) {
+function CodevalancheDesktopSettingsSectionLoading(input: { readonly label: string }) {
   return (
     <LoadingState label={`${settingsT("common.loading")}${input.label} ${settingsT("settings.navigation.settings")}`}><CodevalancheSettingsSectionSkeleton
       label={`${settingsT("common.loading")}${input.label} ${settingsT("settings.navigation.settings")}`}

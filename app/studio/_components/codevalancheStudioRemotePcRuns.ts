@@ -11,16 +11,16 @@
  * the live part goes away once the transcript there has it.
  */
 import type {
-  CodevalancheDesktopHostRemotePcsWriteResult,
+  CodevalancheDesktopHostRemotePcsWriteAnswer,
   CodevalancheRemotePcAnswers,
   CodevalancheRemotePcApproval,
-  CodevalancheRemotePcApprovalDecision,
+  CodevalancheRemotePcApprovalAnswer,
   CodevalancheRemotePcPlaceReason,
   CodevalancheRemotePcQuestion,
   CodevalancheRemotePcsClient,
 } from "@/lib/desktop/codevalancheRemotePcs"
 
-export type CodevalancheStudioRemoteRunNote =
+type CodevalancheStudioRemoteRunNote =
   | "notSent"
   | "refused"
   | "conversationGone"
@@ -81,14 +81,14 @@ export type CodevalancheStudioRemoteRunDeps = {
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-function noteOf(result: Extract<CodevalancheDesktopHostRemotePcsWriteResult, { ok: false }>): CodevalancheStudioRemoteRunNote {
+function noteOf(result: Extract<CodevalancheDesktopHostRemotePcsWriteAnswer, { ok: false }>): CodevalancheStudioRemoteRunNote {
   if (result.error === "pc_command_refused") return "refused"
   if (result.error === "pc_conversation_unknown") return "conversationGone"
   return "notSent"
 }
 
 /** Apply a Send's (or a resend's) answer, and start following the run it started. */
-function settleSend(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, result: CodevalancheDesktopHostRemotePcsWriteResult) {
+function settleSend(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, result: CodevalancheDesktopHostRemotePcsWriteAnswer) {
   const key = keyOf(pcId, conversationId)
   if (result.ok) {
     update(key, (current) => ({ ...current, sending: false, pending: null, note: null, runId: result.runId ?? null, answer: "", approval: null, question: null }))
@@ -153,7 +153,7 @@ export async function stopCodevalancheStudioRemoteRun(deps: CodevalancheStudioRe
     : current)
 }
 
-export async function answerCodevalancheStudioRemoteApproval(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, decision: CodevalancheRemotePcApprovalDecision): Promise<void> {
+export async function answerCodevalancheStudioRemoteApproval(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, decision: CodevalancheRemotePcApprovalAnswer): Promise<void> {
   const key = keyOf(pcId, conversationId)
   const current = runs.get(key)
   if (!current?.runId || !current.approval) return
@@ -184,7 +184,7 @@ export async function answerCodevalancheStudioRemoteQuestion(deps: CodevalancheS
 }
 
 /** Read the run's events until it ends (each read waits on the shell up to 8 s). */
-export async function followCodevalancheStudioRemoteRun(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, runId: string): Promise<void> {
+async function followCodevalancheStudioRemoteRun(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, runId: string): Promise<void> {
   const key = keyOf(pcId, conversationId)
   const followKey = `${key}/${runId}`
   if (following.has(followKey)) return
@@ -233,10 +233,4 @@ export function clearCodevalancheStudioRemoteRunNote(pcId: string, conversationI
   const key = keyOf(pcId, conversationId)
   const current = runs.get(key)
   if (current?.note) update(key, (run) => ({ ...run, note: null }))
-}
-
-export function resetCodevalancheStudioRemoteRunsForTests() {
-  runs.clear()
-  following.clear()
-  for (const listener of listeners) listener()
 }

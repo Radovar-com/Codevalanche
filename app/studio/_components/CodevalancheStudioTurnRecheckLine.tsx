@@ -19,7 +19,7 @@ export function CodevalancheStudioTurnRecheckLine({ workspaceId, runId }: { work
     return () => request.abort()
   }, [workspaceId, runId])
   if (!found) return null
-  return <p dir="auto" data-testid="turn-recheck" className="mt-[var(--cv-chat-gap-block)] break-words text-platform-body leading-[calc(22/14)] text-[var(--cv-fg)]">
+  return <p dir="auto" data-testid="turn-recheck" className="mt-[var(--cv-chat-gap-block)] break-words cv-turn-recheck text-platform-body text-[var(--cv-fg)]">
     {t(found.fixed ? "studio.turnRecheck.fixed" : "studio.turnRecheck.both", { name: found.name })}
   </p>
 }

@@ -23,7 +23,7 @@ pub const LAST_SEEN_PERSIST_INTERVAL_MS: i64 = 60 * 1000;
 
 /// `isCompanionDeviceKind`, plus `pc`: another Codevalanche desktop that
 /// pairs with this one (phase 2, "several PCs", 18 Dec 2026). A `pc` starts
-/// waiting for the owner's approval on this PC; see [`Approval`].
+/// waiting for the owner's approval on this PC; see [`PcAdmission`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DeviceKind {
     Browser,
@@ -57,12 +57,12 @@ impl DeviceKind {
 /// browser or legacy record without it is approved, as it always was. A `pc`
 /// record is approved ONLY when it says so (fail closed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Approval {
+pub enum PcAdmission {
     Pending,
     Approved,
 }
 
-impl Approval {
+impl PcAdmission {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Pending => "pending",
@@ -93,7 +93,7 @@ pub struct DeviceRecord {
     pub device_kind: DeviceKind,
     pub platform: Option<DevicePlatform>,
     /// `None` on every record written before approvals existed.
-    pub approval: Option<Approval>,
+    pub approval: Option<PcAdmission>,
     pub extra: BTreeMap<String, Value>,
 }
 
@@ -149,7 +149,7 @@ impl DeviceRecord {
         let device_kind = read_companion_device_kind(raw_kind, platform);
         // A word this build does not know is kept as written (in `extra`) and
         // counts as no decision: a `pc` then stays waiting (fail closed).
-        let approval = object.get("approval").and_then(Value::as_str).and_then(Approval::parse);
+        let approval = object.get("approval").and_then(Value::as_str).and_then(PcAdmission::parse);
         let mut extra = BTreeMap::new();
         for (key, value) in object {
             if !KNOWN_KEYS.contains(&key.as_str())
@@ -176,8 +176,8 @@ impl DeviceRecord {
     /// every signed route refuses it with `device_pending_approval`.
     pub fn awaiting_approval(&self) -> bool {
         match self.approval {
-            Some(Approval::Approved) => false,
-            Some(Approval::Pending) => true,
+            Some(PcAdmission::Approved) => false,
+            Some(PcAdmission::Pending) => true,
             None => self.device_kind == DeviceKind::Pc,
         }
     }
@@ -237,7 +237,7 @@ impl Serialize for PublicDevice {
             map.serialize_entry("platform", platform.as_str())?;
         }
         if let Some(match_number) = &self.match_number {
-            map.serialize_entry("approval", Approval::Pending.as_str())?;
+            map.serialize_entry("approval", PcAdmission::Pending.as_str())?;
             map.serialize_entry("matchNumber", match_number)?;
         }
         map.end()
@@ -379,7 +379,7 @@ pub fn enrol_device(
         device_kind: device_kind.unwrap_or(if platform.is_some() { DeviceKind::Phone } else { DeviceKind::Legacy }),
         platform,
         // A PC waits for the owner's approval on this PC; nothing else does.
-        approval: (device_kind == Some(DeviceKind::Pc)).then_some(Approval::Pending),
+        approval: (device_kind == Some(DeviceKind::Pc)).then_some(PcAdmission::Pending),
         extra: BTreeMap::new(),
     };
     let mut next = registry.clone();
@@ -396,7 +396,7 @@ pub fn approve_device(registry: &Registry, device_id: &str) -> Option<Registry> 
     let mut next = registry.clone();
     for device in &mut next.devices {
         if device.device_id == device_id && device.awaiting_approval() {
-            device.approval = Some(Approval::Approved);
+            device.approval = Some(PcAdmission::Approved);
             device.extra.remove("approval");
         }
     }

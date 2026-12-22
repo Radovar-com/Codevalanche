@@ -1,6 +1,6 @@
 {
  "despre": "Avertismentele gardului „contracte” moștenite. Lista poate doar să scadă.",
- "total": 3514,
+ "total": 3511,
  "avertismente": {
   "app/_components/CenterControls.tsx:N, components/ui/input.tsx:N definesc CenterSearchInputProps/InputProps de mai multe ori cu forme diferite (BĂNUIALĂ); păstrați sursa unică și înlocuiți copiile cu reexporturi.": 1,
   "app/_components/CodevalancheLoadingSkeletons.tsx:N exportă CodevalancheLocalServersSkeleton fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
@@ -2671,8 +2671,6 @@
   "lib/desktop/host-contract/codevalancheDesktopHostAppShellSchemas.ts:N exportă isCodevalancheDesktopHostNotificationPublishResult fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts:N exportă isCodevalancheDesktopMobileBridgeAccessResult fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts:N exportă isCodevalancheDesktopMobileBridgeDeviceRename fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
-  "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts:N exportă isCodevalancheDesktopMobileBridgeDeviceRequest fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
-  "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts:N exportă isCodevalancheDesktopMobileBridgeListDevicesResult fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts:N exportă isCodevalancheDesktopMobileBridgeReadAuditRequest fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts:N exportă isCodevalancheDesktopMobileBridgeReadAuditResult fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts:N exportă isCodevalancheDesktopMobileBridgeRevokeDeviceResult fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
@@ -3411,7 +3409,6 @@
   "scripts/measure-resources.mjs:N exportă summariseHeapSnapshot fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "scripts/measure-resources.mjs:N exportă topConsumers fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "scripts/operations/account-queue-capacity.mjs:N exportă runAccountQueueQualification fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
-  "scripts/phone-bridge-eNe-probe.mjs:N exportă followRun fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "scripts/phone-bridge-eNe-probe.mjs:N exportă formatRow fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "scripts/phone-bridge-eNe/host-adapter.mjs:N exportă RELAY_OWNER_CONFIG_FILE fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,
   "scripts/phone-bridge-eNe/host-adapter.mjs:N exportă writeRelayOwnerConfig fără referințe externe detectabile (BĂNUIALĂ); verificați încărcările dinamice și harness-urile, apoi eliminați numai exportul nefolosit.": 1,

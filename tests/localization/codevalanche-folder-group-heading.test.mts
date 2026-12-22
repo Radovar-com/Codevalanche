@@ -3,9 +3,9 @@
 // and the Studio words it in the UI language.
 import assert from "node:assert/strict"
 import test from "node:test"
-import { folderGroupHeadingKey } from "../lib/localization/codevalancheFolderGroupHeading.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../lib/localization/bundles/roStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../lib/localization/bundles/enStudio.ts"
+import { folderGroupHeadingKey } from "../../lib/localization/codevalancheFolderGroupHeading.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
 
 test("each machine kind has its own heading, worded in the UI language", () => {
   assert.equal(CODEVALANCHE_STUDIO_MESSAGES_RO[folderGroupHeadingKey("pc")], "Foldere de pe acest PC")

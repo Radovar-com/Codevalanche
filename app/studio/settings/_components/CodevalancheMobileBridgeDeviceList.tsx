@@ -163,7 +163,7 @@ export function CodevalancheMobileBridgeDeviceList(input: {
                       <span
                         dir="ltr"
                         aria-label={settingsT("settings.connections.matchNumberLabel")}
-                        className="font-mono text-platform-body font-semibold tabular-nums tracking-[0.3em] text-[var(--cv-fg)]"
+                        className="font-mono text-platform-body font-semibold tabular-nums cv-match-number text-[var(--cv-fg)]"
                       >
                         {device.matchNumber}
                       </span>

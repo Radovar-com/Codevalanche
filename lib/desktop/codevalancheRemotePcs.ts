@@ -21,51 +21,49 @@
  * keeps it as a quiet pending line with Resend and Discard.
  */
 import {
-  isCodevalancheDesktopHostRemotePcsActionResult,
-  isCodevalancheDesktopHostRemotePcsCheckResult,
-  isCodevalancheDesktopHostRemotePcsConnectResult,
+  isCodevalancheDesktopHostRemotePcsChangeOutcome,
+  isCodevalancheDesktopHostRemotePcsCheckOutcome,
+  isCodevalancheDesktopHostRemotePcsConnectAnswer,
   isCodevalancheDesktopHostRemotePcsConversationsResult,
-  isCodevalancheDesktopHostRemotePcsListResult,
+  isCodevalancheDesktopHostRemotePcsListOutcome,
   isCodevalancheDesktopHostRemotePcsFollowResult,
   isCodevalancheDesktopHostRemotePcsForgetResult,
   type CodevalancheDesktopHostRemotePcsForgetResult,
   isCodevalancheDesktopHostRemotePcsPendingResult,
-  isCodevalancheDesktopHostRemotePcsStartResult,
-  type CodevalancheDesktopHostRemotePcsStartResult,
-  isCodevalancheDesktopHostRemotePcsWriteResult,
-  type CodevalancheDesktopHostRemotePcsActionResult,
+  isCodevalancheDesktopHostRemotePcsStartAnswer,
+  type CodevalancheDesktopHostRemotePcsStartAnswer,
+  isCodevalancheDesktopHostRemotePcsWriteAnswer,
+  type CodevalancheDesktopHostRemotePcsChangeOutcome,
   type CodevalancheDesktopHostRemotePcsFollowResult,
   type CodevalancheDesktopHostRemotePcsPendingResult,
-  type CodevalancheDesktopHostRemotePcsWriteResult,
+  type CodevalancheDesktopHostRemotePcsWriteAnswer,
   type CodevalancheRemotePcAnswers,
-  type CodevalancheRemotePcApprovalDecision,
-  type CodevalancheDesktopHostRemotePcsCheckResult,
-  type CodevalancheDesktopHostRemotePcsConnectResult,
+  type CodevalancheRemotePcApprovalAnswer,
+  type CodevalancheDesktopHostRemotePcsCheckOutcome,
+  type CodevalancheDesktopHostRemotePcsConnectAnswer,
   type CodevalancheDesktopHostRemotePcsConversationsResult,
-  type CodevalancheDesktopHostRemotePcsListResult,
+  type CodevalancheDesktopHostRemotePcsListOutcome,
   type CodevalancheRemotePcLoad,
   type CodevalancheRemotePcRow,
 } from "./host-contract/codevalancheDesktopHostRemotePcsSchemas.ts"
 
 export type {
-  CodevalancheDesktopHostRemotePcsFollowResult,
-  CodevalancheDesktopHostRemotePcsStartResult,
-  CodevalancheDesktopHostRemotePcsWriteResult,
+  CodevalancheDesktopHostRemotePcsStartAnswer,
+  CodevalancheDesktopHostRemotePcsWriteAnswer,
   CodevalancheRemotePcCannotRun,
   CodevalancheRemotePcPlaceReason,
   CodevalancheRemotePcAnswers,
   CodevalancheRemotePcApproval,
-  CodevalancheRemotePcApprovalDecision,
+  CodevalancheRemotePcApprovalAnswer,
   CodevalancheRemotePcQuestion,
   CodevalancheRemotePcConversation,
   CodevalancheRemotePcLoad,
   CodevalancheRemotePcRow,
-  CodevalancheRemotePcState,
-  CodevalancheRemotePcWorkspace,
+  CodevalancheRemotePcProject,
 } from "./host-contract/codevalancheDesktopHostRemotePcsSchemas.ts"
 
 /** `window.codevalancheDesktop.remotePcs` as the shell's bridge offers it. */
-export type CodevalancheRemotePcsApi = {
+type CodevalancheRemotePcsApi = {
   list(): Promise<unknown>
   connect(key: string): Promise<unknown>
   check(pcId: string): Promise<unknown>
@@ -74,7 +72,7 @@ export type CodevalancheRemotePcsApi = {
   readConversations(pcId: string): Promise<unknown>
   send(pcId: string, conversationId: string, text: string): Promise<unknown>
   stop(pcId: string, runId: string): Promise<unknown>
-  answerApproval(pcId: string, runId: string, approvalId: string, decision: CodevalancheRemotePcApprovalDecision): Promise<unknown>
+  answerApproval(pcId: string, runId: string, approvalId: string, decision: CodevalancheRemotePcApprovalAnswer): Promise<unknown>
   answerQuestion(pcId: string, runId: string, requestId: string, answers: CodevalancheRemotePcAnswers): Promise<unknown>
   followRun(pcId: string, runId: string): Promise<unknown>
   pendingCommands(pcId: string): Promise<unknown>
@@ -89,7 +87,7 @@ const METHODS = [
 ] as const
 
 /** The bridge in this page, or `null` (a web build, an older shell). */
-export function readCodevalancheRemotePcsApi(scope: unknown = globalThis): CodevalancheRemotePcsApi | null {
+function readCodevalancheRemotePcsApi(scope: unknown = globalThis): CodevalancheRemotePcsApi | null {
   const desktop = (scope as { codevalancheDesktop?: { remotePcs?: Record<string, unknown> } } | null)?.codevalancheDesktop
   const api = desktop?.remotePcs
   if (!api || typeof api !== "object" || !METHODS.every((name) => typeof api[name] === "function")) return null
@@ -113,35 +111,35 @@ async function checked<T>(call: () => Promise<unknown>, guard: (value: unknown) 
 /** The validated client over one bridge. */
 export function createCodevalancheRemotePcsClient(api: CodevalancheRemotePcsApi) {
   return {
-    list: (): Promise<CodevalancheDesktopHostRemotePcsListResult> => checked(() => api.list(), isCodevalancheDesktopHostRemotePcsListResult),
-    connect: (key: string): Promise<CodevalancheDesktopHostRemotePcsConnectResult> =>
-      checked(() => api.connect(key), isCodevalancheDesktopHostRemotePcsConnectResult),
-    check: (pcId: string): Promise<CodevalancheDesktopHostRemotePcsCheckResult> =>
-      checked(() => api.check(pcId), isCodevalancheDesktopHostRemotePcsCheckResult),
-    rename: (pcId: string, name: string): Promise<CodevalancheDesktopHostRemotePcsActionResult> =>
-      checked(() => api.rename(pcId, name), isCodevalancheDesktopHostRemotePcsActionResult),
+    list: (): Promise<CodevalancheDesktopHostRemotePcsListOutcome> => checked(() => api.list(), isCodevalancheDesktopHostRemotePcsListOutcome),
+    connect: (key: string): Promise<CodevalancheDesktopHostRemotePcsConnectAnswer> =>
+      checked(() => api.connect(key), isCodevalancheDesktopHostRemotePcsConnectAnswer),
+    check: (pcId: string): Promise<CodevalancheDesktopHostRemotePcsCheckOutcome> =>
+      checked(() => api.check(pcId), isCodevalancheDesktopHostRemotePcsCheckOutcome),
+    rename: (pcId: string, name: string): Promise<CodevalancheDesktopHostRemotePcsChangeOutcome> =>
+      checked(() => api.rename(pcId, name), isCodevalancheDesktopHostRemotePcsChangeOutcome),
     forget: (pcId: string): Promise<CodevalancheDesktopHostRemotePcsForgetResult> =>
       checked(() => api.forget(pcId), isCodevalancheDesktopHostRemotePcsForgetResult),
     readConversations: (pcId: string): Promise<CodevalancheDesktopHostRemotePcsConversationsResult> =>
       checked(() => api.readConversations(pcId), isCodevalancheDesktopHostRemotePcsConversationsResult),
-    send: (pcId: string, conversationId: string, text: string): Promise<CodevalancheDesktopHostRemotePcsWriteResult> =>
-      checked(() => api.send(pcId, conversationId, text), isCodevalancheDesktopHostRemotePcsWriteResult),
-    stop: (pcId: string, runId: string): Promise<CodevalancheDesktopHostRemotePcsWriteResult> =>
-      checked(() => api.stop(pcId, runId), isCodevalancheDesktopHostRemotePcsWriteResult),
-    answerApproval: (pcId: string, runId: string, approvalId: string, decision: CodevalancheRemotePcApprovalDecision): Promise<CodevalancheDesktopHostRemotePcsWriteResult> =>
-      checked(() => api.answerApproval(pcId, runId, approvalId, decision), isCodevalancheDesktopHostRemotePcsWriteResult),
-    answerQuestion: (pcId: string, runId: string, requestId: string, answers: CodevalancheRemotePcAnswers): Promise<CodevalancheDesktopHostRemotePcsWriteResult> =>
-      checked(() => api.answerQuestion(pcId, runId, requestId, answers), isCodevalancheDesktopHostRemotePcsWriteResult),
+    send: (pcId: string, conversationId: string, text: string): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
+      checked(() => api.send(pcId, conversationId, text), isCodevalancheDesktopHostRemotePcsWriteAnswer),
+    stop: (pcId: string, runId: string): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
+      checked(() => api.stop(pcId, runId), isCodevalancheDesktopHostRemotePcsWriteAnswer),
+    answerApproval: (pcId: string, runId: string, approvalId: string, decision: CodevalancheRemotePcApprovalAnswer): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
+      checked(() => api.answerApproval(pcId, runId, approvalId, decision), isCodevalancheDesktopHostRemotePcsWriteAnswer),
+    answerQuestion: (pcId: string, runId: string, requestId: string, answers: CodevalancheRemotePcAnswers): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
+      checked(() => api.answerQuestion(pcId, runId, requestId, answers), isCodevalancheDesktopHostRemotePcsWriteAnswer),
     followRun: (pcId: string, runId: string): Promise<CodevalancheDesktopHostRemotePcsFollowResult> =>
       checked(() => api.followRun(pcId, runId), isCodevalancheDesktopHostRemotePcsFollowResult),
     pendingCommands: (pcId: string): Promise<CodevalancheDesktopHostRemotePcsPendingResult> =>
       checked(() => api.pendingCommands(pcId), isCodevalancheDesktopHostRemotePcsPendingResult),
-    resend: (pcId: string, commandId: string): Promise<CodevalancheDesktopHostRemotePcsWriteResult> =>
-      checked(() => api.resend(pcId, commandId), isCodevalancheDesktopHostRemotePcsWriteResult),
-    discard: (pcId: string, commandId: string): Promise<CodevalancheDesktopHostRemotePcsActionResult> =>
-      checked(() => api.discard(pcId, commandId), isCodevalancheDesktopHostRemotePcsActionResult),
-    startRun: (target: string, projectRoot: string, modelId: string, text: string): Promise<CodevalancheDesktopHostRemotePcsStartResult> =>
-      checked(() => api.startRun(target, projectRoot, modelId, text), isCodevalancheDesktopHostRemotePcsStartResult),
+    resend: (pcId: string, commandId: string): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
+      checked(() => api.resend(pcId, commandId), isCodevalancheDesktopHostRemotePcsWriteAnswer),
+    discard: (pcId: string, commandId: string): Promise<CodevalancheDesktopHostRemotePcsChangeOutcome> =>
+      checked(() => api.discard(pcId, commandId), isCodevalancheDesktopHostRemotePcsChangeOutcome),
+    startRun: (target: string, projectRoot: string, modelId: string, text: string): Promise<CodevalancheDesktopHostRemotePcsStartAnswer> =>
+      checked(() => api.startRun(target, projectRoot, modelId, text), isCodevalancheDesktopHostRemotePcsStartAnswer),
   }
 }
 
@@ -177,7 +175,7 @@ export function codevalancheRemotePcStateKey(state: CodevalancheRemotePcRow["sta
   }
 }
 
-export type CodevalancheRemotePcTone = "success" | "warning" | "neutral" | "danger"
+type CodevalancheRemotePcTone = "success" | "warning" | "neutral" | "danger"
 
 /** Green connected, amber while it may still come right, grey otherwise. */
 export function codevalancheRemotePcTone(state: CodevalancheRemotePcRow["state"]): CodevalancheRemotePcTone {
@@ -193,7 +191,7 @@ export function codevalancheRemotePcLoadTone(load: CodevalancheRemotePcLoad): Co
 }
 
 /** A snapshot older than this shows "—" with its age. */
-export const CODEVALANCHE_REMOTE_PC_LOAD_STALE_MS = 15_000
+const CODEVALANCHE_REMOTE_PC_LOAD_STALE_MS = 15_000
 
 export function readCodevalancheRemotePcLoad(row: CodevalancheRemotePcRow): CodevalancheRemotePcLoad | null {
   return "load" in row && row.load ? row.load : null
@@ -217,11 +215,10 @@ const LIST_POLL_MS = 5_000
 const OFF: CodevalancheRemotePcsSnapshot = Object.freeze({ enabled: false, pcs: Object.freeze([]) })
 const UNKNOWN: CodevalancheRemotePcsSnapshot = Object.freeze({ enabled: null, pcs: Object.freeze([]) })
 
-type Listener = () => void
 type Poller = (task: () => Promise<void>, delayMs: number) => () => void
 
 let snapshot: CodevalancheRemotePcsSnapshot = UNKNOWN
-const listeners = new Set<Listener>()
+const listeners = new Set<() => void>()
 let stopPolling: (() => void) | null = null
 let reading: Promise<void> | null = null
 let settledOff = false
@@ -268,7 +265,7 @@ export function refreshCodevalancheRemotePcs(): Promise<void> {
   return reading
 }
 
-export function subscribeCodevalancheRemotePcs(listener: Listener): () => void {
+export function subscribeCodevalancheRemotePcs(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1 && !stopPolling && !settledOff) stopPolling = poller(refreshCodevalancheRemotePcs, LIST_POLL_MS)
   return () => {

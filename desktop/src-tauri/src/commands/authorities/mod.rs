@@ -1728,17 +1728,13 @@ mod tests {
 /// monitor loop, a supervised child that really dies â€” and assert on the action
 /// the observer takes.
 #[cfg(test)]
-#[path = "backend_restart_wiring_tests.rs"]
 mod backend_restart_wiring_tests;
 
 #[cfg(test)]
-#[path = "registration_publication_tests.rs"]
 mod registration_publication_tests;
 
 #[cfg(test)]
-#[path = "native_only_reloader_tests.rs"]
 mod native_only_reloader_tests;
 
 #[cfg(test)]
-#[path = "native_no_fallback_1126_tests.rs"]
 mod native_no_fallback_1126_tests;

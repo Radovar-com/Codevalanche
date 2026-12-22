@@ -82,13 +82,13 @@ export function CodevalancheRemotePcLoadChip({ load, now, compact = false }: {
 }
 
 /** The four big digits both computers show while one waits for the other. */
-export function CodevalancheRemotePcMatchNumber({ number }: { number: string }) {
+function CodevalancheRemotePcMatchNumber({ number }: { number: string }) {
   return (
     <span
       dir="ltr"
       aria-label={settingsT("settings.connections.matchNumberLabel")}
       data-testid="codevalanche-remote-pc-match-number"
-      className="font-mono text-3xl font-semibold tabular-nums tracking-[0.3em] text-[var(--cv-fg)]"
+      className="font-mono text-3xl font-semibold tabular-nums cv-match-number text-[var(--cv-fg)]"
     >
       {number}
     </span>
@@ -115,7 +115,8 @@ export function CodevalancheRemotePcList(input: {
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState("")
   const [renameError, setRenameError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [renameWork, setRenameWork] = useState<"idle" | "saving">("idle")
+  const saving = renameWork === "saving"
   const [confirming, setConfirming] = useState<CodevalancheRemotePcRow | null>(null)
 
   if (input.pcs.length === 0) {
@@ -129,13 +130,13 @@ export function CodevalancheRemotePcList(input: {
       setRenameError(settingsT("settings.connections.error.deviceNameInvalid"))
       return
     }
-    setSaving(true)
+    setRenameWork("saving")
     try {
       const error = await input.onRename(pcId, name)
       if (error === null) setEditing(null)
       setRenameError(error)
     } finally {
-      setSaving(false)
+      setRenameWork("idle")
     }
   }
 

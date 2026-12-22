@@ -9,7 +9,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "./_helpers/codevalancheChromiumComponentBundle.mts"
+import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 const NOW = Date.parse("2026-12-18T10:00:00Z")
 const LAPTOP = "0123456789abcde1"
@@ -73,13 +73,13 @@ function build(): Promise<string> {
       function Composer() {
         const [text, setText] = React.useState("");
         const submit = useCodevalancheStudioRunOnSubmit({
-          submitHere: (event: any) => { event.preventDefault(); calls.push(["submitHere", text]); setText(""); },
-          canRunElsewhere: true,
-          readText: () => text,
-          projectRoot: "C:/fixture",
-          modelId: "gpt-5",
-          onSentElsewhere: () => setText(""),
-        });
+          chatInputRef: { current: null },
+          agentPrompt: text,
+          pendingAttachments: [],
+          selectedWorkspace: { rootDir: "C:/fixture" },
+          selectedChatModel: { id: "gpt-5" },
+          onChangeAgentPrompt: setText,
+        }, (event: any) => { event.preventDefault(); calls.push(["submitHere", text]); setText(""); }, true);
         return React.createElement("form", { onSubmit: submit, "data-testid": "composer" },
           React.createElement(CodevalancheStudioRunOnPicker),
           React.createElement("textarea", { "aria-label": "Local composer", value: text, onChange: (event: any) => setText(event.target.value) }),

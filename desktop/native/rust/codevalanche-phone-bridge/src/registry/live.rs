@@ -449,13 +449,13 @@ impl BridgeDevices {
         let _writing = lock(&self.mutation);
         let next = {
             let state = lock(&self.state);
-            let Some(device) = state.registry.find(device_id) else {
-                return Ok(ApproveOutcome::NotFound);
-            };
-            if !device.awaiting_approval() {
+            if state.registry.find(device_id).is_some_and(|device| !device.awaiting_approval()) {
                 return Ok(ApproveOutcome::Approved);
             }
-            approve_device(&state.registry, device_id).expect("the device is present")
+            let Some(next) = approve_device(&state.registry, device_id) else {
+                return Ok(ApproveOutcome::NotFound);
+            };
+            next
         };
         self.save(&next)?;
         {

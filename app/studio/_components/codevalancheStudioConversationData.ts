@@ -469,9 +469,16 @@ export function formatConversationUpdatedAt(value: string) {
 
 const shortAgeFormats = new Map<string, Intl.NumberFormat>()
 
+function shortAgeLocale(): string {
+  try {
+    return readCodevalancheStudioFormattingLocale() || "en"
+  } catch {
+    return "en" // no snapshot yet
+  }
+}
+
 function formatShortAge(value: number, unit: "minute" | "hour" | "day" | "week"): string {
-  let locale = "en"
-  try { locale = readCodevalancheStudioFormattingLocale() || "en" } catch { /* no snapshot yet: English */ }
+  const locale = shortAgeLocale()
   const key = `${locale}/${unit}`
   let format = shortAgeFormats.get(key)
   if (!format) {

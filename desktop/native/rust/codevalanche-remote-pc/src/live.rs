@@ -16,12 +16,17 @@ use codevalanche_phone_bridge::policy::js::encode_component;
 use serde_json::Value;
 
 use crate::client::RemotePcs;
-use crate::{PcState, ReadError};
+use crate::{PcPresence, PcReadFailure};
 
 /// The longest long-poll this client asks for (under its 15 s read budget).
 pub const MAX_WAIT: Duration = Duration::from_secs(10);
 const PAGE_SIZE: u64 = 128;
-const ASSISTANT_DELTA_FORMAT: &str = "codevalanche.assistant_delta.v1";
+/// The version of the engine's `assistant_delta` line this client reads.
+const ASSISTANT_DELTA_VERSION: &str = "v1";
+
+fn is_assistant_delta(format: Option<&Value>) -> bool {
+    format.and_then(Value::as_str).and_then(|format| format.strip_prefix("codevalanche.assistant_delta.")) == Some(ASSISTANT_DELTA_VERSION)
+}
 
 /// How a followed run ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,7 +66,7 @@ impl RunFollow {
             "tool.stdout" => {
                 let Some(line) = payload.get("chunk").and_then(Value::as_str) else { return };
                 let Ok(delta) = serde_json::from_str::<Value>(line.trim()) else { return };
-                if delta.get("format").and_then(Value::as_str) != Some(ASSISTANT_DELTA_FORMAT) {
+                if !is_assistant_delta(delta.get("format")) {
                     return;
                 }
                 let text = delta.get("text").and_then(Value::as_str).unwrap_or("");
@@ -107,9 +112,9 @@ pub(crate) struct ConversationReader {
 impl RemotePcs {
     /// Read the next page of `follow`'s run on `pc`, waiting up to `wait`
     /// (capped at [`MAX_WAIT`]) for something new. Returns the new events.
-    pub async fn follow_run(&self, pc: &str, follow: &mut RunFollow, wait: Duration) -> Result<Vec<Value>, ReadError> {
+    pub async fn follow_run(&self, pc: &str, follow: &mut RunFollow, wait: Duration) -> Result<Vec<Value>, PcReadFailure> {
         if !codevalanche_phone_bridge::policy::contracts::run_id(&follow.run_id) {
-            return Err(ReadError::HostError);
+            return Err(PcReadFailure::HostError);
         }
         let wait_ms = wait.min(MAX_WAIT).as_millis();
         let mut path = format!("/mirror/runs/{}/events?afterSeq={}&pageVersion=1&pageSize={PAGE_SIZE}", encode_component(&follow.run_id), follow.after_seq);
@@ -117,12 +122,12 @@ impl RemotePcs {
             path.push_str(&format!("&wait={wait_ms}&since={}", follow.after_seq));
         }
         let page = self.connected_read(pc, &path).await?;
-        let page = page.get("page").ok_or(ReadError::HostError)?;
+        let page = page.get("page").ok_or(PcReadFailure::HostError)?;
         let events: Vec<Value> = page.get("events").and_then(Value::as_array).cloned().unwrap_or_default();
         for event in &events {
             follow.apply(event);
         }
-        let next = page.get("nextAfterSeq").and_then(Value::as_u64).ok_or(ReadError::HostError)?;
+        let next = page.get("nextAfterSeq").and_then(Value::as_u64).ok_or(PcReadFailure::HostError)?;
         if page.get("gap").is_some() && next == follow.after_seq + events.len() as u64 + 1 {
             // An event too large for a page: step over it (its detail is not read here).
             follow.skipped += 1;
@@ -135,7 +140,7 @@ impl RemotePcs {
 
     /// The other PC's conversations, kept current with text deltas. With
     /// `wait`, a long-poll that answers when something changed.
-    pub async fn read_conversations(&self, pc: &str, wait: Duration) -> Result<Value, ReadError> {
+    pub async fn read_conversations(&self, pc: &str, wait: Duration) -> Result<Value, PcReadFailure> {
         for _ in 0..3 {
             let (mut path, fingerprint) = {
                 let readers = crate::client::lock(&self.conversations);
@@ -151,10 +156,10 @@ impl RemotePcs {
                 }
             }
             let (reply, _) = self.signed_get(pc, &path).await?;
-            let connected = matches!(self.get(pc).map(|view| view.state), Some(PcState::Connected { .. }));
-            let reply = reply.filter(|_| connected).ok_or(ReadError::NotConnected)?;
+            let connected = matches!(self.get(pc).map(|view| view.state), Some(PcPresence::Connected { .. }));
+            let reply = reply.filter(|_| connected).ok_or(PcReadFailure::NotConnected)?;
             if reply.status != 200 {
-                return Err(ReadError::HostError);
+                return Err(PcReadFailure::HostError);
             }
             let mut readers = crate::client::lock(&self.conversations);
             let reader = readers.entry(pc.to_owned()).or_default();
@@ -164,16 +169,16 @@ impl RemotePcs {
                 ReaderOutcome::Resnapshot => continue,
             }
         }
-        Err(ReadError::HostError)
+        Err(PcReadFailure::HostError)
     }
 
     /// One signed read that must find the PC connected and answer 200 JSON.
-    async fn connected_read(&self, pc: &str, path: &str) -> Result<Value, ReadError> {
+    async fn connected_read(&self, pc: &str, path: &str) -> Result<Value, PcReadFailure> {
         let (reply, _) = self.signed_get(pc, path).await?;
-        let connected = matches!(self.get(pc).map(|view| view.state), Some(PcState::Connected { .. }));
-        let reply = reply.filter(|_| connected).ok_or(ReadError::NotConnected)?;
+        let connected = matches!(self.get(pc).map(|view| view.state), Some(PcPresence::Connected { .. }));
+        let reply = reply.filter(|_| connected).ok_or(PcReadFailure::NotConnected)?;
         if reply.status != 200 {
-            return Err(ReadError::HostError);
+            return Err(PcReadFailure::HostError);
         }
         Ok(reply.json())
     }
@@ -191,11 +196,11 @@ mod tests {
     #[test]
     fn the_running_answer_glues_tokens_of_one_item_and_breaks_between_items() {
         let mut follow = RunFollow::new("run_1");
-        follow.apply(&stdout(1, json!({ "format": ASSISTANT_DELTA_FORMAT, "text": "Hel", "itemId": "a" })));
-        follow.apply(&stdout(2, json!({ "format": ASSISTANT_DELTA_FORMAT, "text": "lo", "itemId": "a" })));
+        follow.apply(&stdout(1, json!({ "format": format!("codevalanche.assistant_delta.{ASSISTANT_DELTA_VERSION}"), "text": "Hel", "itemId": "a" })));
+        follow.apply(&stdout(2, json!({ "format": format!("codevalanche.assistant_delta.{ASSISTANT_DELTA_VERSION}"), "text": "lo", "itemId": "a" })));
         follow.apply(&stdout(3, json!({ "format": "something.else", "text": "noise" })));
         follow.apply(&json!({ "seq": 4, "kind": "tool.stdout", "payload": { "chunk": "plain line" } }));
-        follow.apply(&stdout(5, json!({ "format": ASSISTANT_DELTA_FORMAT, "text": "World", "itemId": "b" })));
+        follow.apply(&stdout(5, json!({ "format": format!("codevalanche.assistant_delta.{ASSISTANT_DELTA_VERSION}"), "text": "World", "itemId": "b" })));
         assert_eq!(follow.answer, "Hello\n\nWorld");
     }
 

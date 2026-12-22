@@ -12,8 +12,10 @@ test("a finished turn that changed tests ends with one plain sentence, or with n
       import {CodevalancheStudioAgentTurnJournalRow as Row} from "./app/studio/_components/CodevalancheStudioAgentTurnJournalRow.tsx"
       const root=createRoot(document.getElementById("root"))
       window.posts=[]
+      window.reads=0
       window.fetch=async(url,init={})=>{
         if(init.method==="POST"){ window.posts.push(JSON.parse(init.body)); return new Response(JSON.stringify({ok:true,recheck:window.answer})) }
+        window.reads++
         return new Response(JSON.stringify({ok:true,summary:window.summary}))
       }
       window.show=(runId,answer,summary)=>{
@@ -40,9 +42,11 @@ test("a finished turn that changed tests ends with one plain sentence, or with n
   await page.goto("http://127.0.0.1/fixture")
   await page.addScriptTag({ content: bundle.outputFiles[0]!.text })
   const show = async (run: string, answer: unknown, summary: object) => {
-    await page.evaluate(args => (window as any).show(...args), [run, answer, summary] as const)
+    const reads = await page.evaluate(args => { (window as any).show(...args); return (window as any).reads }, [run, answer, summary] as const)
+    await page.waitForFunction(before => (window as any).reads > before, reads)
     await page.getByTestId("agent-turn-journal").waitFor()
-    await page.waitForTimeout(100)
+    // Both answers come from the stub above, so two painted frames show what they led to.
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
   }
   const line = page.getByTestId("turn-recheck")
 

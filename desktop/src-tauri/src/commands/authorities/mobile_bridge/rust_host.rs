@@ -158,19 +158,19 @@ fn components_with(
 /// phones and the legacy browser follow `phoneCompanion`, PCs follow
 /// `remotePcs` (several PCs, 18 Dec 2026). Re-read at most once a second, so
 /// a busy phone does not read two files per request.
-pub struct ProfileDeviceKinds {
+pub struct ProfileSwitches {
     profile: PathBuf,
     cached: Mutex<Option<(Instant, DeviceKinds)>>,
     mode: BridgeMode,
 }
 
-impl ProfileDeviceKinds {
+impl ProfileSwitches {
     pub fn new(profile: &Path) -> Self {
         Self { profile: profile.to_path_buf(), cached: Mutex::new(None), mode: BridgeMode::for_profile(profile) }
     }
 }
 
-impl DeviceKindGate for ProfileDeviceKinds {
+impl DeviceKindGate for ProfileSwitches {
     fn kinds(&self) -> DeviceKinds {
         let mut cached = self.cached.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some((read_at, kinds)) = *cached {
@@ -255,7 +255,7 @@ pub(crate) fn shell_config(
     session_secret: Option<String>,
     tls_host: Option<PathBuf>,
 ) -> MobileBridgeConfig {
-    let kinds = ProfileDeviceKinds::new(profile);
+    let kinds = ProfileSwitches::new(profile);
     MobileBridgeConfig {
         mode: kinds.mode,
         user_data_path: profile.to_owned(),
@@ -275,7 +275,7 @@ pub(crate) fn shell_config(
 /// with this desktop's companion relay and this profile's `phoneCompanion` /
 /// `remotePcs` switches. With PCs alone the relay registers only while the
 /// listener is on the LAN.
-pub fn rust_bridge_factory(kinds: ProfileDeviceKinds) -> InProcessBridgeFactory {
+pub fn rust_bridge_factory(kinds: ProfileSwitches) -> InProcessBridgeFactory {
     let mode = kinds.mode;
     bridge_transport(
         Arc::new(InProcessEngineFactory),

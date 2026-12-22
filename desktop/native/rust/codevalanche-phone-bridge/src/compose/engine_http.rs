@@ -179,6 +179,8 @@ impl EngineFactory for LoopbackHttpEngineFactory {
 mod tests {
     use super::*;
 
+    const RUNS_PATH: &str = "/api/codevalanche-desktop/agent/runs";
+
     fn context(target: &str) -> StartContext {
         StartContext {
             target: target.into(),
@@ -228,7 +230,7 @@ mod tests {
             (peer, String::from_utf8_lossy(&seen[..read]).into_owned())
         });
         let engine = LoopbackHttpEngine::from_context(&context(&format!("http://[::1]:{port}"))).unwrap();
-        let call = EngineRequest { method: "GET", path: "/api/codevalanche-desktop/agent/runs".into(), body: None, message_route: true, timeout: None, headers: Vec::new() };
+        let call = EngineRequest { method: "GET", path: RUNS_PATH.into(), body: None, message_route: true, timeout: None, headers: Vec::new() };
         let answer = engine.call(call).await.expect("the [::1] Studio answered");
         assert_eq!(answer.status, 200);
         let (peer, request) = served.await.unwrap();
@@ -242,7 +244,7 @@ mod tests {
         managed.native_proxy_capability = Some(Value::String("a".repeat(64)));
         managed.native_message_contract = Some(Value::String(format!("3.{}", "b".repeat(64))));
         let engine = LoopbackHttpEngine::from_context(&managed).expect("managed engine");
-        let call = EngineRequest { method: "GET", path: "/api/codevalanche-desktop/agent/runs".into(), body: None, message_route: true, timeout: None, headers: Vec::new() };
+        let call = EngineRequest { method: "GET", path: RUNS_PATH.into(), body: None, message_route: true, timeout: None, headers: Vec::new() };
         let request = engine.request(&call).unwrap();
         assert_eq!(request.headers()[PROXY_HOST_CAPABILITY_HEADER], "a".repeat(64).as_str());
         assert!(request.headers().contains_key(MESSAGE_CONTRACT_HEADER));

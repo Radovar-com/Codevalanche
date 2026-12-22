@@ -21,9 +21,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::client::{RemotePcs, Sent};
-use crate::store::{Approval, PcRecord, StoreError};
-use crate::transport::Reply;
-use crate::ReadError;
+use crate::store::{Approval, PcRecord, PcStoreFailure};
+use crate::transport::PcReply;
+use crate::PcReadFailure;
 
 /// Pauses between the automatic retries of a Stop or an answer.
 const RETRY_PAUSES: [Duration; 2] = [Duration::from_millis(250), Duration::from_millis(1000)];
@@ -40,7 +40,7 @@ fn valid_command_id(id: &str) -> bool {
 /// What to start on the other PC (the phone's run-start body).
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct RunRequest {
+pub struct NewPcRun {
     /// The project folder ON THE OTHER PC, as its catalog names it.
     pub workspace_root: String,
     pub prompt: String,
@@ -80,20 +80,20 @@ pub fn model_choice_for(models: &Value, model_id: &str) -> Option<Value> {
 
 /// An approval answer (the decision word is in the route).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ApprovalDecision {
+pub enum PcApprovalVerdict {
     AllowOnce,
     AllowSession,
     AllowAlways,
     Deny,
 }
 
-impl ApprovalDecision {
+impl PcApprovalVerdict {
     fn word(self) -> &'static str {
         match self {
-            ApprovalDecision::AllowOnce => "allow-once",
-            ApprovalDecision::AllowSession => "allow-session",
-            ApprovalDecision::AllowAlways => "allow-always",
-            ApprovalDecision::Deny => "deny",
+            PcApprovalVerdict::AllowOnce => "allow-once",
+            PcApprovalVerdict::AllowSession => "allow-session",
+            PcApprovalVerdict::AllowAlways => "allow-always",
+            PcApprovalVerdict::Deny => "deny",
         }
     }
 }
@@ -134,7 +134,7 @@ impl WriteReply {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WriteError {
+pub enum PcWriteFailure {
     UnknownPc,
     /// Not allowed (yet), removed, or reconnecting: nothing was sent.
     NotConnected,
@@ -143,7 +143,7 @@ pub enum WriteError {
     /// No definitive answer. A recovered id remains unresolved and cannot
     /// be submitted again after the original request is lost.
     Unsent,
-    Store(StoreError),
+    Store(PcStoreFailure),
 }
 
 struct PendingWrite {
@@ -185,9 +185,9 @@ impl PendingWrites {
     }
 }
 
-fn path_word(value: &str) -> Result<String, WriteError> {
+fn path_word(value: &str) -> Result<String, PcWriteFailure> {
     if !codevalanche_phone_bridge::policy::contracts::run_id(value) {
-        return Err(WriteError::Invalid);
+        return Err(PcWriteFailure::Invalid);
     }
     Ok(encode_component(value))
 }
@@ -202,8 +202,8 @@ fn with_command(body: Value, command_id: &str) -> String {
 }
 
 impl RemotePcs {
-    /// Send a message: start a run on `pc`. Sent once; see [`WriteError::Unsent`].
-    pub async fn start_run(&self, pc: &str, request: &RunRequest, command_id: &str) -> Result<WriteReply, WriteError> {
+    /// Send a message: start a run on `pc`. Sent once; see [`PcWriteFailure::Unsent`].
+    pub async fn start_run(&self, pc: &str, request: &NewPcRun, command_id: &str) -> Result<WriteReply, PcWriteFailure> {
         let mut request = request.clone();
         if request.model_choice.is_none() {
             // A read before the write: when it fails the run goes as before
@@ -214,26 +214,26 @@ impl RemotePcs {
                 }
             }
         }
-        let body = serde_json::to_value(&request).map_err(|_| WriteError::Invalid)?;
+        let body = serde_json::to_value(&request).map_err(|_| PcWriteFailure::Invalid)?;
         self.command(pc, command_id, CommandKind::Send, "/companion/runs".into(), with_command(body, command_id)).await
     }
 
     /// Stop a run on `pc`.
-    pub async fn stop_run(&self, pc: &str, run_id: &str, command_id: &str) -> Result<WriteReply, WriteError> {
+    pub async fn stop_run(&self, pc: &str, run_id: &str, command_id: &str) -> Result<WriteReply, PcWriteFailure> {
         let path = format!("/companion/runs/{}/cancel", path_word(run_id)?);
         self.command(pc, command_id, CommandKind::Stop, path, with_command(json!({}), command_id)).await
     }
 
     /// Answer an approval the run on `pc` asked for. `scope` is the one the
     /// request named (`approval.requested`).
-    pub async fn answer_approval(&self, pc: &str, run_id: &str, approval_id: &str, scope: &str, decision: ApprovalDecision, command_id: &str) -> Result<WriteReply, WriteError> {
+    pub async fn answer_approval(&self, pc: &str, run_id: &str, approval_id: &str, scope: &str, decision: PcApprovalVerdict, command_id: &str) -> Result<WriteReply, PcWriteFailure> {
         let path = format!("/companion/runs/{}/approvals/{}", path_word(run_id)?, decision.word());
         let body = json!({ "approvalId": approval_id, "scope": scope });
         self.command(pc, command_id, CommandKind::Approval, path, with_command(body, command_id)).await
     }
 
     /// Answer the agent's question: `answers` is `{questionId: {selectedOptionIds?, freeText?}}`.
-    pub async fn answer_question(&self, pc: &str, run_id: &str, request_id: &str, answers: Value, command_id: &str) -> Result<WriteReply, WriteError> {
+    pub async fn answer_question(&self, pc: &str, run_id: &str, request_id: &str, answers: Value, command_id: &str) -> Result<WriteReply, PcWriteFailure> {
         let path = format!("/companion/runs/{}/question", path_word(run_id)?);
         let body = json!({ "requestId": request_id, "answers": answers });
         self.command(pc, command_id, CommandKind::Question, path, with_command(body, command_id)).await
@@ -254,8 +254,8 @@ impl RemotePcs {
 
     /// Only a live request can be sent again. An id recovered after a crash
     /// cannot prove that the engine still has a receipt for its first attempt.
-    pub async fn resend(&self, pc: &str, command_id: &str) -> Result<WriteReply, WriteError> {
-        let write = self.pending.lock().get(command_id).filter(|write| write.pc == pc).cloned().ok_or(WriteError::UnknownPc)?;
+    pub async fn resend(&self, pc: &str, command_id: &str) -> Result<WriteReply, PcWriteFailure> {
+        let write = self.pending.lock().get(command_id).filter(|write| write.pc == pc).cloned().ok_or(PcWriteFailure::UnknownPc)?;
         self.attempt(pc, command_id, &write, true).await
     }
 
@@ -293,27 +293,27 @@ impl RemotePcs {
         });
     }
 
-    async fn command(&self, pc: &str, command_id: &str, kind: CommandKind, path: String, body: String) -> Result<WriteReply, WriteError> {
+    async fn command(&self, pc: &str, command_id: &str, kind: CommandKind, path: String, body: String) -> Result<WriteReply, PcWriteFailure> {
         if !valid_command_id(command_id) {
-            return Err(WriteError::Invalid);
+            return Err(PcWriteFailure::Invalid);
         }
         // Commit the marker before sending. A crash before a reply can leave
         // uncertainty, never permission to recreate an action from its id.
         let write = self.edit_command_record(|store| {
-            let mut record = store.find(pc).map_err(WriteError::Store)?.ok_or(WriteError::UnknownPc)?;
+            let mut record = store.find(pc).map_err(PcWriteFailure::Store)?.ok_or(PcWriteFailure::UnknownPc)?;
             if record.revoked || record.removal_pending || record.approval != Approval::Approved {
-                return Err(WriteError::NotConnected);
+                return Err(PcWriteFailure::NotConnected);
             }
             let mut pending = self.pending.lock();
             if let Some(old) = pending.get(command_id) {
-                return Err(if old.pc == pc && old.kind == kind { WriteError::Unsent } else { WriteError::Invalid });
+                return Err(if old.pc == pc && old.kind == kind { PcWriteFailure::Unsent } else { PcWriteFailure::Invalid });
             }
             if record.unresolved.iter().any(|marker| marker.command_id == command_id) {
-                return Err(WriteError::Unsent);
+                return Err(PcWriteFailure::Unsent);
             }
             if kind.track_on_restart() {
                 record.unresolved.push(PendingCommand { command_id: command_id.to_owned(), kind });
-                store.update_unresolved(&record).map_err(WriteError::Store)?;
+                store.update_unresolved(&record).map_err(PcWriteFailure::Store)?;
             }
             let write = Arc::new(PendingWrite {
                 pc: pc.to_owned(), device: record.device_id, kind, request: Some((path, body)),
@@ -324,7 +324,7 @@ impl RemotePcs {
         let mut result = self.attempt(pc, command_id, &write, kind != CommandKind::Send).await;
         if kind != CommandKind::Send {
             for pause in RETRY_PAUSES {
-                if result != Err(WriteError::Unsent) {
+                if result != Err(PcWriteFailure::Unsent) {
                     break;
                 }
                 tokio::time::sleep(pause).await;
@@ -335,36 +335,36 @@ impl RemotePcs {
     }
 
     /// One signed attempt. A definitive answer (2xx, 4xx) clears the pending entry.
-    async fn attempt(&self, pc: &str, command_id: &str, write: &Arc<PendingWrite>, may_resend: bool) -> Result<WriteReply, WriteError> {
-        let (path, body) = write.request.as_ref().ok_or(WriteError::Unsent)?;
+    async fn attempt(&self, pc: &str, command_id: &str, write: &Arc<PendingWrite>, may_resend: bool) -> Result<WriteReply, PcWriteFailure> {
+        let (path, body) = write.request.as_ref().ok_or(PcWriteFailure::Unsent)?;
         if !self.pending.lock().get(command_id).is_some_and(|active| Arc::ptr_eq(active, write)) {
-            return Err(WriteError::NotConnected);
+            return Err(PcWriteFailure::NotConnected);
         }
         let (sent, _) = self.signed_request(pc, "POST", path, body, may_resend).await.map_err(|error| match error {
-            ReadError::UnknownPc => WriteError::UnknownPc,
-            ReadError::Store(error) => WriteError::Store(error),
-            _ => WriteError::NotConnected,
+            PcReadFailure::UnknownPc => PcWriteFailure::UnknownPc,
+            PcReadFailure::Store(error) => PcWriteFailure::Store(error),
+            _ => PcWriteFailure::NotConnected,
         })?;
         match sent {
             Sent::Answered(reply, _) => self.settle(pc, command_id, write, reply),
-            Sent::Unreachable | Sent::Unknown => Err(WriteError::Unsent),
+            Sent::Unreachable | Sent::Unknown => Err(PcWriteFailure::Unsent),
             Sent::Revoked | Sent::Ended => {
                 self.finish(command_id, Some(write));
-                Err(WriteError::NotConnected)
+                Err(PcWriteFailure::NotConnected)
             }
         }
     }
 
-    fn settle(&self, pc: &str, command_id: &str, write: &Arc<PendingWrite>, reply: Reply) -> Result<WriteReply, WriteError> {
+    fn settle(&self, pc: &str, command_id: &str, write: &Arc<PendingWrite>, reply: PcReply) -> Result<WriteReply, PcWriteFailure> {
         // Waiting for Allow, removed or skewed: the state says it; nothing ran.
-        if !matches!(self.get(pc).map(|view| view.state), Some(crate::PcState::Connected { .. })) {
+        if !matches!(self.get(pc).map(|view| view.state), Some(crate::PcPresence::Connected { .. })) {
             if reply.status == 401 || reply.status == 403 {
                 self.finish(command_id, Some(write));
             }
-            return Err(WriteError::NotConnected);
+            return Err(PcWriteFailure::NotConnected);
         }
         if reply.status >= 500 {
-            return Err(WriteError::Unsent);
+            return Err(PcWriteFailure::Unsent);
         }
         self.finish(command_id, Some(write));
         Ok(WriteReply { status: reply.status, replayed: reply.replayed(), body: reply.json() })

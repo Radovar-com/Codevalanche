@@ -24,8 +24,8 @@ pub mod relay;
 pub mod store;
 pub mod transport;
 
-pub use client::{ConnectError, PcView, ReadError, RemoteCatalog, RemotePcs};
-pub use commands::{new_command_id, ApprovalDecision, CommandKind, PendingCommand, RunRequest, WriteError, WriteReply};
+pub use client::{PcConnectFailure, PcView, PcReadFailure, RemoteCatalog, RemotePcs};
+pub use commands::{new_command_id, PcApprovalVerdict, CommandKind, PendingCommand, NewPcRun, PcWriteFailure, WriteReply};
 pub use live::{RunEnd, RunFollow};
-pub use liveness::{PcState, Route};
-pub use placement::{Choice, Need, Reason, Skip, Target};
+pub use liveness::{PcPresence, PcRoute};
+pub use placement::{PlacementChoice, Need, PlacementCause, PassedOver, PlacementTarget};

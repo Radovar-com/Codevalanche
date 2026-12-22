@@ -170,7 +170,8 @@ export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspac
   }, [pending])
   const cancel = useRef<(() => void) | undefined>(undefined)
   useEffect(() => () => cancel.current?.(), [])
-  const [shown, setShown] = useState(false)
+  const [panel, setPanel] = useState<"open" | "closed">("closed")
+  const shown = panel === "open"
   const heading = useRef<HTMLHeadingElement>(null)
   const sends = useCodevalancheStudioDecisionSends()
   // An answer just given keeps its line (and Undo) while the panel is open, even when nothing else waits.
@@ -182,7 +183,7 @@ export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspac
     .map(project => ({ key: project.id, project })).sort((a, b) => first(a.key) - first(b.key))).map(item => item.project)
   useEffect(() => { order.current = answering.map(project => project.id) })
   const visible = rows.length > 0 || shown && answering.length > 0
-  useEffect(() => { if (!visible) setShown(false) }, [visible])
+  useEffect(() => { if (!visible) setPanel("closed") }, [visible])
   useEffect(() => {
     if (!shown) return
     const frame = requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
@@ -192,7 +193,7 @@ export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspac
   const count = rows.filter(urgent).length
   const title = count ? t("studio.projectTabs.waiting", { count }) : t("studio.core.activity")
   const open = (row: Parameters<typeof input.onOpen>[0]) => {
-    setShown(false)
+    setPanel("closed")
     cancel.current?.()
     input.onOpen(row)
     cancel.current = row.ref ? followCodevalancheStudioRequestAnchor({workspaceId:row.workspaceId,conversationId:row.conversationId,requestEventRef:row.ref}) : undefined
@@ -213,8 +214,8 @@ export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspac
     <span className={urgent(row) ? "shrink-0 text-[var(--cv-warning)]" : "shrink-0"}>{t(labels[row.status])}</span>
   </Button>
   const others = rows.filter(row => !urgent(row))
-  return <AnchoredPopover label={t("studio.core.activity")} open={shown} onOpenChange={setShown} openOnHover={false} side="bottom" align="end"
-    testId="agent-activity-panel" className="flex w-[min(400px,calc(100vw-1.5rem))] max-h-[min(80vh,760px,var(--radix-popper-available-height))] flex-col overflow-hidden p-0"
+  return <AnchoredPopover label={t("studio.core.activity")} open={shown} onOpenChange={open => setPanel(open ? "open" : "closed")} openOnHover={false} side="bottom" align="end"
+    testId="agent-activity-panel" className="cv-activity-panel flex flex-col overflow-hidden p-0"
     content={<>
       <h2 ref={heading} tabIndex={-1} className={"shrink-0 px-3 py-2 text-platform-body font-semibold " + PLATFORM_FOCUS_RING_INSET_CLASS}>{t("studio.core.activity")}</h2>
       <div className="grid min-h-0 gap-3 overflow-y-auto overscroll-contain px-2 pb-2">

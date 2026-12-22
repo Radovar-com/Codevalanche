@@ -22,7 +22,7 @@ pub const APPROVAL_POLL_MS: u64 = 3_000;
 /// How the other PC was reached.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Route {
+pub enum PcRoute {
     /// The LAN endpoint answered (home network).
     Home,
     /// Through the companion relay (internet).
@@ -32,11 +32,11 @@ pub enum Route {
 /// What a UI row shows. Carries no secret, id or error code.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "state", rename_all = "camelCase")]
-pub enum PcState {
+pub enum PcPresence {
     #[serde(rename_all = "camelCase")]
     WaitingForApproval { match_number: String },
     #[serde(rename_all = "camelCase")]
-    Connected { route: Route },
+    Connected { route: PcRoute },
     #[serde(rename_all = "camelCase")]
     Reconnecting { lost_at: u64 },
     #[serde(rename_all = "camelCase")]
@@ -56,9 +56,9 @@ pub enum PcState {
 
 /// What one attempt (a `/health` pick plus a signed read) answered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Outcome {
+pub enum ContactOutcome {
     /// 200 on a signed read.
-    Answered(Route),
+    Answered(PcRoute),
     /// 403 `device_pending_approval`.
     Pending,
     /// No endpoint answered over the pinned socket.
@@ -80,20 +80,20 @@ enum Ending {
     UpdateHost,
 }
 
-pub struct Liveness {
+pub struct PcContact {
     match_number: Option<String>,
     pending: bool,
     clock_skew: bool,
     turned_off: bool,
     ending: Option<Ending>,
-    route: Option<Route>,
+    route: Option<PcRoute>,
     last_success: Option<u64>,
     failing_since: Option<u64>,
     backoff: ReconnectBackoff,
     now: Clock,
 }
 
-impl Liveness {
+impl PcContact {
     /// A PC just paired: waiting, with the number both screens show.
     pub fn waiting(match_number: String, now: Clock) -> Self {
         Self::with_random(Some(match_number), true, now, system_random())
@@ -115,7 +115,7 @@ impl Liveness {
 
     /// Record an attempt. Returns the delay (ms) before the next try, if any:
     /// `None` once the pairing has ended.
-    pub fn record(&mut self, outcome: Outcome) -> Option<u64> {
+    pub fn record(&mut self, outcome: ContactOutcome) -> Option<u64> {
         if self.ending.is_some() {
             return None;
         }
@@ -123,7 +123,7 @@ impl Liveness {
         self.clock_skew = false;
         self.turned_off = false;
         match outcome {
-            Outcome::Answered(route) => {
+            ContactOutcome::Answered(route) => {
                 self.pending = false;
                 self.route = Some(route);
                 self.last_success = Some(now);
@@ -131,55 +131,55 @@ impl Liveness {
                 self.backoff.connected();
                 Some(CONNECTED_FRESH_MS / 3)
             }
-            Outcome::Pending => {
+            ContactOutcome::Pending => {
                 self.pending = true;
                 self.last_success = Some(now);
                 self.failing_since = None;
                 Some(APPROVAL_POLL_MS)
             }
-            Outcome::Revoked => {
+            ContactOutcome::Revoked => {
                 self.ending = Some(if self.pending { Ending::NotApproved } else { Ending::Revoked });
                 None
             }
-            Outcome::Refused => {
+            ContactOutcome::Refused => {
                 self.ending = Some(Ending::NotApproved);
                 None
             }
-            Outcome::ClockSkew => {
+            ContactOutcome::ClockSkew => {
                 self.clock_skew = true;
                 Some(self.backoff.next_delay())
             }
-            Outcome::TurnedOff => {
+            ContactOutcome::TurnedOff => {
                 self.turned_off = true;
                 Some(self.backoff.next_delay())
             }
-            Outcome::Unreachable => {
+            ContactOutcome::Unreachable => {
                 self.failing_since.get_or_insert(now);
                 Some(self.backoff.next_delay())
             }
         }
     }
 
-    pub fn state(&self) -> PcState {
+    pub fn state(&self) -> PcPresence {
         match self.ending {
-            Some(Ending::Revoked) => return PcState::Revoked,
-            Some(Ending::NotApproved) => return PcState::NotApproved,
-            Some(Ending::UpdateHost) => return PcState::UpdateHost,
+            Some(Ending::Revoked) => return PcPresence::Revoked,
+            Some(Ending::NotApproved) => return PcPresence::NotApproved,
+            Some(Ending::UpdateHost) => return PcPresence::UpdateHost,
             None => {}
         }
         if self.clock_skew {
-            return PcState::ClockSkew;
+            return PcPresence::ClockSkew;
         }
         if self.turned_off {
-            return PcState::TurnedOffOnHost;
+            return PcPresence::TurnedOffOnHost;
         }
         if self.pending {
-            return PcState::WaitingForApproval { match_number: self.match_number.clone().unwrap_or_default() };
+            return PcPresence::WaitingForApproval { match_number: self.match_number.clone().unwrap_or_default() };
         }
         let now = (self.now)();
         let fresh = self.last_success.is_some_and(|at| now.saturating_sub(at) < CONNECTED_FRESH_MS);
         if fresh && self.failing_since.is_none() {
-            return PcState::Connected { route: self.route.unwrap_or(Route::Home) };
+            return PcPresence::Connected { route: self.route.unwrap_or(PcRoute::Home) };
         }
         // Lost when the first attempt failed, or when the last success went stale.
         let lost_at = match (self.failing_since, self.last_success) {
@@ -188,9 +188,9 @@ impl Liveness {
             (None, None) => now,
         };
         if now.saturating_sub(lost_at) < OFFLINE_AFTER_MS {
-            PcState::Reconnecting { lost_at }
+            PcPresence::Reconnecting { lost_at }
         } else {
-            PcState::Offline { last_seen_at: self.last_success }
+            PcPresence::Offline { last_seen_at: self.last_success }
         }
     }
 
@@ -205,69 +205,69 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Arc;
 
-    fn fixture(pending: bool) -> (Liveness, Arc<AtomicU64>) {
+    fn fixture(pending: bool) -> (PcContact, Arc<AtomicU64>) {
         let time = Arc::new(AtomicU64::new(1_000_000));
         let clock_time = Arc::clone(&time);
         let clock: Clock = Arc::new(move || clock_time.load(Ordering::SeqCst));
-        (Liveness::with_random(Some("4821".into()), pending, clock, Arc::new(|| 0.5)), time)
+        (PcContact::with_random(Some("4821".into()), pending, clock, Arc::new(|| 0.5)), time)
     }
 
     #[test]
     fn waiting_then_approved_then_lost_reconnecting_and_offline_on_the_note_timings() {
         let (mut live, time) = fixture(true);
-        assert_eq!(live.state(), PcState::WaitingForApproval { match_number: "4821".into() });
-        assert_eq!(live.record(Outcome::Pending), Some(APPROVAL_POLL_MS));
-        assert_eq!(live.record(Outcome::Answered(Route::Home)), Some(5_000));
-        assert_eq!(live.state(), PcState::Connected { route: Route::Home });
+        assert_eq!(live.state(), PcPresence::WaitingForApproval { match_number: "4821".into() });
+        assert_eq!(live.record(ContactOutcome::Pending), Some(APPROVAL_POLL_MS));
+        assert_eq!(live.record(ContactOutcome::Answered(PcRoute::Home)), Some(5_000));
+        assert_eq!(live.state(), PcPresence::Connected { route: PcRoute::Home });
 
         time.fetch_add(14_999, Ordering::SeqCst);
-        assert_eq!(live.state(), PcState::Connected { route: Route::Home });
+        assert_eq!(live.state(), PcPresence::Connected { route: PcRoute::Home });
         time.fetch_add(1, Ordering::SeqCst);
-        assert!(matches!(live.state(), PcState::Reconnecting { .. }), "a read older than 15 s is not Connected");
+        assert!(matches!(live.state(), PcPresence::Reconnecting { .. }), "a read older than 15 s is not Connected");
 
         // Back off with the relay's policy: 1 s, 2 s, 4 s (jitter 0.5 = none).
-        assert_eq!(live.record(Outcome::Unreachable), Some(1_000));
-        assert_eq!(live.record(Outcome::Unreachable), Some(2_000));
-        assert_eq!(live.record(Outcome::Unreachable), Some(4_000));
+        assert_eq!(live.record(ContactOutcome::Unreachable), Some(1_000));
+        assert_eq!(live.record(ContactOutcome::Unreachable), Some(2_000));
+        assert_eq!(live.record(ContactOutcome::Unreachable), Some(4_000));
         time.fetch_add(59_999, Ordering::SeqCst);
-        assert!(matches!(live.state(), PcState::Reconnecting { .. }));
+        assert!(matches!(live.state(), PcPresence::Reconnecting { .. }));
         time.fetch_add(1, Ordering::SeqCst);
-        assert_eq!(live.state(), PcState::Offline { last_seen_at: Some(1_000_000) });
+        assert_eq!(live.state(), PcPresence::Offline { last_seen_at: Some(1_000_000) });
 
-        assert_eq!(live.record(Outcome::Answered(Route::Home)), Some(5_000));
-        assert_eq!(live.state(), PcState::Connected { route: Route::Home });
+        assert_eq!(live.record(ContactOutcome::Answered(PcRoute::Home)), Some(5_000));
+        assert_eq!(live.state(), PcPresence::Connected { route: PcRoute::Home });
     }
 
     #[test]
     fn a_401_while_waiting_is_not_approved_and_after_approval_is_removed_and_both_stop_retrying() {
         let (mut waiting, _) = fixture(true);
-        assert_eq!(waiting.record(Outcome::Revoked), None);
-        assert_eq!(waiting.state(), PcState::NotApproved);
-        assert_eq!(waiting.record(Outcome::Answered(Route::Home)), None, "an ended pairing never comes back by itself");
+        assert_eq!(waiting.record(ContactOutcome::Revoked), None);
+        assert_eq!(waiting.state(), PcPresence::NotApproved);
+        assert_eq!(waiting.record(ContactOutcome::Answered(PcRoute::Home)), None, "an ended pairing never comes back by itself");
 
         let (mut approved, _) = fixture(true);
-        approved.record(Outcome::Answered(Route::Home));
-        assert_eq!(approved.record(Outcome::Revoked), None);
-        assert_eq!(approved.state(), PcState::Revoked);
+        approved.record(ContactOutcome::Answered(PcRoute::Home));
+        assert_eq!(approved.record(ContactOutcome::Revoked), None);
+        assert_eq!(approved.state(), PcPresence::Revoked);
     }
 
     #[test]
     fn a_clock_difference_is_its_own_message_and_does_not_unpair() {
         let (mut live, _) = fixture(false);
-        assert!(live.record(Outcome::ClockSkew).is_some());
-        assert_eq!(live.state(), PcState::ClockSkew);
+        assert!(live.record(ContactOutcome::ClockSkew).is_some());
+        assert_eq!(live.state(), PcPresence::ClockSkew);
         assert!(!live.has_ended());
-        live.record(Outcome::Answered(Route::Home));
-        assert_eq!(live.state(), PcState::Connected { route: Route::Home });
+        live.record(ContactOutcome::Answered(PcRoute::Home));
+        assert_eq!(live.state(), PcPresence::Connected { route: PcRoute::Home });
     }
 
     #[test]
     fn pc_access_switched_off_on_the_host_is_a_message_not_an_ending() {
         let (mut live, _) = fixture(false);
-        assert_eq!(live.record(Outcome::TurnedOff), Some(1_000));
-        assert_eq!(live.state(), PcState::TurnedOffOnHost);
+        assert_eq!(live.record(ContactOutcome::TurnedOff), Some(1_000));
+        assert_eq!(live.state(), PcPresence::TurnedOffOnHost);
         assert!(!live.has_ended());
-        live.record(Outcome::Answered(Route::Home));
-        assert_eq!(live.state(), PcState::Connected { route: Route::Home });
+        live.record(ContactOutcome::Answered(PcRoute::Home));
+        assert_eq!(live.state(), PcPresence::Connected { route: PcRoute::Home });
     }
 }

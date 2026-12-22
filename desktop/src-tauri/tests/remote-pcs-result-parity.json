@@ -1,5 +1,5 @@
 {
-  "comment": "Several PCs, part 4 (18 Dec 2026): what the Calculatoare commands may answer. Read by commands/remote_pcs.rs and by tests/components/codevalanche-remote-pcs-schemas.test.mts; both must agree.",
+  "comment": "Several PCs, part 4 (18 Dec 2026): what the Calculatoare commands may answer. Read by commands/remote_pcs.rs and by tests/settings/codevalanche-remote-pcs-schemas.test.mts; both must agree.",
   "validListResults": [
     { "ok": true, "enabled": false, "pcs": [] },
     { "ok": true, "enabled": true, "pcs": [] },

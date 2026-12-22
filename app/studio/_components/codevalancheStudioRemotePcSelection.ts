@@ -6,9 +6,9 @@
  * The other PC's conversations live here, in memory, for as long as the page
  * does. They are never written anywhere.
  */
-import type { CodevalancheRemotePcConversation, CodevalancheRemotePcWorkspace } from "@/lib/desktop/codevalancheRemotePcs"
+import type { CodevalancheRemotePcConversation, CodevalancheRemotePcProject } from "@/lib/desktop/codevalancheRemotePcs"
 
-export type CodevalancheStudioRemotePcSelection = {
+type CodevalancheStudioRemotePcSelection = {
   readonly pcId: string | null
   readonly conversationId: string | null
 }
@@ -18,7 +18,7 @@ export type CodevalancheStudioRemotePcCatalog =
   | { readonly status: "unavailable" }
   | {
       readonly status: "ready"
-      readonly workspaces: readonly CodevalancheRemotePcWorkspace[]
+      readonly workspaces: readonly CodevalancheRemotePcProject[]
       readonly conversations: readonly CodevalancheRemotePcConversation[]
     }
 

@@ -354,7 +354,7 @@ export const CODEVALANCHE_MOBILE_BRIDGE_ERROR_REMEDY_KEYS: Readonly<Record<strin
  * set and read. These are identifiers, not copy (never translated); the page
  * shows them only behind a closed "Technical details", beside the code.
  */
-export const CODEVALANCHE_MOBILE_BRIDGE_ERROR_TECHNICAL_NAMES: Readonly<Record<string, string>> = {
+const CODEVALANCHE_MOBILE_BRIDGE_ERROR_TECHNICAL_NAMES: Readonly<Record<string, string>> = {
   remote_relay_not_configured: "CODEVALANCHE_MOBILE_RELAY_URL, CODEVALANCHE_MOBILE_RELAY_AUTH_TOKEN",
   remote_relay_unavailable: "CODEVALANCHE_MOBILE_RELAY_URL",
   relay_connect_failed: "CODEVALANCHE_MOBILE_RELAY_URL",

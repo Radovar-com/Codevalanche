@@ -15,8 +15,8 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::client::{ReadError, RemotePcs};
-use crate::liveness::PcState;
+use crate::client::{PcReadFailure, RemotePcs};
+use crate::liveness::PcPresence;
 
 /// The catalog read that carries projects only.
 pub const PLACEMENT_VIEW_PATH: &str = "/companion/options?view=placement";
@@ -46,7 +46,7 @@ pub struct Need {
 /// Why a PC was left out. The UI turns these into localized words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Skip {
+pub enum PassedOver {
     NotConnected,
     /// No snapshot within the budget, or it is older than 15 s.
     NoFreshLoad,
@@ -63,7 +63,7 @@ pub enum Skip {
 /// Why the run goes where it goes. The UI turns these into localized words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Reason {
+pub enum PlacementCause {
     /// Another PC is the least busy, by more than the tie margin.
     LeastBusy,
     /// This PC is the least busy.
@@ -78,7 +78,7 @@ pub enum Reason {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
-pub enum Target {
+pub enum PlacementTarget {
     ThisPc,
     /// Send the run to this PC, in its copy of the project.
     OtherPc { id: String, name: String, workspace_root: String, workspace_id: Option<String> },
@@ -92,14 +92,14 @@ pub struct Considered {
     pub id: Option<String>,
     pub name: String,
     pub score: Option<f64>,
-    pub skipped: Option<Skip>,
+    pub skipped: Option<PassedOver>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Choice {
-    pub target: Target,
-    pub reason: Reason,
+pub struct PlacementChoice {
+    pub target: PlacementTarget,
+    pub reason: PlacementCause,
     /// This PC first, then the others in the order given.
     pub considered: Vec<Considered>,
 }
@@ -107,7 +107,7 @@ pub struct Choice {
 /// A PC the chooser looks at. For this PC, `connected` is true and the
 /// project and model are its own (they are not checked).
 #[derive(Debug, Clone, Default)]
-pub struct Candidate {
+pub struct PlacementCandidate {
     pub id: Option<String>,
     pub name: String,
     pub connected: bool,
@@ -123,24 +123,24 @@ fn number(value: &Value) -> Option<f64> {
 }
 
 /// The load verdict: a score, or why the PC is left out.
-fn load_score(load: Option<&(Value, u64)>, now: u64) -> Result<f64, Skip> {
-    let Some((snapshot, received_at)) = load else { return Err(Skip::NoFreshLoad) };
+fn load_score(load: Option<&(Value, u64)>, now: u64) -> Result<f64, PassedOver> {
+    let Some((snapshot, received_at)) = load else { return Err(PassedOver::NoFreshLoad) };
     if now.saturating_sub(*received_at) > FRESH_FOR_MS {
-        return Err(Skip::NoFreshLoad);
+        return Err(PassedOver::NoFreshLoad);
     }
     let overall = snapshot["pressure"]["overall"].as_str().unwrap_or("");
     if overall == "severe" {
-        return Err(Skip::Overloaded);
+        return Err(PassedOver::Overloaded);
     }
-    let cpu = number(&snapshot["cpu"]["usedPercent"]).ok_or(Skip::NoFreshLoad)?.clamp(0.0, 100.0);
+    let cpu = number(&snapshot["cpu"]["usedPercent"]).ok_or(PassedOver::NoFreshLoad)?.clamp(0.0, 100.0);
     if cpu >= BUSY_CPU_PERCENT {
-        return Err(Skip::CpuBusy);
+        return Err(PassedOver::CpuBusy);
     }
-    let available = number(&snapshot["memory"]["availableBytes"]).ok_or(Skip::NoFreshLoad)?;
-    let total = number(&snapshot["memory"]["totalBytes"]).filter(|total| *total > 0.0).ok_or(Skip::NoFreshLoad)?;
+    let available = number(&snapshot["memory"]["availableBytes"]).ok_or(PassedOver::NoFreshLoad)?;
+    let total = number(&snapshot["memory"]["totalBytes"]).filter(|total| *total > 0.0).ok_or(PassedOver::NoFreshLoad)?;
     let free_share = (available / total).clamp(0.0, 1.0);
     if free_share < LOW_MEMORY_SHARE || available < LOW_MEMORY_BYTES as f64 {
-        return Err(Skip::LowMemory);
+        return Err(PassedOver::LowMemory);
     }
     let score = (100.0 - cpu) / 100.0 * free_share;
     Ok(if overall == "elevated" { score * 0.5 } else { score })
@@ -163,20 +163,20 @@ fn has_model(models: &Value, model_id: &str) -> bool {
 }
 
 /// The pure rule (§8). `now` is this PC's clock.
-pub fn choose(this_pc: &Candidate, others: &[Candidate], need: &Need, now: u64) -> Choice {
+pub fn choose(this_pc: &PlacementCandidate, others: &[PlacementCandidate], need: &Need, now: u64) -> PlacementChoice {
     let mine = load_score(this_pc.load.as_ref(), now);
     let mut considered = vec![Considered { id: None, name: this_pc.name.clone(), score: mine.ok(), skipped: mine.err() }];
-    let mut best: Option<(f64, Target)> = None;
+    let mut best: Option<(f64, PlacementTarget)> = None;
     for other in others {
         let verdict = (|| {
             if !other.connected {
-                return Err(Skip::NotConnected);
+                return Err(PassedOver::NotConnected);
             }
             let score = load_score(other.load.as_ref(), now)?;
-            let repo_key = need.repo_key.as_deref().ok_or(Skip::NoProject)?;
-            let (workspace_root, workspace_id) = same_project(&other.options, repo_key).ok_or(Skip::NoProject)?;
+            let repo_key = need.repo_key.as_deref().ok_or(PassedOver::NoProject)?;
+            let (workspace_root, workspace_id) = same_project(&other.options, repo_key).ok_or(PassedOver::NoProject)?;
             if !has_model(&other.models, &need.model_id) {
-                return Err(Skip::NoModel);
+                return Err(PassedOver::NoModel);
             }
             Ok((score, workspace_root, workspace_id))
         })();
@@ -188,19 +188,19 @@ pub fn choose(this_pc: &Candidate, others: &[Candidate], need: &Need, now: u64) 
         });
         if let (Ok((score, workspace_root, workspace_id)), Some(id)) = (verdict, other.id.clone()) {
             if best.as_ref().map_or(true, |(top, _)| score > *top) {
-                best = Some((score, Target::OtherPc { id, name: other.name.clone(), workspace_root, workspace_id }));
+                best = Some((score, PlacementTarget::OtherPc { id, name: other.name.clone(), workspace_root, workspace_id }));
             }
         }
     }
     let (target, reason) = match (best, mine) {
-        (None, _) if others.is_empty() => (Target::ThisPc, Reason::NoOtherPc),
-        (None, _) => (Target::ThisPc, Reason::OthersBusyOrOffline),
-        (Some((_, target)), Err(_)) => (target, Reason::LeastBusy),
-        (Some((top, _)), Ok(mine)) if mine >= top => (Target::ThisPc, Reason::ThisPcLeastBusy),
-        (Some((top, _)), Ok(mine)) if mine >= top * (1.0 - THIS_PC_TIE_MARGIN) => (Target::ThisPc, Reason::ThisPcWithinTie),
-        (Some((_, target)), Ok(_)) => (target, Reason::LeastBusy),
+        (None, _) if others.is_empty() => (PlacementTarget::ThisPc, PlacementCause::NoOtherPc),
+        (None, _) => (PlacementTarget::ThisPc, PlacementCause::OthersBusyOrOffline),
+        (Some((_, target)), Err(_)) => (target, PlacementCause::LeastBusy),
+        (Some((top, _)), Ok(mine)) if mine >= top => (PlacementTarget::ThisPc, PlacementCause::ThisPcLeastBusy),
+        (Some((top, _)), Ok(mine)) if mine >= top * (1.0 - THIS_PC_TIE_MARGIN) => (PlacementTarget::ThisPc, PlacementCause::ThisPcWithinTie),
+        (Some((_, target)), Ok(_)) => (target, PlacementCause::LeastBusy),
     };
-    Choice { target, reason, considered }
+    PlacementChoice { target, reason, considered }
 }
 
 /// Run every future to its end, together (no extra task, no extra crate).
@@ -219,7 +219,8 @@ async fn all<T>(mut futures: Vec<Pin<Box<dyn Future<Output = T> + Send + '_>>>) 
         if pending { Poll::Pending } else { Poll::Ready(()) }
     })
     .await;
-    done.into_iter().map(|slot| slot.expect("every future finished")).collect()
+    // Every slot is filled: the poll above ends only then.
+    done.into_iter().flatten().collect()
 }
 
 impl RemotePcs {
@@ -227,10 +228,10 @@ impl RemotePcs {
     /// without any conversation: the catalog's `view=placement`. A host
     /// without that view (400) is read through the catalog already held, or
     /// the full catalog.
-    pub async fn read_projects(&self, id: &str) -> Result<(Value, Value), ReadError> {
+    pub async fn read_projects(&self, id: &str) -> Result<(Value, Value), PcReadFailure> {
         let (reply, _) = self.signed_get(id, PLACEMENT_VIEW_PATH).await?;
-        let connected = matches!(self.get(id).map(|view| view.state), Some(PcState::Connected { .. }));
-        let reply = reply.filter(|_| connected).ok_or(ReadError::NotConnected)?;
+        let connected = matches!(self.get(id).map(|view| view.state), Some(PcPresence::Connected { .. }));
+        let reply = reply.filter(|_| connected).ok_or(PcReadFailure::NotConnected)?;
         let options = match reply.status {
             200 => reply.json(),
             400 => match self.catalog(id) {
@@ -240,12 +241,12 @@ impl RemotePcs {
                     return Ok((catalog.conversations, catalog.models));
                 }
             },
-            _ => return Err(ReadError::HostError),
+            _ => return Err(PcReadFailure::HostError),
         };
         let (reply, _) = self.signed_get(id, "/companion/models").await?;
-        let reply = reply.ok_or(ReadError::NotConnected)?;
+        let reply = reply.ok_or(PcReadFailure::NotConnected)?;
         if reply.status != 200 {
-            return Err(ReadError::HostError);
+            return Err(PcReadFailure::HostError);
         }
         Ok((options, reply.json()))
     }
@@ -254,21 +255,21 @@ impl RemotePcs {
     /// snapshot, sampled now. Every connected PC is asked for a fresh load
     /// in parallel within [`PLACEMENT_BUDGET`], with its projects and models
     /// ([`Self::read_projects`]), never its conversations.
-    pub async fn place_run(&self, this_pc_name: &str, this_pc_load: Option<Value>, need: &Need) -> Choice {
+    pub async fn place_run(&self, this_pc_name: &str, this_pc_load: Option<Value>, need: &Need) -> PlacementChoice {
         let now = (self.clock)();
-        let this_pc = Candidate {
+        let this_pc = PlacementCandidate {
             id: None,
             name: this_pc_name.to_owned(),
             connected: true,
             load: this_pc_load.map(|load| (load, now)),
-            ..Candidate::default()
+            ..PlacementCandidate::default()
         };
         let views = self.list();
         let reads = views
             .iter()
             .map(|view| {
                 let id = view.id.clone();
-                let connected = matches!(view.state, PcState::Connected { .. });
+                let connected = matches!(view.state, PcPresence::Connected { .. });
                 Box::pin(async move {
                     if !connected {
                         return (None, None);
@@ -283,15 +284,15 @@ impl RemotePcs {
             })
             .collect();
         let answers = all(reads).await;
-        let others: Vec<Candidate> = views
+        let others: Vec<PlacementCandidate> = views
             .into_iter()
             .zip(answers)
             .map(|(view, (load, projects))| {
                 let received_at = self.last_load(&view.id).map(|(_, at)| at).unwrap_or(now);
                 let (options, models) = projects.unwrap_or((Value::Null, Value::Null));
-                // Liveness may have changed during the reads: use the state now.
-                let connected = matches!(self.get(&view.id).map(|view| view.state), Some(PcState::Connected { .. }));
-                Candidate {
+                // PcContact may have changed during the reads: use the state now.
+                let connected = matches!(self.get(&view.id).map(|view| view.state), Some(PcPresence::Connected { .. }));
+                PlacementCandidate {
                     id: Some(view.id),
                     name: view.name,
                     connected,
@@ -324,12 +325,12 @@ mod tests {
         })
     }
 
-    fn this_pc(cpu: f64, available: u64) -> Candidate {
-        Candidate { name: "This PC".into(), connected: true, load: Some((snapshot(cpu, available, 16 * GIB, "normal"), NOW)), ..Candidate::default() }
+    fn this_pc(cpu: f64, available: u64) -> PlacementCandidate {
+        PlacementCandidate { name: "This PC".into(), connected: true, load: Some((snapshot(cpu, available, 16 * GIB, "normal"), NOW)), ..PlacementCandidate::default() }
     }
 
-    fn other(id: &str, cpu: f64, available: u64) -> Candidate {
-        Candidate {
+    fn other(id: &str, cpu: f64, available: u64) -> PlacementCandidate {
+        PlacementCandidate {
             id: Some(id.into()),
             name: id.to_uppercase(),
             connected: true,
@@ -343,17 +344,17 @@ mod tests {
         Need { repo_key: Some(KEY.into()), model_id: "model-a".into() }
     }
 
-    fn skipped(choice: &Choice, id: &str) -> Option<Skip> {
+    fn skipped(choice: &PlacementChoice, id: &str) -> Option<PassedOver> {
         choice.considered.iter().find(|row| row.id.as_deref() == Some(id)).and_then(|row| row.skipped)
     }
 
     #[test]
     fn a_much_less_busy_pc_takes_the_run_in_its_own_copy_of_the_project() {
         let choice = choose(&this_pc(80.0, 4 * GIB), &[other("b", 10.0, 12 * GIB)], &need(), NOW);
-        assert_eq!(choice.reason, Reason::LeastBusy);
+        assert_eq!(choice.reason, PlacementCause::LeastBusy);
         assert_eq!(
             choice.target,
-            Target::OtherPc { id: "b".into(), name: "B".into(), workspace_root: "D:\\work\\project".into(), workspace_id: Some("ws_other".into()) }
+            PlacementTarget::OtherPc { id: "b".into(), name: "B".into(), workspace_root: "D:\\work\\project".into(), workspace_id: Some("ws_other".into()) }
         );
     }
 
@@ -362,42 +363,42 @@ mod tests {
         let mut stale = other("b", 10.0, 12 * GIB);
         stale.load.as_mut().unwrap().1 = NOW - 15_100;
         let choice = choose(&this_pc(80.0, 4 * GIB), &[stale.clone()], &need(), NOW);
-        assert_eq!((choice.target.clone(), choice.reason), (Target::ThisPc, Reason::OthersBusyOrOffline));
-        assert_eq!(skipped(&choice, "b"), Some(Skip::NoFreshLoad));
+        assert_eq!((choice.target.clone(), choice.reason), (PlacementTarget::ThisPc, PlacementCause::OthersBusyOrOffline));
+        assert_eq!(skipped(&choice, "b"), Some(PassedOver::NoFreshLoad));
         stale.load.as_mut().unwrap().1 = NOW - 15_000;
-        assert_eq!(choose(&this_pc(80.0, 4 * GIB), &[stale], &need(), NOW).reason, Reason::LeastBusy);
+        assert_eq!(choose(&this_pc(80.0, 4 * GIB), &[stale], &need(), NOW).reason, PlacementCause::LeastBusy);
         let mut silent = other("b", 10.0, 12 * GIB);
         silent.load = None;
-        assert_eq!(skipped(&choose(&this_pc(80.0, 4 * GIB), &[silent], &need(), NOW), "b"), Some(Skip::NoFreshLoad), "no answer in 2 s");
+        assert_eq!(skipped(&choose(&this_pc(80.0, 4 * GIB), &[silent], &need(), NOW), "b"), Some(PassedOver::NoFreshLoad), "no answer in 2 s");
     }
 
     #[test]
     fn severe_pressure_is_skipped_and_elevated_halves_the_score() {
         let mut severe = other("b", 10.0, 12 * GIB);
         severe.load.as_mut().unwrap().0["pressure"]["overall"] = json!("severe");
-        assert_eq!(skipped(&choose(&this_pc(80.0, 4 * GIB), &[severe], &need(), NOW), "b"), Some(Skip::Overloaded));
+        assert_eq!(skipped(&choose(&this_pc(80.0, 4 * GIB), &[severe], &need(), NOW), "b"), Some(PassedOver::Overloaded));
 
         let mut elevated = other("b", 10.0, 12 * GIB);
         elevated.load.as_mut().unwrap().0["pressure"]["overall"] = json!("elevated");
         let choice = choose(&this_pc(80.0, 4 * GIB), &[elevated, other("c", 30.0, 10 * GIB)], &need(), NOW);
         let score = |id: &str| choice.considered.iter().find(|row| row.id.as_deref() == Some(id)).unwrap().score.unwrap();
         assert!((score("b") - 0.9 * 0.75 * 0.5).abs() < 1e-9, "{}", score("b"));
-        assert!(matches!(choice.target, Target::OtherPc { ref id, .. } if id == "c"), "{choice:?}");
+        assert!(matches!(choice.target, PlacementTarget::OtherPc { ref id, .. } if id == "c"), "{choice:?}");
     }
 
     #[test]
     fn cpu_at_90_percent_is_skipped_and_89_9_is_not() {
-        assert_eq!(skipped(&choose(&this_pc(95.0, 4 * GIB), &[other("b", 90.0, 12 * GIB)], &need(), NOW), "b"), Some(Skip::CpuBusy));
+        assert_eq!(skipped(&choose(&this_pc(95.0, 4 * GIB), &[other("b", 90.0, 12 * GIB)], &need(), NOW), "b"), Some(PassedOver::CpuBusy));
         assert_eq!(skipped(&choose(&this_pc(95.0, 4 * GIB), &[other("b", 89.9, 12 * GIB)], &need(), NOW), "b"), None);
     }
 
     #[test]
     fn low_memory_is_skipped_below_2_gib_or_below_a_tenth() {
         let tight = (1.9 * GIB as f64) as u64;
-        assert_eq!(skipped(&choose(&this_pc(95.0, 4 * GIB), &[other("b", 5.0, tight)], &need(), NOW), "b"), Some(Skip::LowMemory));
+        assert_eq!(skipped(&choose(&this_pc(95.0, 4 * GIB), &[other("b", 5.0, tight)], &need(), NOW), "b"), Some(PassedOver::LowMemory));
         let mut huge = other("b", 5.0, 3 * GIB);
         huge.load.as_mut().unwrap().0["memory"]["totalBytes"] = json!(64 * GIB);
-        assert_eq!(skipped(&choose(&this_pc(95.0, 4 * GIB), &[huge], &need(), NOW), "b"), Some(Skip::LowMemory), "3 GiB of 64 is under a tenth");
+        assert_eq!(skipped(&choose(&this_pc(95.0, 4 * GIB), &[huge], &need(), NOW), "b"), Some(PassedOver::LowMemory), "3 GiB of 64 is under a tenth");
         assert_eq!(skipped(&choose(&this_pc(95.0, 4 * GIB), &[other("b", 5.0, 2 * GIB)], &need(), NOW), "b"), None);
     }
 
@@ -410,11 +411,11 @@ mod tests {
         let mut offline = other("d", 5.0, 12 * GIB);
         offline.connected = false;
         let choice = choose(&this_pc(80.0, 4 * GIB), &[no_project, no_model, offline], &need(), NOW);
-        assert_eq!((skipped(&choice, "b"), skipped(&choice, "c"), skipped(&choice, "d")), (Some(Skip::NoProject), Some(Skip::NoModel), Some(Skip::NotConnected)));
-        assert_eq!((choice.target, choice.reason), (Target::ThisPc, Reason::OthersBusyOrOffline));
+        assert_eq!((skipped(&choice, "b"), skipped(&choice, "c"), skipped(&choice, "d")), (Some(PassedOver::NoProject), Some(PassedOver::NoModel), Some(PassedOver::NotConnected)));
+        assert_eq!((choice.target, choice.reason), (PlacementTarget::ThisPc, PlacementCause::OthersBusyOrOffline));
 
         let local_only = Need { repo_key: None, model_id: "model-a".into() };
-        assert_eq!(skipped(&choose(&this_pc(80.0, 4 * GIB), &[other("b", 5.0, 12 * GIB)], &local_only, NOW), "b"), Some(Skip::NoProject));
+        assert_eq!(skipped(&choose(&this_pc(80.0, 4 * GIB), &[other("b", 5.0, 12 * GIB)], &local_only, NOW), "b"), Some(PassedOver::NoProject));
     }
 
     #[test]
@@ -423,21 +424,21 @@ mod tests {
         let mine = this_pc(50.0, 8 * GIB);
         let close = other("b", 46.0, 8 * GIB);
         let choice = choose(&mine, &[close], &need(), NOW);
-        assert_eq!((choice.target, choice.reason), (Target::ThisPc, Reason::ThisPcWithinTie));
+        assert_eq!((choice.target, choice.reason), (PlacementTarget::ThisPc, PlacementCause::ThisPcWithinTie));
         let clear = other("b", 42.0, 8 * GIB);
-        assert_eq!(choose(&mine, &[clear], &need(), NOW).reason, Reason::LeastBusy);
+        assert_eq!(choose(&mine, &[clear], &need(), NOW).reason, PlacementCause::LeastBusy);
         let equal = other("b", 50.0, 8 * GIB);
-        assert_eq!(choose(&mine, &[equal], &need(), NOW).reason, Reason::ThisPcLeastBusy);
+        assert_eq!(choose(&mine, &[equal], &need(), NOW).reason, PlacementCause::ThisPcLeastBusy);
     }
 
     #[test]
     fn with_no_pc_left_the_run_stays_here_and_a_busy_this_pc_hands_over() {
-        assert_eq!(choose(&this_pc(99.0, GIB), &[], &need(), NOW).reason, Reason::NoOtherPc);
+        assert_eq!(choose(&this_pc(99.0, GIB), &[], &need(), NOW).reason, PlacementCause::NoOtherPc);
         let choice = choose(&this_pc(99.0, GIB), &[other("b", 95.0, 12 * GIB)], &need(), NOW);
-        assert_eq!((choice.target, choice.reason), (Target::ThisPc, Reason::OthersBusyOrOffline));
+        assert_eq!((choice.target, choice.reason), (PlacementTarget::ThisPc, PlacementCause::OthersBusyOrOffline));
         let choice = choose(&this_pc(99.0, GIB), &[other("b", 70.0, 4 * GIB)], &need(), NOW);
-        assert_eq!(choice.reason, Reason::LeastBusy, "this PC is over the limits, so any usable PC takes it");
-        assert_eq!(choice.considered[0].skipped, Some(Skip::CpuBusy));
+        assert_eq!(choice.reason, PlacementCause::LeastBusy, "this PC is over the limits, so any usable PC takes it");
+        assert_eq!(choice.considered[0].skipped, Some(PassedOver::CpuBusy));
     }
 
     #[test]

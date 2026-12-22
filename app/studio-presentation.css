@@ -774,3 +774,10 @@ form:has(.cv-composer-voice-glow[data-mood="speaking"]) .cv-composer-surface {
   border-color: color-mix(in srgb, var(--cv-voice-agent) 45%, var(--ui-border-subtle));
 }
 form:has(.cv-composer-voice-glow[data-mood]) .cv-composer-surface { transition: border-color 0.6s var(--cv-ease-standard); }
+
+/* Activity panel: a fixed column that never outgrows the window. */
+.cv-activity-panel { width: min(400px, calc(100vw - 1.5rem)); max-height: min(80vh, 760px, var(--radix-popper-available-height)); }
+/* The sentence under an answer keeps the answer's own line height. */
+.cv-turn-recheck { line-height: calc(22 / 14); }
+/* The digits two computers compare before "Allow". */
+.cv-match-number { letter-spacing: 0.3em; }

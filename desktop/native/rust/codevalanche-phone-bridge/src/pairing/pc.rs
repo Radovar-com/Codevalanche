@@ -23,9 +23,6 @@
 //! `deviceSecret` are exactly what `/pair` answered. The number reveals
 //! nothing usable about the secret (13 bits of a MAC).
 use base64::Engine as _;
-use hmac::{Hmac, Mac};
-use sha2::Sha256;
-
 use super::envelope::{parse_pairing_envelope, ParsedEnvelope};
 use crate::registry::DeviceKind;
 
@@ -63,11 +60,9 @@ pub fn parse_pairing_key(key: &str, now: i64) -> Result<ParsedEnvelope, &'static
 
 /// The 4-digit match number for one pairing (see the module notes).
 pub fn pc_match_number(device_id: &str, device_secret: &str) -> String {
-    let mut mac = Hmac::<Sha256>::new_from_slice(device_secret.as_bytes()).expect("HMAC accepts any key length");
-    mac.update(PC_MATCH_LABEL.as_bytes());
-    mac.update(device_id.as_bytes());
-    let digest = mac.finalize().into_bytes();
-    let value = u32::from_be_bytes([digest[0], digest[1], digest[2], digest[3]]);
+    let digest = super::signing::sign_request(device_secret, &format!("{PC_MATCH_LABEL}{device_id}"));
+    // The first four bytes, big endian.
+    let value = digest.bytes().take(8).fold(0_u32, |value, digit| value << 4 | (digit as char).to_digit(16).unwrap_or(0));
     format!("{:04}", value % 10_000)
 }
 

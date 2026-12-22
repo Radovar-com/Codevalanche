@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { useNowMs } from "@/hooks/useNowMs"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
 import {
@@ -46,7 +47,8 @@ const APPROVAL_POLL_MS = 3_000
 export function CodevalancheRemotePcsSection() {
   const { enabled, pcs } = useCodevalancheRemotePcs()
   const [now, setNow] = useState(() => Date.now())
-  const [busy, setBusy] = useState(false)
+  const [work, setWork] = useState<"idle" | "busy">("idle")
+  const busy = work === "busy"
   const [actionError, setActionError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [phase, setPhase] = useState<CodevalancheRemotePcConnectPhase>({ kind: "closed" })
@@ -93,7 +95,7 @@ export function CodevalancheRemotePcsSection() {
   async function forget(pcId: string) {
     const client = readCodevalancheRemotePcsClient()
     if (!client || busy) return
-    setBusy(true)
+    setWork("busy")
     setActionError(null)
     setNotice(null)
     const name = pcs.find((pc) => pc.id === pcId)?.name ?? ""
@@ -104,7 +106,7 @@ export function CodevalancheRemotePcsSection() {
       else if (!answer.confirmed) setNotice(settingsT("settings.remotePcs.removedNotTold", { name }))
       if (phase.kind !== "closed" && phase.kind !== "paste" && phase.pc.id === pcId) setPhase({ kind: "closed" })
     } finally {
-      setBusy(false)
+      setWork("idle")
     }
     await refreshCodevalancheRemotePcs()
   }
@@ -157,12 +159,14 @@ async function localPcState(bridge: CodevalancheMobileBridgeApi) {
  * Refuse the computer that pasted it. Uses the Devices screen's own commands
  * (`mobileBridge.*`) and its row; only PCs are listed here.
  */
-export function CodevalancheRemotePcsHostCard() {
+function CodevalancheRemotePcsHostCard() {
   const [state, setState] = useState<CodevalancheMobileBridgeState | null>(null)
   const [pcs, setPcs] = useState<CodevalancheMobileBridgeDevice[]>([])
   const [key, setKey] = useState<{ value: string; expiresAt: number } | null>(null)
-  const [remainingMs, setRemainingMs] = useState<number | null>(null)
-  const [busy, setBusy] = useState(false)
+  const now = useNowMs(1_000, { enabled: key !== null })
+  const remainingMs = key ? key.expiresAt - now : null
+  const [work, setWork] = useState<"idle" | "busy">("idle")
+  const busy = work === "busy"
   const [error, setError] = useState<string | null>(null)
   const knownRef = useRef<Set<string> | null>(null)
   const pendingRef = useRef<AbortController | null>(null)
@@ -184,7 +188,7 @@ export function CodevalancheRemotePcsHostCard() {
         setKey(null)
       }
     } catch {
-      // The next read decides.
+      return // The list stays as it was; the next read decides.
     }
   }, [])
 
@@ -192,16 +196,8 @@ export function CodevalancheRemotePcsHostCard() {
   useEffect(() => startVisibleCompletionScheduledBrowserPoll(refresh, key || waiting ? APPROVAL_POLL_MS : 15_000), [refresh, key, waiting])
 
   useEffect(() => {
-    if (!key) { setRemainingMs(null); return }
-    const tick = () => {
-      const remaining = key.expiresAt - Date.now()
-      setRemainingMs(remaining)
-      if (remaining <= 0) { setKey(null); knownRef.current = null }
-    }
-    tick()
-    const timer = window.setInterval(tick, 1_000)
-    return () => window.clearInterval(timer)
-  }, [key])
+    if (remainingMs !== null && remainingMs <= 0) { setKey(null); knownRef.current = null }
+  }, [remainingMs])
 
   const bridge = readCodevalancheDesktopMobileBridge()
   if (!bridge) return null
@@ -211,7 +207,7 @@ export function CodevalancheRemotePcsHostCard() {
     if (!current || busy || pendingRef.current) return
     const pending = new AbortController()
     pendingRef.current = pending
-    setBusy(true)
+    setWork("busy")
     setError(null)
     try {
       let status = await localPcState(current)
@@ -253,14 +249,14 @@ export function CodevalancheRemotePcsHostCard() {
       setError(settingsT("settings.remotePcs.error.keyFailed"))
     } finally {
       pendingRef.current = null
-      setBusy(false)
+      setWork("idle")
     }
     if (!pending.signal.aborted) await refresh()
   }
 
   async function act(run: () => Promise<{ ok?: boolean } | undefined>, failure: string) {
     if (busy) return
-    setBusy(true)
+    setWork("busy")
     setError(null)
     try {
       const result = await run()
@@ -268,7 +264,7 @@ export function CodevalancheRemotePcsHostCard() {
     } catch {
       setError(failure)
     } finally {
-      setBusy(false)
+      setWork("idle")
     }
     await refresh()
   }

@@ -380,7 +380,7 @@ function RemotePcStudioExample() {
     { id: "c2", workspaceId: "w1", title: "Release notes", updatedAt: SAMPLE_TIME, messages: [] },
   ]
   const chosen = conversations.find((row) => row.id === open)
-  return <div className={`${SETTINGS_CARD_CLASS} flex flex-col overflow-hidden sm:h-[420px] sm:flex-row`}>
+  return <div className={`${SETTINGS_CARD_CLASS} flex flex-col overflow-hidden sm:h-105 sm:flex-row`}>
     <div className="flex shrink-0 flex-col border-b border-[var(--cv-border-subtle)] py-2 sm:w-64 sm:border-b-0 sm:border-e">
       <div className="px-2 pb-1">
         <CodevalancheStudioRemotePcPickerView pcs={SAMPLE_REMOTE_PCS} selectedId={selected} now={SAMPLE_LOAD_AT + 4_000} onSelect={setSelected} onManage={() => undefined} />
@@ -393,7 +393,7 @@ function RemotePcStudioExample() {
         onBack={() => setSelected(null)}
       /> : null}
     </div>
-    <div className="relative flex min-h-[320px] min-w-0 flex-1 flex-col">
+    <div className="relative flex min-h-80 min-w-0 flex-1 flex-col">
       {pc && chosen && pc.state === "connected" ? <RemotePcLiveConversation pc={pc} title={chosen.title} messages={chosen.messages} initial={REMOTE_RUN_IDLE} /> : null}
     </div>
   </div>
@@ -436,7 +436,7 @@ function RemotePcLiveConversation({ pc, title, messages, initial }: {
 
 function RemotePcLiveExample({ initial }: { initial: CodevalancheStudioRemoteRun }) {
   const pc = SAMPLE_REMOTE_PCS[0]
-  return <div className={`${SETTINGS_CARD_CLASS} relative flex min-h-[420px] flex-col overflow-hidden`}>
+  return <div className={`${SETTINGS_CARD_CLASS} relative flex min-h-105 flex-col overflow-hidden`}>
     <RemotePcLiveConversation pc={pc} title="Fix the parser" messages={SAMPLE_REMOTE_MESSAGES} initial={initial} />
   </div>
 }
@@ -444,7 +444,7 @@ function RemotePcLiveExample({ initial }: { initial: CodevalancheStudioRemoteRun
 const RemotePcApprovalExample = () => <RemotePcLiveExample initial={REMOTE_RUN_APPROVAL} />
 const RemotePcQuestionExample = () => <RemotePcLiveExample initial={REMOTE_RUN_QUESTION} />
 const RemotePcPendingExample = () => <RemotePcLiveExample initial={REMOTE_RUN_PENDING} />
-const RemotePcOfflineExample = () => <div className={`${SETTINGS_CARD_CLASS} relative flex min-h-[320px] flex-col overflow-hidden`}>
+const RemotePcOfflineExample = () => <div className={`${SETTINGS_CARD_CLASS} relative flex min-h-80 flex-col overflow-hidden`}>
   <RemotePcLiveConversation pc={SAMPLE_REMOTE_PCS[2]} title="Fix the parser" messages={SAMPLE_REMOTE_MESSAGES} initial={REMOTE_RUN_IDLE} />
 </div>
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {validateCompanionWorkspace, validateCompanionWorkspaceWire} from '../desktop/bridge/generated/companionValidators.js'
+import {validateCompanionWorkspace, validateCompanionWorkspaceWire} from '../../desktop/bridge/generated/companionValidators.js'
 
 // Several PCs: `repoKey` is optional, additive, and
 // only ever a 64-hex SHA-256, so a path or a remote URL can never ride in it.

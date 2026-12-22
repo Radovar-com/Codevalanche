@@ -8,11 +8,10 @@
  * device ids, endpoints and error codes from the other PC never fit.
  */
 
-export type CodevalancheRemotePcLoadLevel = "none" | "elevated" | "severe"
 
 /** The load chip's numbers, from the other PC's HostLoadSnapshot. */
 export type CodevalancheRemotePcLoad = {
-  readonly overall: CodevalancheRemotePcLoadLevel
+  readonly overall: "none" | "elevated" | "severe"
   readonly cpuPercent: number
   readonly memoryAvailableBytes: number
   readonly memoryTotalBytes: number
@@ -22,7 +21,7 @@ export type CodevalancheRemotePcLoad = {
   readonly heaviest?: string
 }
 
-type RowBase = { readonly id: string; readonly name: string }
+type RowBase = Readonly<Record<"id" | "name", string>>
 
 export type CodevalancheRemotePcRow =
   | (RowBase & { readonly state: "waitingForApproval"; readonly matchNumber?: string })
@@ -31,9 +30,8 @@ export type CodevalancheRemotePcRow =
   | (RowBase & { readonly state: "offline"; readonly lastSeenAt: number | null; readonly load?: CodevalancheRemotePcLoad })
   | (RowBase & { readonly state: "removed" | "notApproved" | "updateHost" | "clockSkew" | "turnedOffOnHost" })
 
-export type CodevalancheRemotePcState = CodevalancheRemotePcRow["state"]
 
-export type CodevalancheRemotePcMessage = { readonly id: string; readonly role: "user" | "assistant"; readonly body: string }
+type CodevalancheRemotePcMessage = { readonly id: string; readonly role: "user" | "assistant"; readonly body: string }
 export type CodevalancheRemotePcConversation = {
   readonly id: string
   readonly workspaceId: string
@@ -41,27 +39,27 @@ export type CodevalancheRemotePcConversation = {
   readonly updatedAt?: string
   readonly messages: readonly CodevalancheRemotePcMessage[]
 }
-export type CodevalancheRemotePcWorkspace = { readonly id: string; readonly name: string }
+export type CodevalancheRemotePcProject = RowBase
 
-export const CODEVALANCHE_REMOTE_PCS_COMMON_ERRORS = ["unauthorized_sender", "feature_disabled", "host_authority_unavailable"] as const
-export const CODEVALANCHE_REMOTE_PCS_CONNECT_ERRORS = [
+const CODEVALANCHE_REMOTE_PCS_COMMON_ERRORS = ["unauthorized_sender", "feature_disabled", "host_authority_unavailable"] as const
+const CODEVALANCHE_REMOTE_PCS_CONNECT_ERRORS = [
   "pc_key_invalid", "pc_key_expired", "pc_key_version", "pc_unreachable", "pc_wrong_identity",
   "pc_key_refused", "pc_update_host", "pc_turned_off_on_host", "pc_host_refused", "pc_store_failed",
 ] as const
-export const CODEVALANCHE_REMOTE_PCS_PC_ERRORS = ["pc_unknown", "pc_not_connected", "pc_read_failed", "pc_store_failed"] as const
+const CODEVALANCHE_REMOTE_PCS_PC_ERRORS = ["pc_unknown", "pc_not_connected", "pc_read_failed", "pc_store_failed"] as const
 
 type CommonError = (typeof CODEVALANCHE_REMOTE_PCS_COMMON_ERRORS)[number]
-export type CodevalancheRemotePcsConnectError = (typeof CODEVALANCHE_REMOTE_PCS_CONNECT_ERRORS)[number] | CommonError
-export type CodevalancheRemotePcsPcError = (typeof CODEVALANCHE_REMOTE_PCS_PC_ERRORS)[number] | CommonError
-type Failure<E extends string> = { readonly ok: false; readonly error: E }
+type CodevalancheRemotePcsConnectRefusal = (typeof CODEVALANCHE_REMOTE_PCS_CONNECT_ERRORS)[number] | CommonError
+type CodevalancheRemotePcsPcError = (typeof CODEVALANCHE_REMOTE_PCS_PC_ERRORS)[number] | CommonError
+type RemotePcsRefusal<E extends string> = { readonly ok: false; readonly error: E }
 
 /** Part 5: why a write did not (yet) run. */
-export const CODEVALANCHE_REMOTE_PCS_WRITE_ERRORS = [
+const CODEVALANCHE_REMOTE_PCS_WRITE_ERRORS = [
   "pc_unknown", "pc_not_connected", "pc_store_failed", "pc_command_invalid",
   "pc_command_unsent", "pc_command_refused", "pc_conversation_unknown", "pc_run_unknown",
 ] as const
-export type CodevalancheRemotePcsWriteError = (typeof CODEVALANCHE_REMOTE_PCS_WRITE_ERRORS)[number] | CommonError
-export type CodevalancheRemotePcApprovalDecision = "allowOnce" | "allowAlways" | "deny"
+type CodevalancheRemotePcsWriteRefusal = (typeof CODEVALANCHE_REMOTE_PCS_WRITE_ERRORS)[number] | CommonError
+export type CodevalancheRemotePcApprovalAnswer = "allowOnce" | "allowAlways" | "deny"
 export type CodevalancheRemotePcApproval = {
   readonly approvalId: string
   readonly allowAlways: boolean
@@ -80,10 +78,10 @@ export type CodevalancheRemotePcQuestion = {
   }[]
 }
 export type CodevalancheRemotePcAnswers = Readonly<Record<string, { readonly selectedOptionIds?: readonly string[]; readonly freeText?: string }>>
-export type CodevalancheDesktopHostRemotePcsWriteResult =
+export type CodevalancheDesktopHostRemotePcsWriteAnswer =
   | { readonly ok: true; readonly commandId: string; readonly replayed: boolean; readonly runId?: string }
   | { readonly ok: false; readonly error: "pc_command_unsent" | "pc_command_refused"; readonly commandId: string }
-  | Failure<CodevalancheRemotePcsWriteError>
+  | RemotePcsRefusal<CodevalancheRemotePcsWriteRefusal>
 export type CodevalancheDesktopHostRemotePcsFollowResult =
   | {
       readonly ok: true
@@ -93,21 +91,18 @@ export type CodevalancheDesktopHostRemotePcsFollowResult =
       readonly question: CodevalancheRemotePcQuestion | null
       readonly ended: "finished" | "failed" | "cancelled" | null
     }
-  | Failure<CodevalancheRemotePcsPcError | "pc_run_unknown">
+  | RemotePcsRefusal<CodevalancheRemotePcsPcError | "pc_run_unknown">
 export type CodevalancheDesktopHostRemotePcsPendingResult =
   | { readonly ok: true; readonly commands: readonly { readonly commandId: string; readonly kind: "send" | "stop" | "approval" | "question" }[] }
-  | Failure<CodevalancheRemotePcsPcError>
-export type CodevalancheDesktopHostRemotePcsSendRequest = { readonly pcId: string; readonly conversationId: string; readonly text: string }
-export type CodevalancheDesktopHostRemotePcsRunRequest = { readonly pcId: string; readonly runId: string }
-export type CodevalancheDesktopHostRemotePcsApprovalRequest = { readonly pcId: string; readonly runId: string; readonly approvalId: string; readonly decision: CodevalancheRemotePcApprovalDecision }
-export type CodevalancheDesktopHostRemotePcsQuestionRequest = { readonly pcId: string; readonly runId: string; readonly requestId: string; readonly answers: CodevalancheRemotePcAnswers }
-export type CodevalancheDesktopHostRemotePcsCommandRequest = { readonly pcId: string; readonly commandId: string }
+  | RemotePcsRefusal<CodevalancheRemotePcsPcError>
+type CodevalancheDesktopHostRemotePcsSendRequest = { readonly pcId: string; readonly conversationId: string; readonly text: string }
+type CodevalancheDesktopHostRemotePcsQuestionCommand = { readonly pcId: string; readonly runId: string; readonly requestId: string; readonly answers: CodevalancheRemotePcAnswers }
 
 /** Part 6: where a new conversation's first run goes ("auto" or a PC id). */
 export type CodevalancheRemotePcPlaceReason = "leastBusy" | "thisPcLeastBusy" | "thisPcWithinTie" | "othersBusyOrOffline" | "noOtherPc" | "chosen" | "keptHere"
 export type CodevalancheRemotePcCannotRun = "notConnected" | "noFreshLoad" | "busy" | "noProject" | "noModel"
-export type CodevalancheDesktopHostRemotePcsStartRequest = { readonly target: string; readonly projectRoot: string; readonly modelId: string; readonly text: string }
-export type CodevalancheDesktopHostRemotePcsStartResult =
+type CodevalancheDesktopHostRemotePcsStartCommand = { readonly target: string; readonly projectRoot: string; readonly modelId: string; readonly text: string }
+export type CodevalancheDesktopHostRemotePcsStartAnswer =
   | { readonly ok: true; readonly ranOn: "thisPc"; readonly reason: CodevalancheRemotePcPlaceReason }
   | {
       readonly ok: true
@@ -121,50 +116,48 @@ export type CodevalancheDesktopHostRemotePcsStartResult =
     }
   | { readonly ok: false; readonly error: "pc_cannot_run"; readonly name: string; readonly why: CodevalancheRemotePcCannotRun }
   | { readonly ok: false; readonly error: "pc_command_unsent" | "pc_command_refused"; readonly name: string }
-  | Failure<CodevalancheRemotePcsWriteError>
+  | RemotePcsRefusal<CodevalancheRemotePcsWriteRefusal>
 
-export type CodevalancheDesktopHostRemotePcsListRequest = undefined
-export type CodevalancheDesktopHostRemotePcsConnectRequest = { readonly key: string }
-export type CodevalancheDesktopHostRemotePcsPcRequest = { readonly pcId: string }
-export type CodevalancheDesktopHostRemotePcsRenameRequest = { readonly pcId: string; readonly name: string }
+type CodevalancheDesktopHostRemotePcsConnectRequest = { readonly key: string }
+type CodevalancheDesktopHostRemotePcsRenameRequest = { readonly pcId: string; readonly name: string }
 
-export type CodevalancheDesktopHostRemotePcsListResult =
+export type CodevalancheDesktopHostRemotePcsListOutcome =
   | { readonly ok: true; readonly enabled: boolean; readonly pcs: readonly CodevalancheRemotePcRow[] }
-  | Failure<CommonError>
-export type CodevalancheDesktopHostRemotePcsConnectResult =
+  | RemotePcsRefusal<CommonError>
+export type CodevalancheDesktopHostRemotePcsConnectAnswer =
   | { readonly ok: true; readonly pc: CodevalancheRemotePcRow }
-  | Failure<CodevalancheRemotePcsConnectError>
-export type CodevalancheDesktopHostRemotePcsCheckResult =
+  | RemotePcsRefusal<CodevalancheRemotePcsConnectRefusal>
+export type CodevalancheDesktopHostRemotePcsCheckOutcome =
   | { readonly ok: true; readonly pc: CodevalancheRemotePcRow | null }
-  | Failure<CodevalancheRemotePcsPcError>
-export type CodevalancheDesktopHostRemotePcsActionResult = { readonly ok: true } | Failure<CodevalancheRemotePcsPcError>
+  | RemotePcsRefusal<CodevalancheRemotePcsPcError>
+export type CodevalancheDesktopHostRemotePcsChangeOutcome = { readonly ok: true } | RemotePcsRefusal<CodevalancheRemotePcsPcError>
 /** Removed here; `confirmed`: the other PC answered that it forgot this one too. */
-export type CodevalancheDesktopHostRemotePcsForgetResult = { readonly ok: true; readonly confirmed: boolean } | Failure<CodevalancheRemotePcsPcError>
+export type CodevalancheDesktopHostRemotePcsForgetResult = { readonly ok: true; readonly confirmed: boolean } | RemotePcsRefusal<CodevalancheRemotePcsPcError>
 export type CodevalancheDesktopHostRemotePcsConversationsResult =
   | {
       readonly ok: true
-      readonly workspaces: readonly CodevalancheRemotePcWorkspace[]
+      readonly workspaces: readonly CodevalancheRemotePcProject[]
       readonly conversations: readonly CodevalancheRemotePcConversation[]
       readonly readAt: number
     }
-  | Failure<CodevalancheRemotePcsPcError>
+  | RemotePcsRefusal<CodevalancheRemotePcsPcError>
 
 export const CODEVALANCHE_DESKTOP_HOST_REMOTE_PCS_SCHEMA_IDS = Object.freeze({
-  "remotePcs.answerApproval": Object.freeze(["CodevalancheDesktopHostRemotePcsApprovalRequest", "CodevalancheDesktopHostRemotePcsWriteResult"]),
-  "remotePcs.answerQuestion": Object.freeze(["CodevalancheDesktopHostRemotePcsQuestionRequest", "CodevalancheDesktopHostRemotePcsWriteResult"]),
-  "remotePcs.discard": Object.freeze(["CodevalancheDesktopHostRemotePcsCommandRequest", "CodevalancheDesktopHostRemotePcsActionResult"]),
-  "remotePcs.followRun": Object.freeze(["CodevalancheDesktopHostRemotePcsRunRequest", "CodevalancheDesktopHostRemotePcsFollowResult"]),
+  "remotePcs.answerApproval": Object.freeze(["CodevalancheDesktopHostRemotePcsApprovalCommand", "CodevalancheDesktopHostRemotePcsWriteAnswer"]),
+  "remotePcs.answerQuestion": Object.freeze(["CodevalancheDesktopHostRemotePcsQuestionCommand", "CodevalancheDesktopHostRemotePcsWriteAnswer"]),
+  "remotePcs.discard": Object.freeze(["CodevalancheDesktopHostRemotePcsCommandRef", "CodevalancheDesktopHostRemotePcsChangeOutcome"]),
+  "remotePcs.followRun": Object.freeze(["CodevalancheDesktopHostRemotePcsRunCommand", "CodevalancheDesktopHostRemotePcsFollowResult"]),
   "remotePcs.pendingCommands": Object.freeze(["CodevalancheDesktopHostRemotePcsPcRequest", "CodevalancheDesktopHostRemotePcsPendingResult"]),
-  "remotePcs.resend": Object.freeze(["CodevalancheDesktopHostRemotePcsCommandRequest", "CodevalancheDesktopHostRemotePcsWriteResult"]),
-  "remotePcs.send": Object.freeze(["CodevalancheDesktopHostRemotePcsSendRequest", "CodevalancheDesktopHostRemotePcsWriteResult"]),
-  "remotePcs.startRun": Object.freeze(["CodevalancheDesktopHostRemotePcsStartRequest", "CodevalancheDesktopHostRemotePcsStartResult"]),
-  "remotePcs.stop": Object.freeze(["CodevalancheDesktopHostRemotePcsRunRequest", "CodevalancheDesktopHostRemotePcsWriteResult"]),
-  "remotePcs.check": Object.freeze(["CodevalancheDesktopHostRemotePcsPcRequest", "CodevalancheDesktopHostRemotePcsCheckResult"]),
-  "remotePcs.connect": Object.freeze(["CodevalancheDesktopHostRemotePcsConnectRequest", "CodevalancheDesktopHostRemotePcsConnectResult"]),
+  "remotePcs.resend": Object.freeze(["CodevalancheDesktopHostRemotePcsCommandRef", "CodevalancheDesktopHostRemotePcsWriteAnswer"]),
+  "remotePcs.send": Object.freeze(["CodevalancheDesktopHostRemotePcsSendRequest", "CodevalancheDesktopHostRemotePcsWriteAnswer"]),
+  "remotePcs.startRun": Object.freeze(["CodevalancheDesktopHostRemotePcsStartCommand", "CodevalancheDesktopHostRemotePcsStartAnswer"]),
+  "remotePcs.stop": Object.freeze(["CodevalancheDesktopHostRemotePcsRunCommand", "CodevalancheDesktopHostRemotePcsWriteAnswer"]),
+  "remotePcs.check": Object.freeze(["CodevalancheDesktopHostRemotePcsPcRequest", "CodevalancheDesktopHostRemotePcsCheckOutcome"]),
+  "remotePcs.connect": Object.freeze(["CodevalancheDesktopHostRemotePcsConnectRequest", "CodevalancheDesktopHostRemotePcsConnectAnswer"]),
   "remotePcs.forget": Object.freeze(["CodevalancheDesktopHostRemotePcsPcRequest", "CodevalancheDesktopHostRemotePcsForgetResult"]),
-  "remotePcs.list": Object.freeze(["CodevalancheDesktopHostRemotePcsListRequest", "CodevalancheDesktopHostRemotePcsListResult"]),
+  "remotePcs.list": Object.freeze(["CodevalancheDesktopHostRemotePcsListCommand", "CodevalancheDesktopHostRemotePcsListOutcome"]),
   "remotePcs.readConversations": Object.freeze(["CodevalancheDesktopHostRemotePcsPcRequest", "CodevalancheDesktopHostRemotePcsConversationsResult"]),
-  "remotePcs.rename": Object.freeze(["CodevalancheDesktopHostRemotePcsRenameRequest", "CodevalancheDesktopHostRemotePcsActionResult"]),
+  "remotePcs.rename": Object.freeze(["CodevalancheDesktopHostRemotePcsRenameRequest", "CodevalancheDesktopHostRemotePcsChangeOutcome"]),
 })
 
 const MAX_CONVERSATIONS = 2_000
@@ -190,7 +183,7 @@ const isNumberIn = (value: unknown, max: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max
 
 /** The other PC's bridge id: 8 bytes of its pin as lower hex. */
-export function isCodevalancheRemotePcId(value: unknown): value is string {
+function isCodevalancheRemotePcId(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{16}$/u.test(value)
 }
 
@@ -209,7 +202,7 @@ function isLoad(value: unknown): value is CodevalancheRemotePcLoad {
     && (!Object.hasOwn(load, "heaviest") || isText(load.heaviest, 120))
 }
 
-export function isCodevalancheRemotePcRow(value: unknown): value is CodevalancheRemotePcRow {
+function isCodevalancheRemotePcRow(value: unknown): value is CodevalancheRemotePcRow {
   const state = value && typeof value === "object" ? (value as { state?: unknown }).state : undefined
   if (typeof state !== "string" || !STATES.has(state)) return false
   const [required, optional]: [string[], string[]] = state === "waitingForApproval" ? [["id", "name", "state"], ["matchNumber"]]
@@ -232,26 +225,26 @@ function isFailure(value: unknown, errors: readonly string[]): boolean {
     && ((CODEVALANCHE_REMOTE_PCS_COMMON_ERRORS as readonly string[]).includes(failure.error) || errors.includes(failure.error))
 }
 
-export function isCodevalancheDesktopHostRemotePcsListResult(value: unknown): value is CodevalancheDesktopHostRemotePcsListResult {
+export function isCodevalancheDesktopHostRemotePcsListOutcome(value: unknown): value is CodevalancheDesktopHostRemotePcsListOutcome {
   if (isFailure(value, [])) return true
   const result = readRecord(value, ["ok", "enabled", "pcs"])
   return result?.ok === true && typeof result.enabled === "boolean" && Array.isArray(result.pcs)
     && result.pcs.every(isCodevalancheRemotePcRow) && (result.enabled || result.pcs.length === 0)
 }
 
-export function isCodevalancheDesktopHostRemotePcsConnectResult(value: unknown): value is CodevalancheDesktopHostRemotePcsConnectResult {
+export function isCodevalancheDesktopHostRemotePcsConnectAnswer(value: unknown): value is CodevalancheDesktopHostRemotePcsConnectAnswer {
   if (isFailure(value, CODEVALANCHE_REMOTE_PCS_CONNECT_ERRORS)) return true
   const result = readRecord(value, ["ok", "pc"])
   return result?.ok === true && isCodevalancheRemotePcRow(result.pc)
 }
 
-export function isCodevalancheDesktopHostRemotePcsCheckResult(value: unknown): value is CodevalancheDesktopHostRemotePcsCheckResult {
+export function isCodevalancheDesktopHostRemotePcsCheckOutcome(value: unknown): value is CodevalancheDesktopHostRemotePcsCheckOutcome {
   if (isFailure(value, CODEVALANCHE_REMOTE_PCS_PC_ERRORS)) return true
   const result = readRecord(value, ["ok", "pc"])
   return result?.ok === true && (result.pc === null || isCodevalancheRemotePcRow(result.pc))
 }
 
-export function isCodevalancheDesktopHostRemotePcsActionResult(value: unknown): value is CodevalancheDesktopHostRemotePcsActionResult {
+export function isCodevalancheDesktopHostRemotePcsChangeOutcome(value: unknown): value is CodevalancheDesktopHostRemotePcsChangeOutcome {
   if (isFailure(value, CODEVALANCHE_REMOTE_PCS_PC_ERRORS)) return true
   return readRecord(value, ["ok"])?.ok === true
 }
@@ -286,17 +279,12 @@ export function isCodevalancheDesktopHostRemotePcsConversationsResult(value: unk
     && Array.isArray(result.conversations) && result.conversations.length <= MAX_CONVERSATIONS && result.conversations.every(isConversation)
 }
 
-export function isCodevalancheDesktopHostRemotePcsConnectRequest(value: unknown): value is CodevalancheDesktopHostRemotePcsConnectRequest {
+function isCodevalancheDesktopHostRemotePcsConnectRequest(value: unknown): value is CodevalancheDesktopHostRemotePcsConnectRequest {
   const request = readRecord(value, ["key"])
   return request !== null && typeof request.key === "string" && request.key.trim().length > 0 && [...request.key].length <= PAIRING_KEY_MAX_CHARS
 }
 
-export function isCodevalancheDesktopHostRemotePcsPcRequest(value: unknown): value is CodevalancheDesktopHostRemotePcsPcRequest {
-  const request = readRecord(value, ["pcId"])
-  return request !== null && isCodevalancheRemotePcId(request.pcId)
-}
-
-export function isCodevalancheDesktopHostRemotePcsRenameRequest(value: unknown): value is CodevalancheDesktopHostRemotePcsRenameRequest {
+function isCodevalancheDesktopHostRemotePcsRenameRequest(value: unknown): value is CodevalancheDesktopHostRemotePcsRenameRequest {
   const request = readRecord(value, ["pcId", "name"])
   return request !== null && isCodevalancheRemotePcId(request.pcId) && isCodevalancheRemotePcName(request.name)
 }
@@ -310,9 +298,9 @@ const MESSAGE_MAX_CHARS = 100_000
 const ANSWER_MAX_CHARS = 2_000_000
 const isRunId = (value: unknown): value is string => typeof value === "string" && RUN_ID.test(value)
 const isWordId = (value: unknown): value is string => typeof value === "string" && WORD_ID.test(value)
-export const isCodevalancheRemotePcCommandId = (value: unknown): value is string => typeof value === "string" && COMMAND_ID.test(value)
+const isCodevalancheRemotePcCommandId = (value: unknown): value is string => typeof value === "string" && COMMAND_ID.test(value)
 
-export function isCodevalancheDesktopHostRemotePcsWriteResult(value: unknown): value is CodevalancheDesktopHostRemotePcsWriteResult {
+export function isCodevalancheDesktopHostRemotePcsWriteAnswer(value: unknown): value is CodevalancheDesktopHostRemotePcsWriteAnswer {
   const done = readRecord(value, ["ok", "commandId", "replayed"], ["runId"])
   if (done?.ok === true) {
     return isCodevalancheRemotePcCommandId(done.commandId) && typeof done.replayed === "boolean" && (!Object.hasOwn(done, "runId") || isRunId(done.runId))
@@ -367,14 +355,14 @@ export function isCodevalancheDesktopHostRemotePcsPendingResult(value: unknown):
     })
 }
 
-export function isCodevalancheDesktopHostRemotePcsSendRequest(value: unknown): value is CodevalancheDesktopHostRemotePcsSendRequest {
+function isCodevalancheDesktopHostRemotePcsSendRequest(value: unknown): value is CodevalancheDesktopHostRemotePcsSendRequest {
   const request = readRecord(value, ["pcId", "conversationId", "text"])
   return request !== null && isCodevalancheRemotePcId(request.pcId)
     && typeof request.conversationId === "string" && request.conversationId.length > 0 && [...request.conversationId].length <= 256
     && typeof request.text === "string" && request.text.trim().length > 0 && [...request.text].length <= MESSAGE_MAX_CHARS
 }
 
-export function isCodevalancheDesktopHostRemotePcsQuestionRequest(value: unknown): value is CodevalancheDesktopHostRemotePcsQuestionRequest {
+function isCodevalancheDesktopHostRemotePcsQuestionCommand(value: unknown): value is CodevalancheDesktopHostRemotePcsQuestionCommand {
   const request = readRecord(value, ["pcId", "runId", "requestId", "answers"])
   if (!request || !isCodevalancheRemotePcId(request.pcId) || !isRunId(request.runId) || !isWordId(request.requestId)) return false
   const answers = request.answers
@@ -391,7 +379,7 @@ export function isCodevalancheDesktopHostRemotePcsQuestionRequest(value: unknown
 const PLACE_REASONS = new Set(["leastBusy", "thisPcLeastBusy", "thisPcWithinTie", "othersBusyOrOffline", "noOtherPc", "chosen", "keptHere"])
 const CANNOT_RUN = new Set(["notConnected", "noFreshLoad", "busy", "noProject", "noModel"])
 
-export function isCodevalancheDesktopHostRemotePcsStartResult(value: unknown): value is CodevalancheDesktopHostRemotePcsStartResult {
+export function isCodevalancheDesktopHostRemotePcsStartAnswer(value: unknown): value is CodevalancheDesktopHostRemotePcsStartAnswer {
   const here = readRecord(value, ["ok", "ranOn", "reason"])
   if (here) return here.ok === true && here.ranOn === "thisPc" && typeof here.reason === "string" && PLACE_REASONS.has(here.reason)
   const there = readRecord(value, ["ok", "ranOn", "reason", "pcId", "name", "commandId", "runId"], ["conversationId"])
@@ -408,10 +396,19 @@ export function isCodevalancheDesktopHostRemotePcsStartResult(value: unknown): v
   return failure !== null && failure.error !== "pc_command_unsent" && failure.error !== "pc_command_refused" && isFailure(value, CODEVALANCHE_REMOTE_PCS_WRITE_ERRORS)
 }
 
-export function isCodevalancheDesktopHostRemotePcsStartRequest(value: unknown): value is CodevalancheDesktopHostRemotePcsStartRequest {
+function isCodevalancheDesktopHostRemotePcsStartCommand(value: unknown): value is CodevalancheDesktopHostRemotePcsStartCommand {
   const request = readRecord(value, ["target", "projectRoot", "modelId", "text"])
   return request !== null && (request.target === "auto" || isCodevalancheRemotePcId(request.target))
     && typeof request.projectRoot === "string" && request.projectRoot.trim().length > 0 && [...request.projectRoot].length <= 4_096
     && typeof request.modelId === "string" && request.modelId.length > 0 && [...request.modelId].length <= 256
     && typeof request.text === "string" && request.text.trim().length > 0 && [...request.text].length <= MESSAGE_MAX_CHARS
 }
+
+/** What each command accepts, read by the parity corpus shared with the shell. */
+export const CODEVALANCHE_REMOTE_PCS_REQUEST_GUARDS = {
+  isCodevalancheDesktopHostRemotePcsRenameRequest,
+  isCodevalancheDesktopHostRemotePcsConnectRequest,
+  isCodevalancheDesktopHostRemotePcsSendRequest,
+  isCodevalancheDesktopHostRemotePcsQuestionCommand,
+  isCodevalancheDesktopHostRemotePcsStartCommand,
+} as const

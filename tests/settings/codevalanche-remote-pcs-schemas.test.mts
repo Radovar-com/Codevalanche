@@ -8,39 +8,25 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 
-import {
-  CODEVALANCHE_DESKTOP_HOST_REMOTE_PCS_SCHEMA_IDS,
-  isCodevalancheDesktopHostRemotePcsCheckResult,
-  isCodevalancheDesktopHostRemotePcsConnectRequest,
-  isCodevalancheDesktopHostRemotePcsConnectResult,
-  isCodevalancheDesktopHostRemotePcsConversationsResult,
-  isCodevalancheDesktopHostRemotePcsListResult,
-  isCodevalancheDesktopHostRemotePcsRenameRequest,
-  isCodevalancheDesktopHostRemotePcsWriteResult,
-  isCodevalancheDesktopHostRemotePcsForgetResult,
-  isCodevalancheDesktopHostRemotePcsStartResult,
-  isCodevalancheDesktopHostRemotePcsStartRequest,
-  isCodevalancheDesktopHostRemotePcsFollowResult,
-  isCodevalancheDesktopHostRemotePcsPendingResult,
-  isCodevalancheDesktopHostRemotePcsSendRequest,
-  isCodevalancheDesktopHostRemotePcsQuestionRequest,
-} from "../../lib/desktop/host-contract/codevalancheDesktopHostRemotePcsSchemas.ts"
+import { CODEVALANCHE_DESKTOP_HOST_REMOTE_PCS_SCHEMA_IDS, isCodevalancheDesktopHostRemotePcsCheckOutcome, isCodevalancheDesktopHostRemotePcsConnectAnswer, isCodevalancheDesktopHostRemotePcsConversationsResult, isCodevalancheDesktopHostRemotePcsListOutcome, isCodevalancheDesktopHostRemotePcsWriteAnswer, isCodevalancheDesktopHostRemotePcsForgetResult, isCodevalancheDesktopHostRemotePcsStartAnswer, isCodevalancheDesktopHostRemotePcsFollowResult, isCodevalancheDesktopHostRemotePcsPendingResult, CODEVALANCHE_REMOTE_PCS_REQUEST_GUARDS } from "../../lib/desktop/host-contract/codevalancheDesktopHostRemotePcsSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_CAPABILITIES } from "../../lib/desktop/codevalancheDesktopHostContract.ts"
 import { createCodevalancheRemotePcsClient } from "../../lib/desktop/codevalancheRemotePcs.ts"
+
+const { isCodevalancheDesktopHostRemotePcsConnectRequest, isCodevalancheDesktopHostRemotePcsRenameRequest, isCodevalancheDesktopHostRemotePcsStartCommand, isCodevalancheDesktopHostRemotePcsSendRequest, isCodevalancheDesktopHostRemotePcsQuestionCommand } = CODEVALANCHE_REMOTE_PCS_REQUEST_GUARDS
 
 const repoRoot = path.resolve(import.meta.dirname, "..", "..")
 const corpus = JSON.parse(readFileSync(path.join(repoRoot, "desktop/src-tauri/tests/remote-pcs-result-parity.json"), "utf8")) as Record<string, unknown[]>
 
 const GUARDS: Record<string, (value: unknown) => boolean> = {
-  List: isCodevalancheDesktopHostRemotePcsListResult,
-  Connect: isCodevalancheDesktopHostRemotePcsConnectResult,
-  Check: isCodevalancheDesktopHostRemotePcsCheckResult,
+  List: isCodevalancheDesktopHostRemotePcsListOutcome,
+  Connect: isCodevalancheDesktopHostRemotePcsConnectAnswer,
+  Check: isCodevalancheDesktopHostRemotePcsCheckOutcome,
   Conversation: isCodevalancheDesktopHostRemotePcsConversationsResult,
-  Write: isCodevalancheDesktopHostRemotePcsWriteResult,
+  Write: isCodevalancheDesktopHostRemotePcsWriteAnswer,
   Follow: isCodevalancheDesktopHostRemotePcsFollowResult,
   Pending: isCodevalancheDesktopHostRemotePcsPendingResult,
   Forget: isCodevalancheDesktopHostRemotePcsForgetResult,
-  Start: isCodevalancheDesktopHostRemotePcsStartResult,
+  Start: isCodevalancheDesktopHostRemotePcsStartAnswer,
 }
 
 test("every corpus result is accepted or refused exactly as the shell does", () => {
@@ -54,8 +40,8 @@ test("every corpus result is accepted or refused exactly as the shell does", () 
     ["Rename", isCodevalancheDesktopHostRemotePcsRenameRequest],
     ["Connect", isCodevalancheDesktopHostRemotePcsConnectRequest],
     ["Send", isCodevalancheDesktopHostRemotePcsSendRequest],
-    ["AnswerQuestion", isCodevalancheDesktopHostRemotePcsQuestionRequest],
-    ["Start", isCodevalancheDesktopHostRemotePcsStartRequest],
+    ["AnswerQuestion", isCodevalancheDesktopHostRemotePcsQuestionCommand],
+    ["Start", isCodevalancheDesktopHostRemotePcsStartCommand],
   ] as const) {
     corpus[`valid${name}Requests`].forEach((value, index) => assert.equal(guard(value), true, `valid${name}Requests[${index}]`))
     corpus[`invalid${name}Requests`].forEach((value, index) => assert.equal(guard(value), false, `invalid${name}Requests[${index}]`))

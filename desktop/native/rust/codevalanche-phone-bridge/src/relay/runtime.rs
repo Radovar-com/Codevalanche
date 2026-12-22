@@ -11,6 +11,7 @@
 
 use super::reconnect::{self, race_reconnect, Clock, Random, RaceWinner, ReconnectBackoff};
 use super::{same_channel, AbortSignal, BoxFuture, RelayCallbacks, RelayChannel, RelayConnector, RelayDispatcher};
+use crate::registry::live::lock;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
 use serde::Serialize;
@@ -508,7 +509,7 @@ impl CompanionOutboundRelayRuntime {
 
     /// [`Self::send`] that hands back the send itself, to wait on.
     fn send_then(&self, epoch: u64, channel: &Arc<dyn RelayChannel>, value: Value) -> Option<BoxFuture<Result<(), String>>> {
-        if !Self::live(&self.inner.lock().unwrap(), epoch, channel) {
+        if !Self::live(&lock(&self.inner), epoch, channel) {
             return None;
         }
         Some(channel.send(value))
@@ -562,7 +563,7 @@ impl CompanionOutboundRelayRuntime {
                     Ok((answer, Some(after))) => {
                         if let Some(sending) = rt.send_then(epoch, &channel, answer) {
                             if sending.await.is_err() {
-                                let live = Self::live(&rt.inner.lock().unwrap(), epoch, &channel);
+                                let live = Self::live(&lock(&rt.inner), epoch, &channel);
                                 if live {
                                     rt.lost(epoch);
                                 }

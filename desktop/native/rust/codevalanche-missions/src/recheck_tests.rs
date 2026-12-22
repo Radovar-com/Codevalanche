@@ -47,7 +47,7 @@ fn check_with(before: &[(&str, &str)], after: &[(&str, &str)], install: impl FnO
     result
 }
 
-fn found(verdict: Verdict, name: &str) -> Option<Recheck> {
+fn found(verdict: RecheckVerdict, name: &str) -> Option<Recheck> {
     Some(Recheck { verdict, tests: vec![name.into()] })
 }
 
@@ -56,11 +56,11 @@ fn a_repair_is_shown_only_when_its_test_fails_on_the_old_code() {
     let suite = format!("{HEAD}{CHECK}");
     let before = [("send.mjs", OLD)];
     assert_eq!(check(&before, &[("send.mjs", NEW), ("send.test.mjs", &suite)], &[]),
-        found(Verdict::Fixed, "a double click sends once"));
+        found(RecheckVerdict::Fixed, "a double click sends once"));
     // The same test over a change that repaired nothing the test looks at.
     let weak = suite.replace("send(2)", "send(1)");
     assert_eq!(check(&before, &[("send.mjs", NEW), ("send.test.mjs", &weak)], &[]),
-        found(Verdict::PassesOnBoth, "a double click sends once"));
+        found(RecheckVerdict::PassesOnBoth, "a double click sends once"));
 }
 
 #[test]
@@ -89,7 +89,7 @@ fn a_test_writes_only_in_the_copies_even_through_its_packages() {
         ("node_modules/pkg/data.txt", "original"),
     ];
     assert_eq!(check(&[("send.mjs", OLD)], &[("send.mjs", NEW), ("send.test.mjs", &suite)], &packages),
-        found(Verdict::Fixed, "a double click sends once"));
+        found(RecheckVerdict::Fixed, "a double click sends once"));
 }
 
 #[test]
@@ -123,9 +123,9 @@ fn a_repair_tested_with_vitest_is_repeated_on_the_old_code() {
     let check = |after: &str, suite: &str| check_with(&[("send.mjs", OLD)], &[("send.mjs", after), ("send.test.mjs", suite)],
         |root| copy_packages(&packages, &root.join("node_modules")).unwrap());
     let suite = "import {expect, it} from 'vitest'\nimport {send} from './send.mjs'\nit('a double click sends once', () => expect(send(2)).toBe(1))\n";
-    assert_eq!(check(NEW, suite), found(Verdict::Fixed, "a double click sends once"));
+    assert_eq!(check(NEW, suite), found(RecheckVerdict::Fixed, "a double click sends once"));
     let weak = suite.replace("send(2)", "send(1)");
-    assert_eq!(check(NEW, &weak), found(Verdict::PassesOnBoth, "a double click sends once"));
+    assert_eq!(check(NEW, &weak), found(RecheckVerdict::PassesOnBoth, "a double click sends once"));
     let crash = suite.replace("expect(send(2)).toBe(1)", "send.once()");
     assert_eq!(check("export const send = n => 1\nsend.once = () => 1\n", &crash), None);
 }
@@ -145,11 +145,11 @@ fn a_repair_tested_with_pytest_is_repeated_on_the_old_code() {
     };
     let (old, new) = ("def send(n):\n    return n\n", "def send(n):\n    return 1\n");
     let suite = "from send import send\n\ndef test_a_double_click_sends_once():\n    assert send(2) == 1\n";
-    let fixed = found(Verdict::Fixed, "test_a_double_click_sends_once");
+    let fixed = found(RecheckVerdict::Fixed, "test_a_double_click_sends_once");
     assert_eq!(check_in("", old, new, suite, &[]), fixed);
     assert_eq!(check_in("src/", old, new, suite, &[]), fixed);
     assert_eq!(check_in("", old, new, &suite.replace("send(2)", "send(1)"), &[]),
-        found(Verdict::PassesOnBoth, "test_a_double_click_sends_once"));
+        found(RecheckVerdict::PassesOnBoth, "test_a_double_click_sends_once"));
     // A crash on the old code is not a failed assertion.
     let crash = suite.replace("assert send(2) == 1", "send(2, 3)");
     assert_eq!(check_in("", old, "def send(n, m=0):\n    return 1\n", &crash, &[]), None);

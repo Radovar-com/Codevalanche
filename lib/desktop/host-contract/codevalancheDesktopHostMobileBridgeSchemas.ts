@@ -40,7 +40,7 @@ export type CodevalancheDesktopMobileBridgeDeviceRequest = {
   readonly deviceId: string
 }
 
-export type CodevalancheDesktopMobileBridgeReadAuditRequest = {
+type CodevalancheDesktopMobileBridgeReadAuditRequest = {
   readonly limit: number
 }
 
@@ -345,7 +345,7 @@ function isCompletePairingPayload(
     && payloadEndpoints.every((entry, index) => entry === resultEndpoints[index] && isBridgeEndpoint(entry))
 }
 
-export function isCodevalancheDesktopMobileBridgeDevice(
+function isCodevalancheDesktopMobileBridgeDevice(
   value: unknown,
 ): value is CodevalancheDesktopMobileBridgeDevice {
   const keys = ["deviceId", "name", "createdAt", "lastSeenAt"]
@@ -373,7 +373,7 @@ export function isCodevalancheDesktopMobileBridgeDevice(
     && isEpochMs(record.lastSeenAt)
 }
 
-export function isCodevalancheDesktopMobileBridgeDeviceRequest(
+function isCodevalancheDesktopMobileBridgeDeviceRequest(
   value: unknown,
 ): value is CodevalancheDesktopMobileBridgeDeviceRequest {
   const record = readExactSerializableRecord(value, ["deviceId"])
@@ -391,7 +391,7 @@ export function isCodevalancheDesktopMobileBridgeDeviceRename(value: unknown): v
     && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value)
 }
 
-export function isCodevalancheDesktopMobileBridgeRenameDeviceRequest(
+function isCodevalancheDesktopMobileBridgeRenameDeviceRequest(
   value: unknown,
 ): value is CodevalancheDesktopMobileBridgeRenameDeviceRequest {
   const record = readExactSerializableRecord(value, ["deviceId", "name"])
@@ -444,7 +444,7 @@ function isAccessActivation(value: unknown): boolean {
   return trial?.temporary === false && trial.expiresAt === null
 }
 
-export function isCodevalancheDesktopMobileBridgeStateRequest(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeStateRequest(value: unknown): boolean {
   return value === null || readExactSerializableRecord(value, ["scope"])?.scope === "local_pc"
 }
 
@@ -553,7 +553,7 @@ type CodevalancheDesktopMobileBridgeAccessError =
   | "bridge_not_ready"
   | "feature_disabled"
 
-export type CodevalancheDesktopMobileBridgeAccessResult =
+type CodevalancheDesktopMobileBridgeAccessResult =
   | { readonly ok: true; readonly accessEnabled: boolean }
   | { readonly ok: false; readonly error: CodevalancheDesktopMobileBridgeAccessError }
 
@@ -585,11 +585,11 @@ function base64UrlOfText(text: string): string {
 }
 
 /** The pairing key a PC pastes: exactly the QR payload, as one line. */
-export function codevalanchePairingKeyOf(qrPayload: string): string {
+function codevalanchePairingKeyOf(qrPayload: string): string {
   return `${PAIRING_KEY_PREFIX}${base64UrlOfText(qrPayload)}`
 }
 
-export function isCodevalancheDesktopMobileBridgeOpenPairingResult(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeOpenPairingResult(value: unknown): boolean {
   if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
   const keys = ["ok", "code", "expiresAt", "endpoints", "qrPayload"]
   // `pairingKey` only while PCs may pair, and only the key of this payload.
@@ -614,7 +614,7 @@ export function isCodevalancheDesktopMobileBridgeOpenPairingResult(value: unknow
     && MOBILE_BRIDGE_PAIRING_ERRORS.has(failure.error)
 }
 
-export function isCodevalancheDesktopMobileBridgeListDevicesResult(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeListDevicesResult(value: unknown): boolean {
   if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
   const success = readExactSerializableRecord(value, ["ok", "devices"])
   if (
@@ -665,7 +665,7 @@ export function isCodevalancheDesktopMobileBridgeRevokeDeviceResult(value: unkno
     && MOBILE_BRIDGE_REVOKE_ERRORS.has(failure.error)
 }
 
-export function isCodevalancheDesktopMobileBridgeRenameDeviceResult(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeRenameDeviceResult(value: unknown): boolean {
   if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
   const renamed = readExactSerializableRecord(value, ["ok", "name"])
   if (renamed?.ok === true && isCodevalancheDesktopMobileBridgeDeviceRename(renamed.name)) return true
@@ -676,7 +676,7 @@ export function isCodevalancheDesktopMobileBridgeRenameDeviceResult(value: unkno
 }
 
 /** "Allow" on a PC waiting for approval: nothing but the answer. */
-export function isCodevalancheDesktopMobileBridgeApproveDeviceResult(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeApproveDeviceResult(value: unknown): boolean {
   if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
   const approved = readExactSerializableRecord(value, ["ok"])
   if (approved?.ok === true) return true
@@ -687,7 +687,7 @@ export function isCodevalancheDesktopMobileBridgeApproveDeviceResult(value: unkn
 }
 
 /** "Revoke all others": counts only — never the ids of what was removed. */
-export function isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult(value: unknown): boolean {
+function isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult(value: unknown): boolean {
   if (isCodevalancheDesktopMobileBridgeFeatureDisabledResult(value)) return true
   const revoked = readExactSerializableRecord(value, ["ok", "deviceCount", "revokedCount", "pushTokensRemoved"])
   if (
@@ -852,3 +852,17 @@ export const CODEVALANCHE_DESKTOP_MOBILE_BRIDGE_CUTOVER_SCHEMA_IDS = Object.free
     "CodevalancheDesktopMobileBridgeRevokeDeviceResult",
   ]),
 })
+
+/** The checks the parity corpus shared with the shell and the phone reads. */
+export const CODEVALANCHE_MOBILE_BRIDGE_PARITY_GUARDS = {
+  codevalanchePairingKeyOf,
+  isCodevalancheDesktopMobileBridgeApproveDeviceResult,
+  isCodevalancheDesktopMobileBridgeDevice,
+  isCodevalancheDesktopMobileBridgeDeviceRequest,
+  isCodevalancheDesktopMobileBridgeListDevicesResult,
+  isCodevalancheDesktopMobileBridgeOpenPairingResult,
+  isCodevalancheDesktopMobileBridgeRenameDeviceRequest,
+  isCodevalancheDesktopMobileBridgeRenameDeviceResult,
+  isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult,
+  isCodevalancheDesktopMobileBridgeStateRequest,
+} as const

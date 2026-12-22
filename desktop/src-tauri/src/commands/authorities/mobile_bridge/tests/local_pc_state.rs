@@ -66,7 +66,7 @@ fn the_pc_listener_stays_on_this_computer_until_a_key_is_made() {
     let state = loop {
         let reply = dispatch(&shell, STATE, &request);
         if reply["status"] != "starting" || Instant::now() > deadline { break reply; }
-        std::thread::sleep(Duration::from_millis(25));
+        std::thread::yield_now();
     };
     assert_eq!(state["status"], "ready", "{state}");
     assert_eq!(state["transport"], "lan");

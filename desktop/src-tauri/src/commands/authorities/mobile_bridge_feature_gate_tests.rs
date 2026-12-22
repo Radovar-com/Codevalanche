@@ -142,7 +142,7 @@ fn remote_pcs_alone_keeps_the_listener_and_phones_stay_refused() {
     assert_ne!(state["error"], json!("feature_disabled"), "{state}");
 
     // What the running bridge accepts, per request: PCs yes, phones no.
-    let kinds = codevalanche_phone_bridge::pairing::DeviceKindGate::kinds(&rust_host::ProfileDeviceKinds::new(profile.path()));
+    let kinds = codevalanche_phone_bridge::pairing::DeviceKindGate::kinds(&rust_host::ProfileSwitches::new(profile.path()));
     assert_eq!(kinds, codevalanche_phone_bridge::pairing::DeviceKinds { phones: false, pcs: true });
 
     // Both off: suspended without persisting, as for the phone flag alone.

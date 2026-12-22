@@ -27,6 +27,7 @@ use codevalanche_phone_bridge::relay::ws::{self, BoxStream, WsMessage, WsWriter}
 use serde_json::{json, Map, Value};
 use tokio::io::WriteHalf;
 use tokio::sync::oneshot;
+use crate::transport::PcReply;
 
 /// The relay's close code for a socket whose device was replaced or revoked.
 pub const CLOSE_REPLACED_OR_REVOKED: u16 = 4001;
@@ -58,15 +59,6 @@ pub enum RelayError {
     Protocol,
     /// Too many requests in flight.
     Capacity,
-}
-
-/// One relayed HTTP answer.
-#[derive(Clone, Debug, PartialEq)]
-pub struct RelayReply {
-    pub status: u16,
-    pub body: Vec<u8>,
-    /// The relayed response headers (only the three the relay allows).
-    pub headers: Vec<(String, String)>,
 }
 
 type Writer = WsWriter<WriteHalf<BoxStream>>;
@@ -142,7 +134,7 @@ impl Drop for PhoneRelay {
 }
 
 /// Is `packet` exactly the reply shape `requestChannel.mjs` accepts?
-fn valid_reply(packet: &Value) -> Option<RelayReply> {
+fn valid_reply(packet: &Value) -> Option<PcReply> {
     let object = packet.as_object()?;
     let keys: HashSet<&str> = object.keys().map(String::as_str).collect();
     if keys != HashSet::from(["requestId", "status", "contentType", "responseHeaders", "bodyBase64"]) {
@@ -159,7 +151,7 @@ fn valid_reply(packet: &Value) -> Option<RelayReply> {
     }
     let body = base64::engine::general_purpose::STANDARD.decode(encoded).ok()?;
     let headers = headers.iter().filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_owned()))).collect();
-    (base64::engine::general_purpose::STANDARD.encode(&body) == encoded).then_some(RelayReply { status: status as u16, body, headers })
+    (base64::engine::general_purpose::STANDARD.encode(&body) == encoded).then_some(PcReply { status: status as u16, body: body.into(), headers })
 }
 
 impl PhoneRelay {
@@ -253,7 +245,7 @@ impl PhoneRelay {
         device_headers: &[(&str, String)],
         body: &str,
         timeout: Duration,
-    ) -> Result<RelayReply, RelayError> {
+    ) -> Result<PcReply, RelayError> {
         let shared = &self.shared;
         if shared.closed.load(Ordering::SeqCst) {
             return Err(lock(&shared.ended_by).unwrap_or(RelayError::Disconnected));
@@ -451,7 +443,7 @@ mod tests {
     #[test]
     fn only_the_exact_reply_shape_is_accepted() {
         let good = json!({ "requestId": "r", "status": 200, "contentType": "application/json", "responseHeaders": {}, "bodyBase64": "e30=" });
-        assert_eq!(valid_reply(&good), Some(RelayReply { status: 200, body: b"{}".to_vec(), headers: Vec::new() }));
+        assert_eq!(valid_reply(&good), Some(PcReply { status: 200, body: b"{}"[..].into(), headers: Vec::new() }));
         let mut extra = good.clone();
         extra["more"] = json!(1);
         assert_eq!(valid_reply(&extra), None);

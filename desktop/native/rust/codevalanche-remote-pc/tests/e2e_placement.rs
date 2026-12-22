@@ -19,7 +19,7 @@ use codevalanche_phone_bridge::compose::EngineFactory;
 use codevalanche_phone_bridge::listener::{BridgeRuntime, StartContext};
 use codevalanche_phone_bridge::policy::dispatch::{BoxFuture, Engine, EngineError, EngineRequest, EngineResponse};
 use codevalanche_remote_pc::store::OsCryptVault;
-use codevalanche_remote_pc::{new_command_id, Need, PcState, Reason, RemotePcs, RunRequest, Skip, Target};
+use codevalanche_remote_pc::{new_command_id, Need, PcPresence, PlacementCause, RemotePcs, NewPcRun, PassedOver, PlacementTarget};
 use host::pairing_key;
 use serde_json::{json, Value};
 
@@ -99,7 +99,7 @@ async fn pair(client: &RemotePcs, root: &std::path::Path, engine: &Arc<FakeEngin
     let device_id = devices[0]["deviceId"].as_str().or(devices[0]["id"].as_str()).unwrap().to_owned();
     assert_eq!(host.dispatch("approveDevice", json!({ "deviceId": device_id })).await["ok"], true);
     let view = client.wait_for_approval(&view.id, Duration::from_millis(50)).await.unwrap();
-    assert!(matches!(view.state, PcState::Connected { .. }), "{view:?}");
+    assert!(matches!(view.state, PcPresence::Connected { .. }), "{view:?}");
     (host, view.id)
 }
 
@@ -122,8 +122,8 @@ async fn automatic_placement_sends_the_run_to_the_less_loaded_pc_and_stays_here_
     let choice = client.place_run("Acasa", this_pc_load.clone(), &need).await;
     let took = started.elapsed();
     assert!(took < Duration::from_secs(2), "placement took {took:?}");
-    assert_eq!(choice.reason, Reason::LeastBusy, "{choice:?}");
-    let Target::OtherPc { id, workspace_root, workspace_id, .. } = choice.target.clone() else { panic!("expected another PC, got {choice:?}") };
+    assert_eq!(choice.reason, PlacementCause::LeastBusy, "{choice:?}");
+    let PlacementTarget::OtherPc { id, workspace_root, workspace_id, .. } = choice.target.clone() else { panic!("expected another PC, got {choice:?}") };
     assert_eq!((id.as_str(), workspace_root.as_str(), workspace_id.as_deref()), (calm_id.as_str(), "E:\\calm\\project", Some("ws_1")));
     assert_eq!(choice.considered.len(), 3);
     assert!(choice.considered.iter().all(|row| row.skipped.is_none()), "{choice:?}");
@@ -134,7 +134,7 @@ async fn automatic_placement_sends_the_run_to_the_less_loaded_pc_and_stays_here_
     }
 
     // Send goes to the calm PC, in its own copy of the project.
-    let request = RunRequest { workspace_root, prompt: "Say hello".into(), model_id: "echo-model".into(), workspace_id, ..RunRequest::default() };
+    let request = NewPcRun { workspace_root, prompt: "Say hello".into(), model_id: "echo-model".into(), workspace_id, ..NewPcRun::default() };
     let sent = client.start_run(&id, &request, &new_command_id()).await.expect("the run starts");
     assert!(sent.ok(), "{sent:?}");
     assert_eq!(calm.started.lock().unwrap().len(), 1);
@@ -144,22 +144,22 @@ async fn automatic_placement_sends_the_run_to_the_less_loaded_pc_and_stays_here_
     // The calm PC turns severe and the busy one stays busy: the run stays here.
     *calm.load.lock().unwrap() = snapshot(10.0, 12 * GIB, "severe");
     let choice = client.place_run("Acasa", this_pc_load, &need).await;
-    assert_eq!((choice.target.clone(), choice.reason), (Target::ThisPc, Reason::ThisPcLeastBusy), "{choice:?}");
+    assert_eq!((choice.target.clone(), choice.reason), (PlacementTarget::ThisPc, PlacementCause::ThisPcLeastBusy), "{choice:?}");
     let skip_of = |id: &str| choice.considered.iter().find(|row| row.id.as_deref() == Some(id)).unwrap().skipped;
-    assert_eq!((skip_of(&calm_id), skip_of(&busy_id)), (Some(Skip::Overloaded), None));
+    assert_eq!((skip_of(&calm_id), skip_of(&busy_id)), (Some(PassedOver::Overloaded), None));
 
     // A host that stops answering is skipped within the budget, never waited on.
     calm_host.stop().await;
     let started = std::time::Instant::now();
     let choice = client.place_run("Acasa", Some(snapshot(95.0, 8 * GIB, "normal")), &need).await;
     assert!(started.elapsed() < Duration::from_millis(2_500), "{:?}", started.elapsed());
-    assert_eq!(choice.target, Target::OtherPc { id: busy_id.clone(), name: choice.considered[1].name.clone(), workspace_root: "D:\\busy\\project".into(), workspace_id: Some("ws_1".into()) });
-    assert!(matches!(skip_of_in(&choice, &calm_id), Some(Skip::NoFreshLoad | Skip::NotConnected)), "{choice:?}");
+    assert_eq!(choice.target, PlacementTarget::OtherPc { id: busy_id.clone(), name: choice.considered[1].name.clone(), workspace_root: "D:\\busy\\project".into(), workspace_id: Some("ws_1".into()) });
+    assert!(matches!(skip_of_in(&choice, &calm_id), Some(PassedOver::NoFreshLoad | PassedOver::NotConnected)), "{choice:?}");
 
     busy_host.stop().await;
 }
 
-fn skip_of_in(choice: &codevalanche_remote_pc::Choice, id: &str) -> Option<Skip> {
+fn skip_of_in(choice: &codevalanche_remote_pc::PlacementChoice, id: &str) -> Option<PassedOver> {
     choice.considered.iter().find(|row| row.id.as_deref() == Some(id)).and_then(|row| row.skipped)
 }
 

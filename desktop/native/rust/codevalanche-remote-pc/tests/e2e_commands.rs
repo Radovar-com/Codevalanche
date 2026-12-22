@@ -21,7 +21,7 @@ use codevalanche_phone_bridge::compose::EngineFactory;
 use codevalanche_phone_bridge::listener::{BridgeRuntime, StartContext};
 use codevalanche_phone_bridge::policy::dispatch::{BoxFuture, Engine, EngineError, EngineRequest, EngineResponse, COMMAND_ID_HEADER, COMMAND_SCOPE_HEADER};
 use codevalanche_remote_pc::store::OsCryptVault;
-use codevalanche_remote_pc::{new_command_id, ApprovalDecision, CommandKind, PcState, RemotePcs, Route, RunEnd, RunFollow, RunRequest};
+use codevalanche_remote_pc::{new_command_id, PcApprovalVerdict, CommandKind, PcPresence, RemotePcs, PcRoute, RunEnd, RunFollow, NewPcRun};
 use host::{pairing_key, until, HostRelay, AWAY_FROM_HOME};
 use serde_json::{json, Value};
 
@@ -217,17 +217,17 @@ async fn paired(host_root: &std::path::Path, client_root: &std::path::Path, engi
         until("the device key on the relay", || fake.has_active("device")).await;
     }
     let view = client.wait_for_approval(&view.id, Duration::from_millis(50)).await.unwrap();
-    assert!(matches!(view.state, PcState::Connected { .. }), "{view:?}");
+    assert!(matches!(view.state, PcPresence::Connected { .. }), "{view:?}");
     (host, client, view.id, device_id)
 }
 
-fn run_request(root: &std::path::Path) -> RunRequest {
-    RunRequest {
+fn run_request(root: &std::path::Path) -> NewPcRun {
+    NewPcRun {
         workspace_root: root.join("project").to_string_lossy().into_owned(),
         prompt: "Say hello".into(),
         model_id: "echo-model".into(),
         conversation_id: Some("conv_1".into()),
-        ..RunRequest::default()
+        ..NewPcRun::default()
     }
 }
 
@@ -248,8 +248,8 @@ async fn the_whole_remote_run(over_relay: bool) {
     let engine = Arc::new(FakeEngine::default());
     let relay = if over_relay { Some(fake_relay::FakeRelay::start().await) } else { None };
     let (host, client, pc, device_id) = paired(host_root.path(), client_root.path(), &engine, relay.clone()).await;
-    let route = if over_relay { Route::Internet } else { Route::Home };
-    assert_eq!(client.get(&pc).unwrap().state, PcState::Connected { route });
+    let route = if over_relay { PcRoute::Internet } else { PcRoute::Home };
+    assert_eq!(client.get(&pc).unwrap().state, PcPresence::Connected { route });
 
     // The conversation as A holds it, with text deltas from then on.
     let conversations = client.read_conversations(&pc, Duration::ZERO).await.expect("the catalog");
@@ -277,7 +277,7 @@ async fn the_whole_remote_run(over_relay: bool) {
     assert_eq!(follow.answer, "Hello");
     let approval = follow.approval.clone().unwrap();
     let answered = client
-        .answer_approval(&pc, RUN, approval["approvalId"].as_str().unwrap(), approval["scope"].as_str().unwrap(), ApprovalDecision::AllowOnce, &new_command_id())
+        .answer_approval(&pc, RUN, approval["approvalId"].as_str().unwrap(), approval["scope"].as_str().unwrap(), PcApprovalVerdict::AllowOnce, &new_command_id())
         .await
         .expect("the approval answer");
     assert!(answered.ok(), "{answered:?}");
@@ -339,19 +339,19 @@ async fn removed_mid_run(over_relay: bool) {
     for _ in 0..60 {
         let _ = client.follow_run(&pc, &mut follow, Duration::ZERO).await;
         state = client.get(&pc).map(|view| view.state);
-        if state == Some(PcState::Revoked) {
+        if state == Some(PcPresence::Revoked) {
             break;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    assert_eq!(state, Some(PcState::Revoked), "B shows Removed");
+    assert_eq!(state, Some(PcPresence::Revoked), "B shows Removed");
     // The run keeps going on A: no Stop came, and it is still writing.
     let before = engine.events();
     until("A's run still writing", || engine.events() > before).await;
     assert_eq!(engine.cancels.load(Ordering::SeqCst), 0);
     assert!(engine.run.lock().unwrap().running);
     // B sends nothing more.
-    assert_eq!(client.stop_run(&pc, RUN, &new_command_id()).await, Err(codevalanche_remote_pc::WriteError::NotConnected));
+    assert_eq!(client.stop_run(&pc, RUN, &new_command_id()).await, Err(codevalanche_remote_pc::PcWriteFailure::NotConnected));
     assert_eq!(engine.cancels.load(Ordering::SeqCst), 0);
     engine.run.lock().unwrap().running = false;
     host.stop().await;
@@ -383,7 +383,7 @@ async fn an_undelivered_send_stays_pending_and_is_never_resent_on_its_own() {
     host.stop().await;
     let second_id = new_command_id();
     let lost = client.start_run(&pc, &run_request(host_root.path()), &second_id).await;
-    assert_eq!(lost, Err(codevalanche_remote_pc::WriteError::Unsent));
+    assert_eq!(lost, Err(codevalanche_remote_pc::PcWriteFailure::Unsent));
     assert_eq!(client.pending_commands(&pc), vec![codevalanche_remote_pc::PendingCommand { command_id: second_id.clone(), kind: CommandKind::Send }]);
     assert_eq!(engine.runs_created.load(Ordering::SeqCst), 1, "nothing was resent on its own");
     client.drop_pending(&second_id);
@@ -416,7 +416,7 @@ async fn restart_resumes_events_without_replaying_send_or_stop() {
     restart_local(&host).await;
     let client = reopen(b.path());
     assert!(client.pending_commands(&pc).is_empty());
-    assert_eq!(client.check(&pc).await.unwrap().state, PcState::Connected { route: Route::Home });
+    assert_eq!(client.check(&pc).await.unwrap().state, PcPresence::Connected { route: PcRoute::Home });
     let mut follow = RunFollow::new(RUN);
     follow_until(&client, &pc, &mut follow, "approval after reopen", |f| f.approval.is_some()).await;
     assert_eq!(follow.answer, "Hello");
@@ -462,20 +462,20 @@ async fn restart_keeps_a_known_revocation_terminal_until_new_pairing() {
     assert_eq!(host.revoke_device(Some(&json!(device))).await["ok"], true);
     restart_local(&host).await;
     let client = reopen(b.path());
-    assert_eq!(client.check(&pc).await.unwrap().state, PcState::Revoked);
+    assert_eq!(client.check(&pc).await.unwrap().state, PcPresence::Revoked);
     drop(client);
     let client = reopen(b.path());
-    assert_eq!(client.get(&pc).unwrap().state, PcState::Revoked);
+    assert_eq!(client.get(&pc).unwrap().state, PcPresence::Revoked);
     assert_eq!(client.check_with_delay(&pc).await.1, None);
-    assert_eq!(client.stop_run(&pc, RUN, &new_command_id()).await, Err(codevalanche_remote_pc::WriteError::NotConnected));
+    assert_eq!(client.stop_run(&pc, RUN, &new_command_id()).await, Err(codevalanche_remote_pc::PcWriteFailure::NotConnected));
     assert!(engine.posts.lock().unwrap().is_empty());
     let view = client.connect_with_key(&pairing_key(&host).await).await.unwrap();
     assert_eq!(view.id, pc);
-    assert!(matches!(view.state, PcState::WaitingForApproval { .. }));
+    assert!(matches!(view.state, PcPresence::WaitingForApproval { .. }));
     let new_device = host.list_devices()["devices"][0]["deviceId"].clone();
     assert_ne!(new_device, device);
     assert_eq!(host.approve_device(Some(&new_device)).await["ok"], true);
-    assert_eq!(client.check(&pc).await.unwrap().state, PcState::Connected { route: Route::Home });
+    assert_eq!(client.check(&pc).await.unwrap().state, PcPresence::Connected { route: PcRoute::Home });
     host.stop().await;
 }
 
@@ -487,13 +487,13 @@ async fn restart_host_revocation_drops_the_old_pending_send() {
     let (host, client, pc, device) = paired(a.path(), b.path(), &engine, None).await;
     host.stop().await;
     let command = new_command_id();
-    assert_eq!(client.start_run(&pc, &run_request(a.path()), &command).await, Err(codevalanche_remote_pc::WriteError::Unsent));
+    assert_eq!(client.start_run(&pc, &run_request(a.path()), &command).await, Err(codevalanche_remote_pc::PcWriteFailure::Unsent));
     assert_eq!(client.pending_commands(&pc).len(), 1);
     let registry = a.path().join("profile").join("mobile-bridge").join("devices.json");
     host.open_registry(json!({ "registryPath": registry })).await;
     assert_eq!(host.revoke_device(Some(&json!(device))).await["ok"], true);
     restart_local(&host).await;
-    assert_eq!(client.check(&pc).await.unwrap().state, PcState::Revoked);
+    assert_eq!(client.check(&pc).await.unwrap().state, PcPresence::Revoked);
     assert!(client.pending_commands(&pc).is_empty(), "a revoked device still offers a pending Send");
     assert!(client.resend(&pc, &command).await.is_err());
     assert!(engine.posts.lock().unwrap().is_empty());
@@ -508,16 +508,16 @@ async fn restart_pairing_again_before_the_first_check_cannot_inherit_an_unsent_m
     let (host, client, pc, device) = paired(a.path(), b.path(), &engine, None).await;
     host.stop().await;
     let command = new_command_id();
-    assert_eq!(client.start_run(&pc, &run_request(a.path()), &command).await, Err(codevalanche_remote_pc::WriteError::Unsent));
+    assert_eq!(client.start_run(&pc, &run_request(a.path()), &command).await, Err(codevalanche_remote_pc::PcWriteFailure::Unsent));
     restart_local(&host).await;
     assert_eq!(host.revoke_device(Some(&json!(device))).await["ok"], true);
     // The client has not observed the revocation yet. Pair again on the same host.
     let view = client.connect_with_key(&pairing_key(&host).await).await.unwrap();
     assert_eq!(view.id, pc);
-    assert!(matches!(view.state, PcState::WaitingForApproval { .. }));
+    assert!(matches!(view.state, PcPresence::WaitingForApproval { .. }));
     let replacement = host.list_devices()["devices"][0]["deviceId"].clone();
     assert_eq!(host.approve_device(Some(&replacement)).await["ok"], true);
-    assert_eq!(client.check(&pc).await.unwrap().state, PcState::Connected { route: Route::Home });
+    assert_eq!(client.check(&pc).await.unwrap().state, PcPresence::Connected { route: PcRoute::Home });
     assert!(client.pending_commands(&pc).is_empty());
     assert!(client.resend(&pc, &command).await.is_err());
     assert!(engine.posts.lock().unwrap().is_empty());
@@ -586,7 +586,7 @@ async fn restart_concurrent_host_removal_ends_the_retry_without_claiming_confirm
     assert!(client.pending_removals().unwrap().is_empty());
     assert!(client.list().is_empty());
     let next = client.connect_with_key(&key).await.unwrap();
-    assert!(matches!(next.state, PcState::WaitingForApproval { .. }));
+    assert!(matches!(next.state, PcPresence::WaitingForApproval { .. }));
     assert!(!client.retry_removal(&pc).await.unwrap());
     assert_eq!(host.list_devices()["devices"].as_array().unwrap().len(), 1);
     assert!(engine.posts.lock().unwrap().is_empty());

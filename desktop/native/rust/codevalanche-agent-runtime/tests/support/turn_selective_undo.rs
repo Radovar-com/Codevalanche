@@ -65,10 +65,9 @@ fn selective_undo_is_revision_bound_and_never_falls_back_to_whole_turn() {
     );
 }
 
-/// Opt in with an isolated FN3_TEST_ROOT, Node + Playwright available.
-/// cargo test --test workspace_domain -- --ignored browser_round_trip --nocapture
+/// Drives the real Undo screen in Chromium: needs an isolated FN3_TEST_ROOT and
+/// Node with the pinned Playwright browser, as the Rust fleet lane provides.
 #[test]
-#[ignore = "requires Node, esbuild and Chromium"]
 fn browser_round_trip() {
     use std::io::{BufRead, BufReader, Write};
     use std::process::{Command, Stdio};

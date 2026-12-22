@@ -10,6 +10,7 @@
 //! with exactly these method/path/headers/body (same auth path as HTTP).
 
 use super::{AbortSignal, BoxFuture, RelayDispatcher};
+use crate::registry::live::lock;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
 use serde_json::{json, Map, Value};
@@ -150,7 +151,7 @@ impl RelayDispatcher for CompanionRelayAdapter {
         let validated = validate_relay_request(&packet);
         let handler = self.handler.clone();
         let own = AbortSignal::new();
-        self.pending.lock().unwrap().push(own.clone());
+        lock(&self.pending).push(own.clone());
         Box::pin(async move {
             let (request_id, request, timeout_ms) = validated.map_err(str::to_string)?;
             if signal.is_aborted() || own.is_aborted() {

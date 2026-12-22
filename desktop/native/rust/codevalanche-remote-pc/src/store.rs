@@ -87,8 +87,8 @@ impl PcRecord {
 
 /// Seals device secrets. Production: [`OsCryptVault`]; tests may pass their own.
 pub trait SecretVault: Send + Sync {
-    fn seal(&self, plaintext: &str) -> Result<Vec<u8>, StoreError>;
-    fn open(&self, sealed: &[u8]) -> Result<String, StoreError>;
+    fn seal(&self, plaintext: &str) -> Result<Vec<u8>, PcStoreFailure>;
+    fn open(&self, sealed: &[u8]) -> Result<String, PcStoreFailure>;
 }
 
 /// The app's credential custody for one user-data root.
@@ -103,19 +103,19 @@ impl OsCryptVault {
 }
 
 impl SecretVault for OsCryptVault {
-    fn seal(&self, plaintext: &str) -> Result<Vec<u8>, StoreError> {
-        let custody = OsCryptCustody::open_or_mint(&self.user_data).map_err(|_| StoreError::CustodyUnavailable)?;
-        custody.encrypt_value(plaintext).map_err(|_| StoreError::CustodyUnavailable)
+    fn seal(&self, plaintext: &str) -> Result<Vec<u8>, PcStoreFailure> {
+        let custody = OsCryptCustody::open_or_mint(&self.user_data).map_err(|_| PcStoreFailure::CustodyUnavailable)?;
+        custody.encrypt_value(plaintext).map_err(|_| PcStoreFailure::CustodyUnavailable)
     }
 
-    fn open(&self, sealed: &[u8]) -> Result<String, StoreError> {
-        let custody = OsCryptCustody::open(&self.user_data).map_err(|_| StoreError::CustodyUnavailable)?;
-        custody.decrypt_blob(sealed).map_err(|_| StoreError::SecretUnreadable)
+    fn open(&self, sealed: &[u8]) -> Result<String, PcStoreFailure> {
+        let custody = OsCryptCustody::open(&self.user_data).map_err(|_| PcStoreFailure::CustodyUnavailable)?;
+        custody.decrypt_blob(sealed).map_err(|_| PcStoreFailure::SecretUnreadable)
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StoreError {
+pub enum PcStoreFailure {
     /// The files could not be read or written.
     Io,
     /// A file is not in a format this build reads (it is left as it is).
@@ -141,17 +141,17 @@ impl RemotePcStore {
         &self.dir
     }
 
-    fn read_json(&self, file: &str) -> Result<Option<Value>, StoreError> {
+    fn read_json(&self, file: &str) -> Result<Option<Value>, PcStoreFailure> {
         match std::fs::read(self.dir.join(file)) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(|_| StoreError::Malformed),
+            Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(|_| PcStoreFailure::Malformed),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(_) => Err(StoreError::Io),
+            Err(_) => Err(PcStoreFailure::Io),
         }
     }
 
-    fn write_json(&self, file: &str, value: &Value, private: bool) -> Result<(), StoreError> {
-        std::fs::create_dir_all(&self.dir).map_err(|_| StoreError::Io)?;
-        let mut text = serde_json::to_string_pretty(value).expect("JSON serializes");
+    fn write_json(&self, file: &str, value: &Value, private: bool) -> Result<(), PcStoreFailure> {
+        std::fs::create_dir_all(&self.dir).map_err(|_| PcStoreFailure::Io)?;
+        let mut text = serde_json::to_string_pretty(value).map_err(|_| PcStoreFailure::Malformed)?;
         text.push('\n');
         let target = self.dir.join(file);
         let written = if private {
@@ -159,36 +159,36 @@ impl RemotePcStore {
         } else {
             codevalanche_fs_journal::atomic::replace_file(&target, text.as_bytes())
         };
-        written.map_err(|_| StoreError::Io)
+        written.map_err(|_| PcStoreFailure::Io)
     }
 
-    pub fn list(&self) -> Result<Vec<PcRecord>, StoreError> {
+    pub fn list(&self) -> Result<Vec<PcRecord>, PcStoreFailure> {
         let Some(document) = self.read_json(PCS_FILE)? else { return Ok(Vec::new()) };
         let pcs = document.get("pcs").cloned().unwrap_or(Value::Array(Vec::new()));
-        serde_json::from_value(pcs).map_err(|_| StoreError::Malformed)
+        serde_json::from_value(pcs).map_err(|_| PcStoreFailure::Malformed)
     }
 
-    pub fn find(&self, bridge_id: &str) -> Result<Option<PcRecord>, StoreError> {
+    pub fn find(&self, bridge_id: &str) -> Result<Option<PcRecord>, PcStoreFailure> {
         Ok(self.list()?.into_iter().find(|record| record.bridge_id == bridge_id))
     }
 
-    fn write_list(&self, pcs: &[PcRecord]) -> Result<(), StoreError> {
+    fn write_list(&self, pcs: &[PcRecord]) -> Result<(), PcStoreFailure> {
         self.write_json(PCS_FILE, &json!({ "v": SCHEMA, "pcs": pcs }), false)
     }
 
-    fn secrets(&self) -> Result<BTreeMap<String, String>, StoreError> {
+    fn secrets(&self) -> Result<BTreeMap<String, String>, PcStoreFailure> {
         let Some(document) = self.read_json(SECRETS_FILE)? else { return Ok(BTreeMap::new()) };
-        serde_json::from_value(document.get("secrets").cloned().unwrap_or(json!({}))).map_err(|_| StoreError::Malformed)
+        serde_json::from_value(document.get("secrets").cloned().unwrap_or(json!({}))).map_err(|_| PcStoreFailure::Malformed)
     }
 
-    fn write_secrets(&self, secrets: &BTreeMap<String, String>) -> Result<(), StoreError> {
+    fn write_secrets(&self, secrets: &BTreeMap<String, String>) -> Result<(), PcStoreFailure> {
         self.write_json(SECRETS_FILE, &json!({ "v": SCHEMA, "secrets": secrets }), true)
     }
 
     /// Insert or replace (by bridge id) a PC and its sealed secret. A second
     /// pairing with the same PC replaces the first (its old device is gone
     /// on the host the moment it is revoked there; here it is simply dropped).
-    pub fn save(&self, record: &PcRecord, device_secret: &str) -> Result<(), StoreError> {
+    pub fn save(&self, record: &PcRecord, device_secret: &str) -> Result<(), PcStoreFailure> {
         let sealed = self.vault.seal(device_secret)?;
         let mut secrets = self.secrets()?;
         let mut pcs = self.list()?;
@@ -203,7 +203,7 @@ impl RemotePcStore {
         self.write_list(&pcs)
     }
 
-    pub fn update(&self, record: &PcRecord) -> Result<(), StoreError> {
+    pub fn update(&self, record: &PcRecord) -> Result<(), PcStoreFailure> {
         let mut pcs = self.list()?;
         if let Some(slot) = pcs.iter_mut().find(|old| old.bridge_id == record.bridge_id && old.device_id == record.device_id) {
             // A status read started before a write must not erase the marker
@@ -220,23 +220,23 @@ impl RemotePcStore {
 
     /// Only this operation changes the markers on an active pairing. Fail
     /// closed if the record disappeared or belongs to a different device.
-    pub(crate) fn update_unresolved(&self, record: &PcRecord) -> Result<(), StoreError> {
+    pub(crate) fn update_unresolved(&self, record: &PcRecord) -> Result<(), PcStoreFailure> {
         let mut pcs = self.list()?;
         let slot = pcs.iter_mut().find(|pc| pc.bridge_id == record.bridge_id && pc.device_id == record.device_id)
-            .ok_or(StoreError::Io)?;
+            .ok_or(PcStoreFailure::Io)?;
         slot.unresolved.clone_from(&record.unresolved);
         self.write_list(&pcs)
     }
 
     /// The device secret, opened from custody, or `None` once forgotten.
-    pub fn device_secret(&self, device_id: &str) -> Result<Option<String>, StoreError> {
+    pub fn device_secret(&self, device_id: &str) -> Result<Option<String>, PcStoreFailure> {
         let Some(encoded) = self.secrets()?.remove(device_id) else { return Ok(None) };
-        let sealed = base64::engine::general_purpose::STANDARD.decode(encoded).map_err(|_| StoreError::Malformed)?;
+        let sealed = base64::engine::general_purpose::STANDARD.decode(encoded).map_err(|_| PcStoreFailure::Malformed)?;
         self.vault.open(&sealed).map(Some)
     }
 
     /// Drop a device secret (revoked, refused) and keep the record.
-    pub fn forget_secret(&self, device_id: &str) -> Result<(), StoreError> {
+    pub fn forget_secret(&self, device_id: &str) -> Result<(), PcStoreFailure> {
         let mut secrets = self.secrets()?;
         if secrets.remove(device_id).is_some() {
             self.write_secrets(&secrets)?;
@@ -245,7 +245,7 @@ impl RemotePcStore {
     }
 
     /// Drop a PC and its secret.
-    pub fn remove(&self, bridge_id: &str) -> Result<(), StoreError> {
+    pub fn remove(&self, bridge_id: &str) -> Result<(), PcStoreFailure> {
         let mut pcs = self.list()?;
         let Some(index) = pcs.iter().position(|old| old.bridge_id == bridge_id) else { return Ok(()) };
         let removed = pcs.remove(index);

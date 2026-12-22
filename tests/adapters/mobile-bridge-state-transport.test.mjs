@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { codevalancheTauriInternalsStub } from '../../desktop/src-tauri/tests/tauri_internals_stub.mjs'
-import {isCodevalancheDesktopMobileBridgeStateRequest, isCodevalancheDesktopMobileBridgeStateResult} from '../../lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts'
+import { isCodevalancheDesktopMobileBridgeStateResult, CODEVALANCHE_MOBILE_BRIDGE_PARITY_GUARDS } from "../../lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts"
 
 const state={ok:true,status:'ready',accessEnabled:true,accessActivation:{temporary:false,expiresAt:null},delegation:'local-owner',port:7788,endpoints:['https://192.168.1.10:7788'],deviceCount:1,lastAuditAt:null,transport:'lan',boundHost:'0.0.0.0',pairing:'available'}
 
@@ -13,7 +13,7 @@ test('mobile bridge state accepts the connected relay transport the host reports
   for(const transport of ['remote','relay','unconfigured','',null])assert.equal(isCodevalancheDesktopMobileBridgeStateResult({...state,transport}),false)
 })
 
-import {isCodevalancheDesktopMobileBridgeOpenPairingResult} from '../../lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts'
+
 import {buildLanPairingEnvelope} from '../../desktop/bridge/pairingEnvelope.mjs'
 
 test('a pairing QR carrying the connected relay route (host.mjs shape) passes; a malformed route does not',()=>{
@@ -28,6 +28,8 @@ test('a pairing QR carrying the connected relay route (host.mjs shape) passes; a
 })
 
 import {normalizePairingHostName} from '../../desktop/bridge/pairingEnvelope.mjs'
+
+const { isCodevalancheDesktopMobileBridgeStateRequest, isCodevalancheDesktopMobileBridgeOpenPairingResult } = CODEVALANCHE_MOBILE_BRIDGE_PARITY_GUARDS
 
 test('the QR may name the PC (top-level hostName, optional, 1-64 chars, never address-like) and the validators accept it',()=>{
   const endpoints=['https://192.168.1.10:7788'],code='123456',expiresAt=Date.now()+120000,pin=Buffer.alloc(32,7).toString('base64')

@@ -68,7 +68,6 @@ test("four agents waiting in four projects are answered from the list, with no p
   for (const id of ["a", "b", "c", "d"]) await project(id).getByTestId("decision-card").waitFor()
   assert.equal(await project("c").getByTestId("decision-card-title").innerText(), "Chat c", "a card is named by its conversation")
   assert.equal(await page.getByTestId("agent-activity-row").count(), 0, "a request with its card has no second row")
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
 
   await project("a").getByTestId("playlist-approval-allow-once").click()
   // Taken back before it leaves: nothing is sent, the same card returns.

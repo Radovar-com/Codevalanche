@@ -15,7 +15,7 @@ import { ChevronDown, Laptop, Sparkles } from "@/components/ui/icons"
 import { showToast } from "@/components/ui/toast"
 import {
   readCodevalancheRemotePcsClient,
-  type CodevalancheDesktopHostRemotePcsStartResult,
+  type CodevalancheDesktopHostRemotePcsStartAnswer,
   type CodevalancheRemotePcCannotRun,
   type CodevalancheRemotePcRow,
 } from "@/lib/desktop/codevalancheRemotePcs"
@@ -38,11 +38,11 @@ export type CodevalancheStudioRunOn = "thisPc" | "auto" | string
 let runOn: CodevalancheStudioRunOn = "thisPc"
 const listeners = new Set<() => void>()
 
-export function readCodevalancheStudioRunOn(): CodevalancheStudioRunOn {
+function readCodevalancheStudioRunOn(): CodevalancheStudioRunOn {
   return runOn
 }
 
-export function setCodevalancheStudioRunOn(next: CodevalancheStudioRunOn) {
+function setCodevalancheStudioRunOn(next: CodevalancheStudioRunOn) {
   if (runOn === next) return
   runOn = next
   for (const listener of listeners) listener()
@@ -122,10 +122,10 @@ const CANNOT_RUN_KEYS: Record<CodevalancheRemotePcCannotRun, string> = {
 }
 
 /** What the composer does after asking: send here, or it went elsewhere, or keep the text. */
-export type CodevalancheStudioRunElsewhereOutcome = "sendHere" | "sentElsewhere" | "keep"
+type CodevalancheStudioRunElsewhereOutcome = "sendHere" | "sentElsewhere" | "keep"
 
 /** The one sentence a result says, or null when it needs none. */
-export function describeCodevalancheStudioRunElsewhere(result: CodevalancheDesktopHostRemotePcsStartResult): { readonly kind: "success" | "notice" | "error"; readonly message: string } | null {
+function describeCodevalancheStudioRunElsewhere(result: CodevalancheDesktopHostRemotePcsStartAnswer): { readonly kind: "success" | "notice" | "error"; readonly message: string } | null {
   if (result.ok) {
     if (result.ranOn === "thisPc") return { kind: "notice", message: settingsT(CODEVALANCHE_REMOTE_PC_PLACED_KEYS[result.reason]) }
     return { kind: "success", message: settingsT(CODEVALANCHE_REMOTE_PC_PLACED_KEYS[result.reason], { name: result.name }) }
@@ -142,7 +142,7 @@ export function describeCodevalancheStudioRunElsewhere(result: CodevalancheDeskt
  * other PC, which the sidebar now shows; "keep": it did not leave, the text
  * stays. One plain line says which, through a toast.
  */
-export async function runCodevalancheStudioElsewhere(input: {
+async function runCodevalancheStudioElsewhere(input: {
   readonly target: CodevalancheStudioRunOn
   readonly projectRoot: string
   readonly modelId: string
@@ -174,33 +174,42 @@ export async function runCodevalancheStudioElsewhere(input: {
   return "sentElsewhere"
 }
 
+/** What the composer already knows and the other PC needs. */
+type RunOnComposer = {
+  readonly chatInputRef: { readonly current: { readonly value: string } | null }
+  readonly agentPrompt: string
+  readonly pendingAttachments: readonly unknown[]
+  readonly selectedWorkspace: { readonly rootDir?: string | null } | null
+  readonly selectedChatModel?: { readonly id: string } | null
+  readonly onChangeAgentPrompt: (prompt: string) => void
+}
+
 /**
  * The composer's submit with "Run on": a new conversation's first message goes
  * to the chosen PC (or where Automatic says) before anything is sent here.
- * Automatic choosing this PC submits the same form again, here.
+ * Automatic choosing this PC submits the same form again, here. Attachments
+ * and an imported task (`newTask` false) stay on this PC.
  */
-export function useCodevalancheStudioRunOnSubmit(input: {
-  readonly submitHere: (event: FormEvent<HTMLFormElement>) => unknown
-  /** A new conversation without attachments or an imported task. */
-  readonly canRunElsewhere: boolean
-  readonly readText: () => string
-  readonly projectRoot: string
-  readonly modelId: string
-  readonly onSentElsewhere: () => void
-}): (event: FormEvent<HTMLFormElement>) => void {
+export function useCodevalancheStudioRunOnSubmit(
+  input: RunOnComposer,
+  submitHere: (event: FormEvent<HTMLFormElement>) => unknown,
+  newTask: boolean,
+): (event: FormEvent<HTMLFormElement>) => void {
   const { runOn: target } = useCodevalancheStudioRunOn()
   const sendHereOnceRef = useRef(false)
   return (event) => {
-    const text = input.readText().trim()
-    const elsewhere = input.canRunElsewhere && target !== "thisPc" && !!text && !!input.projectRoot && !!input.modelId
+    const text = (input.chatInputRef.current?.value ?? input.agentPrompt).trim()
+    const projectRoot = input.selectedWorkspace?.rootDir ?? ""
+    const modelId = input.selectedChatModel?.id ?? ""
+    const elsewhere = newTask && input.pendingAttachments.length === 0 && target !== "thisPc" && !!text && !!projectRoot && !!modelId
     if (!elsewhere || sendHereOnceRef.current) {
       sendHereOnceRef.current = false
-      void input.submitHere(event)
+      void submitHere(event)
       return
     }
     event.preventDefault()
     const form = event.currentTarget
-    void runCodevalancheStudioElsewhere({ target, projectRoot: input.projectRoot, modelId: input.modelId, text }).then((outcome) => {
+    void runCodevalancheStudioElsewhere({ target, projectRoot, modelId, text }).then((outcome) => {
       if (outcome === "sendHere") {
         sendHereOnceRef.current = true
         // A submit event, not requestSubmit(): the composer's own handler
@@ -208,7 +217,7 @@ export function useCodevalancheStudioRunOnSubmit(input: {
         // follows an awaited call outside a user gesture.
         form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }))
       } else if (outcome === "sentElsewhere") {
-        input.onSentElsewhere()
+        input.onChangeAgentPrompt("")
       }
     })
   }

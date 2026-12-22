@@ -10,7 +10,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { expect } from "@playwright/test"
 
-import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "./_helpers/codevalancheChromiumComponentBundle.mts"
+import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 const NOW = Date.parse("2026-12-18T10:00:00Z")
 
@@ -785,7 +785,12 @@ test("a new reply read from the other PC is followed at the end, and a reader wh
   await expect(cover.locator('[data-message-id="a-next"]')).toBeInViewport()
   assert.equal(await page.getByTestId("sidebar-card-recap").innerText(), "Oceans came first.")
   // Scrolled up: a newer reply does not pull the reader down.
-  await cover.evaluate((root) => { (root.querySelector(".overflow-auto") as HTMLElement).scrollTop = 0 })
+  // The browser reports a scroll on its next frame; the page knows of it only then.
+  await cover.evaluate((root) => new Promise<void>((done) => {
+    const list = root.querySelector(".overflow-auto") as HTMLElement
+    list.addEventListener("scroll", () => done(), { once: true })
+    list.scrollTop = 0
+  }))
   const again = structuredClone(grown)
   again.conversations[0].messages.push({ id: "u-more", role: "user", body: "More?" }, { id: "a-more", role: "assistant", body: "That is all." })
   await page.evaluate((next) => (globalThis as any).__pcs.configure({ catalog: next }), again)
@@ -797,7 +802,7 @@ test("a new reply read from the other PC is followed at the end, and a reader wh
 
 test("another PC's card and conversation use this PC's own layout: full-width cards that keep their time, one centred column", async (t) => {
   const fs = await import("node:fs")
-  const cardsCss = fs.readFileSync(new URL("../app/studio-sidebar-cards.css", import.meta.url), "utf8")
+  const cardsCss = fs.readFileSync(new URL("../../app/studio-sidebar-cards.css", import.meta.url), "utf8")
   const { page, errors } = await open(t, "studio", { pcs: PCS, catalog: CATALOG }, LAYOUT_CSS + cardsCss)
   await page.getByTestId("codevalanche-remote-pc-picker").click()
   await page.getByRole("menuitemradio", { name: /Birou/ }).click()

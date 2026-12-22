@@ -3,7 +3,7 @@
 //! an old conversation never starts anything. One check at a time, its answer
 //! kept 30 days, as long as the turn's own snapshot.
 use codevalanche_fs_journal::{atomic, turn::{TurnRecord, TurnStore}};
-use codevalanche_missions::recheck::{recheck as run, Verdict};
+use codevalanche_missions::recheck::{recheck as run, RecheckVerdict};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -63,7 +63,7 @@ pub(super) fn recheck(profile: &Path, workspace: &Value, store: &TurnStore, reco
     sweep(&copies, Duration::from_secs(60 * 60));
     sweep(&home.join("answers"), KEPT);
     let env = super::super::missions::check_environment_from(std::env::vars().collect());
-    let found = run(store, record, folder, &copies, env).map(|r| (r.verdict == Verdict::Fixed, r.tests));
+    let found = run(store, record, folder, &copies, env).map(|r| (r.verdict == RecheckVerdict::Fixed, r.tests));
     let (fixed, tests) = found.clone().unwrap_or_default();
     if std::fs::create_dir_all(home.join("answers")).is_ok() {
         let _ = atomic::replace_private_file(&saved, json!({"fixed":fixed,"tests":tests}).to_string().as_bytes());

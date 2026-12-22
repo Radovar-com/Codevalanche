@@ -362,18 +362,8 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
         void Promise.resolve(submitted).then(outcome => githubTask.submitted(context, outcome)).catch(() => githubTask.submitted(context, "refused"))
       }
   const { appendText, showPastedAttachmentInTextField } = useComposerTextInsertion(input, focusComposerAt, composerTextareaDisabled)
-  // Several PCs, part 6: "Run on" another PC (or Automatic) for a NEW
-  // conversation's first message. Attachments and an imported task stay on
-  // this PC; Automatic choosing this PC sends here as usual.
   const runOnChoice = useCodevalancheStudioRunOn()
-  const submitForm = useCodevalancheStudioRunOnSubmit({
-    submitHere,
-    canRunElsewhere: !isolatedPreview && isNewConversationDraft && !githubTask.task && input.pendingAttachments.length === 0,
-    readText: () => input.chatInputRef.current?.value ?? input.agentPrompt,
-    projectRoot: input.selectedWorkspace?.rootDir ?? "",
-    modelId: input.selectedChatModel?.id ?? "",
-    onSentElsewhere: () => input.onChangeAgentPrompt(""),
-  })
+  const submitForm = useCodevalancheStudioRunOnSubmit(input, submitHere, !isolatedPreview && isNewConversationDraft && !githubTask.task)
 
   return (
     <>

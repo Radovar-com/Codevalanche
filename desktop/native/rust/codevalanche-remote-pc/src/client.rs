@@ -22,9 +22,9 @@ use codevalanche_phone_bridge::relay::stores::{ReplayStore, SqliteReplayStore};
 
 use crate::key::{parse_pairing_key, pc_match_number, KeyRefusal};
 use crate::relay::{PhoneRelay, RelayError};
-use crate::liveness::{Liveness, Outcome, PcState, Route};
-use crate::store::{Approval, PcRecord, RelayRoute, RemotePcStore, SecretVault, StoreError};
-use crate::transport::{exchange, find_home_endpoint, Reply, TransportError};
+use crate::liveness::{PcContact, ContactOutcome, PcPresence, PcRoute};
+use crate::store::{Approval, PcRecord, RelayRoute, RemotePcStore, SecretVault, PcStoreFailure};
+use crate::transport::{exchange, find_home_endpoint, PcReply, PcExchangeFault};
 
 /// The device kind a PC pairs as.
 pub const DEVICE_KIND_PC: &str = "pc";
@@ -50,7 +50,7 @@ pub const HOST_LOAD_SNAPSHOT_PATH: Option<&str> = Some("/companion/host-load");
 
 /// Why pasting a key did not pair. The UI shows one sentence for each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ConnectError {
+pub enum PcConnectFailure {
     Key(KeyRefusal),
     /// No endpoint answered on the home network.
     Unreachable,
@@ -64,18 +64,18 @@ pub enum ConnectError {
     TurnedOffOnHost,
     /// The other PC answered something this build does not understand.
     HostRefused,
-    Store(StoreError),
+    Store(PcStoreFailure),
 }
 
 /// Why a catalog read gave nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ReadError {
+pub enum PcReadFailure {
     UnknownPc,
     /// Not Connected (waiting, reconnecting, offline or ended): see the state.
     NotConnected,
     /// The other PC answered, but not with a catalog.
     HostError,
-    Store(StoreError),
+    Store(PcStoreFailure),
 }
 
 /// One row for the UI. No secret, device id or error code.
@@ -86,7 +86,7 @@ pub struct PcView {
     pub id: String,
     pub name: String,
     #[serde(flatten)]
-    pub state: PcState,
+    pub state: PcPresence,
 }
 
 /// The other PC's catalog as last read. Memory only.
@@ -108,7 +108,7 @@ pub struct RemoteCatalog {
 
 struct Live {
     device_id: String,
-    liveness: Liveness,
+    liveness: PcContact,
     endpoint: Option<String>,
     /// The relay socket in use while the home network does not answer.
     relay: Option<Arc<PhoneRelay>>,
@@ -165,19 +165,19 @@ fn signed_headers(device_id: &str, secret: &str, method: &str, path: &str, body:
 }
 
 /// A signed-read answer, as the state machine sees it.
-fn outcome_of(reply: &Reply, route: Route, waiting: bool) -> Outcome {
+fn outcome_of(reply: &PcReply, route: PcRoute, waiting: bool) -> ContactOutcome {
     // Only the signed runs check may confirm a new pairing. A busy host,
     // a generic denial or a malformed success is not an approval.
     let body = reply.json();
     match (reply.status, body.get("error").and_then(Value::as_str)) {
-        (403, Some(PENDING_APPROVAL_ERROR)) => Outcome::Pending,
-        (403, Some(KIND_DISABLED_ERROR)) => Outcome::TurnedOff,
-        (401, Some("timestamp_out_of_tolerance")) => Outcome::ClockSkew,
-        (401, _) => Outcome::Revoked,
-        (200, None) if waiting && body["ok"] == true && body["runs"].is_array() => Outcome::Answered(route),
-        _ if waiting => Outcome::Unreachable,
+        (403, Some(PENDING_APPROVAL_ERROR)) => ContactOutcome::Pending,
+        (403, Some(KIND_DISABLED_ERROR)) => ContactOutcome::TurnedOff,
+        (401, Some("timestamp_out_of_tolerance")) => ContactOutcome::ClockSkew,
+        (401, _) => ContactOutcome::Revoked,
+        (200, None) if waiting && body["ok"] == true && body["runs"].is_array() => ContactOutcome::Answered(route),
+        _ if waiting => ContactOutcome::Unreachable,
         // A command error on an already approved PC is still an answer.
-        _ => Outcome::Answered(route),
+        _ => ContactOutcome::Answered(route),
     }
 }
 
@@ -185,7 +185,7 @@ fn outcome_of(reply: &Reply, route: Route, waiting: bool) -> Outcome {
 #[derive(Debug)]
 pub(crate) enum Sent {
     /// An answer, and the route that carried it.
-    Answered(Reply, Route),
+    Answered(PcReply, PcRoute),
     /// Nothing was delivered.
     Unreachable,
     /// The request went out and no answer came back: it may have acted.
@@ -210,14 +210,14 @@ impl RemotePcs {
             if record.removal_pending { continue; }
             pending.restore(&record);
             let mut liveness = match record.approval {
-                Approval::Approved => Liveness::approved(clock.clone()),
+                Approval::Approved => PcContact::approved(clock.clone()),
                 Approval::Pending => {
                     let number = store.device_secret(&record.device_id).ok().flatten().map(|secret| pc_match_number(&record.device_id, &secret)).unwrap_or_default();
-                    Liveness::waiting(number, clock.clone())
+                    PcContact::waiting(number, clock.clone())
                 }
             };
             if record.revoked {
-                liveness.record(Outcome::Revoked);
+                liveness.record(ContactOutcome::Revoked);
             }
             live.insert(record.bridge_id.clone(), Live { device_id: record.device_id, liveness, endpoint: None, relay: None, home_tried_at: None, catalog: None, load: None });
         }
@@ -247,26 +247,26 @@ impl RemotePcs {
     /// Paste a key: check it, find the PC on the home network over the pinned
     /// socket, `/pair` as a `pc`, keep the secret in custody, and learn at
     /// once whether the other PC still has to allow it.
-    pub async fn connect_with_key(&self, key_text: &str) -> Result<PcView, ConnectError> {
-        let envelope = parse_pairing_key(key_text, wall_ms()).map_err(ConnectError::Key)?;
-        if self.store.find(&envelope.bridge_id).map_err(ConnectError::Store)?.is_some_and(|pc| pc.removal_pending) {
-            return Err(ConnectError::HostRefused);
+    pub async fn connect_with_key(&self, key_text: &str) -> Result<PcView, PcConnectFailure> {
+        let envelope = parse_pairing_key(key_text, wall_ms()).map_err(PcConnectFailure::Key)?;
+        if self.store.find(&envelope.bridge_id).map_err(PcConnectFailure::Store)?.is_some_and(|pc| pc.removal_pending) {
+            return Err(PcConnectFailure::HostRefused);
         }
         let lan_error = match find_home_endpoint(&envelope.endpoints, &envelope.spki_sha256).await {
             Ok(endpoint) => {
                 let record = self.pair(&envelope, Some(&endpoint)).await?;
-                return self.check(&record.bridge_id).await.ok_or(ConnectError::Store(StoreError::Io));
+                return self.check(&record.bridge_id).await.ok_or(PcConnectFailure::Store(PcStoreFailure::Io));
             }
-            Err(TransportError::PinMismatch) => ConnectError::WrongPc,
-            Err(_) => ConnectError::Unreachable,
+            Err(PcExchangeFault::PinMismatch) => PcConnectFailure::WrongPc,
+            Err(_) => PcConnectFailure::Unreachable,
         };
         // Not home: the relay route the key carries, end-to-end encrypted with
         // the key's pair secret (the nonce). No route: the LAN answer stands.
         if envelope.relay.is_none() {
             return Err(lan_error);
         }
-        let record = self.pair(&envelope, None).await.map_err(|error| if error == ConnectError::Unreachable { lan_error } else { error })?;
-        self.check(&record.bridge_id).await.ok_or(ConnectError::Store(StoreError::Io))
+        let record = self.pair(&envelope, None).await.map_err(|error| if error == PcConnectFailure::Unreachable { lan_error } else { error })?;
+        self.check(&record.bridge_id).await.ok_or(PcConnectFailure::Store(PcStoreFailure::Io))
     }
 
     /// Local fakes only: dial the relay at this loopback `ws://host:port`
@@ -292,19 +292,19 @@ impl RemotePcs {
 
     /// `/pair` as a `pc`, through `endpoint` (home) or, with `None`, the
     /// relay route in the key.
-    async fn pair(&self, envelope: &ParsedEnvelope, endpoint: Option<&str>) -> Result<PcRecord, ConnectError> {
+    async fn pair(&self, envelope: &ParsedEnvelope, endpoint: Option<&str>) -> Result<PcRecord, PcConnectFailure> {
         let body = json!({ "nonce": envelope.nonce, "deviceKind": DEVICE_KIND_PC, "name": self.own_name }).to_string();
         let reply = match endpoint {
             Some(endpoint) => {
                 let headers = [("user-agent", user_agent())];
                 exchange(endpoint, &envelope.spki_sha256, "POST", "/pair", &headers, &body, READ_BUDGET).await.map_err(|error| match error {
-                    TransportError::PinMismatch => ConnectError::WrongPc,
-                    _ => ConnectError::Unreachable,
+                    PcExchangeFault::PinMismatch => PcConnectFailure::WrongPc,
+                    _ => PcConnectFailure::Unreachable,
                 })?
             }
             None => {
-                let route = envelope.relay.as_ref().ok_or(ConnectError::Unreachable)?;
-                let replay = self.replay_store().ok_or(ConnectError::Store(StoreError::Io))?;
+                let route = envelope.relay.as_ref().ok_or(PcConnectFailure::Unreachable)?;
+                let replay = self.replay_store().ok_or(PcConnectFailure::Store(PcStoreFailure::Io))?;
                 let pair_key = RelayDescriptor {
                     room_id: route.room_id.clone(),
                     device_id: route.pair_device_id.clone(),
@@ -313,23 +313,23 @@ impl RemotePcs {
                     secret: envelope.nonce.clone(),
                     expires_at_ms: Some(envelope.expires_at as u64),
                 };
-                let channel = PhoneRelay::connect(&route.url, self.relay_dial().as_deref(), pair_key, replay).await.map_err(|_| ConnectError::Unreachable)?;
+                let channel = PhoneRelay::connect(&route.url, self.relay_dial().as_deref(), pair_key, replay).await.map_err(|_| PcConnectFailure::Unreachable)?;
                 let answer = channel.request("POST", "/pair", &[], &body, READ_BUDGET).await;
                 channel.close();
-                let answer = answer.map_err(|_| ConnectError::Unreachable)?;
-                Reply { status: answer.status, body: answer.body.into(), headers: answer.headers }
+                let answer = answer.map_err(|_| PcConnectFailure::Unreachable)?;
+                answer
             }
         };
         let answer = reply.json();
         match (reply.status, reply.error().as_deref()) {
             (200, _) if answer["ok"] == true && answer["approval"] == "pending" => {}
-            (400, Some("device_kind_invalid")) => return Err(ConnectError::UpdateHost),
-            (403, Some(KIND_DISABLED_ERROR)) => return Err(ConnectError::TurnedOffOnHost),
-            (401, _) | (429, _) => return Err(ConnectError::KeyRefused),
-            _ => return Err(ConnectError::HostRefused),
+            (400, Some("device_kind_invalid")) => return Err(PcConnectFailure::UpdateHost),
+            (403, Some(KIND_DISABLED_ERROR)) => return Err(PcConnectFailure::TurnedOffOnHost),
+            (401, _) | (429, _) => return Err(PcConnectFailure::KeyRefused),
+            _ => return Err(PcConnectFailure::HostRefused),
         }
-        let device_id = answer.get("deviceId").and_then(Value::as_str).filter(|id| !id.is_empty()).ok_or(ConnectError::HostRefused)?;
-        let secret = answer.get("deviceSecret").and_then(Value::as_str).filter(|secret| is_device_secret(secret)).ok_or(ConnectError::HostRefused)?;
+        let device_id = answer.get("deviceId").and_then(Value::as_str).filter(|id| !id.is_empty()).ok_or(PcConnectFailure::HostRefused)?;
+        let secret = answer.get("deviceSecret").and_then(Value::as_str).filter(|secret| is_device_secret(secret)).ok_or(PcConnectFailure::HostRefused)?;
         let host_name = envelope
             .host_name
             .clone()
@@ -361,17 +361,17 @@ impl RemotePcs {
             unresolved: Vec::new(),
         };
         let _writing = lock(&self.mutation);
-        if self.store.find(&record.bridge_id).map_err(ConnectError::Store)?.is_some_and(|pc| pc.removal_pending) {
-            return Err(ConnectError::HostRefused);
+        if self.store.find(&record.bridge_id).map_err(PcConnectFailure::Store)?.is_some_and(|pc| pc.removal_pending) {
+            return Err(PcConnectFailure::HostRefused);
         }
-        self.store.save(&record, secret).map_err(ConnectError::Store)?;
+        self.store.save(&record, secret).map_err(PcConnectFailure::Store)?;
         // A fresh device can share the previous PC's bridge id, never its drafts.
         self.clear_pairing_memory(&record.bridge_id);
         lock(&self.live).insert(
             record.bridge_id.clone(),
             Live {
                 device_id: record.device_id.clone(),
-                liveness: Liveness::waiting(pc_match_number(device_id, secret), self.clock.clone()),
+                liveness: PcContact::waiting(pc_match_number(device_id, secret), self.clock.clone()),
                 endpoint: endpoint.map(str::to_owned),
                 relay: None,
                 home_tried_at: None,
@@ -384,7 +384,7 @@ impl RemotePcs {
 
     /// One signed GET to `id`, through the endpoint in use or a fresh
     /// home-first pick. The outcome is recorded; the reply returned.
-    pub(crate) async fn signed_get(&self, id: &str, path: &str) -> Result<(Option<Reply>, Option<u64>), ReadError> {
+    pub(crate) async fn signed_get(&self, id: &str, path: &str) -> Result<(Option<PcReply>, Option<u64>), PcReadFailure> {
         let (sent, delay) = self.signed_request(id, "GET", path, "", true).await?;
         Ok((match sent {
             Sent::Answered(reply, _) => Some(reply),
@@ -395,8 +395,8 @@ impl RemotePcs {
     /// One signed request to `id`. `may_resend`: when the request went out on
     /// the home network and no answer came back, it may be sent again through
     /// the relay (reads, and writes whose command id makes a resend safe).
-    pub(crate) async fn signed_request(&self, id: &str, method: &str, path: &str, body: &str, may_resend: bool) -> Result<(Sent, Option<u64>), ReadError> {
-        let record = self.store.find(id).map_err(ReadError::Store)?.ok_or(ReadError::UnknownPc)?;
+    pub(crate) async fn signed_request(&self, id: &str, method: &str, path: &str, body: &str, may_resend: bool) -> Result<(Sent, Option<u64>), PcReadFailure> {
+        let record = self.store.find(id).map_err(PcReadFailure::Store)?.ok_or(PcReadFailure::UnknownPc)?;
         if record.removal_pending || lock(&self.live).get(id).is_none_or(|live| live.device_id != record.device_id || live.liveness.has_ended()) {
             return Ok((Sent::Ended, None));
         }
@@ -405,17 +405,17 @@ impl RemotePcs {
             // No request left this PC. Discard any provisional pending write.
             return Ok((Sent::Ended, None));
         }
-        let Some(secret) = self.store.device_secret(&record.device_id).map_err(ReadError::Store)? else {
+        let Some(secret) = self.store.device_secret(&record.device_id).map_err(PcReadFailure::Store)? else {
             return Ok((Sent::Ended, None));
         };
         let sent = self.exchange_signed(id, &record, &secret, method, path, body, may_resend).await;
         drop(secret);
         let outcome = match &sent {
             Sent::Answered(reply, route) => outcome_of(reply, *route, waiting),
-            Sent::Revoked => Outcome::Revoked,
-            Sent::Unreachable | Sent::Unknown | Sent::Ended => Outcome::Unreachable,
+            Sent::Revoked => ContactOutcome::Revoked,
+            Sent::Unreachable | Sent::Unknown | Sent::Ended => ContactOutcome::Unreachable,
         };
-        let delay = if matches!(sent, Sent::Ended) { None } else { self.apply(&record, outcome).map_err(ReadError::Store)? };
+        let delay = if matches!(sent, Sent::Ended) { None } else { self.apply(&record, outcome).map_err(PcReadFailure::Store)? };
         Ok((sent, delay))
     }
 
@@ -457,9 +457,9 @@ impl RemotePcs {
                                 relay.close();
                             }
                         }
-                        return Sent::Answered(reply, Route::Home);
+                        return Sent::Answered(reply, PcRoute::Home);
                     }
-                    Err(TransportError::NoAnswer) if !may_resend => {
+                    Err(PcExchangeFault::NoAnswer) if !may_resend => {
                         if let Some(live) = lock(&self.live).get_mut(id) {
                             live.endpoint = None;
                         }
@@ -474,7 +474,7 @@ impl RemotePcs {
             }
         }
         match self.relay_exchange(id, record, secret, method, path, body, relay).await {
-            Ok(reply) => Sent::Answered(reply, Route::Internet),
+            Ok(reply) => Sent::Answered(reply, PcRoute::Internet),
             Err(RelayError::Revoked) => Sent::Revoked,
             Err(RelayError::NoAnswer | RelayError::Timeout) => Sent::Unknown,
             Err(_) => Sent::Unreachable,
@@ -483,7 +483,7 @@ impl RemotePcs {
 
     /// One signed request through the relay with this PC's device key.
     #[allow(clippy::too_many_arguments)]
-    async fn relay_exchange(&self, id: &str, record: &PcRecord, secret: &str, method: &str, path: &str, body: &str, open: Option<Arc<PhoneRelay>>) -> Result<Reply, RelayError> {
+    async fn relay_exchange(&self, id: &str, record: &PcRecord, secret: &str, method: &str, path: &str, body: &str, open: Option<Arc<PhoneRelay>>) -> Result<PcReply, RelayError> {
         let route = record.relay.as_ref().ok_or(RelayError::Disconnected)?;
         let channel = match open {
             Some(channel) => channel,
@@ -511,11 +511,11 @@ impl RemotePcs {
         };
         let headers: Vec<(&str, String)> = signed_headers(&record.device_id, secret, method, path, body).into_iter().filter(|(name, _)| *name != "user-agent").collect();
         let answer = channel.request(method, path, &headers, body, READ_BUDGET).await?;
-        Ok(Reply { status: answer.status, body: answer.body.into(), headers: answer.headers })
+        Ok(answer)
     }
 
     /// Record an outcome, and make the store follow it.
-    fn apply(&self, record: &PcRecord, outcome: Outcome) -> Result<Option<u64>, StoreError> {
+    fn apply(&self, record: &PcRecord, outcome: ContactOutcome) -> Result<Option<u64>, PcStoreFailure> {
         let _writing = lock(&self.mutation);
         let (delay, state) = {
             let mut live = lock(&self.live);
@@ -537,16 +537,16 @@ impl RemotePcs {
             (delay, entry.liveness.state())
         };
         match state {
-            PcState::Connected { .. } if record.approval == Approval::Pending => {
+            PcPresence::Connected { .. } if record.approval == Approval::Pending => {
                 self.store.update(&PcRecord { approval: Approval::Approved, ..record.clone() })?;
             }
             // Removed by the other PC: the secret goes, the row stays to say so.
-            PcState::Revoked => {
+            PcPresence::Revoked => {
                 self.store.forget_secret(&record.device_id)?;
                 self.store.update(&PcRecord { revoked: true, unresolved: Vec::new(), ..record.clone() })?;
             }
             // Not approved: the key is forgotten entirely.
-            PcState::NotApproved => self.store.remove(&record.bridge_id)?,
+            PcPresence::NotApproved => self.store.remove(&record.bridge_id)?,
             _ => {}
         }
         Ok(delay)
@@ -580,12 +580,12 @@ impl RemotePcs {
         let started = (self.clock)();
         loop {
             let view = self.check(id).await.or_else(|| self.ended_view(id))?;
-            if !matches!(view.state, PcState::WaitingForApproval { .. }) {
+            if !matches!(view.state, PcPresence::WaitingForApproval { .. }) {
                 return Some(view);
             }
             if (self.clock)().saturating_sub(started) >= APPROVAL_WINDOW_MS {
                 let record = self.store.find(id).ok().flatten()?;
-                let _ = self.apply(&record, Outcome::Refused);
+                let _ = self.apply(&record, ContactOutcome::Refused);
                 return self.ended_view(id);
             }
             tokio::time::sleep(poll).await;
@@ -594,14 +594,14 @@ impl RemotePcs {
 
     /// Read the other PC's catalog (conversations with messages, models,
     /// runs) and keep it in memory. Only while Connected.
-    pub async fn read_catalog(&self, id: &str) -> Result<RemoteCatalog, ReadError> {
+    pub async fn read_catalog(&self, id: &str) -> Result<RemoteCatalog, PcReadFailure> {
         let mut parts = Vec::with_capacity(3);
         for path in ["/companion/options", "/companion/models", CHECK_PATH] {
             let (reply, _) = self.signed_get(id, path).await?;
-            let connected = matches!(self.get(id).map(|view| view.state), Some(PcState::Connected { .. }));
-            let reply = reply.filter(|_| connected).ok_or(ReadError::NotConnected)?;
+            let connected = matches!(self.get(id).map(|view| view.state), Some(PcPresence::Connected { .. }));
+            let reply = reply.filter(|_| connected).ok_or(PcReadFailure::NotConnected)?;
             if reply.status != 200 {
-                return Err(ReadError::HostError);
+                return Err(PcReadFailure::HostError);
             }
             parts.push(reply.json());
         }
@@ -621,11 +621,11 @@ impl RemotePcs {
     /// this PC's receive time (ages are never measured on the other clock).
     /// `Ok(None)`: connected, but the other PC has no load route (an older
     /// build) or could not measure.
-    pub async fn read_load(&self, id: &str) -> Result<Option<Value>, ReadError> {
+    pub async fn read_load(&self, id: &str) -> Result<Option<Value>, PcReadFailure> {
         let Some(path) = HOST_LOAD_SNAPSHOT_PATH else { return Ok(None) };
         let (reply, _) = self.signed_get(id, path).await?;
-        let connected = matches!(self.get(id).map(|view| view.state), Some(PcState::Connected { .. }));
-        let reply = reply.filter(|_| connected).ok_or(ReadError::NotConnected)?;
+        let connected = matches!(self.get(id).map(|view| view.state), Some(PcPresence::Connected { .. }));
+        let reply = reply.filter(|_| connected).ok_or(PcReadFailure::NotConnected)?;
         if reply.status != 200 {
             return Ok(None);
         }
@@ -650,7 +650,7 @@ impl RemotePcs {
     }
 
     /// Rename a PC on this side only.
-    pub fn rename(&self, id: &str, name: &str) -> Result<(), StoreError> {
+    pub fn rename(&self, id: &str, name: &str) -> Result<(), PcStoreFailure> {
         let _writing = lock(&self.mutation);
         let Some(record) = self.store.find(id)? else { return Ok(()) };
         let name = name.trim();
@@ -665,7 +665,7 @@ impl RemotePcs {
 
     /// Hide the row durably before any network attempt. Only the existing
     /// sealed credential remains available to retry this one operation.
-    pub async fn forget_remote(&self, id: &str) -> Result<bool, StoreError> {
+    pub async fn forget_remote(&self, id: &str) -> Result<bool, PcStoreFailure> {
         let record = {
             let _writing = lock(&self.mutation);
             let Some(mut pc) = self.store.find(id)? else { return Ok(false) };
@@ -684,18 +684,18 @@ impl RemotePcs {
 
     /// Called only by the enabled desktop's existing list poll. Never retry
     /// user messages, answers or Stop while completing an offline removal.
-    pub fn pending_removals(&self) -> Result<Vec<String>, StoreError> {
+    pub fn pending_removals(&self) -> Result<Vec<String>, PcStoreFailure> {
         Ok(self.store.list()?.into_iter().filter(|pc| pc.removal_pending).map(|pc| pc.bridge_id).collect())
     }
 
-    pub async fn retry_removal(&self, id: &str) -> Result<bool, StoreError> {
+    pub async fn retry_removal(&self, id: &str) -> Result<bool, PcStoreFailure> {
         match self.store.find(id)? {
             Some(pc) if pc.removal_pending => self.finish_removal(&pc).await,
             _ => Ok(false),
         }
     }
 
-    async fn finish_removal(&self, pc: &PcRecord) -> Result<bool, StoreError> {
+    async fn finish_removal(&self, pc: &PcRecord) -> Result<bool, PcStoreFailure> {
         const PATH: &str = "/companion/devices/self/revoke";
         let Some(secret) = self.store.device_secret(&pc.device_id)? else {
             // Recover from interruption between removing the credential and the row.
@@ -735,7 +735,7 @@ impl RemotePcs {
 
     /// The removal through the relay, on a socket of its own that is closed
     /// right after: the row is already detached, nothing is kept.
-    async fn removal_over_relay(&self, pc: &PcRecord, secret: &str, path: &str) -> Result<Reply, RelayError> {
+    async fn removal_over_relay(&self, pc: &PcRecord, secret: &str, path: &str) -> Result<PcReply, RelayError> {
         let route = pc.relay.as_ref().ok_or(RelayError::Disconnected)?;
         let replay = self.replay_store().ok_or(RelayError::Disconnected)?;
         let key = RelayDescriptor {
@@ -751,10 +751,10 @@ impl RemotePcs {
         let answer = channel.request("POST", path, &headers, "", READ_BUDGET).await;
         channel.close();
         let answer = answer?;
-        Ok(Reply { status: answer.status, body: answer.body.into(), headers: answer.headers })
+        Ok(answer)
     }
 
-    fn clear_removal(&self, pc: &PcRecord) -> Result<(), StoreError> {
+    fn clear_removal(&self, pc: &PcRecord) -> Result<(), PcStoreFailure> {
         let _writing = lock(&self.mutation);
         if self.store.find(&pc.bridge_id)?.is_some_and(|old| old.removal_pending && old.device_id == pc.device_id) {
             self.store.remove(&pc.bridge_id)?;
@@ -763,7 +763,7 @@ impl RemotePcs {
     }
 
     /// Forget only this side, including its secret.
-    pub fn forget(&self, id: &str) -> Result<(), StoreError> {
+    pub fn forget(&self, id: &str) -> Result<(), PcStoreFailure> {
         let _writing = lock(&self.mutation);
         self.detach(id);
         self.store.remove(id)
@@ -784,10 +784,10 @@ mod approval_tests {
     #[test]
     fn a_denial_or_failure_cannot_turn_a_pending_pc_into_an_approved_one() {
         for status in [200, 202, 403, 429, 503] {
-            let mut state = Liveness::waiting("0421".into(), Arc::new(|| 0));
-            let reply = Reply::new(status, r#"{"ok":false,"error":"unavailable"}"#.into());
-            state.record(outcome_of(&reply, Route::Home, true));
-            assert!(matches!(state.state(), PcState::WaitingForApproval { .. }), "{status}");
+            let mut state = PcContact::waiting("0421".into(), Arc::new(|| 0));
+            let reply = PcReply::new(status, r#"{"ok":false,"error":"unavailable"}"#.into());
+            state.record(outcome_of(&reply, PcRoute::Home, true));
+            assert!(matches!(state.state(), PcPresence::WaitingForApproval { .. }), "{status}");
         }
     }
 }

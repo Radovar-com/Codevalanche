@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use codevalanche_fs_journal::atomic::{copy_to_staging, write_scratch_file};
 use codevalanche_fs_journal::turn::contents::{ImageSide, TurnContents, TurnEntryKind};
 use codevalanche_fs_journal::turn::{TurnRecord, TurnStatus, TurnStore};
 use codevalanche_projects::files::is_protected_path;
@@ -32,13 +33,13 @@ const COPY_LIMIT: Duration = Duration::from_secs(45);
 const MAX_OUTPUT: u64 = 4 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Verdict {
+pub enum RecheckVerdict {
     Fixed,
     PassesOnBoth,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Recheck {
-    pub verdict: Verdict,
+    pub verdict: RecheckVerdict,
     /// The tests' own names, in the order they ran. Never empty.
     pub tests: Vec<String>,
 }
@@ -247,13 +248,13 @@ fn judge(had: impl Fn(&str) -> bool, old: &[(String, Row)], new: &[(String, Row)
     };
     let fixed = named(&|name| was.get(name) == Some(&Row::Asserted));
     if !fixed.is_empty() {
-        return Some(Recheck { verdict: Verdict::Fixed, tests: fixed });
+        return Some(Recheck { verdict: RecheckVerdict::Fixed, tests: fixed });
     }
     if old.iter().any(|(_, row)| *row != Row::Passed) {
         return None;
     }
     let added = named(&|name| was.contains_key(name) && !had(name));
-    (!added.is_empty()).then_some(Recheck { verdict: Verdict::PassesOnBoth, tests: added })
+    (!added.is_empty()).then_some(Recheck { verdict: RecheckVerdict::PassesOnBoth, tests: added })
 }
 
 /// Installed packages, by content, so nothing a test writes reaches the
@@ -283,7 +284,7 @@ fn copy_packages(from: &Path, to: &Path) -> Option<()> {
                 if files > MAX_FILES || bytes > MAX_BYTES || Instant::now() >= until {
                     return None;
                 }
-                std::fs::copy(entry.path(), target).ok()?;
+                copy_to_staging(&entry.path(), &target).ok()?;
             } else {
                 return None;
             }
@@ -379,7 +380,7 @@ pub fn recheck(store: &TurnStore, record: &TurnRecord, root: &Path, home: &Path,
     let (python, packages, installed) = if plan.runner == Runner::Pytest {
         let (python, packages) = python_of(root)?;
         std::fs::create_dir(scratch.0.join("report")).ok()?;
-        std::fs::write(scratch.0.join("report/recheck_pytest.py"), include_str!("recheck_pytest.py")).ok()?;
+        write_scratch_file(&scratch.0.join("report/recheck_pytest.py"), include_str!("recheck_pytest.py").as_bytes()).ok()?;
         (Some(python), packages, "site-packages")
     } else {
         (None, root.join("node_modules"), "node_modules")

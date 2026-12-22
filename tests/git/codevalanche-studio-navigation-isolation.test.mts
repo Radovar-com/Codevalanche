@@ -18,10 +18,11 @@ test("pending navigation keeps the old chat inert and its composer read-only unt
   function visit(node: ts.Node) {
     if (ts.isJsxElement(node) && node.openingElement.tagName.getText(tree) === "AgentChatContainer") {
       readOnlyExpression = expression(node.openingElement.attributes, "readOnlyReason", "null")
-      // The nearest wrapping element that declares inert (the Projects workspace sits in between).
+      // The nearest wrapping element that declares inert, or the profile wrapper, which turns `covered` into inert.
       for (let parent = node.parent; parent; parent = parent.parent) {
         if (!ts.isJsxElement(parent)) continue
-        const inert = expression(parent.openingElement.attributes, "inert", "")
+        const wrapper = parent.openingElement.tagName.getText(tree) === "CodevalancheStudioProfileChat" ? "covered" : "inert"
+        const inert = expression(parent.openingElement.attributes, wrapper, "")
         if (inert) { inertExpression = inert; break }
       }
     }

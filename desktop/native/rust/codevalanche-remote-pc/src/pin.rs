@@ -59,13 +59,12 @@ impl ServerCertVerifier for SpkiPin {
 }
 
 /// A client configuration that accepts only `spki_sha256_base64`.
-pub fn pinned_client_config(spki_sha256_base64: &str) -> Arc<ClientConfig> {
+pub fn pinned_client_config(spki_sha256_base64: &str) -> Result<Arc<ClientConfig>, rustls::Error> {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = ClientConfig::builder_with_provider(Arc::clone(&provider))
-        .with_safe_default_protocol_versions()
-        .expect("ring supports the default protocol versions")
+        .with_safe_default_protocol_versions()?
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(SpkiPin { pin: spki_sha256_base64.to_owned(), provider }))
         .with_no_client_auth();
-    Arc::new(config)
+    Ok(Arc::new(config))
 }

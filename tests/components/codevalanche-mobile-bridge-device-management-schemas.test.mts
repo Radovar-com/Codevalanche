@@ -3,19 +3,10 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 
-import {
-  CODEVALANCHE_DESKTOP_MOBILE_BRIDGE_CUTOVER_SCHEMA_IDS,
-  codevalanchePairingKeyOf,
-  isCodevalancheDesktopMobileBridgeApproveDeviceResult,
-  isCodevalancheDesktopMobileBridgeDevice,
-  isCodevalancheDesktopMobileBridgeDeviceRequest,
-  isCodevalancheDesktopMobileBridgeListDevicesResult,
-  isCodevalancheDesktopMobileBridgeOpenPairingResult,
-  isCodevalancheDesktopMobileBridgeRenameDeviceRequest,
-  isCodevalancheDesktopMobileBridgeRenameDeviceResult,
-  isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult,
-} from "../../lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts"
+import { CODEVALANCHE_DESKTOP_MOBILE_BRIDGE_CUTOVER_SCHEMA_IDS, CODEVALANCHE_MOBILE_BRIDGE_PARITY_GUARDS } from "../../lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_CAPABILITIES } from "../../lib/desktop/codevalancheDesktopHostContract.ts"
+
+const { codevalanchePairingKeyOf, isCodevalancheDesktopMobileBridgeApproveDeviceResult, isCodevalancheDesktopMobileBridgeDevice, isCodevalancheDesktopMobileBridgeDeviceRequest, isCodevalancheDesktopMobileBridgeListDevicesResult, isCodevalancheDesktopMobileBridgeOpenPairingResult, isCodevalancheDesktopMobileBridgeRenameDeviceRequest, isCodevalancheDesktopMobileBridgeRenameDeviceResult, isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult } = CODEVALANCHE_MOBILE_BRIDGE_PARITY_GUARDS
 
 const DEVICE_ID = "dev_0123456789abcdef"
 const repoRoot = path.resolve(import.meta.dirname, "..", "..")

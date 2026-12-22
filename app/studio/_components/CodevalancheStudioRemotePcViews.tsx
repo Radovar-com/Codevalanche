@@ -26,7 +26,7 @@ import {
   readCodevalancheRemotePcsClient,
   type CodevalancheRemotePcAnswers,
   type CodevalancheRemotePcConversation,
-  type CodevalancheRemotePcApprovalDecision,
+  type CodevalancheRemotePcApprovalAnswer,
   type CodevalancheRemotePcQuestion,
   type CodevalancheRemotePcRow,
 } from "@/lib/desktop/codevalancheRemotePcs"
@@ -173,7 +173,7 @@ function readRemoteBody(message: { role: string; body: string }, translator: Cod
  * The reply is markdown, so a heading's "#", a quote's ">" and a list's
  * marker at the start of a line are left out, as a recap would.
  */
-export function codevalancheStudioRemoteLastReply(messages: readonly { role: string; body: string }[], translator: CodevalancheTranslator): string | null {
+function codevalancheStudioRemoteLastReply(messages: readonly { role: string; body: string }[], translator: CodevalancheTranslator): string | null {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index]
     if (message.role !== "assistant" || !message.body.trim()) continue
@@ -269,13 +269,12 @@ export function CodevalancheStudioRemotePcConversationList({ pc, conversationId 
   )
 }
 
-type RemoteMessage = { id: string; role: "user" | "assistant"; body: string }
 
 /**
  * The transcript while a message of ours is live: the other PC's own copy of
  * it (and what follows) is left out, so the live part is not drawn twice.
  */
-export function codevalancheStudioRemoteTranscript(messages: readonly RemoteMessage[], prompt: string | null): readonly RemoteMessage[] {
+function codevalancheStudioRemoteTranscript(messages: CodevalancheRemotePcConversation["messages"], prompt: string | null): CodevalancheRemotePcConversation["messages"] {
   if (!prompt) return messages
   for (let index = messages.length - 1; index >= Math.max(0, messages.length - 4); index -= 1) {
     if (messages[index].role === "user" && messages[index].body.trim() === prompt.trim()) return messages.slice(0, index)
@@ -361,13 +360,13 @@ function RemoteQuestionCard({ pcName, question, answering, onAnswer }: {
   )
 }
 
-export type CodevalancheStudioRemoteConversationActions = {
+type CodevalancheStudioRemoteConversationActions = {
   onDraftChange: (text: string) => void
   onSend: () => void
   onStop: () => void
   onResend: () => void
   onDiscard: () => void
-  onApproval: (decision: CodevalancheRemotePcApprovalDecision) => void
+  onApproval: (decision: CodevalancheRemotePcApprovalAnswer) => void
   onAnswer: (answers: CodevalancheRemotePcAnswers) => void
 }
 
@@ -375,7 +374,7 @@ export type CodevalancheStudioRemoteConversationActions = {
 export function CodevalancheStudioRemoteConversationView(input: {
   pc: CodevalancheRemotePcRow
   title: string
-  messages: readonly RemoteMessage[]
+  messages: CodevalancheRemotePcConversation["messages"]
   run: CodevalancheStudioRemoteRun
   draft: string
   actions: CodevalancheStudioRemoteConversationActions
@@ -467,7 +466,7 @@ export function CodevalancheStudioRemoteConversationView(input: {
         ) : null}
         {run.note ? <p role="status" className="text-platform-caption text-[var(--cv-fg-muted)]" data-testid="codevalanche-remote-note">{settingsT(NOTE_KEYS[run.note], { name })}</p> : null}
         {canWrite ? (
-          <form onSubmit={submit} className="flex items-end gap-2 rounded-[var(--cv-radius-card)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-2" data-testid="codevalanche-remote-composer">
+          <form onSubmit={submit} className="flex items-end gap-2 rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-2" data-testid="codevalanche-remote-composer">
             <Textarea
               variant="bare"
               rows={1}

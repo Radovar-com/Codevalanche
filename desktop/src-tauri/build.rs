@@ -144,7 +144,7 @@ fn stamp_satellite_pin(
     println!("cargo:rustc-env={name}={value}");
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-env-changed=CODEVALANCHE_MISSION_LAB_PROFILES");
     if let Some(root) = std::env::var_os("CODEVALANCHE_MISSION_LAB_PROFILES") {
         assert!(
@@ -281,5 +281,6 @@ fn main() {
             "window_toggle_maximize",
         ]),
     ))
-    .expect("failed to build the Codevalanche Tauri manifest")
+    .map_err(|error| format!("failed to build the Codevalanche Tauri manifest: {error:#}"))?;
+    Ok(())
 }

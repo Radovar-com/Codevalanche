@@ -1,7 +1,7 @@
 //! Interrupt the client only after the engine has committed its last POST.
 //! The real TLS response cannot reach the client before that interruption.
 use super::*;
-use codevalanche_remote_pc::{PendingCommand, WriteError};
+use codevalanche_remote_pc::{PendingCommand, PcWriteFailure};
 use tokio::sync::Notify;
 
 #[derive(Default)]
@@ -57,9 +57,9 @@ async fn lose_reply(kind: CommandKind) {
     }
 
     restart_local(&host).await;
-    assert_eq!(client.check(&pc).await.unwrap().state, PcState::Connected { route: Route::Home });
-    assert_eq!(client.resend(&pc, &id).await, Err(WriteError::Unsent));
-    assert_eq!(issue(client.clone()).await, Err(WriteError::Unsent));
+    assert_eq!(client.check(&pc).await.unwrap().state, PcPresence::Connected { route: PcRoute::Home });
+    assert_eq!(client.resend(&pc, &id).await, Err(PcWriteFailure::Unsent));
+    assert_eq!(issue(client.clone()).await, Err(PcWriteFailure::Unsent));
     assert_eq!(client.pending_commands(&pc), expected);
     assert_eq!(engine.posts.lock().unwrap().len(), posts, "even an explicit retry must not guess after a crash");
     assert_eq!(engine.runs_created.load(Ordering::SeqCst), 1);
@@ -93,20 +93,20 @@ async fn restart_unresolved_markers_are_scoped_to_the_original_pairing() {
     let (host, client, pc, device) = paired(a.path(), b.path(), &engine, None).await;
     host.stop().await;
     let send = new_command_id();
-    assert_eq!(client.start_run(&pc, &run_request(a.path()), &send).await, Err(WriteError::Unsent));
+    assert_eq!(client.start_run(&pc, &run_request(a.path()), &send).await, Err(PcWriteFailure::Unsent));
     client.rename(&pc, "Synthetic").unwrap();
     drop(client);
     let client = reopen(b.path());
     assert_eq!(client.pending_commands(&pc).len(), 1);
     restart_local(&host).await;
     assert_eq!(host.revoke_device(Some(&json!(device))).await["ok"], true);
-    assert_eq!(client.check(&pc).await.unwrap().state, PcState::Revoked);
+    assert_eq!(client.check(&pc).await.unwrap().state, PcPresence::Revoked);
     drop(client);
     let client = reopen(b.path());
     assert!(client.pending_commands(&pc).is_empty());
     let replacement = client.connect_with_key(&pairing_key(&host).await).await.unwrap();
     assert_eq!(replacement.id, pc);
-    assert!(matches!(replacement.state, PcState::WaitingForApproval { .. }));
+    assert!(matches!(replacement.state, PcPresence::WaitingForApproval { .. }));
     assert!(client.resend(&pc, &send).await.is_err());
     assert!(engine.posts.lock().unwrap().is_empty());
     host.stop().await;
@@ -121,7 +121,7 @@ async fn restart_no_write_without_a_readable_command_record() {
     let list = b.path().join("remote-pcs/pcs.json");
     std::fs::write(&list, b"{").unwrap();
     let send = client.start_run(&pc, &run_request(a.path()), &new_command_id()).await;
-    assert_eq!(send, Err(WriteError::Store(codevalanche_remote_pc::store::StoreError::Malformed)));
+    assert_eq!(send, Err(PcWriteFailure::Store(codevalanche_remote_pc::store::PcStoreFailure::Malformed)));
     assert_eq!(std::fs::read(&list).unwrap(), b"{");
     assert!(engine.posts.lock().unwrap().is_empty());
     host.stop().await;

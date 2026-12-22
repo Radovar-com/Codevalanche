@@ -2,7 +2,7 @@
 //! incumbent Node routes (`app/api/codevalanche-desktop/**`).
 use codevalanche_agent_runtime::{
     http::{
-        metadata::companion::{bound_history, CompanionFacts, CompanionService},
+        metadata::companion::{bound_history, CatalogView, CompanionFacts, CompanionService},
         RequestLease,
     },
     AgentContext, AgentError, AgentResult,
@@ -191,4 +191,74 @@ fn metadata_service() -> codevalanche_agent_runtime::http::metadata::dispatcher:
         commands: CommandService::new(Arc::new(unreachable_facts::Facts)),
         companion: CompanionService::new(Arc::new(unreachable_facts::Facts)),
     }
+}
+
+#[test]
+fn a_workspace_with_a_git_origin_carries_its_private_repo_key_and_one_without_has_none() {
+    let fx = fixture();
+    let facts = Arc::new(Companion {
+        enabled: Mutex::new(Some(true)),
+        messages: vec![],
+    });
+    let service = CompanionService::new(facts);
+    let workspaces = codevalanche_projects::registry::list(&fx.ctx.projects).unwrap();
+    let root = std::path::PathBuf::from(workspaces[0]["rootDir"].as_str().unwrap());
+    let catalog = body(&service.handle(&fx.ctx, &live()));
+    assert!(catalog["workspaces"][0].get("repoKey").is_none(), "{catalog}");
+
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    std::fs::write(
+        root.join(".git").join("config"),
+        "[remote \"origin\"]\n\turl = https://user:secret@example.com/team/project.git\n",
+    )
+    .unwrap();
+    let catalog = body(&service.handle(&fx.ctx, &live()));
+    let key = catalog["workspaces"][0]["repoKey"].as_str().unwrap().to_owned();
+    assert_eq!(Some(key.clone()), codevalanche_repo_key::repo_key_for_remote("git@example.com:team/project"));
+    let text = catalog.to_string();
+    assert!(!text.contains("secret") && !text.contains("example.com"), "{text}");
+}
+
+/// Counts message reads; a placement read must make none.
+struct CountingFacts {
+    reads: std::sync::atomic::AtomicUsize,
+}
+impl CompanionFacts for CountingFacts {
+    fn enabled(&self, _: &AgentContext) -> AgentResult<bool> {
+        Ok(true)
+    }
+    fn conversations(&self, _: &AgentContext, _: &str) -> AgentResult<Vec<Value>> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        Ok(vec![json!({"id":"c","title":"fixture"})])
+    }
+    fn message_version(&self, _: &AgentContext, _: &str) -> AgentResult<String> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        Ok("v1".into())
+    }
+    fn messages_versioned(&self, _: &AgentContext, _: &str) -> AgentResult<(String, Vec<Value>)> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        Ok(("v1".into(), vec![]))
+    }
+}
+
+#[test]
+fn the_placement_view_lists_workspaces_with_their_repo_key_and_reads_no_conversation() {
+    let fx = fixture();
+    let facts = Arc::new(CountingFacts { reads: Default::default() });
+    let service = CompanionService::new(facts.clone());
+    let workspaces = codevalanche_projects::registry::list(&fx.ctx.projects).unwrap();
+    let root = std::path::PathBuf::from(workspaces[0]["rootDir"].as_str().unwrap());
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    std::fs::write(root.join(".git").join("config"), "[remote \"origin\"]\n\turl = git@example.com:team/project\n").unwrap();
+
+    let response = service.handle_view(&fx.ctx, &live(), CatalogView::Placement);
+    let catalog = body(&response);
+    assert_eq!(response.status, 200, "{catalog}");
+    assert_eq!(facts.reads.load(Ordering::SeqCst), 0, "no conversation or message was read");
+    let keys: Vec<&String> = catalog.as_object().unwrap().keys().collect();
+    assert_eq!(keys, ["ok", "view", "workspaces"]);
+    assert_eq!(catalog["workspaces"][0]["repoKey"].as_str(), codevalanche_repo_key::repo_key_for_remote("https://example.com/team/project").as_deref());
+
+    let full = body(&service.handle(&fx.ctx, &live()));
+    assert!(full["conversations"].is_array() && facts.reads.load(Ordering::SeqCst) > 0, "{full}");
 }

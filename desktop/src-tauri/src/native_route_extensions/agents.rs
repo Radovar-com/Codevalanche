@@ -787,7 +787,7 @@ impl ExtensionHandler for AgentIngress {
             }
             Family::Companion => match (&services.companion, &services.metadata) {
                 (Some(companion), _) if agent.method == "GET" => {
-                    Some(companion.handle(&ctx, lease.as_ref()).into())
+                    Some(companion.handle_view(&ctx, lease.as_ref(), codevalanche_agent_runtime::http::metadata::companion::CatalogView::of_query(&agent.query)).into())
                 }
                 (None, Some(metadata)) => metadata
                     .dispatch(&ctx, &agent, Arc::from(lease), None)

@@ -13,6 +13,7 @@ pub mod code;
 pub mod endpoints;
 pub mod envelope;
 pub mod pair;
+pub mod pc;
 pub mod refusals;
 pub mod session;
 pub mod signing;
@@ -28,6 +29,10 @@ pub use envelope::{
     PAIRING_HOST_NAME_MAX,
 };
 pub use pair::{LegacyBrowserGate, PairEnvironment, PairRequest, PairResponse, QrRelay, RelayPublic, MAX_PAIR_BODY_BYTES};
+pub use pc::{
+    pairing_key_envelope_text, pairing_key_from_envelope, parse_pairing_key, pc_match_number, read_device_kinds, DeviceKindGate,
+    DeviceKinds, PAIRING_KEY_PREFIX, PC_MATCH_LABEL,
+};
 pub use refusals::{RefusalStore, RequestRefusalCounter, REQUEST_REFUSALS_SCHEMA};
 pub use session::{
     build_bridge_session_claims, mint_bridge_session_token, BridgeSessionCredential, BridgeSessionToken,

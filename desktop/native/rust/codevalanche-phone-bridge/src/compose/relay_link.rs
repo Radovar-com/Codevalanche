@@ -22,7 +22,7 @@ use crate::pairing::{RelayPublic, RelayQrDescriptor};
 use crate::registry::{self, BridgeDevices, RegistryObserver, RelayDeviceKey, RelayKeyKind, RelayPendingKey};
 use crate::relay::adapter::{BridgeRequestHandler, CompanionRelayAdapter, RelayHttpRequest, RelayHttpResponse, COMPANION_RELAY_RESPONSE_MAX_BYTES};
 use crate::relay::binding::{
-    relay_counters_path, relay_epochs_path, BindingParts, CompanionRelayBinding, DefaultTransportFactory, RegistryEvent, RelayRegistry,
+    relay_counters_path, relay_epochs_path, BindingParts, CompanionRelayBinding, DefaultTransportFactory, RegistryEvent, RelayRegistry, TransportFactory,
     SqliteReplayStoreFactory,
 };
 use crate::relay::crypto::{KeyKind, RelayDescriptor};
@@ -124,6 +124,10 @@ impl BridgeRequestHandler for HandlerOverRelay {
             let request = built?;
             let served = async {
                 let response = handler.handle(request).await;
+                let after_sent = response.extensions().get::<crate::listener::after_sent::AfterSent>().cloned();
+                if let Some(after) = &after_sent {
+                    after.disarm_body();
+                }
                 let status = response.status().as_u16();
                 let headers: Vec<(String, String)> = response
                     .headers()
@@ -135,7 +139,7 @@ impl BridgeRequestHandler for HandlerOverRelay {
                     .await
                     .map_err(|_| "companion_relay_response_invalid".to_owned())?
                     .to_vec();
-                Ok(RelayHttpResponse { status, content_type, headers, body })
+                Ok(RelayHttpResponse { status, content_type, headers, body, after_sent })
             };
             tokio::select! {
                 answer = served => answer,
@@ -189,6 +193,17 @@ impl BridgeRelayLink {
     /// host.mjs: `new CompanionRelayBinding({bridge, config, replayStorePath, ...})`.
     /// Needs a current tokio runtime (the observer's).
     pub fn new(config: OwnerRelayConfig, registry_path: &Path, devices: Arc<BridgeDevices>, handler: Arc<dyn BridgeHandler>) -> Self {
+        Self::new_with_dial(config, registry_path, devices, handler, None)
+    }
+
+    /// The same, dialing `dial_override` (a loopback `ws://` fake) when set.
+    pub fn new_with_dial(
+        config: OwnerRelayConfig,
+        registry_path: &Path,
+        devices: Arc<BridgeDevices>,
+        handler: Arc<dyn BridgeHandler>,
+        dial_override: Option<String>,
+    ) -> Self {
         let public = RelayPublic { url: config.url.clone(), room_id: config.room_id.clone() };
         let relayed: Arc<dyn BridgeRequestHandler> = Arc::new(HandlerOverRelay(handler));
         let dispatchers: DispatcherFactory =
@@ -198,7 +213,10 @@ impl BridgeRelayLink {
             replay_store_path: relay_counters_path(registry_path),
             registry: Arc::new(DevicesRelayRegistry(Arc::clone(&devices))),
             dispatchers,
-            transports: Arc::new(DefaultTransportFactory),
+            transports: match dial_override {
+                None => Arc::new(DefaultTransportFactory) as Arc<dyn TransportFactory>,
+                Some(dial) => Arc::new(LoopbackDialTransportFactory(dial)),
+            },
             stores: Arc::new(SqliteReplayStoreFactory),
             runtime_options: RuntimeOptions::default(),
         });
@@ -314,5 +332,28 @@ mod tests {
         assert_eq!((rows[0].device_id.as_str(), rows[0].key_kind, rows[0].epoch >= 1), ("dev_0123456789abcdef", RelayKeyKind::Device, true));
         registry::RelayEpochs::revoke(&epochs, "dev_0123456789abcdef").unwrap();
         assert!(dir.path().join("companion-relay-epochs.sqlite").is_file());
+    }
+}
+
+/// Local fakes only: the real encrypted transport, dialing a loopback relay.
+struct LoopbackDialTransportFactory(String);
+
+impl TransportFactory for LoopbackDialTransportFactory {
+    fn create(
+        &self,
+        config: &OwnerRelayConfig,
+        store: Arc<dyn crate::relay::stores::ReplayStore>,
+        devices: Arc<dyn crate::relay::RelayDeviceSource>,
+    ) -> Result<Arc<dyn crate::relay::RelayConnector>, String> {
+        let options = crate::relay::transport::TransportOptions {
+            url: config.url.clone(),
+            room_id: config.room_id.clone(),
+            host_token: config.host_token.clone(),
+            replay_store: store,
+            devices,
+            dial_override: Some(self.0.clone()),
+            timing: Default::default(),
+        };
+        Ok(Arc::new(crate::relay::transport::CompanionEncryptedTransport::new(true, options)?))
     }
 }

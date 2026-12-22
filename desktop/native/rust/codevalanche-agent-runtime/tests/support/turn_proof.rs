@@ -199,3 +199,33 @@ fn chat_proof_refuses_overlapping_turns() {
     let response = runtime(Arc::new(Owners::default())).dispatch(&c, req);
     assert!(response.body["proof"].is_null());
 }
+
+#[test]
+fn a_recheck_is_offered_for_code_with_tests_and_says_nothing_without_an_owner_answer() {
+    let (_t, c, m) = fixture();
+    let root = c.root(&m).unwrap();
+    let store = TurnStore::open(&root, &c.profile_dir).unwrap();
+    let ask = |method: &str, id: &str| {
+        let body = if method == "GET" { Value::Null } else { json!({"runId":id,"action":"recheck"}) };
+        let mut req = request(&m, method, "agent-turns", body);
+        req.query.insert("runId".into(), id.into());
+        req.query.insert("view".into(), "summary".into());
+        runtime(Arc::new(Owners::default())).dispatch(&c, req)
+    };
+    for (id, files, offered) in [
+        ("code", vec!["send.mjs"], false),
+        ("tests", vec!["send.test.mjs"], false),
+        ("fix", vec!["send.mjs", "send.test.mjs"], true),
+    ] {
+        store.begin(id, now()).unwrap();
+        for file in files {
+            fs::write(root.join(file), id).unwrap();
+        }
+        store.finish(id, now()).unwrap();
+        assert_eq!(ask("GET", id).body["summary"]["tests"] == true, offered, "{id}");
+    }
+    let before = store.record("fix").unwrap();
+    let answer = ask("POST", "fix");
+    assert_eq!((answer.status, &answer.body), (200, &json!({"ok":true,"recheck":null})));
+    assert_eq!(store.record("fix").unwrap(), before);
+}

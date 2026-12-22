@@ -403,3 +403,33 @@ fn n11694_p0_a_subscription_run_is_never_handed_the_apps_own_key() {
     let api = launched(&world, &choice("claude-code", "anthropic", "c")).unwrap();
     assert_eq!(api.env.get("ANTHROPIC_API_KEY").map(String::as_str), Some("sk-ant-app-store"));
 }
+
+/// The app runs with NODE_ENV=production and its own PORT and HOSTNAME. Handed
+/// on, they made `npm install` in an agent's terminal delete the project's
+/// development packages; the app's own secrets were handed on with them.
+#[test]
+fn an_agent_sees_the_persons_terminal_and_nothing_of_the_apps_own() {
+    let mut world = world();
+    slot(&world.profile, "claude-primary", SLOT);
+    let own = [("NODE_ENV", "production"), ("PORT", "56963"), ("HOSTNAME", "127.0.0.1"), ("CODEVALANCHE_SESSION_SECRET", "app-secret"), ("CODEVALANCHE_DESKTOP_LAUNCH_TOKEN", "app-token")];
+    for (name, value) in own.into_iter().chain([("ANTHROPIC_API_KEY", "sk-ant-app-store"), ("OPENAI_API_KEY", "sk-openai-app-store")]) {
+        world.raw.insert(name.into(), value.into());
+    }
+    let added = json!(["NODE_ENV", "PORT", "HOSTNAME", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"]);
+    let routes = [("claude-code", "anthropic-cli", SLOT), ("codex", "codex", "codex-primary"), ("claude-code", "anthropic", "c"), ("codex", "openai", "codevalanche-secret://openai")];
+    world.raw.insert("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA".into(), json!({"v": 1, "added": added, "original": {}}).to_string());
+    for (harness, driver, connection) in routes {
+        let env = launched(&world, &choice(harness, driver, connection)).unwrap().env;
+        for (name, _) in own {
+            assert!(!env.contains_key(name), "{harness}/{driver} was handed {name}");
+        }
+        assert!(!env.keys().any(|name| name.starts_with("CODEVALANCHE_") && name != "CODEVALANCHE_DESKTOP_CODEX_HOME"), "{harness}/{driver}");
+        assert_eq!(env.get("PATH").map(String::as_str), Some("/usr/bin"));
+    }
+    // What the person set in their own system stays theirs.
+    world.raw.insert("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA".into(), json!({"v": 1, "added": ["PORT", "HOSTNAME"], "original": {"NODE_ENV": "development"}}).to_string());
+    for (harness, driver, connection) in routes {
+        let env = launched(&world, &choice(harness, driver, connection)).unwrap().env;
+        assert_eq!(env.get("NODE_ENV").map(String::as_str), Some("development"), "{harness}/{driver}");
+    }
+}

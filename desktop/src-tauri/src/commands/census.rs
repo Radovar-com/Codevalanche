@@ -49,8 +49,8 @@ mod tests {
         let methods = snapshot_methods();
         assert_eq!(
             methods.len(),
-            87,
-            "the census pins 87 methods including the Devices screen rename and revoke-all and the four PC-resources hostLoad methods"
+            103,
+            "the census pins 103 methods including mobileBridge, remotePcs and hostLoad"
         );
         assert!(methods
             .iter()
@@ -100,12 +100,12 @@ mod tests {
             unique.len(),
             "a method is adapted twice; two doors onto one guarantee"
         );
-        assert_eq!(adapted.len(), 87);
+        assert_eq!(adapted.len(), 103);
     }
 
     #[test]
     fn each_group_owns_a_disjoint_slice_of_the_surface() {
-        let groups: [(&str, &[&str]); 15] = [
+        let groups: [(&str, &[&str]); 16] = [
             ("shell", super::super::SHELL_COMMAND_PATHS),
             ("accountAuth", super::super::account_auth::PATHS),
             ("appShell", super::super::app_shell::PATHS),
@@ -119,6 +119,7 @@ mod tests {
             ("platform", super::super::platform::PATHS),
             ("power", super::super::power::PATHS),
             ("pty", super::super::pty::PATHS),
+            ("remotePcs", super::super::remote_pcs::PATHS),
             ("securityState", super::super::security_state::PATHS),
             ("update", super::super::update::PATHS),
             ("userBrowser", super::super::user_browser::PATHS),
@@ -128,17 +129,18 @@ mod tests {
                 super::super::workspace_selection::PATHS,
             ),
         ];
-        let expected: [(&str, usize); 15] = [
+        let expected: [(&str, usize); 16] = [
             ("shell", 7),
             ("accountAuth", 8),
             ("appShell", 2),
             ("attachmentSelection", 1),
             ("cliUpdate", 4),
             ("hostLoad", 4),
-            ("mobileBridge", 9),
+            ("mobileBridge", 10),
             ("platform", 6),
             ("power", 4),
             ("pty", 9),
+            ("remotePcs", 15),
             ("securityState", 13),
             ("update", 6),
             ("userBrowser", 9),
@@ -149,6 +151,6 @@ mod tests {
             assert_eq!(name, expected_name);
             assert_eq!(paths.len(), *count, "{name} changed size");
         }
-        assert_eq!(expected.iter().map(|(_, count)| count).sum::<usize>(), 87);
+        assert_eq!(expected.iter().map(|(_, count)| count).sum::<usize>(), 103);
     }
 }

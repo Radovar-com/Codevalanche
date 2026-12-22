@@ -63,6 +63,7 @@ import { useCodevalancheStudioComposerSubmitActions } from "./useCodevalancheStu
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
 import type { CodevalancheVoiceFinishOutcome } from "./codevalancheComposerVoiceModel"
 import { useCodevalancheVoiceModeShowsChat } from "./codevalancheVoiceModeLive"
+import { CodevalancheStudioRunOnPicker, useCodevalancheStudioRunOn, useCodevalancheStudioRunOnSubmit } from "./CodevalancheStudioRunOnPicker"
 
 
 type SubmitActions = ReturnType<typeof useCodevalancheStudioComposerSubmitActions>
@@ -342,7 +343,7 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
   useLayoutEffect(() => guardWebKitComposerClick(composerFormRef.current),
     [composerFormRef, input.selectedWorkspace?.id, input.conversationId, input.selectedChatModelId])
   // Imported tasks must wait for acceptance before releasing their stored context.
-  const submitForm = isolatedPreview || !prepareComposerFormSubmit ? handleComposerFormSubmit
+  const submitHere = isolatedPreview || !prepareComposerFormSubmit ? handleComposerFormSubmit
     : !githubTask.task && input.onRunAgentLoop.forForm ? input.onRunAgentLoop.forForm(prepareSend)
     : (event: FormEvent<HTMLFormElement>) => {
         const prepared = prepareSend(event)
@@ -361,6 +362,18 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
         void Promise.resolve(submitted).then(outcome => githubTask.submitted(context, outcome)).catch(() => githubTask.submitted(context, "refused"))
       }
   const { appendText, showPastedAttachmentInTextField } = useComposerTextInsertion(input, focusComposerAt, composerTextareaDisabled)
+  // Several PCs, part 6: "Run on" another PC (or Automatic) for a NEW
+  // conversation's first message. Attachments and an imported task stay on
+  // this PC; Automatic choosing this PC sends here as usual.
+  const runOnChoice = useCodevalancheStudioRunOn()
+  const submitForm = useCodevalancheStudioRunOnSubmit({
+    submitHere,
+    canRunElsewhere: !isolatedPreview && isNewConversationDraft && !githubTask.task && input.pendingAttachments.length === 0,
+    readText: () => input.chatInputRef.current?.value ?? input.agentPrompt,
+    projectRoot: input.selectedWorkspace?.rootDir ?? "",
+    modelId: input.selectedChatModel?.id ?? "",
+    onSentElsewhere: () => input.onChangeAgentPrompt(""),
+  })
 
   return (
     <>
@@ -528,7 +541,7 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
           {showProjectPicker ? (
             <CodevalancheStudioNewTaskPlace>
               <CodevalancheStudioComposerEnvironmentPicker
-                showComputer={isNewConversationDraft}
+                showComputer={isNewConversationDraft && !runOnChoice.available}
                 environmentSelection={environmentSelection}
                 onSelectEnvironment={manualTask ? undefined : setEnvironmentSelection}
                 workspaceId={input.selectedWorkspace?.id ?? null}
@@ -536,6 +549,7 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
                 isGitRepository={input.selectedWorkspace?.gitInitialized === true}
                 onSelectCheckout={handleSelectCheckout}
               />
+              {isNewConversationDraft ? <CodevalancheStudioRunOnPicker /> : null}
               {projectContextPicker()}
             </CodevalancheStudioNewTaskPlace>
           ) : null}

@@ -176,9 +176,9 @@ fn the_contract_decides_which_methods_are_commands_and_which_are_events() {
             other => panic!("unknown capability kind {other:?} for {path}"),
         };
     }
-    // The 75 base commands plus the three PC load commands.
+    // The 75 base commands plus 3 host-load, 1 approval and 14 PC commands.
     // Private playlist commands are outside this public contract.
-    assert_eq!(contract_commands.len(), 78, "contract command count moved");
+    assert_eq!(contract_commands.len(), 94, "contract command count moved");
     for retired in ["cliUpdates.revert", "updates.rollbackInfo", "updates.rollbackInstall"] {
         assert!(!contract_commands.contains(retired), "{retired}: no revert anywhere (owner, 11 Oct 2026)");
     }

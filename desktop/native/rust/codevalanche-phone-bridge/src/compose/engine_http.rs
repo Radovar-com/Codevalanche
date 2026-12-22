@@ -201,6 +201,41 @@ mod tests {
         }
     }
 
+    /// macOS answers the Studio on `[::1]`: the same engine as 127.0.0.1; a
+    /// non-loopback IPv6 is not.
+    #[test]
+    fn the_ipv6_loopback_studio_is_an_engine_and_other_ipv6_is_not() {
+        let engine = LoopbackHttpEngine::from_context(&context("http://[::1]:4100")).expect("[::1] is loopback");
+        assert_eq!(engine.authority, "[::1]:4100");
+        for target in ["http://[fd00::5]:4100", "http://[fe80::1]:4100", "http://[::]:4100", "http://[::ffff:c0a8:114]:4100", "https://[::1]:4100", "http://[::1]:4100/path"] {
+            assert!(LoopbackHttpEngine::from_context(&context(target)).is_none(), "{target}");
+        }
+    }
+
+    #[tokio::test]
+    async fn an_ipv6_loopback_studio_is_reached_on_that_address() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let Ok(studio) = tokio::net::TcpListener::bind("[::1]:0").await else {
+            eprintln!("no IPv6 loopback on this computer");
+            return;
+        };
+        let port = studio.local_addr().unwrap().port();
+        let served = tokio::spawn(async move {
+            let (mut socket, peer) = studio.accept().await.unwrap();
+            let mut seen = vec![0u8; 4096];
+            let read = socket.read(&mut seen).await.unwrap();
+            socket.write_all(b"HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 11\r\nconnection: close\r\n\r\n{\"ok\":true}").await.unwrap();
+            (peer, String::from_utf8_lossy(&seen[..read]).into_owned())
+        });
+        let engine = LoopbackHttpEngine::from_context(&context(&format!("http://[::1]:{port}"))).unwrap();
+        let call = EngineRequest { method: "GET", path: "/api/codevalanche-desktop/agent/runs".into(), body: None, message_route: true, timeout: None, headers: Vec::new() };
+        let answer = engine.call(call).await.expect("the [::1] Studio answered");
+        assert_eq!(answer.status, 200);
+        let (peer, request) = served.await.unwrap();
+        assert!(peer.ip().is_loopback());
+        assert!(request.to_ascii_lowercase().contains(&format!("host: [::1]:{port}")), "{request}");
+    }
+
     #[test]
     fn a_native_proxy_capability_must_be_64_hex_and_the_contract_well_formed() {
         let mut managed = context("http://127.0.0.1:4100");

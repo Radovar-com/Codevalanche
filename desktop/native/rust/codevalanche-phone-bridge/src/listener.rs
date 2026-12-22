@@ -10,6 +10,7 @@
 //!   delegating to the traits in [`components`] for the other parts.
 //! - [`BlockingBridgeRuntime`]: the same, callable from the shell's threads.
 
+pub mod after_sent;
 pub mod bind;
 pub mod blocking;
 pub mod body;
@@ -35,6 +36,6 @@ pub use interfaces::{
     lan_endpoints, resolve_lan_endpoints, FixedInterfaces, InterfaceAddress, NetworkInterfaces,
     SystemInterfaces,
 };
-pub use runtime::{BridgeRuntime, BridgeStatus};
+pub use runtime::{lan_wanted, BridgeRuntime, BridgeStatus, LanExposure};
 pub use server::{bind, BindError, ListenerConfig, ListenerLimits, RunningListener};
 pub use tls::{load_tls, resolve_tls_material, LoadedTls, TlsLoadError, TlsMaterial};

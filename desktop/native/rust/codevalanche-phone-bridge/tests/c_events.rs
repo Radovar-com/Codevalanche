@@ -554,6 +554,24 @@ async fn companion_options_carry_the_protocol_metadata_only_on_an_ok_200() {
     assert!(f.send("GET", "/companion/options", b"", None).await.json().get("companionProtocol").is_none());
 }
 
+#[tokio::test]
+async fn the_placement_view_asks_the_engine_for_it_and_never_lets_a_conversation_through() {
+    // An older engine ignores `view` and sends everything: narrowed here.
+    let f = fixture(|request| {
+        assert_eq!(request.path, "/api/codevalanche-desktop/agent/companion?view=placement");
+        (200, json!({ "ok": true, "workspaces": [{ "id": "ws_1", "name": "p", "rootDir": "C:\\p", "repoKey": "ab".repeat(32), "conversations": [{ "id": "c1" }] }], "conversations": [{ "id": "c1", "messages": [{ "body": "secret text" }] }] }).to_string())
+    });
+    let answer = f.send("GET", "/companion/options?view=placement", b"", None).await;
+    assert_eq!(answer.status, 200);
+    assert_eq!(answer.json(), json!({ "ok": true, "view": "placement", "workspaces": [{ "id": "ws_1", "name": "p", "rootDir": "C:\\p", "repoKey": "ab".repeat(32) }] }));
+    for query in ["view=all", "view=placement&view=placement", "view=placement&textDelta=1", "view=placement&wait=100", "view="] {
+        let answer = f.send("GET", &format!("/companion/options?{query}"), b"", None).await;
+        assert_eq!((answer.status, answer.json()["error"].clone()), (400, json!("catalog_view_invalid")), "{query}");
+    }
+    let refused = fixture(|_| (200, json!({ "ok": false, "error": "feature_disabled" }).to_string()));
+    assert_eq!(refused.send("GET", "/companion/options?view=placement", b"", None).await.json()["error"], "feature_disabled");
+}
+
 // ── text deltas (agent D) ────────────────────────────────────────────────────
 
 fn catalog(body: &str) -> Value {

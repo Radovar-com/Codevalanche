@@ -51,6 +51,8 @@ pub struct RelayHttpResponse {
     /// Every header the bridge produced; only `RESPONSE_HEADERS` leave.
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+    /// Fired by the relay runtime once the sealed reply frame was sent.
+    pub after_sent: Option<crate::listener::after_sent::AfterSent>,
 }
 
 /// The in-process bridge (part a/b/c) as the relay sees it. Must settle when
@@ -137,6 +139,11 @@ impl CompanionRelayAdapter {
 
 impl RelayDispatcher for CompanionRelayAdapter {
     fn dispatch(&self, packet: Value, signal: AbortSignal) -> BoxFuture<Result<Value, String>> {
+        let answer = self.dispatch_then(packet, signal);
+        Box::pin(async move { answer.await.map(|(value, _)| value) })
+    }
+
+    fn dispatch_then(&self, packet: Value, signal: AbortSignal) -> BoxFuture<Result<(Value, Option<crate::listener::after_sent::AfterSent>), String>> {
         if self.closed.load(Ordering::SeqCst) {
             return Box::pin(async { Err("companion_relay_closed".to_string()) });
         }
@@ -171,13 +178,16 @@ impl RelayDispatcher for CompanionRelayAdapter {
                     mirrored.insert(name.to_string(), Value::String(v.clone()));
                 }
             }
-            Ok(json!({
-                "requestId": request_id,
-                "status": response.status,
-                "contentType": response.content_type.unwrap_or_else(|| "application/octet-stream".into()),
-                "responseHeaders": mirrored,
-                "bodyBase64": STANDARD.encode(&response.body),
-            }))
+            Ok((
+                json!({
+                    "requestId": request_id,
+                    "status": response.status,
+                    "contentType": response.content_type.unwrap_or_else(|| "application/octet-stream".into()),
+                    "responseHeaders": mirrored,
+                    "bodyBase64": STANDARD.encode(&response.body),
+                }),
+                response.after_sent,
+            ))
         })
     }
 

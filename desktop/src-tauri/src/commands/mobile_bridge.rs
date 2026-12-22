@@ -1,4 +1,4 @@
-//! Tauri command adapters for the nine mobile-bridge methods.
+//! Tauri command adapters for the ten mobile-bridge methods.
 //!
 //! Contract: `lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts`.
 //! Authority: `commands/authorities/mobile_bridge.rs`, which owns the custody
@@ -19,6 +19,7 @@
 //! rights to set. Unpairing is how a phone is stopped.
 
 use base64::Engine as _;
+use crate::feature_flags::BridgeMode;
 use serde_json::Value;
 
 use super::validation::{exact_object, integer_in, Checked, Refusal};
@@ -27,6 +28,7 @@ mod audit;
 mod status;
 
 pub const PATHS: &[&str] = &[
+    "mobileBridge.approveDevice",
     "mobileBridge.disable",
     "mobileBridge.enable",
     "mobileBridge.getState",
@@ -147,10 +149,12 @@ fn validate_pairing_result(object: &serde_json::Map<String, Value>) -> bool {
                     .contains(&error)
                 });
     }
+    // `pairingKey` (phase 2, several PCs): the SAME envelope as one line,
+    // `cva-pair:` + base64url of `qrPayload`, present only while PCs may pair.
     if !has_exact_keys(
         object,
         &["ok", "code", "expiresAt", "endpoints", "qrPayload"],
-        &[],
+        &["pairingKey"],
     ) || object.get("ok") != Some(&Value::Bool(true))
         || !object
             .get("code")
@@ -165,6 +169,18 @@ fn validate_pairing_result(object: &serde_json::Map<String, Value>) -> bool {
         return false;
     };
     if payload.is_empty() || payload.len() > 8_192 {
+        return false;
+    }
+    if object.get("pairingKey").is_some_and(|key| {
+        key.as_str()
+            != Some(
+                format!(
+                    "cva-pair:{}",
+                    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(payload.as_bytes())
+                )
+                .as_str(),
+            )
+    }) {
         return false;
     }
     let Ok(envelope) = serde_json::from_str::<Value>(payload) else {
@@ -316,7 +332,7 @@ fn validate_device_list_result(object: &serde_json::Map<String, Value>) -> bool 
             has_exact_keys(
                 device,
                 &["deviceId", "name", "createdAt", "lastSeenAt"],
-                &["platform", "deviceKind"],
+                &["platform", "deviceKind", "approval", "matchNumber"],
             )
                 && device.get("platform").is_none_or(|platform| {
                     matches!(platform.as_str(), Some("android" | "ios"))
@@ -324,8 +340,21 @@ fn validate_device_list_result(object: &serde_json::Map<String, Value>) -> bool 
                 // What the record says the device is; an unclassified old
                 // record carries no kind rather than a guessed one.
                 && device.get("deviceKind").is_none_or(|kind| {
-                    matches!(kind.as_str(), Some("phone" | "browser"))
+                    matches!(kind.as_str(), Some("phone" | "browser" | "pc"))
                 })
+                // A PC waiting for the owner's approval: both keys or neither,
+                // and only on a PC. The match number is 4 decimal digits.
+                && match (device.get("approval"), device.get("matchNumber")) {
+                    (None, None) => true,
+                    (Some(approval), Some(number)) => {
+                        approval.as_str() == Some("pending")
+                            && device.get("deviceKind").and_then(Value::as_str) == Some("pc")
+                            && number.as_str().is_some_and(|number| {
+                                number.len() == 4 && number.bytes().all(|byte| byte.is_ascii_digit())
+                            })
+                    }
+                    _ => false,
+                }
                 && device
                 .get("deviceId")
                 .and_then(Value::as_str)
@@ -368,6 +397,21 @@ fn validate_rename_result(object: &serde_json::Map<String, Value>) -> bool {
                 .get("name")
                 .and_then(Value::as_str)
                 .is_some_and(is_device_rename);
+    }
+    is_closed_failure(object, ERRORS)
+}
+
+/// "Allow" on a PC waiting for approval: nothing but the answer.
+fn validate_approve_result(object: &serde_json::Map<String, Value>) -> bool {
+    const ERRORS: &[&str] = &[
+        "unauthorized_sender",
+        "bridge_not_ready",
+        "device_id_invalid",
+        "device_not_found",
+        "device_registry_approve_failed",
+    ];
+    if object.get("ok") == Some(&Value::Bool(true)) {
+        return has_exact_keys(object, &["ok"], &[]);
     }
     is_closed_failure(object, ERRORS)
 }
@@ -449,6 +493,7 @@ fn validate_revocation_result(object: &serde_json::Map<String, Value>) -> bool {
 
 pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
     match path {
+        "mobileBridge.getState" if status::local_pc_request(request) => Ok(()),
         "mobileBridge.getState"
         | "mobileBridge.listDevices"
         | "mobileBridge.openPairing"
@@ -474,7 +519,7 @@ pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
                 _ => Err(Refusal(DEVICE_NAME_INVALID)),
             }
         }
-        "mobileBridge.revokeDevice" => {
+        "mobileBridge.revokeDevice" | "mobileBridge.approveDevice" => {
             let object = exact_object(request, &["deviceId"], &[], DEVICE_ID_INVALID)?;
             match object.get("deviceId").and_then(Value::as_str) {
                 Some(device_id) if is_device_id(device_id) => Ok(()),
@@ -502,71 +547,32 @@ fn is_feature_disabled_result(object: &serde_json::Map<String, Value>) -> bool {
 }
 
 pub fn validate_response(path: &str, response: &Value) -> Checked<()> {
+    validate_result(path, response, BridgeMode::Phone)
+}
+
+fn validate_result(path: &str, response: &Value, mode: BridgeMode) -> Checked<()> {
     let Some(object) = response.as_object() else {
         return Err(Refusal(RESULT_INVALID));
     };
     if is_feature_disabled_result(object) {
         return Ok(());
     }
-    match path {
-        "mobileBridge.getState" => {
-            if status::validate_state_result(object) {
-                Ok(())
-            } else {
-                Err(Refusal(RESULT_INVALID))
-            }
-        }
-        "mobileBridge.openPairing" => {
-            if validate_pairing_result(object) {
-                Ok(())
-            } else {
-                Err(Refusal(RESULT_INVALID))
-            }
-        }
-        "mobileBridge.listDevices" => {
-            if validate_device_list_result(object) {
-                Ok(())
-            } else {
-                Err(Refusal(RESULT_INVALID))
-            }
-        }
-        "mobileBridge.renameDevice" => {
-            if validate_rename_result(object) {
-                Ok(())
-            } else {
-                Err(Refusal(RESULT_INVALID))
-            }
-        }
-        "mobileBridge.revokeAllDevices" => {
-            if validate_revoke_all_result(object) {
-                Ok(())
-            } else {
-                Err(Refusal(RESULT_INVALID))
-            }
-        }
-        "mobileBridge.revokeDevice" => {
-            if validate_revocation_result(object) {
-                Ok(())
-            } else {
-                Err(Refusal(RESULT_INVALID))
-            }
-        }
-        "mobileBridge.readAudit" => {
-            if audit::validate_audit_result(object) {
-                Ok(())
-            } else {
-                Err(Refusal(RESULT_INVALID))
-            }
-        }
-        "mobileBridge.enable" | "mobileBridge.disable" => {
-            if status::validate_access_result(object, path == "mobileBridge.enable") {
-                Ok(())
-            } else {
-                Err(Refusal(RESULT_INVALID))
-            }
-        }
-        _ => Ok(()),
-    }
+    // Pairing and approval are host decisions. A remotePcs client response
+    // cannot satisfy these contracts or decide admission to this host.
+    let valid = match path {
+        "mobileBridge.getState" => status::validate_state_result(object, mode),
+        "mobileBridge.enable" => status::validate_access_result(object, true),
+        "mobileBridge.disable" => status::validate_access_result(object, false),
+        "mobileBridge.readAudit" => audit::validate_audit_result(object),
+        "mobileBridge.openPairing" => validate_pairing_result(object),
+        "mobileBridge.listDevices" => validate_device_list_result(object),
+        "mobileBridge.renameDevice" => validate_rename_result(object),
+        "mobileBridge.approveDevice" => validate_approve_result(object),
+        "mobileBridge.revokeAllDevices" => validate_revoke_all_result(object),
+        "mobileBridge.revokeDevice" => validate_revocation_result(object),
+        _ => return Ok(()),
+    };
+    valid.then_some(()).ok_or(Refusal(RESULT_INVALID))
 }
 
 pub fn dispatch<A: MobileBridgeAuthority>(authority: &A, path: &str, request: &Value) -> Value {
@@ -574,7 +580,8 @@ pub fn dispatch<A: MobileBridgeAuthority>(authority: &A, path: &str, request: &V
         return refusal.to_value();
     }
     let response = authority.invoke(path, request);
-    match validate_response(path, &response) {
+    let mode = if status::local_pc_request(request) { BridgeMode::Pcs } else { BridgeMode::Phone };
+    match validate_result(path, &response, mode) {
         Ok(()) => response,
         Err(refusal) => refusal.to_value(),
     }
@@ -616,8 +623,8 @@ mod tests {
     }
 
     #[test]
-    fn the_adapter_covers_all_nine_mobile_bridge_methods() {
-        assert_eq!(PATHS.len(), 9);
+    fn the_adapter_covers_all_ten_mobile_bridge_methods() {
+        assert_eq!(PATHS.len(), 10);
     }
 
     #[test]
@@ -1140,8 +1147,8 @@ mod tests {
     }
 
     #[test]
-    fn a_listed_device_may_say_it_is_a_phone_or_a_browser_and_nothing_else() {
-        for kind in ["phone", "browser"] {
+    fn a_listed_device_accepts_only_a_known_kind() {
+        for kind in ["phone", "browser", "pc"] {
             let listed = json!({ "ok": true, "devices": [{
                 "deviceId": DEVICE_ID, "name": "Owner phone", "createdAt": 1, "lastSeenAt": 2, "deviceKind": kind
             }] });

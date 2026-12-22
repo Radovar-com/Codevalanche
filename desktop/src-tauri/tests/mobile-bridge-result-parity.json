@@ -346,5 +346,311 @@
         "error": "device_not_found"
       }
     ]
+  },
+  "pcs": {
+    "validPairingResults": [
+      {
+        "ok": true,
+        "code": "004213",
+        "expiresAt": 1772000200000,
+        "endpoints": [
+          "https://192.168.1.10:7788"
+        ],
+        "qrPayload": "{\"v\":3,\"bridgeId\":\"0000000000000000\",\"tls\":{\"spkiSha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"},\"endpoints\":[\"https://192.168.1.10:7788\"],\"nonce\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"code\":\"004213\",\"expiresAt\":1772000200000}",
+        "pairingKey": "cva-pair:eyJ2IjozLCJicmlkZ2VJZCI6IjAwMDAwMDAwMDAwMDAwMDAiLCJ0bHMiOnsic3BraVNoYTI1NiI6IkFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE9In0sImVuZHBvaW50cyI6WyJodHRwczovLzE5Mi4xNjguMS4xMDo3Nzg4Il0sIm5vbmNlIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImNvZGUiOiIwMDQyMTMiLCJleHBpcmVzQXQiOjE3NzIwMDAyMDAwMDB9"
+      }
+    ],
+    "invalidPairingResults": [
+      {
+        "ok": true,
+        "code": "004213",
+        "expiresAt": 1772000200000,
+        "endpoints": [
+          "https://192.168.1.10:7788"
+        ],
+        "qrPayload": "{\"v\":3,\"bridgeId\":\"0000000000000000\",\"tls\":{\"spkiSha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"},\"endpoints\":[\"https://192.168.1.10:7788\"],\"nonce\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"code\":\"004213\",\"expiresAt\":1772000200000}",
+        "pairingKey": "cva-pair:eyJ2IjozLCJicmlkZ2VJZCI6IjAwMDAwMDAwMDAwMDAwMDAiLCJ0bHMiOnsic3BraVNoYTI1NiI6IkFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE9In0sImVuZHBvaW50cyI6WyJodHRwczovLzE5Mi4xNjguMS4xMDo3Nzg4Il0sIm5vbmNlIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImNvZGUiOiIwMDQyMTMiLCJleHBpcmVzQXQiOjE3NzIwMDAyMDAwMDAA"
+      },
+      {
+        "ok": true,
+        "code": "004213",
+        "expiresAt": 1772000200000,
+        "endpoints": [
+          "https://192.168.1.10:7788"
+        ],
+        "qrPayload": "{\"v\":3,\"bridgeId\":\"0000000000000000\",\"tls\":{\"spkiSha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"},\"endpoints\":[\"https://192.168.1.10:7788\"],\"nonce\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"code\":\"004213\",\"expiresAt\":1772000200000}",
+        "pairingKey": "cva-pair:eyJ2IjozLCJicmlkZ2VJZCI6IjAwMDAwMDAwMDAwMDAwMDAiLCJ0bHMiOnsic3BraVNoYTI1NiI6IkFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE9In0sImVuZHBvaW50cyI6WyJodHRwczovLzE5Mi4xNjguMS4xMDo3Nzg4Il0sIm5vbmNlIjoiMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImNvZGUiOiIwMDQyMTMiLCJleHBpcmVzQXQiOjE3NzIwMDAyMDAwMDB9=="
+      },
+      {
+        "ok": true,
+        "code": "004213",
+        "expiresAt": 1772000200000,
+        "endpoints": [
+          "https://192.168.1.10:7788"
+        ],
+        "qrPayload": "{\"v\":3,\"bridgeId\":\"0000000000000000\",\"tls\":{\"spkiSha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"},\"endpoints\":[\"https://192.168.1.10:7788\"],\"nonce\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"code\":\"004213\",\"expiresAt\":1772000200000}",
+        "pairingKey": 1
+      },
+      {
+        "ok": true,
+        "code": "004213",
+        "expiresAt": 1772000200000,
+        "endpoints": [
+          "https://192.168.1.10:7788"
+        ],
+        "qrPayload": "{\"v\":3,\"bridgeId\":\"0000000000000000\",\"tls\":{\"spkiSha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"},\"endpoints\":[\"https://192.168.1.10:7788\"],\"nonce\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"code\":\"004213\",\"expiresAt\":1772000200000}",
+        "pairingKey": "cva-pair:"
+      }
+    ],
+    "validDeviceLists": [
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "approval": "pending",
+            "matchNumber": "4821"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "approval": "pending",
+            "matchNumber": "0007"
+          }
+        ]
+      }
+    ],
+    "invalidDeviceLists": [
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "approval": "pending"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "matchNumber": "4821"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "phone",
+            "approval": "pending",
+            "matchNumber": "4821"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "approval": "pending",
+            "matchNumber": "4821"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "approval": "approved",
+            "matchNumber": "4821"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "approval": "pending",
+            "matchNumber": "482"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "approval": "pending",
+            "matchNumber": "48210"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "approval": "pending",
+            "matchNumber": 4821
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "approval": "pending",
+            "matchNumber": "48a1"
+          }
+        ]
+      },
+      {
+        "ok": true,
+        "devices": [
+          {
+            "deviceId": "dev_0123456789abcdef",
+            "name": "Birou",
+            "createdAt": 1772000000000,
+            "lastSeenAt": 1772000100000,
+            "deviceKind": "pc",
+            "approval": "pending",
+            "matchNumber": "4821",
+            "secret": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ]
+      }
+    ],
+    "validApproveRequests": [
+      {
+        "deviceId": "dev_0123456789abcdef"
+      }
+    ],
+    "invalidApproveRequests": [
+      {},
+      {
+        "deviceId": "device-1"
+      },
+      {
+        "deviceId": "dev_0123456789abcdef",
+        "allow": true
+      },
+      null,
+      {
+        "deviceId": 1
+      }
+    ],
+    "validApproveResults": [
+      {
+        "ok": true
+      },
+      {
+        "ok": false,
+        "error": "unauthorized_sender"
+      },
+      {
+        "ok": false,
+        "error": "bridge_not_ready"
+      },
+      {
+        "ok": false,
+        "error": "device_id_invalid"
+      },
+      {
+        "ok": false,
+        "error": "device_not_found"
+      },
+      {
+        "ok": false,
+        "error": "device_registry_approve_failed"
+      },
+      {
+        "ok": false,
+        "error": "feature_disabled"
+      }
+    ],
+    "invalidApproveResults": [
+      {
+        "ok": true,
+        "deviceId": "dev_0123456789abcdef"
+      },
+      {
+        "ok": false,
+        "error": "device_pending_approval"
+      },
+      {
+        "ok": false
+      },
+      {
+        "ok": "true"
+      },
+      {
+        "ok": true,
+        "matchNumber": "4821"
+      }
+    ]
   }
 }

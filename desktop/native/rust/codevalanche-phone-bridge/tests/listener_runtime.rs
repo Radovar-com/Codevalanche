@@ -13,8 +13,14 @@ use listener_support::*;
 use serde_json::{json, Value};
 use tokio::sync::Notify;
 
+// Every runtime here decides the LAN as production does but binds its
+// sockets on 127.0.0.1: a test never listens on the network.
 fn runtime_with(components: Arc<StubComponents>) -> BridgeRuntime {
-    BridgeRuntime::new(components, lan_interfaces())
+    BridgeRuntime::new(components, lan_interfaces()).lan_sockets_on_loopback_for_tests()
+}
+
+fn blocking_host(components: Arc<dyn BridgeComponents>) -> BlockingBridgeRuntime {
+    BlockingBridgeRuntime::from_runtime(BridgeRuntime::new(components, lan_interfaces()).lan_sockets_on_loopback_for_tests()).unwrap()
 }
 
 fn start_params(profile: &std::path::Path, port: u16) -> Value {
@@ -291,8 +297,10 @@ async fn binds_the_lan_and_advertises_https_once_an_identity_exists() {
         state["endpoints"],
         json!([format!("https://192.168.1.20:{port}")])
     );
+    // The LAN is decided above (boundHost 0.0.0.0, LAN endpoints); the test
+    // socket itself is on loopback, so nothing listens on the network.
     let addr = runtime.local_addr().unwrap();
-    assert!(addr.ip().is_unspecified(), "bound {addr}, not the LAN");
+    assert!(addr.ip().is_loopback(), "bound {addr}: tests keep sockets on loopback");
     // The routes were told the pin; the socket serves the stored certificate.
     assert_eq!(
         components.seen_spki.lock().unwrap().as_deref(),
@@ -354,7 +362,8 @@ async fn refuses_to_pair_when_no_lan_address_exists() {
     let runtime = BridgeRuntime::new(
         Arc::clone(&components) as Arc<dyn BridgeComponents>,
         Arc::new(FixedInterfaces(vec![])),
-    );
+    )
+    .lan_sockets_on_loopback_for_tests();
     let mut params = start_params(profile.path(), reserve_port());
     params["tls"] = mint(profile.path()).material;
     runtime.start(params).await;
@@ -611,8 +620,7 @@ fn the_blocking_runtime_answers_from_plain_threads_and_closes_on_eof() {
     for explicit_stop in [true, false] {
         let profile = tempfile::tempdir().unwrap();
         let host =
-            BlockingBridgeRuntime::new(Arc::new(StubComponents::default()), lan_interfaces())
-                .unwrap();
+            blocking_host(Arc::new(StubComponents::default()));
         let port = reserve_port();
         let state = host
             .call(
@@ -645,7 +653,7 @@ fn a_blocking_call_past_its_deadline_is_host_timeout() {
     let components = Arc::new(StubComponents::default());
     let gate = Arc::new(Notify::new());
     *components.registry.hold_hydrate.lock().unwrap() = Some(Arc::clone(&gate));
-    let host = BlockingBridgeRuntime::new(components, lan_interfaces()).unwrap();
+    let host = blocking_host(components);
     let error = host
         .call(
             "start",
@@ -858,7 +866,7 @@ async fn health_is_answered_by_the_listener_before_the_routes() {
 #[test]
 fn the_kill_switch_closes_the_port_from_another_thread() {
     let profile = tempfile::tempdir().unwrap();
-    let host = BlockingBridgeRuntime::new(Arc::new(StubComponents::default()), lan_interfaces()).unwrap();
+    let host = blocking_host(Arc::new(StubComponents::default()));
     let port = reserve_port();
     let state = host.call("start", start_params(profile.path(), port), Duration::from_secs(10)).unwrap();
     assert_eq!(state["status"], "ready");

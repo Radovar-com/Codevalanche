@@ -63,6 +63,26 @@ impl BlockingBridgeRuntime {
         interfaces: Arc<dyn NetworkInterfaces>,
         limits: ListenerLimits,
     ) -> Result<Self, CallError> {
+        Self::from_bridge(BridgeRuntime::with_limits(components, interfaces, limits))
+    }
+
+    /// The PC experiment advertises only the address it actually binds.
+    pub fn new_loopback(components: Arc<dyn BridgeComponents>) -> Result<Self, CallError> {
+        let interfaces = super::interfaces::FixedInterfaces(vec![crate::pairing::InterfaceAddress {
+            name: "local".into(),
+            address: std::net::Ipv4Addr::LOCALHOST.into(),
+            internal: false,
+        }]);
+        Self::from_bridge(BridgeRuntime::new(components, Arc::new(interfaces)).loopback_only())
+    }
+
+    /// A blocking host over a runtime built by the caller (tests use it with
+    /// [`BridgeRuntime::lan_sockets_on_loopback_for_tests`]).
+    pub fn from_runtime(bridge: BridgeRuntime) -> Result<Self, CallError> {
+        Self::from_bridge(bridge)
+    }
+
+    fn from_bridge(bridge: BridgeRuntime) -> Result<Self, CallError> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .thread_name("phone-bridge")
@@ -71,7 +91,7 @@ impl BlockingBridgeRuntime {
             .map_err(|_| CallError::Unavailable)?;
         Ok(Self {
             runtime: Some(runtime),
-            bridge: Arc::new(BridgeRuntime::with_limits(components, interfaces, limits)),
+            bridge: Arc::new(bridge),
         })
     }
 

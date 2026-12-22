@@ -143,7 +143,7 @@ fn a_managed_openai_key_runs_in_a_home_named_for_its_execution() {
     let launched = launch(route_of("codex", "openai"), &input(&world, &chosen, &authority)).expect("launched");
     let run = launched.connection.expect("the run holds its lease");
     let scope = managed::codex_api_key_scope(run.lease().unwrap(), KEY_OPENAI);
-    let home = Path::new(&launched.env["CODEVALANCHE_DESKTOP_USER_DATA_DIR"]).join("codex-api-key-homes").join(&scope);
+    let home = Path::new(&world.env["CODEVALANCHE_DESKTOP_USER_DATA_DIR"]).join("codex-api-key-homes").join(&scope);
     assert_eq!(launched.env["CODEX_HOME"], home.to_string_lossy());
     assert_eq!(launched.env["OPENAI_API_KEY"], KEY_OPENAI);
     assert!(!launched.env.contains_key("DEEPSEEK_API_KEY") && !launched.env.contains_key("ANTHROPIC_API_KEY"));
@@ -192,11 +192,14 @@ fn a_connection_native_does_not_publish_is_refused_before_anything_starts() {
 fn unmanaged_routes_and_unconfigured_native_sources_keep_their_environment() {
     let (authority, _) = authority();
     let world = world();
+    // What Codevalanche holds for itself is the one thing never handed on.
+    let mut terminal = world.env.clone();
+    terminal.remove("CODEVALANCHE_DESKTOP_USER_DATA_DIR").expect("the app has its own folder");
     let native_choice=choice("claude-code", "anthropic-cli", "0123456789abcdef0123456789abcdef");
     let unmanaged_choice=choice("unmanaged-harness","unmanaged-driver","unmanaged-source");
     let unmanaged = launch(None, &input(&world, &unmanaged_choice, &authority)).expect("unmanaged route");
     assert!(unmanaged.connection.is_none());
-    assert_eq!(unmanaged.env, world.env);
+    assert_eq!(unmanaged.env, terminal);
     // n10 native rule (Maintainer, 15 Nov 2026): Claude Code over its own sign-in
     // starts as it does in its CLI. A source the owner never configured in the
     // app has no policy that could turn it off, so the app adds no gate; it
@@ -204,7 +207,7 @@ fn unmanaged_routes_and_unconfigured_native_sources_keep_their_environment() {
     // the owner turned off is still refused (native_source_launch,
     // a_subscription_run_is_admitted_by_its_slots_managed_configuration).
     let account = launch(route_of("claude-code", "anthropic-cli"), &input(&world, &native_choice, &authority)).expect("the CLI's own sign-in starts");
-    assert_eq!(account.env, world.env, "nothing added to the CLI's environment");
+    assert_eq!(account.env, terminal, "nothing added to the CLI's environment");
     let run = account.connection.expect("the source is still watched for the owner's later choice");
     assert!(run.lease().is_none(), "no app key for a native sign-in");
     // The ambient API-key route remains distinct and watches its actual key.
@@ -212,5 +215,5 @@ fn unmanaged_routes_and_unconfigured_native_sources_keep_their_environment() {
     let ambient = launch(route_of("claude-code", "anthropic"), &input(&world, &choice("claude-code", "anthropic", &alias), &authority)).expect("launched");
     let run = ambient.connection.expect("the ambient key is watched");
     assert!(run.lease().is_none());
-    assert_eq!(ambient.env, world.env);
+    assert_eq!(ambient.env, terminal);
 }

@@ -28,6 +28,7 @@
     "listWorkspaceEditors",
     "menuKeymap.get",
     "menuKeymap.set",
+    "mobileBridge.approveDevice",
     "mobileBridge.disable",
     "mobileBridge.enable",
     "mobileBridge.getState",
@@ -56,6 +57,21 @@
     "pty.start",
     "pty.subscribe",
     "pty.write",
+    "remotePcs.answerApproval",
+    "remotePcs.answerQuestion",
+    "remotePcs.check",
+    "remotePcs.connect",
+    "remotePcs.discard",
+    "remotePcs.followRun",
+    "remotePcs.forget",
+    "remotePcs.list",
+    "remotePcs.pendingCommands",
+    "remotePcs.readConversations",
+    "remotePcs.rename",
+    "remotePcs.resend",
+    "remotePcs.send",
+    "remotePcs.startRun",
+    "remotePcs.stop",
     "revealWorkspace",
     "safeReset.apply",
     "safeReset.preview",
@@ -89,5 +105,5 @@
     "voiceSynthesis.speak",
     "windowMaterial.set"
   ],
-  "descriptorSignature": "dd7d2a7cc7f54434e14e56d7eef2780c2593fcd95fb3da6e95b0886244318656"
+  "descriptorSignature": "39962220046a8e7ba45c543576d20140b9c1aa6b5c31831139174c79c905dff4"
 }

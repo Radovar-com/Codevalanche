@@ -9,6 +9,7 @@ use serde_json::{json, Map, Value};
 
 use super::code::{evaluate_pairing_redemption, MAX_PAIRING_FAILURES_PER_CODE};
 use super::envelope::{build_lan_pairing_envelope, RelayQrDescriptor};
+use super::pc::DeviceKinds;
 use crate::registry::live::lock;
 use crate::registry::text::parse_js_json;
 use crate::registry::{
@@ -40,6 +41,8 @@ pub struct PairEnvironment<'a> {
     /// the reply then carries `relay:{v:1,url,roomId,epoch}`, LAN pairing too.
     pub relay_public: Option<&'a RelayPublic>,
     pub legacy_browser: Option<&'a dyn LegacyBrowserGate>,
+    /// Which kinds may pair now ([`DeviceKinds::PHONES_ONLY`] before PCs).
+    pub device_kinds: DeviceKinds,
 }
 
 /// One `/pair` request as the listener received it.
@@ -121,8 +124,17 @@ impl BridgeDevices {
                 None => None,
                 Some(Value::String(kind)) if kind == "browser" => Some(DeviceKind::Browser),
                 Some(Value::String(kind)) if kind == "phone" => Some(DeviceKind::Phone),
+                // Another Codevalanche desktop (phase 2): enrolled WAITING for
+                // the owner's approval on this PC. Keys this build does not
+                // read (a later same-account proof, say) are ignored, so a
+                // newer client can add one without breaking this host.
+                Some(Value::String(kind)) if kind == "pc" => Some(DeviceKind::Pc),
                 Some(_) => return answer(400, "device_kind_invalid"),
             };
+            // A kind switched off: the window stays open for an allowed one.
+            if !environment.device_kinds.allows(device_kind.unwrap_or(DeviceKind::Phone)) {
+                return answer(403, "device_kind_disabled");
+            }
             if device_kind == Some(DeviceKind::Browser) && !legacy_browser_allowed(environment.legacy_browser, None) {
                 return answer(403, "web_remote_active");
             }
@@ -151,6 +163,10 @@ impl BridgeDevices {
             "deviceSecret": enrolment.device_secret,
             "host": environment.host_name,
         });
+        // Only a PC hears this; a phone's answer is byte-for-byte what it was.
+        if enrolment.registry.find(&enrolment.device_id).is_some_and(|device| device.awaiting_approval()) {
+            reply["approval"] = json!("pending");
+        }
         if let (Some(relay), Some(_)) = (environment.relay_public, &self.relay_epochs) {
             if let Ok(descriptors) = self.relay_descriptors(&relay.room_id) {
                 if let Some(descriptor) = descriptors.iter().find(|row| row.device_id == enrolment.device_id) {

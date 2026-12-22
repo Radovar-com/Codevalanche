@@ -131,6 +131,12 @@ const CODEVALANCHE_RUN_FAILURE_CODE_SENTENCE_KEYS = [
   "studio.runStatus.failureRateLimited",
   "studio.runStatus.failureFolderBusy",
   "studio.runStatus.failureRecordTooLarge",
+  // 22 Dec 2026: the rest of `transcript.rs` `unanswered_failure`'s sentences,
+  // written alone in English; read in the reader's language (a paired PC too).
+  "studio.runStatus.failureUnanswered",
+  "studio.runStatus.failureLocalEngineNotStarted",
+  "studio.runStatus.failureLocalEngineRefused",
+  "studio.runStatus.failureModelNotOffered",
   "studio.runStatus.failureClaudeTooOld",
   "studio.runStatus.failureLocalTerminalDisabled",
   "studio.runStatus.failureLocalModelNoMessage",
@@ -372,6 +378,12 @@ const LOCALIZABLE_BODY_KEYS: readonly CodevalancheRunStatusKey[] = [
   "studio.runStatus.failureRateLimited",
   "studio.runStatus.failureFolderBusy",
   "studio.runStatus.failureRecordTooLarge",
+  // 22 Dec 2026: the rest of `transcript.rs` `unanswered_failure`'s sentences,
+  // written alone in English; read in the reader's language (a paired PC too).
+  "studio.runStatus.failureUnanswered",
+  "studio.runStatus.failureLocalEngineNotStarted",
+  "studio.runStatus.failureLocalEngineRefused",
+  "studio.runStatus.failureModelNotOffered",
   "studio.runStatus.failureConnectionLost",
   // Drum zi 28 Nov 2026: written alone for a Claude turn on a spent plan window.
   "studio.runStatus.failureUsageLimit",

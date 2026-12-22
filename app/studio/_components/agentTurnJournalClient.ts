@@ -35,7 +35,7 @@ function endpoint(workspaceId: string) {
 }
 
 type Counts = Record<AgentTurnChange["kind"], number>
-export type TurnSummary = Pick<AgentTurnJournal, "status" | "needsRestore"> & { counts: Counts; total: number; canSelect?: boolean; partial?: boolean; undoBlockedByOverlap?: boolean }
+export type TurnSummary = Pick<AgentTurnJournal, "status" | "needsRestore"> & { counts: Counts; total: number; canSelect?: boolean; partial?: boolean; undoBlockedByOverlap?: boolean; tests?: boolean }
 
 function emptyCounts(): Counts {
   return { created: 0, modified: 0, deleted: 0, renamed: 0 }
@@ -70,6 +70,7 @@ function readSummary(value: unknown, needsRestore: boolean): TurnSummary {
   if (!Number.isSafeInteger(total)) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
   return { status: summary.status, counts, total, needsRestore,
     ...(summary.canSelect === true ? { canSelect: true } : {}),
+    ...(summary.tests === true ? { tests: true } : {}),
     ...(summary.partial === true && summary.status === "undone" ? { partial: true } : {}) }
 }
 
@@ -209,6 +210,18 @@ export async function readTurnProof(workspaceId: string, conversationId: string,
     || !Array.isArray(proof.removed) || !proof.removed.every(isTurnPath)
     || !Array.isArray(proof.disabled) || !proof.disabled.every(isTurnPath)) return null
   return proof
+}
+
+export type TurnRecheck = { fixed: boolean; name: string }
+
+/** 1.1.89.3: the engine repeats this turn's own tests on copies of its old and new code, once, and keeps the answer. */
+export async function recheckTurn(workspaceId: string, runId: string, signal: AbortSignal): Promise<TurnRecheck | null> {
+  const response = await requestRouteWithin(endpoint(workspaceId), { method: "POST", signal,
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ runId, action: "recheck" }) })
+  const value = await response.json()
+  const found = value?.recheck
+  return response.ok && value?.ok === true && found && typeof found.fixed === "boolean"
+    && typeof found.name === "string" && found.name ? found : null
 }
 
 export async function readUndoChoices(workspaceId: string, runId: string, signal: AbortSignal) {

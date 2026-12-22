@@ -70,10 +70,20 @@ pub(super) fn read_device_registry(registry_path: &Path) -> Vec<Value> {
                 device["platform"] = json!(platform);
             }
             // The kind, only when the record names it, as the bridge lists it.
-            if let Some(kind @ ("phone" | "browser")) =
-                record.get("deviceKind").and_then(Value::as_str)
-            {
+            let kind = record.get("deviceKind").and_then(Value::as_str);
+            if let Some(kind @ ("phone" | "browser" | "pc")) = kind {
                 device["deviceKind"] = json!(kind);
+            }
+            // Several PCs (18 Dec 2026): a PC the owner has not allowed yet is
+            // listed as waiting, with the number both PCs show, exactly as
+            // the bridge lists it (`DeviceRecord::awaiting_approval`): a
+            // record that says "pending" waits, and so does a PC whose word
+            // is missing or unknown (fail closed).
+            let approval = record.get("approval").and_then(Value::as_str);
+            if approval == Some("pending") || (kind == Some("pc") && approval != Some("approved")) {
+                device["approval"] = json!("pending");
+                device["matchNumber"] =
+                    json!(codevalanche_phone_bridge::pairing::pc_match_number(device_id, secret));
             }
             Some(device)
         })
@@ -101,12 +111,13 @@ pub(super) fn frame_for(path: &str, request: &Value) -> Option<(&'static str, Va
         json!({})
     };
     let method = match path {
-        "mobileBridge.getState" => "getState",
+        "mobileBridge.getState" => return Some(("getState", json!({}))),
         "mobileBridge.openPairing" => "openPairing",
         "mobileBridge.listDevices" => "listDevices",
         "mobileBridge.revokeDevice" => "revokeDevice",
         "mobileBridge.revokeAllDevices" => "revokeAllDevices",
         "mobileBridge.renameDevice" => "renameDevice",
+        "mobileBridge.approveDevice" => "approveDevice",
         "mobileBridge.readAudit" => "readAudit",
         // The shell's OWN path, not a renderer one: the notification authority
         // asks the bridge host to push to the paired phones. It is deliberately
@@ -281,7 +292,7 @@ pub(super) fn bring_up(
     if cancel.cancelled() {
         return Err(("unknown", Some("host_cancelled".to_owned())));
     }
-    if tls.is_some() {
+    if tls.is_some() && config.mode == BridgeMode::Phone {
         if let Ok(mut host) = bound_host.lock() {
             *host = "0.0.0.0";
         }
@@ -340,6 +351,9 @@ pub(super) fn bring_up(
         }
     };
     if classify_start_answer(&started).is_ok() {
+        if started["boundHost"] == "127.0.0.1" {
+            core.reset_bound_host();
+        }
         return Ok(published);
     }
     let (reported, detail) = classify_start_answer(&started).unwrap_err();

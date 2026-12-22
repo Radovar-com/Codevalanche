@@ -14,6 +14,20 @@ fn source_input(path: &Path) -> bool {
         .is_some_and(|p| language(p).is_some() && !is_protected_path(p))
 }
 
+/// A test's name as the chat may show it; empty when it may not.
+pub(super) fn shown_title(name: &str) -> String {
+    let name = name.trim();
+    if name.len() <= 240
+        && !name.chars().any(char::is_control)
+        && !name.contains(['\u{202e}', '\u{202d}', '\\'])
+        && !name.contains("${")
+    {
+        crate::steps::text::redact(name)
+    } else {
+        String::new()
+    }
+}
+
 /// A point-in-time comparison. The caller must also check that the command
 /// ran inside this turn and started after the latest observed write.
 pub(super) fn read(store: &TurnStore, record: &TurnRecord) -> Option<Value> {
@@ -66,16 +80,7 @@ pub(super) fn read(store: &TurnStore, record: &TurnRecord) -> Option<Value> {
                 omitted += 1;
                 return;
             }
-            let name = change.name.trim();
-            let title = if name.len() <= 240
-                && !name.chars().any(char::is_control)
-                && !name.contains(['\u{202e}', '\u{202d}', '\\'])
-                && !name.contains("${")
-            {
-                crate::steps::text::redact(name)
-            } else {
-                String::new()
-            };
+            let title = shown_title(change.name);
             let mut item =
                 json!({"kind":change.kind, "name":title, "path":change.path, "line":change.line});
             if let Some((path, line)) = change.from {

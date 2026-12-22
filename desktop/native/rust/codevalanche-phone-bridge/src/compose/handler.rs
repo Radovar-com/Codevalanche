@@ -31,12 +31,13 @@ use super::audit_chain::{AuditRecord, SharedAudit, BRIDGE_AUDIT_READ_LIMIT};
 use super::connections::{revoked, DeviceConnectionTracker, RevocableBody};
 use super::push::{parse_push_token_write_body, PushStore, PushTokenWrite};
 use crate::listener::body::{discard_body, read_body_limited, BodyError, MAX_REQUEST_BODY_BYTES, MAX_WRITE_BODY_BYTES};
+use crate::listener::after_sent::{AfterSent, FiresWhenTaken};
 use crate::listener::handler::BoxError;
 use crate::listener::{health_response, json_response, BoxFuture, BridgeHandler, BridgeRequest, BridgeResponse, RequestBody};
 use crate::pairing::signing::signature_already_used;
 use crate::pairing::{
     device_authentication_failure, preverify_signed_request, verify_signed_request, AuthRefusal, DeviceHeaders,
-    LegacyBrowserGate, PairEnvironment, PairRequest, RelayPublic, RequestRefusalCounter, WriteSignatureLedger,
+    read_device_kinds, DeviceKindGate, LegacyBrowserGate, PairEnvironment, PairRequest, RelayPublic, RequestRefusalCounter, WriteSignatureLedger,
     DEVICE_SIGNATURE_HEADER, MAX_PAIR_BODY_BYTES,
 };
 use crate::policy::dispatch::{Dispatcher, Inbound, Log, RouteResponse};
@@ -64,6 +65,8 @@ pub struct HandlerParts {
     pub relay_public: Option<RelayPublic>,
     pub legacy_browser: Arc<dyn LegacyBrowserGate>,
     pub host_name: String,
+    /// The `phoneCompanion` / `remotePcs` switches, read per request.
+    pub device_kinds: Arc<dyn DeviceKindGate>,
     pub log: Log,
 }
 
@@ -130,11 +133,19 @@ fn discard(body: RequestBody, cap: usize) {
 struct Verdict {
     device_id: String,
     browser: bool,
+    kind: DeviceKind,
+    /// A PC the owner has not allowed yet.
+    awaiting_approval: bool,
 }
 
 impl Verdict {
     fn of(device: &DeviceRecord) -> Self {
-        Self { device_id: device.device_id.clone(), browser: device.device_kind == DeviceKind::Browser }
+        Self {
+            device_id: device.device_id.clone(),
+            browser: device.device_kind == DeviceKind::Browser,
+            kind: device.device_kind,
+            awaiting_approval: device.awaiting_approval(),
+        }
     }
 }
 
@@ -209,6 +220,7 @@ async fn serve(shared: Arc<Shared>, request: BridgeRequest) -> BridgeResponse {
     let (is_write, cap) = match &decision {
         Decision::PushToken => (true, MAX_REQUEST_BODY_BYTES),
         Decision::AuditRead => (false, MAX_REQUEST_BODY_BYTES),
+        Decision::Route(resolved) if resolved.route.id == "device-self-revoke" => (true, MAX_WRITE_BODY_BYTES),
         Decision::Route(resolved) => (resolved.route.kind.is_write(), resolved.route.body_cap()),
         Decision::Refused(_) => (matches!(head.method, Method::POST | Method::PUT | Method::PATCH | Method::DELETE), MAX_WRITE_BODY_BYTES),
     };
@@ -241,6 +253,26 @@ async fn serve(shared: Arc<Shared>, request: BridgeRequest) -> BridgeResponse {
             return json_response(StatusCode::UNAUTHORIZED, &device_authentication_failure(reason.as_str()));
         }
     };
+    // Not 401s: the device stays paired. A kind switched off pauses until
+    // the switch is back on; a PC waits until the owner allows it on this PC
+    // (refusing removes it, and THEN it hears 401). Both answer before any
+    // engine route runs. A waiting PC may only withdraw its own request.
+    if !read_device_kinds(parts.device_kinds.as_ref()).allows(verdict.kind) {
+        return refuse(403, "device_kind_disabled");
+    }
+    // Only the authenticated PC itself may withdraw its request or pairing.
+    if matches!(&decision, Decision::Route(resolved) if resolved.route.id == "device-self-revoke") {
+        if verdict.kind != DeviceKind::Pc {
+            return refuse(403, "device_kind_disabled");
+        }
+        if !raw_body.is_empty() {
+            return refuse(400, "invalid_body");
+        }
+        return self_revoke(parts, &verdict.device_id, header(DEVICE_SIGNATURE_HEADER), now, &shared.ledger).await;
+    }
+    if verdict.awaiting_approval {
+        return refuse(403, "device_pending_approval");
+    }
     // Not a 401: an old browser forgets its pairing on 401, and this pause
     // ends when Web remote is turned off.
     if verdict.browser && !legacy_browser_allowed(parts.legacy_browser.as_ref(), &verdict.device_id) {
@@ -302,6 +334,45 @@ async fn serve(shared: Arc<Shared>, request: BridgeRequest) -> BridgeResponse {
     }
 }
 
+/// The longest the teardown waits for the answer to leave (a lost
+/// connection or relay frame must not keep a removed device's link open).
+const SELF_REVOKE_FALLBACK: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// `POST /companion/devices/self/revoke`. Confirm only once the registry has
+/// committed the removal (disk, then memory: the next signed request already
+/// fails). The device's relay key and open connections end only once that
+/// answer has left (home: its body taken by the connection; relay: its
+/// sealed frame sent), at most [`SELF_REVOKE_FALLBACK`] later, so the
+/// confirmation is never cut off by its own revoke.
+async fn self_revoke(parts: &HandlerParts, device_id: &str, signature: Option<&str>, now: i64, ledger: &WriteSignatureLedger) -> BridgeResponse {
+    if !signature.is_some_and(|signature| ledger.claim(signature, now)) {
+        return json_response(StatusCode::CONFLICT, &signature_already_used());
+    }
+    let devices = Arc::clone(&parts.devices);
+    let id = device_id.to_owned();
+    let revoked = tokio::task::spawn_blocking(move || devices.revoke_device_by_self_durably(&id)).await;
+    if !matches!(revoked, Ok(Ok(_))) {
+        (parts.log)("device_self_revoke_failed", json!({ "deviceId": device_id }));
+        return refuse(503, "device_revoke_failed");
+    }
+    if let Some(push) = &parts.push {
+        let _ = push.revoke(device_id).await;
+    }
+    let (after, sent) = AfterSent::new();
+    if matches!(revoked, Ok(Ok(crate::registry::live::RevokeOutcome::Revoked { .. }))) {
+        let devices = Arc::clone(&parts.devices);
+        let id = device_id.to_owned();
+        tokio::spawn(async move {
+            let _ = tokio::time::timeout(SELF_REVOKE_FALLBACK, sent).await;
+            let _ = tokio::task::spawn_blocking(move || devices.finish_self_revoke(&id)).await;
+        });
+    }
+    let mut response = json_response(StatusCode::OK, &json!({ "ok": true, "revoked": true }))
+        .map(|body| FiresWhenTaken::new(body, after.clone()).boxed());
+    response.extensions_mut().insert(after);
+    response
+}
+
 fn legacy_browser_allowed(gate: &dyn LegacyBrowserGate, device_id: &str) -> bool {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| gate.authorize(Some(device_id)))).unwrap_or(false)
 }
@@ -333,6 +404,7 @@ async fn pair(shared: &Arc<Shared>, headers: &hyper::HeaderMap, body: RequestBod
             host_name: &parts.host_name,
             relay_public: parts.relay_public.as_ref(),
             legacy_browser: Some(parts.legacy_browser.as_ref()),
+            device_kinds: read_device_kinds(parts.device_kinds.as_ref()),
         };
         parts.devices.handle_pair(&PairRequest { body: &bytes, body_too_large: too_large, user_agent: user_agent.as_deref() }, &environment)
     })

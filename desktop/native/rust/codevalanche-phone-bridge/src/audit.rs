@@ -22,7 +22,7 @@ use std::sync::Mutex;
 
 pub const BRIDGE_AUDIT_SCHEMA: &str = "codevalanche-mobile-bridge-audit-v1";
 pub const BRIDGE_AUDIT_READ_LIMIT: usize = 200;
-pub const BRIDGE_AUDIT_OUTCOMES: [&str; 9] = [
+pub const BRIDGE_AUDIT_OUTCOMES: [&str; 10] = [
     "device_paired",
     "device_revoked",
     "scopes_changed",
@@ -32,6 +32,8 @@ pub const BRIDGE_AUDIT_OUTCOMES: [&str; 9] = [
     "write_unknown",
     "replay_refused",
     "writes_gate_changed",
+    // A PC the owner allowed on this PC (phase 2, 18 Dec 2026).
+    "device_approved",
 ];
 
 /// SHA-256 hex of `JSON.stringify(unsigned)`.

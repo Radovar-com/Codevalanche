@@ -51,7 +51,7 @@ test("ten workers, two approvals and one delayed verdict through desktop IPC and
       "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
       "components/ui/icons": CODEVALANCHE_ICON_STUB,
       "lib/codevalanche/session/codevalancheSessionStore": `
-        exports.subscribeToCodevalancheSessionScope=()=>()=>{}
+        exports.subscribeToCodevalancheSession=exports.subscribeToCodevalancheSessionScope=()=>()=>{}
         exports.getCodevalancheSessionSnapshot=()=>({authorized:true,sessionGeneration:1,session:{tenantId:'tenant',userId:'owner'}})`,
       "app/studio/_components/useCodevalancheRunningWork": `
         exports.subscribeCodevalancheRunningWorkAnswers=()=>()=>{}

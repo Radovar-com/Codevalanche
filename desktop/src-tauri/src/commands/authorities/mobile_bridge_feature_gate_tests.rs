@@ -44,6 +44,7 @@ fn the_phone_companion_flag_off_keeps_a_standing_decision_dormant_at_launch() {
             json!({ "deviceId": "dev_0123456789abcdef", "name": "Renamed" }),
         ),
         ("mobileBridge.revokeAllDevices", Value::Null),
+        ("mobileBridge.approveDevice", json!({ "deviceId": "dev_0123456789abcdef" })),
     ] {
         let refused = authority.invoke(path, &request);
         assert_eq!(refused, json!({ "ok": false, "error": "feature_disabled" }), "{path}");
@@ -111,5 +112,50 @@ fn an_account_change_settles_a_decision_the_phone_companion_flag_holds_dormant()
     write_phone_companion_choice(profile.path(), true);
     let state = authority.invoke("mobileBridge.getState", &Value::Null);
     assert_eq!(state["accessEnabled"], json!(false), "{state}");
+    authority.shutdown();
+}
+
+/// SEVERAL PCS (18 Dec 2026): `remotePcs` on with `phoneCompanion` off keeps
+/// the listener: a standing decision starts at launch, `enable` works, and the
+/// bridge accepts PCs while it still refuses phones. Both off: down again.
+#[test]
+fn remote_pcs_alone_keeps_the_listener_and_phones_stay_refused() {
+    let profile = tempfile::tempdir().expect("profile");
+    let settings = preferences_path(profile.path());
+    write_paired_device(profile.path());
+    assert!(write_access_enabled(&settings, true));
+    write_phone_companion_choice(profile.path(), false);
+    crate::feature_flags::test_seam::set_remote_pcs(profile.path(), true);
+
+    // At launch: not dormant.
+    let launched = MobileBridgeAuthorityImpl::create(nodeless_profile_config(profile.path()));
+    assert!(launched.access_enabled(), "remotePcs alone left the standing decision dormant");
+    launched.shutdown();
+
+    let authority = authority_for_test(nodeless_profile_config(profile.path()), free_port());
+    *authority.core.slot.lock().expect("slot") = Slot::Disabled;
+    authority.core.access_enabled.store(false, Ordering::SeqCst);
+    let enabled = authority.invoke("mobileBridge.enable", &Value::Null);
+    assert_eq!(enabled["ok"], json!(true), "{enabled}");
+    assert!(authority.access_enabled());
+    let state = authority.invoke("mobileBridge.getState", &Value::Null);
+    assert_ne!(state["error"], json!("feature_disabled"), "{state}");
+
+    // What the running bridge accepts, per request: PCs yes, phones no.
+    let kinds = codevalanche_phone_bridge::pairing::DeviceKindGate::kinds(&rust_host::ProfileDeviceKinds::new(profile.path()));
+    assert_eq!(kinds, codevalanche_phone_bridge::pairing::DeviceKinds { phones: false, pcs: true });
+
+    // Both off: suspended without persisting, as for the phone flag alone.
+    crate::feature_flags::test_seam::set_remote_pcs(profile.path(), false);
+    let refused = authority.invoke("mobileBridge.getState", &Value::Null);
+    assert_eq!(refused, json!({ "ok": false, "error": "feature_disabled" }));
+    assert!(!authority.access_enabled());
+    assert_eq!(authority.host_lease(), None);
+    assert!(read_access_enabled(&settings), "suspending persisted an OFF");
+
+    crate::feature_flags::test_seam::set_remote_pcs(profile.path(), true);
+    let _ = authority.invoke("mobileBridge.getState", &Value::Null);
+    assert!(authority.access_enabled(), "the decision did not resume with remotePcs");
+    crate::feature_flags::test_seam::set_remote_pcs(profile.path(), false);
     authority.shutdown();
 }

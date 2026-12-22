@@ -1,16 +1,22 @@
 "use client"
 
-import { useEffect, useMemo, useReducer, useRef } from "react"
+import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react"
 import { subscribeStudioEngineRun } from "./codevalancheStudioEngineState.ts"
 import { awaitingChildren, readWorkerVerdicts } from "./runningWorkResultChildren.ts"
 import { workResultLabel } from "./runningWorkResultLabels.ts"
 import { Activity, StatusPending } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { AnchoredPopover } from "@/components/ui/anchored-popover"
+import { PLATFORM_FOCUS_RING_INSET_CLASS } from "@/lib/ui/interaction-styles"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheRunningWorkItem } from "@/lib/agent/codevalancheAgentRunningWork.ts"
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/schemas/manifest.ts"
 import { countCodevalancheStudioDecisions, ownerDecisionNeed, type DecisionsCountOverview } from "./codevalancheStudioDecisionsModel.ts"
+import { CodevalancheStudioSidebarDecisions } from "./CodevalancheStudioSidebarDecisions"
+import { buildStudioConversationHref, fetchWorkspaceConversationList } from "./codevalancheStudioConversationData"
+import { holdCodevalancheStudioDecisionOrder } from "./codevalancheStudioCoordinatorWorkerDockModel.ts"
+import { useCodevalancheStudioDecisionSends } from "./codevalancheStudioDecisionSends.ts"
+import { useCodevalancheStudioProjectDecisions } from "./useCodevalancheStudioProjectDecisions.ts"
 import { followCodevalancheStudioRequestAnchor, studioRunDecisionRef, studioTaskDecisionRef } from "./codevalancheStudioRequestAnchor.ts"
 
 type Project = Pick<CodevalancheWorkspaceSummary, "id" | "name" | "coordinatorSummary">
@@ -103,7 +109,49 @@ function activityRows({ projects, running, overview, approvals }: Input, pending
   return Array.from(rows.values()).sort((a,b) => rank(a) - rank(b))
 }
 
-export function AgentActivity(input: Input & { onOpen: (row: Row) => void }) {
+/** One project's requests, answered here with the same cards as in its Coordinator's panel. */
+function ProjectAnswers({ project, rows, renderRow, onOpen }: {
+  project: Project; rows: readonly Row[]; renderRow: (row: Row) => ReactNode; onOpen: (row: Pick<Row, "workspaceId" | "workspaceName" | "conversationId" | "conversationTitle" | "ref">) => void
+}) {
+  const [split, setSplit] = useState<ReadonlySet<string>>(() => new Set())
+  const sends = useCodevalancheStudioDecisionSends()
+  const prefix = `${project.id}|`
+  const own = useMemo(() => sends.filter(send => send.key.startsWith(prefix)), [sends, prefix])
+  const hidden = useMemo(() => new Set(own.map(send => send.key.slice(prefix.length))), [own, prefix])
+  const [named, setNamed] = useState<ReadonlyMap<string, string>>(new Map())
+  useEffect(() => {
+    const controller = new AbortController()
+    // The feed only says that an agent waits; the conversation's own name says which one.
+    void fetchWorkspaceConversationList({ workspaceId: project.id, signal: controller.signal })
+      .then(list => { if (!controller.signal.aborted) setNamed(new Map(list.map(item => [item.id, item.title]))) }).catch(() => {})
+    return () => controller.abort()
+  }, [project.id])
+  const titles = new Map(rows.map(row => [row.conversationId, named.get(row.conversationId)?.trim() || row.conversationTitle]))
+  const titlesKey = JSON.stringify([...titles])
+  const conversations = useMemo(() => (JSON.parse(titlesKey) as [string, string][]).map(([id, title]) => ({ id, title })), [titlesKey])
+  const view = useCodevalancheStudioProjectDecisions({ project, conversations, hidden, splitApprovalKeys: split, active: true })
+  const coordinatorId = project.coordinatorSummary?.coordinatorConversationId ?? null
+  // A request whose card is not here (still being read, or unreadable) keeps the row that opens it.
+  const answered = new Set([...own.map(send => send.conversationId),
+    ...view.waiting.flatMap(card => card.kind === "group" ? card.members.map(member => member.conversationId) : [card.conversationId])])
+  if (coordinatorId && (view.checkRequests?.length || view.routineProposals?.length || view.ownerApprovals?.openActions.length)) answered.add(coordinatorId)
+  const open = (conversationId: string, ref: string | null) => onOpen({ workspaceId: project.id, workspaceName: project.name,
+    conversationId, conversationTitle: titles.get(conversationId) ?? project.name, ref: ref ?? undefined })
+  return <section aria-label={project.name} data-testid="agent-activity-project" data-workspace-id={project.id} className="grid gap-2">
+    <h3 className="truncate px-1 text-platform-caption font-medium text-[var(--cv-fg-muted)]">{project.name}</h3>
+    <CodevalancheStudioSidebarDecisions answersOnly workspaceId={project.id} view={view} elsewhere={[]} onOpenProject={() => {}}
+      hrefOf={conversationId => buildStudioConversationHref(project.id, conversationId)}
+      onOpenConversation={(event, conversationId, ref) => {
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return
+        event.preventDefault(); open(conversationId, ref)
+      }}
+      expandGroup={keys => setSplit(current => new Set([...current, ...keys]))}
+      refreshOverview={view.refreshOverview} coordinatorConversationId={coordinatorId} />
+    {rows.filter(row => !answered.has(row.conversationId)).map(row => renderRow({ ...row, conversationTitle: titles.get(row.conversationId)! }))}
+  </section>
+}
+
+export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspaceId" | "workspaceName" | "conversationId" | "conversationTitle" | "ref">) => void }) {
   const { t } = useCodevalancheStudioLocalization()
   const { projects, running, overview, approvals } = input
   const [revision, refresh] = useReducer(value => value + 1, 0)
@@ -122,35 +170,61 @@ export function AgentActivity(input: Input & { onOpen: (row: Row) => void }) {
   }, [pending])
   const cancel = useRef<(() => void) | undefined>(undefined)
   useEffect(() => () => cancel.current?.(), [])
-  if (!rows.length) return null
+  const [shown, setShown] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const sends = useCodevalancheStudioDecisionSends()
+  // An answer just given keeps its line (and Undo) while the panel is open, even when nothing else waits.
+  // The most pressing project leads when the panel opens; after that nothing moves under the pointer.
+  const order = useRef<string[]>([])
+  const first = (id: string) => { const at = rows.findIndex(row => row.workspaceId === id); return at < 0 ? rows.length : at }
+  const answering = holdCodevalancheStudioDecisionOrder(shown ? order.current : [], projects
+    .filter(project => rows.some(row => urgent(row) && row.workspaceId === project.id) || shown && sends.some(send => send.key.startsWith(`${project.id}|`)))
+    .map(project => ({ key: project.id, project })).sort((a, b) => first(a.key) - first(b.key))).map(item => item.project)
+  useEffect(() => { order.current = answering.map(project => project.id) })
+  const visible = rows.length > 0 || shown && answering.length > 0
+  useEffect(() => { if (!visible) setShown(false) }, [visible])
+  useEffect(() => {
+    if (!shown) return
+    const frame = requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
+    return () => cancelAnimationFrame(frame)
+  }, [shown])
+  if (!visible) return null
   const count = rows.filter(urgent).length
   const title = count ? t("studio.projectTabs.waiting", { count }) : t("studio.core.activity")
-  const open = (row: Row) => {
+  const open = (row: Parameters<typeof input.onOpen>[0]) => {
+    setShown(false)
     cancel.current?.()
     input.onOpen(row)
     cancel.current = row.ref ? followCodevalancheStudioRequestAnchor({workspaceId:row.workspaceId,conversationId:row.conversationId,requestEventRef:row.ref}) : undefined
   }
-  return <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button variant="native" size="unstyled" type="button" className="cv-tabs-caption" title={title} aria-label={title} data-testid="agent-activity">
-        {count ? <StatusPending aria-hidden className="text-[var(--cv-warning)]" /> : <Activity aria-hidden />}
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" sideOffset={4} collisionPadding={8} className="w-[min(390px,90vw)] max-h-[min(60vh,480px)] overflow-y-auto">
-      <DropdownMenuLabel>{t("studio.core.activity")} · {rows.length}</DropdownMenuLabel>
-      {rows.map(row => <DropdownMenuItem key={row.key}
-        data-testid="agent-activity-row" data-status={row.status} textValue={row.workspaceName+" "+row.conversationTitle}
-        className="flex items-center justify-between gap-3 py-2" onSelect={() => open(row)}>
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-medium">{row.workspaceName}</span>
-          {row.result && <span className="whitespace-normal text-platform-caption">
-            {row.result.problem && <span className="block truncate text-[var(--cv-danger)]">{row.result.problem}</span>}
-            {workResultLabel(t, row.result)}
-          </span>}
-          {row.conversationTitle !== row.workspaceName && <span className="truncate text-platform-caption" title={row.conversationTitle}>{row.conversationTitle}</span>}
-        </span>
-        <span className={urgent(row) ? "shrink-0 text-[var(--cv-warning)]" : "shrink-0"}>{t(labels[row.status])}</span>
-      </DropdownMenuItem>)}
-    </DropdownMenuContent>
-  </DropdownMenu>
+  // Under its project's heading a row does not repeat the project's name.
+  const renderRow = (row: Row) => <Button key={row.key} variant="native" size="unstyled" type="button"
+    data-testid="agent-activity-row" data-status={row.status}
+    className={"flex w-full items-center justify-between gap-3 rounded-[var(--cv-radius-control)] px-2 py-2 text-start hover:bg-[var(--cv-surface-hover)] " + PLATFORM_FOCUS_RING_INSET_CLASS}
+    onClick={() => open(row)}>
+    <span className="flex min-w-0 flex-col">
+      {(!urgent(row) || row.conversationTitle === row.workspaceName) && <span className="truncate font-medium">{row.workspaceName}</span>}
+      {row.result && <span className="whitespace-normal text-platform-caption">
+        {row.result.problem && <span className="block truncate text-[var(--cv-danger)]">{row.result.problem}</span>}
+        {workResultLabel(t, row.result)}
+      </span>}
+      {row.conversationTitle !== row.workspaceName && <span className="truncate text-platform-caption" title={row.conversationTitle}>{row.conversationTitle}</span>}
+    </span>
+    <span className={urgent(row) ? "shrink-0 text-[var(--cv-warning)]" : "shrink-0"}>{t(labels[row.status])}</span>
+  </Button>
+  const others = rows.filter(row => !urgent(row))
+  return <AnchoredPopover label={t("studio.core.activity")} open={shown} onOpenChange={setShown} openOnHover={false} side="bottom" align="end"
+    testId="agent-activity-panel" className="flex w-[min(400px,calc(100vw-1.5rem))] max-h-[min(80vh,760px,var(--radix-popper-available-height))] flex-col overflow-hidden p-0"
+    content={<>
+      <h2 ref={heading} tabIndex={-1} className={"shrink-0 px-3 py-2 text-platform-body font-semibold " + PLATFORM_FOCUS_RING_INSET_CLASS}>{t("studio.core.activity")}</h2>
+      <div className="grid min-h-0 gap-3 overflow-y-auto overscroll-contain px-2 pb-2">
+        {answering.map(project => <ProjectAnswers key={project.id} project={project} renderRow={renderRow} onOpen={open}
+          rows={rows.filter(row => urgent(row) && row.workspaceId === project.id)} />)}
+        {others.length ? <div className="grid">{others.map(renderRow)}</div> : null}
+      </div>
+    </>}>
+    <Button variant="native" size="unstyled" type="button" className="cv-tabs-caption" title={title} aria-label={title} data-testid="agent-activity">
+      {count ? <StatusPending aria-hidden className="text-[var(--cv-warning)]" /> : <Activity aria-hidden />}
+    </Button>
+  </AnchoredPopover>
 }

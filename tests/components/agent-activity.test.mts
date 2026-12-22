@@ -13,9 +13,7 @@ test("questions and approvals lead across projects, failed tasks stay separate f
       import {createRoot} from "react-dom/client"
       import {AgentActivity} from "@/app/studio/_components/AgentActivity"
       import {studioRequestAnchorId,studioRunDecisionRef} from "@/app/studio/_components/codevalancheStudioRequestAnchor"
-      const fetch=window.fetch.bind(window)
-      window.fetch=(url,options)=>String(url).endsWith("/api/codevalanche-desktop/settings")
-        ? Promise.resolve(Response.json({ok:true,settings:{}})) : fetch(url,options)
+      window.fetch=async()=>Response.json({ok:true,settings:{}})
       const projects=[{id:"a", name:"A",coordinatorSummary:{coordinatorConversationId:"leader"}},{id:"b", name:"B"}]
       const live={workspaceId:"a", conversationId:"1", liveness:"live", summary:"Build"}
       const question={...live,workspaceId:"b",needsAttention:"question",attentionId:"rq",summary:"Choose"}

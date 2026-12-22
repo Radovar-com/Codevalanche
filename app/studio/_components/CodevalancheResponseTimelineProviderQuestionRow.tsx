@@ -104,9 +104,9 @@ export function ProviderQuestionRow(input: {
             <div key={question.id} className="cv-decision-fields space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {question.header ? <p className={`${CHAT_META_CLASS} font-semibold ${compact ? "" : "uppercase"}`}>{question.header}</p> : <span />}
-                <span className={`${CHAT_META_CLASS} text-[var(--cv-fg-muted)]`} data-testid="provider-question-selection-mode">
+                {question.options.length ? <span className={`${CHAT_META_CLASS} text-[var(--cv-fg-muted)]`} data-testid="provider-question-selection-mode">
                   {studioT(question.multiSelect ? "studio.runCard.question.selectAll" : "studio.runCard.question.pickOne")}
-                </span>
+                </span> : null}
               </div>
               {input.promptInHeading ? null : <p className="cv-decision-subtitle font-medium text-[var(--cv-fg)]">{question.prompt}</p>}
               <div className="grid gap-2 sm:grid-cols-2"

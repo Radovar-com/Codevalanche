@@ -59,6 +59,7 @@ impl Category {
 
 const CONVERSATIONS: &[&str] = &[
     "agent-turns",
+    "turn-rechecks",
     "codevalanche-store",
     "generated-images",
     "audit-chain",

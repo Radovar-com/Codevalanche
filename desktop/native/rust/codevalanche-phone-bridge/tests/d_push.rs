@@ -124,7 +124,7 @@ fn a_push_carries_generic_copy_and_the_phones_tap_payload_only() {
     assert_eq!(build_push_message(&json!({"event": "finished", "runId": "run_9"})).unwrap().data, json!({"schema": "creator.notification.v1", "categoryId": "run-finished", "runId": "run_9"}));
     assert_eq!(build_push_message(&json!({"event": "failure"})), Err("push_session_missing".into()));
     assert!(build_push_message(&json!({"event": "opened"})).is_err());
-    assert_eq!(build_push_message(&json!({"event": "finished", "runId": "C:\\Users\\x\\secret.txt"})), Err("push_runId_invalid".into()));
+    assert_eq!(build_push_message(&json!({"event": "finished", "runId": "C:\\Data\\secret.txt"})), Err("push_runId_invalid".into()));
     let with_prompt = build_push_message(&json!({"event": "finished", "runId": "run_9", "prompt": "rm -rf"})).unwrap();
     assert!(with_prompt.data.get("prompt").is_none());
     // Wire shape: sound is present as null on a non-waiting event.

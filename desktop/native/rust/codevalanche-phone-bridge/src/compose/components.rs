@@ -15,10 +15,13 @@ use crate::listener::{
     BoxFuture, BridgeComponents, BridgeHandler, ComposedBridge, LanEnvelopeInput, PairingRegistry, PendingPairing,
     PushTokens, RelayLink, StartContext,
 };
-use crate::pairing::{build_lan_pairing_envelope, computer_host_name, LegacyBrowserGate, RelayPublic, RequestRefusalCounter};
+use crate::pairing::{
+    build_lan_pairing_envelope, computer_host_name, read_device_kinds, DeviceKindGate, DeviceKinds, LegacyBrowserGate, RelayPublic,
+    RequestRefusalCounter,
+};
 use crate::policy::dispatch::{DeviceAuthority, DispatchConfig, Dispatcher, Engine, Log};
 use crate::registry::host::host_rename_device;
-use crate::registry::{BridgeDevices, BridgeDevicesConfig, Logger, RelayEpochs, RevokeAllOutcome, RevokeOutcome};
+use crate::registry::{ApproveOutcome, BridgeDevices, BridgeDevicesConfig, Logger, RelayEpochs, RevokeAllOutcome, RevokeOutcome};
 use crate::relay::binding::prepare_owner_relay;
 use crate::relay::owner::{read_companion_relay_owner_config, OwnerRelayConfig};
 
@@ -43,11 +46,18 @@ pub struct PhoneBridgeOptions {
     /// room on (host.mjs: `COMPANION_RELAY_PUBLIC_ORIGIN`). `None` (the
     /// default) keeps the bridge LAN-only and writes no relay files.
     pub relay_origin: Option<String>,
+    /// Local fakes only: the desktop transport dials this loopback `ws://`
+    /// URL instead of the relay URL (the QR still names the real `wss:` one).
+    #[doc(hidden)]
+    pub relay_dial_override: Option<String>,
     /// `os.hostname()`: the name a phone learns when it pairs.
     pub host_name: String,
     /// Operator log (stderr in host.mjs). Never secrets.
     pub log: Logger,
     pub dispatch: DispatchConfig,
+    /// Which kinds may pair and use the routes, read per request. Default:
+    /// [`DeviceKinds::PHONES_ONLY`] (the shell passes its two switches).
+    pub device_kinds: Arc<dyn DeviceKindGate>,
 }
 
 impl PhoneBridgeOptions {
@@ -57,9 +67,11 @@ impl PhoneBridgeOptions {
             audit: None,
             push: None,
             relay_origin: None,
+            relay_dial_override: None,
             host_name: system_host_name(),
             log: Arc::new(|_, _| {}),
             dispatch: DispatchConfig::default(),
+            device_kinds: Arc::new(DeviceKinds::PHONES_ONLY),
         }
     }
 }
@@ -74,6 +86,8 @@ pub struct RegistryAdapter {
     pub devices: Arc<BridgeDevices>,
     /// The name the QR carries (`hostName`).
     pub host_name: Option<String>,
+    /// The switches: may a PC pair now?
+    pub device_kinds: Arc<dyn DeviceKindGate>,
 }
 
 impl PairingRegistry for RegistryAdapter {
@@ -87,6 +101,9 @@ impl PairingRegistry for RegistryAdapter {
     }
     fn device_count(&self) -> usize {
         self.devices.device_count()
+    }
+    fn paired_pc_count(&self) -> usize {
+        self.devices.pc_count()
     }
     fn open_pairing(&self) -> Option<PendingPairing> {
         let code = self.devices.open_pairing();
@@ -146,6 +163,20 @@ impl PairingRegistry for RegistryAdapter {
                 _ => Err(()),
             }
         })
+    }
+    fn approve_device(&self, device_id: &str) -> BoxFuture<Value> {
+        let devices = Arc::clone(&self.devices);
+        let device_id = device_id.to_owned();
+        Box::pin(async move {
+            match tokio::task::spawn_blocking(move || devices.approve_device(&device_id)).await {
+                Ok(Ok(ApproveOutcome::Approved)) => json!({ "ok": true }),
+                Ok(Ok(ApproveOutcome::NotFound)) => json!({ "ok": false, "error": "device_not_found" }),
+                _ => json!({ "ok": false, "error": "device_registry_approve_failed" }),
+            }
+        })
+    }
+    fn pcs_allowed(&self) -> bool {
+        read_device_kinds(self.device_kinds.as_ref()).pcs
     }
 }
 
@@ -282,6 +313,7 @@ impl BridgeComponents for PhoneBridgeComponents {
             relay_public,
             legacy_browser: Arc::new(WebRemoteInactive(context.web_remote_root.clone())),
             host_name: self.options.host_name.clone(),
+            device_kinds: Arc::clone(&self.options.device_kinds),
             log,
         });
         *self.prepared.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = relay.map(|(config, _)| PreparedRelay {
@@ -290,7 +322,11 @@ impl BridgeComponents for PhoneBridgeComponents {
             devices: Arc::clone(&devices),
         });
         Ok(ComposedBridge {
-            registry: Arc::new(RegistryAdapter { devices, host_name: Some(self.options.host_name.clone()) }),
+            registry: Arc::new(RegistryAdapter {
+                devices,
+                host_name: Some(self.options.host_name.clone()),
+                device_kinds: Arc::clone(&self.options.device_kinds),
+            }),
             audit: Arc::new(audit),
             handler: Arc::new(handler),
         })
@@ -300,7 +336,11 @@ impl BridgeComponents for PhoneBridgeComponents {
         let epochs = self.relay_config(registry_path, false).map(|(_, epochs)| epochs);
         let devices = self.devices(registry_path, None, epochs);
         Ok(ComposedBridge {
-            registry: Arc::new(RegistryAdapter { devices, host_name: Some(self.options.host_name.clone()) }),
+            registry: Arc::new(RegistryAdapter {
+                devices,
+                host_name: Some(self.options.host_name.clone()),
+                device_kinds: Arc::clone(&self.options.device_kinds),
+            }),
             audit: Arc::new(self.audit(registry_path)),
             handler: no_routes(),
         })
@@ -318,9 +358,10 @@ impl BridgeComponents for PhoneBridgeComponents {
             .take()
             .filter(|prepared| prepared.registry_path == context.registry_path);
         let handler = Arc::clone(&bridge.handler);
+        let dial = self.options.relay_dial_override.clone();
         Box::pin(async move {
             let prepared = prepared?;
-            let link = BridgeRelayLink::new(prepared.config, &prepared.registry_path, prepared.devices, handler);
+            let link = BridgeRelayLink::new_with_dial(prepared.config, &prepared.registry_path, prepared.devices, handler, dial);
             Some(Arc::new(link) as Arc<dyn RelayLink>)
         })
     }

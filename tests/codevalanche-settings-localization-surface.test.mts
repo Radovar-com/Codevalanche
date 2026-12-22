@@ -218,6 +218,8 @@ const SETTINGS_PRODUCTION_FILES = [
   "app/studio/settings/_components/codevalancheProfileShare.ts",
   "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx",
   "app/studio/settings/_components/CodevalancheProviderOfficialAction.tsx",
+  "app/studio/settings/_components/CodevalancheRemotePcList.tsx",
+  "app/studio/settings/_components/CodevalancheRemotePcsSection.tsx",
   "app/studio/settings/_components/codevalancheProviderOfficialActions.ts",
   // A subscription ring's Details lands on its account's row. No copy: it opens,
   // scrolls, focuses and lights what the cards already render.
@@ -740,9 +742,7 @@ function visibleLiteralOffenders(overrides: ReadonlyMap<string, string> = new Ma
       const variableName = variable?.getNameNode().getText() ?? ""
       if (visibleVariableNames.has(variableName)) {
         if (isControlFlowLiteral(node)) continue
-        report(file, node.getStartLineNumber(), Node.isStringLiteral(node) || Node.isNoSubstitutionTemplateLiteral(node)
-          ? node.getLiteralText()
-          : node.getText())
+        report(file, node.getStartLineNumber(), literal)
         continue
       }
       if (/(?:CAPABILIT|CATALOG|COPY|LABELS|MESSAGES|REMEDIATION|REMEDIES|TEXT|VERDICTS)/.test(variableName)) {

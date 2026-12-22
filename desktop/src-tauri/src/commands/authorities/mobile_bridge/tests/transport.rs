@@ -688,3 +688,125 @@ fn a_status_read_reports_a_transient_failure_without_restarting_it() {
     );
     authority.shutdown();
 }
+
+/// Several PCs, part 1 (18 Dec 2026): a PC waiting on this PC is listed with
+/// its match number, reaches nothing (403) until "Allow" goes through the
+/// shell command path (request validator, the in-process Rust host, the
+/// result validator), then reaches the routes; "Refuse" is the revoke.
+#[test]
+fn a_waiting_pc_is_allowed_and_refused_through_the_shell() {
+    use codevalanche_phone_bridge::pairing::{pc_match_number, DeviceKinds};
+    let profile = tempfile::tempdir().expect("profile");
+    let registry = registry_path(profile.path());
+    std::fs::create_dir_all(registry.parent().expect("parent")).expect("registry dir");
+    let (allowed, refused) = ("dev_0123456789abcdef", "dev_fedcba9876543210");
+    let (allowed_secret, refused_secret) = ("c".repeat(64), "d".repeat(64));
+    let pc = |id: &str, secret: &str, name: &str| {
+        json!({ "deviceId": id, "secret": secret, "name": name, "deviceKind": "pc", "approval": "pending",
+                "createdAt": 1_700_000_000_000i64, "lastSeenAt": 1_700_000_100_000i64 })
+    };
+    std::fs::write(
+        &registry,
+        serde_json::to_string(&json!({
+            "version": 1,
+            "devices": [pc(allowed, &allowed_secret, "Birou"), pc(refused, &refused_secret, "Necunoscut")],
+        }))
+        .expect("registry json"),
+    )
+    .expect("write registry");
+
+    let mut config = profile_config(profile.path());
+    config.in_process_host = Some(rust_host::rust_bridge_factory_with_kinds(
+        Arc::new(rust_host::InProcessEngineFactory),
+        None,
+        Arc::new(DeviceKinds { phones: true, pcs: true }),
+    ));
+    let authority = authority_for_test(config, free_port());
+    *authority.core.slot.lock().expect("slot") = Slot::Disabled;
+    authority.core.access_enabled.store(false, Ordering::SeqCst);
+    let port = authority.core.port;
+    assert_eq!(authority.invoke("mobileBridge.enable", &Value::Null)["ok"], json!(true));
+    let state = wait_for_ready(&authority);
+    assert_eq!(state["status"], json!("ready"), "{state}");
+
+    assert_eq!(state["boundHost"], "127.0.0.1");
+    let listed = authority.invoke("mobileBridge.listDevices", &Value::Null);
+    assert_eq!(listed["devices"][0]["deviceKind"], json!("pc"), "{listed}");
+    assert_eq!(listed["devices"][0]["approval"], json!("pending"), "{listed}");
+    assert_eq!(listed["devices"][0]["matchNumber"], json!(pc_match_number(allowed, &allowed_secret)), "{listed}");
+    assert_eq!(signed_phone_status(port, allowed, &allowed_secret, "/mirror/runs"), 403, "a waiting PC got through");
+
+    assert_eq!(
+        authority.invoke("mobileBridge.approveDevice", &json!({ "deviceId": allowed })),
+        json!({ "ok": true })
+    );
+    let status = signed_phone_status(port, allowed, &allowed_secret, "/mirror/runs");
+    assert!(status != 403 && status != 401, "an allowed PC was refused: {status}");
+    let on_disk: Value = serde_json::from_str(&std::fs::read_to_string(&registry).expect("registry")).expect("json");
+    assert_eq!(on_disk["devices"][0]["approval"], json!("approved"), "{on_disk}");
+    let listed = authority.invoke("mobileBridge.listDevices", &Value::Null);
+    assert!(listed["devices"][0].get("matchNumber").is_none(), "{listed}");
+    // Hostile shapes never reach the registry.
+    for hostile in [json!({ "deviceId": "x" }), json!({ "deviceId": 7 }), json!(null)] {
+        assert_eq!(
+            authority.invoke("mobileBridge.approveDevice", &hostile)["ok"],
+            json!(false),
+            "{hostile}"
+        );
+    }
+
+    let gone = authority.invoke("mobileBridge.revokeDevice", &json!({ "deviceId": refused }));
+    assert_eq!(gone["ok"], json!(true), "{gone}");
+    assert_eq!(signed_phone_status(port, refused, &refused_secret, "/mirror/runs"), 401);
+    assert_eq!(read_device_registry(&registry).len(), 1);
+    authority.shutdown();
+}
+
+/// With remote access off, the Devices screen still lists a waiting PC (with
+/// its number, as the bridge would) and "Allow" still reaches the file.
+#[test]
+fn a_waiting_pc_is_listed_and_allowed_with_the_transport_off() {
+    use codevalanche_phone_bridge::pairing::pc_match_number;
+    let profile = tempfile::tempdir().expect("profile");
+    let registry = registry_path(profile.path());
+    std::fs::create_dir_all(registry.parent().expect("parent")).expect("registry dir");
+    let (waiting, unknown_word, phone) = ("dev_0123456789abcdef", "dev_fedcba9876543210", "dev_1111222233334444");
+    let secret = "e".repeat(64);
+    let record = |id: &str, extra: Value| {
+        let mut base = json!({ "deviceId": id, "secret": secret, "name": "Birou",
+                "createdAt": 1_700_000_000_000i64, "lastSeenAt": 1_700_000_100_000i64 });
+        base.as_object_mut().expect("object").extend(extra.as_object().expect("object").clone());
+        base
+    };
+    std::fs::write(
+        &registry,
+        serde_json::to_string(&json!({ "version": 1, "devices": [
+            record(waiting, json!({ "deviceKind": "pc", "approval": "pending" })),
+            record(unknown_word, json!({ "deviceKind": "pc", "approval": "later" })),
+            record(phone, json!({ "deviceKind": "phone", "approval": "later" })),
+        ] }))
+        .expect("registry json"),
+    )
+    .expect("write registry");
+    let authority = inert_authority(profile.path());
+    let listed = authority.invoke("mobileBridge.listDevices", &Value::Null);
+    assert_eq!(listed["devices"][0]["approval"], json!("pending"), "{listed}");
+    assert_eq!(listed["devices"][0]["matchNumber"], json!(pc_match_number(waiting, &secret)), "{listed}");
+    assert_eq!(listed["devices"][1]["approval"], json!("pending"), "an unknown word waits: {listed}");
+    assert!(listed["devices"][2].get("approval").is_none(), "only a PC waits on an unknown word: {listed}");
+    assert!(listed["devices"][2].get("matchNumber").is_none(), "{listed}");
+
+    assert_eq!(
+        authority.invoke("mobileBridge.approveDevice", &json!({ "deviceId": waiting })),
+        json!({ "ok": true })
+    );
+    let on_disk: Value = serde_json::from_str(&std::fs::read_to_string(&registry).expect("registry")).expect("json");
+    assert_eq!(on_disk["devices"][0]["approval"], json!("approved"), "{on_disk}");
+    let listed = authority.invoke("mobileBridge.listDevices", &Value::Null);
+    assert!(listed["devices"][0].get("approval").is_none(), "{listed}");
+    assert!(
+        std::net::TcpStream::connect(("127.0.0.1", authority.core.port)).is_err(),
+        "something bound the bridge port while remote access was off"
+    );
+    authority.shutdown();
+}

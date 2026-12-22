@@ -367,6 +367,21 @@ fn a_well_formed_current_envelope_parses_and_reports_what_to_pin() {
     assert_eq!(parsed.nonce, "a".repeat(64));
 }
 
+// Several PCs (18 Dec 2026): a PC pasting this envelope as a pairing key shows
+// "Waiting for approval on <hostName>" and keeps the relay route for later.
+#[test]
+fn a_parsed_envelope_keeps_the_pc_name_and_a_valid_relay_route_and_drops_an_invalid_one() {
+    let relay = json!({ "v": 1, "url": "wss://relay.example/v1/companion-relay/room_1", "roomId": "room_1", "pairDeviceId": "pair_1", "epoch": 3 });
+    let parsed = parse_pairing_envelope(&envelope(json!({ "hostName": " Birou ", "relay": relay })), 9_000).unwrap();
+    assert_eq!(parsed.host_name.as_deref(), Some("Birou"));
+    let route = parsed.relay.expect("the relay route");
+    assert_eq!((route.room_id.as_str(), route.pair_device_id.as_str(), route.epoch), ("room_1", "pair_1", 3));
+
+    let bad_relay = json!({ "v": 1, "url": "ws://relay.example/v1/companion-relay/room_1", "roomId": "room_1", "pairDeviceId": "pair_1", "epoch": 3 });
+    let parsed = parse_pairing_envelope(&envelope(json!({ "hostName": "10.0.0.1", "relay": bad_relay })), 9_000).unwrap();
+    assert_eq!((parsed.host_name, parsed.relay), (None, None), "an address is not a name; a plaintext relay is not a route");
+}
+
 #[test]
 fn an_unknown_version_is_refused_rather_than_best_guessed() {
     assert_eq!(parse_pairing_envelope(&envelope(json!({ "v": 99 })), 9_000).unwrap_err(), "envelope_version_unsupported");

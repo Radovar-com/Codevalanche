@@ -118,6 +118,8 @@ pub struct AuditFields {
     pub device_id: String,
     pub route_id: &'static str,
     pub outcome: &'static str,
+    /// `Some("bySelf")` when a device removed itself.
+    pub decision: Option<&'static str>,
 }
 
 /// The audit chain (part d). A failed append is logged, never fatal.

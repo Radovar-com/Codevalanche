@@ -45,6 +45,31 @@ const SECOND_PHONE = {
   name: "New phone",
 }
 
+// Browser fixture installed by the mounted bundle below.
+declare global {
+  var __connections: {
+    phone: typeof PHONE
+    readyState: typeof READY_STATE
+    painted: boolean
+    enableCalls: number
+    disableCalls: number
+    listCalls: number
+    stateCalls: number
+    renameCalls: { deviceId: string; name: string }[]
+    approveCalls: string[]
+    revokeCalls: string[]
+    revokeAllCalls: number
+    mount(overrides: unknown): void
+    configure(next: unknown): void
+    hasDeferredRead(kind: "devices" | "state", label: string): boolean
+    resolveDevices(label: string, result: unknown): void
+    resolveState(label: string, result: unknown): void
+    remount(): void
+    rerender(): void
+    unmount(): void
+  }
+}
+
 type ConnectionsBrowser = Awaited<ReturnType<typeof chromium.launch>>
 let fileBrowserPromise: Promise<ConnectionsBrowser> | null = null
 
@@ -463,6 +488,90 @@ test("Devices: an older shell without rename or revoke-all hides both instead of
   assert.equal(await page.getByRole("button", { name: "Rename" }).count(), 0)
   assert.equal(await page.getByRole("button", { name: "Revoke all others" }).count(), 0)
   assert.equal(await page.getByRole("button", { name: "Revoke access" }).count(), 2)
+})
+
+const WAITING_PC = {
+  deviceId: "dev_1111222233334444",
+  name: "Office PC",
+  createdAt: 1_700_000_000_000,
+  lastSeenAt: 1_700_000_000_000,
+  deviceKind: "pc",
+  approval: "pending",
+  matchNumber: "0427",
+}
+
+test("Devices: a PC waiting for approval shows the match number with Allow and Refuse, and no id", async (t) => {
+  const { context, page, text } = await openSection({
+    state: { ...READY_STATE, deviceCount: 2 },
+    devicesResult: { ok: true, devices: [PHONE, WAITING_PC] },
+  })
+  t.after(() => context.close())
+  await page.waitForFunction(() => document.body.innerText.includes("Office PC"))
+  const row = page.locator("[data-approval=pending]")
+  assert.equal(await row.count(), 1)
+  const rowText = await row.innerText()
+  assert.match(rowText, /Waiting for approval/)
+  assert.match(rowText, /0427/)
+  assert.match(rowText, /Allow only if Office PC shows the same number\./)
+  assert.match(rowText, /Computer/)
+  assert.equal(await row.locator("svg[data-device-platform]").getAttribute("data-device-platform"), "pc")
+  assert.equal(await row.getByRole("button", { name: "Allow" }).count(), 1)
+  assert.equal(await row.getByRole("button", { name: "Refuse" }).count(), 1)
+  // A waiting PC cannot be renamed or revoked as if it were paired.
+  assert.equal(await row.getByRole("button", { name: "Rename" }).count(), 0)
+  assert.equal(await row.getByRole("button", { name: "Revoke access" }).count(), 0)
+  assert.doesNotMatch(await text(), /dev_1111222233334444|pending/)
+})
+
+test("Devices: Allow lets the PC in and the row becomes an ordinary device", async (t) => {
+  const { context, page } = await openSection({
+    state: { ...READY_STATE, deviceCount: 1 },
+    devicesResult: { ok: true, devices: [WAITING_PC] },
+  })
+  t.after(() => context.close())
+  await page.getByRole("button", { name: "Allow" }).click()
+  await untilPage(page, () => document.querySelector("[data-approval=pending]") === null && document.body.innerText.includes("Office PC"), 2_000)
+  assert.deepEqual(await page.evaluate(() => globalThis.__connections.approveCalls), [WAITING_PC.deviceId])
+  assert.equal(await page.getByRole("button", { name: "Revoke access" }).count(), 1)
+  assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /0427/)
+})
+
+test("Devices: Refuse removes the waiting PC through the revoke path", async (t) => {
+  const { context, page } = await openSection({
+    state: { ...READY_STATE, deviceCount: 1 },
+    devicesResult: { ok: true, devices: [WAITING_PC] },
+    removeOnRevoke: true,
+  })
+  t.after(() => context.close())
+  await page.getByRole("button", { name: "Refuse" }).click()
+  await untilPage(page, () => document.querySelectorAll("[data-testid=codevalanche-mobile-bridge-device-row]").length === 0, 2_000)
+  assert.deepEqual(await page.evaluate(() => globalThis.__connections.revokeCalls), [WAITING_PC.deviceId])
+  assert.deepEqual(await page.evaluate(() => globalThis.__connections.approveCalls), [])
+})
+
+test("Devices: an Allow the bridge refuses is said in plain words and the PC keeps waiting", async (t) => {
+  const { context, page, text } = await openSection({
+    state: { ...READY_STATE, deviceCount: 1 },
+    devicesResult: { ok: true, devices: [WAITING_PC] },
+    approveResult: { ok: false, error: "device_registry_approve_failed" },
+  })
+  t.after(() => context.close())
+  await page.getByRole("button", { name: "Allow" }).click()
+  await untilPage(page, () => document.body.innerText.includes("Couldn't allow this computer"), 2_000)
+  assert.doesNotMatch(await text(), /device_registry_approve_failed/)
+  assert.equal(await page.locator("[data-approval=pending]").count(), 1)
+})
+
+test("Devices: an older shell without approval hides Allow but still offers Refuse", async (t) => {
+  const { context, page } = await openSection({
+    olderShellWithoutPcs: true,
+    state: { ...READY_STATE, deviceCount: 1 },
+    devicesResult: { ok: true, devices: [WAITING_PC] },
+  })
+  t.after(() => context.close())
+  await page.waitForFunction(() => document.body.innerText.includes("Office PC"))
+  assert.equal(await page.getByRole("button", { name: "Allow" }).count(), 0)
+  assert.equal(await page.getByRole("button", { name: "Refuse" }).count(), 1)
 })
 
 test("the one-time code counts down and stops being offered when it expires", async (t) => {
@@ -937,7 +1046,23 @@ function browserEntry(): string {
         endpoints: config.state ? config.state.endpoints : [],
         qrPayload: JSON.stringify({ v: 3, code: "482913" }),
       }),
-      revokeDevice: async () => ({ ok: true }),
+      revokeDevice: async (deviceId: string) => {
+        (globalThis as any).__connections.revokeCalls.push(deviceId);
+        if (config.removeOnRevoke) {
+          config.devicesResult = { ...config.devicesResult, devices: config.devicesResult.devices.filter((device: any) => device.deviceId !== deviceId) };
+        }
+        return { ok: true };
+      },
+      approveDevice: async (deviceId: string) => {
+        (globalThis as any).__connections.approveCalls.push(deviceId);
+        if (config.approveResult) return config.approveResult;
+        config.devicesResult = { ...config.devicesResult, devices: config.devicesResult.devices.map((device: any) => {
+          if (device.deviceId !== deviceId) return device;
+          const { approval, matchNumber, ...allowed } = device;
+          return allowed;
+        }) };
+        return { ok: true };
+      },
       renameDevice: async (deviceId: string, name: string) => {
         (globalThis as any).__connections.renameCalls.push({ deviceId, name });
         if (config.renameResult) return config.renameResult;
@@ -973,6 +1098,7 @@ function browserEntry(): string {
         delete surface.renameDevice;
         delete surface.revokeAllDevices;
       }
+      if (config.olderShellWithoutPcs) delete surface.approveDevice;
       (window as any).codevalancheDesktop = {
         capabilities: { mobileBridge: config.capability },
         mobileBridge: surface,
@@ -1012,6 +1138,8 @@ function browserEntry(): string {
       listCalls: 0,
       stateCalls: 0,
       renameCalls: [] as any[],
+      approveCalls: [] as string[],
+      revokeCalls: [] as string[],
       revokeAllCalls: 0,
       phone: ${JSON.stringify(PHONE)},
       readyState: ${JSON.stringify(READY_STATE)},

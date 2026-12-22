@@ -91,6 +91,9 @@ fn delete_the_line_the_upstream_read_guard_refuses_paths_outside_its_closed_set(
     assert!(!is_upstream_request_allowed("GET", "/api/codevalanche/auth/session"));
     assert!(!is_upstream_request_allowed("GET", "/studio"));
     assert!(is_upstream_request_allowed("GET", "/api/codevalanche-desktop/agent/companion"));
+    assert!(is_upstream_request_allowed("GET", "/api/codevalanche-desktop/agent/companion?view=placement"));
+    assert!(!is_upstream_request_allowed("GET", "/api/codevalanche-desktop/agent/companion?view=all"));
+    assert!(!is_upstream_request_allowed("GET", "/api/codevalanche-desktop/agent/companion?view=placement&x=1"));
     assert!(is_upstream_request_allowed("GET", "/api/codevalanche-desktop/models"));
     assert!(!is_upstream_request_allowed("GET", "/api/codevalanche-desktop/models/extra"));
     assert!(!is_upstream_request_allowed("GET", "/api/codevalanche-desktop/agent/companion/extra"));

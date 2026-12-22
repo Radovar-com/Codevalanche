@@ -68,6 +68,7 @@ mod tests {
 
     #[test]
     fn the_route_is_off_without_its_switch_and_answers_a_snapshot_with_it() {
+        let _shared = crate::host_load::shared_sampler_test_guard();
         assert!(build(&HashMap::new()).is_none());
         let route = build(&HashMap::from([(FLAG, "1")])).expect("built");
         assert!(route.matches(PATH));

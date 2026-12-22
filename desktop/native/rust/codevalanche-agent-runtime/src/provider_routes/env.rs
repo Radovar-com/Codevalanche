@@ -136,14 +136,24 @@ fn withhold_app_provided(provenance: &Env, target: &mut Env, name: &str) {
 /// the environment from its own store would win over the sign-in, so it is
 /// withheld; a key the person exported stays theirs.
 pub fn subscription_child(harness_id: &str, env: &Env) -> Env {
-    let names: &[&str] = match harness_id {
-        "claude-code" => &["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"],
-        "codex" => &["OPENAI_API_KEY", "CODEX_API_KEY"],
-        _ => &[],
-    };
-    let mut child = env.clone();
-    for name in names {
-        withhold_app_provided(env, &mut child, name);
+    let selected = PROVIDER_CREDENTIALS.into_iter().filter(|name| match harness_id {
+        "claude-code" => !["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].contains(name),
+        "codex" => !["OPENAI_API_KEY", "CODEX_API_KEY"].contains(name),
+        _ => true,
+    });
+    terminal_child(env, &selected.collect::<Vec<_>>())
+}
+
+/// The environment the person's own terminal would give the CLI: the shell's
+/// NODE_ENV, PORT and HOSTNAME undone, nothing Codevalanche holds for itself,
+/// and of the keys the app loaded only the `selected` ones.
+pub fn terminal_child(env: &Env, selected: &[&str]) -> Env {
+    let selected_names = selected.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>();
+    let mut child = final_environment(false, &undo_shell_delta(env), &selected_names);
+    for name in PROVIDER_CREDENTIALS {
+        if !selected.contains(&name) {
+            withhold_app_provided(env, &mut child, name);
+        }
     }
     child
 }

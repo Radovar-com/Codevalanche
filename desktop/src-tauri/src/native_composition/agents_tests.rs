@@ -770,6 +770,11 @@ fn the_companion_catalog_reads_fn4_conversations_without_the_run_runtime() {
     };
     assert!(empty.to_string().contains(&fixture.workspace), "{empty}");
     assert_eq!(row(&empty)["title"], "Phone thread");
+    // Several PCs: the placement view is the workspaces alone, no conversation.
+    let placement = ok(&ingress, &format!("{path}?view=placement"));
+    assert_eq!(placement["view"], "placement", "{placement}");
+    assert!(placement.get("conversations").is_none() && placement.to_string().contains(&fixture.workspace), "{placement}");
+    assert!(!placement.to_string().contains("Phone thread"), "{placement}");
     assert_eq!(row(&empty)["messages"], json!([]));
 
     // A message written through FN-4 moves the version and reaches the

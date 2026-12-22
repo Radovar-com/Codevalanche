@@ -22,6 +22,8 @@ members = [
   "codevalanche-automation-delivery",
   "codevalanche-bridge-tls",
   "codevalanche-phone-bridge",
+  "codevalanche-remote-pc",
+  "codevalanche-repo-key",
   "codevalanche-cli-discovery",
   "codevalanche-device-preview",
   "codevalanche-cli-update",

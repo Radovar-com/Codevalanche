@@ -1,0 +1,18 @@
+[package]
+name = "codevalanche-repo-key"
+version.workspace = true
+edition.workspace = true
+
+# Several PCs, part 6: one stable,
+# private name for "the same project" on different PCs. The host puts it on
+# each workspace of the companion catalog; a client computes it for its own
+# project and compares. Pure: no git process, no network.
+
+[lib]
+doctest = false
+
+[dependencies]
+sha2 = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

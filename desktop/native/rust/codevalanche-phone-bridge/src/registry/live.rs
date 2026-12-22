@@ -28,7 +28,7 @@ use super::hooks::{
 };
 use super::platform::DevicePlatform;
 use super::record::{
-    normalize_device_rename, rename_device, revoke_device, stamp_device_platform, touch_device, PublicDevice, Registry,
+    approve_device, normalize_device_rename, rename_device, revoke_device, stamp_device_platform, touch_device, PublicDevice, Registry,
     LAST_SEEN_PERSIST_INTERVAL_MS,
 };
 use super::store::{load_device_registry, save_device_registry};
@@ -37,6 +37,9 @@ use crate::pairing::code::{mint_pairing_code, PendingPairing, PendingPairingSecr
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
+
+/// The audit `decision` of a device that removed itself.
+pub const DEVICE_SELF_REVOKE_DECISION: &str = "bySelf";
 
 /// What the registry is built from. Only `registry_path` is required.
 pub struct BridgeDevicesConfig {
@@ -93,6 +96,13 @@ pub enum RevokeOutcome {
 pub struct RevokeAllOutcome {
     pub device_count: usize,
     pub revoked_device_ids: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ApproveOutcome {
+    /// The device may now use every route a phone may use.
+    Approved,
+    NotFound,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -179,8 +189,12 @@ impl BridgeDevices {
     }
 
     pub(crate) fn audit_append(&self, device_id: &str, route_id: &'static str, outcome: &'static str) {
+        self.audit_append_as(device_id, route_id, outcome, None);
+    }
+
+    fn audit_append_as(&self, device_id: &str, route_id: &'static str, outcome: &'static str, decision: Option<&'static str>) {
         let Some(audit) = &self.audit else { return };
-        let entry = AuditFields { device_id: device_id.to_owned(), route_id, outcome };
+        let entry = AuditFields { device_id: device_id.to_owned(), route_id, outcome, decision };
         if let Err(message) = audit.append(&entry) {
             (self.log)("audit_append_failed", json!({ "message": message, "outcome": outcome }));
         }
@@ -213,9 +227,20 @@ impl BridgeDevices {
         lock(&self.state).registry.devices.len()
     }
 
-    /// Is this device still paired? A paired device may use every route.
+    /// Paired PCs, approved or still waiting for the owner's answer.
+    pub fn pc_count(&self) -> usize {
+        lock(&self.state).registry.devices.iter().filter(|device| device.device_kind == super::record::DeviceKind::Pc).count()
+    }
+
+    /// Is this device still paired? A paired device may use every route,
+    /// once approved ([`Self::awaiting_approval`]).
     pub fn is_paired(&self, device_id: &str) -> bool {
         lock(&self.state).registry.contains(device_id)
+    }
+
+    /// Is this paired device still waiting for the owner's approval?
+    pub fn awaiting_approval(&self, device_id: &str) -> bool {
+        lock(&self.state).registry.find(device_id).is_some_and(|device| device.awaiting_approval())
     }
 
     /// Public device records for the desktop UI. NEVER includes secrets.
@@ -323,6 +348,42 @@ impl BridgeDevices {
     /// Revoke a device. Immediate: the next signed request fails. Durable
     /// first: a failed write leaves the device paired in memory AND on disk.
     pub fn revoke_device(&self, device_id: &str) -> Result<RevokeOutcome, RegistryWriteError> {
+        self.revoke(device_id, None)
+    }
+
+    /// A device removing itself (`POST /companion/devices/self/revoke`):
+    /// exactly the owner's revoke, its audit entry marked `bySelf`.
+    pub fn revoke_device_by_self(&self, device_id: &str) -> Result<RevokeOutcome, RegistryWriteError> {
+        let outcome = self.revoke_device_by_self_durably(device_id)?;
+        if matches!(outcome, RevokeOutcome::Revoked { .. }) {
+            self.finish_self_revoke(device_id);
+        }
+        Ok(outcome)
+    }
+
+    /// The self-revoke's first half: durable (disk, then memory), audited,
+    /// so the device's next signed request already fails and the answer can
+    /// say "revoked". Its relay key and open connections stay until
+    /// [`Self::finish_self_revoke`], so the answer itself can still leave on
+    /// them.
+    pub fn revoke_device_by_self_durably(&self, device_id: &str) -> Result<RevokeOutcome, RegistryWriteError> {
+        self.revoke_then(device_id, Some(DEVICE_SELF_REVOKE_DECISION), false)
+    }
+
+    /// The self-revoke's second half, once its answer has left: the relay
+    /// key dropped, the registry's listeners told, open connections ended.
+    pub fn finish_self_revoke(&self, device_id: &str) {
+        self.after_revocation(device_id);
+        if let Some(connections) = &self.connections {
+            connections.end_device_connections(device_id);
+        }
+    }
+
+    fn revoke(&self, device_id: &str, decision: Option<&'static str>) -> Result<RevokeOutcome, RegistryWriteError> {
+        self.revoke_then(device_id, decision, true)
+    }
+
+    fn revoke_then(&self, device_id: &str, decision: Option<&'static str>, tear_down: bool) -> Result<RevokeOutcome, RegistryWriteError> {
         let _writing = lock(&self.mutation);
         let next = {
             let state = lock(&self.state);
@@ -340,11 +401,15 @@ impl BridgeDevices {
             state.remember_persisted(&next);
             state.registry.devices.len()
         };
-        self.after_revocation(device_id);
+        if tear_down {
+            self.after_revocation(device_id);
+        }
         (self.log)("device_revoked", json!({ "deviceId": device_id, "remaining": device_count }));
-        self.audit_append(device_id, "device-management", "device_revoked");
-        if let Some(connections) = &self.connections {
-            connections.end_device_connections(device_id);
+        self.audit_append_as(device_id, "device-management", "device_revoked", decision);
+        if tear_down {
+            if let Some(connections) = &self.connections {
+                connections.end_device_connections(device_id);
+            }
         }
         Ok(RevokeOutcome::Revoked { device_count })
     }
@@ -375,6 +440,34 @@ impl BridgeDevices {
         }
         (self.log)("devices_revoked", json!({ "count": revoked_device_ids.len() }));
         Ok(RevokeAllOutcome { device_count: 0, revoked_device_ids })
+    }
+
+    /// The owner allowed a waiting PC on this PC ("Allow"). Durable before
+    /// memory shows it; until then every signed route still refuses it.
+    /// Refusing is [`Self::revoke_device`]: the record is removed.
+    pub fn approve_device(&self, device_id: &str) -> Result<ApproveOutcome, RegistryWriteError> {
+        let _writing = lock(&self.mutation);
+        let next = {
+            let state = lock(&self.state);
+            let Some(device) = state.registry.find(device_id) else {
+                return Ok(ApproveOutcome::NotFound);
+            };
+            if !device.awaiting_approval() {
+                return Ok(ApproveOutcome::Approved);
+            }
+            approve_device(&state.registry, device_id).expect("the device is present")
+        };
+        self.save(&next)?;
+        {
+            let mut state = lock(&self.state);
+            if let Some(approved) = approve_device(&state.registry, device_id) {
+                state.registry = approved;
+            }
+            state.remember_persisted(&next);
+        }
+        (self.log)("device_approved", json!({ "deviceId": device_id }));
+        self.audit_append(device_id, "device-management", "device_approved");
+        Ok(ApproveOutcome::Approved)
     }
 
     /// Rename a paired device: the owner's words, validated, durable before

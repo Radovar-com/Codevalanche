@@ -48,6 +48,8 @@ export const BRIDGE_AUDIT_OUTCOMES = Object.freeze([
   "write_unknown",
   "replay_refused",
   "writes_gate_changed",
+  // A PC the owner allowed on this PC (phase 2, 18 Dec 2026).
+  "device_approved",
 ])
 
 /** Hash an entry's unsigned content (everything except `sha256`). */

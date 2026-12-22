@@ -11,15 +11,15 @@ impl MobileBridgeAuthorityImpl {
             || self.core.suspended_by_feature_gate.load(Ordering::SeqCst)
     }
 
-    /// Applies the phone companion preview flag before any command.
+    /// Recheck only the mode that owns this listener.
     ///
     /// Read on every call (one small file read), so the Settings switch takes
     /// effect at the next call without a restart; the switch itself makes one
     /// `getState` call right after saving for exactly this reason. Off, a
     /// running transport is suspended WITHOUT persisting anything; on again, a
     /// suspended durable decision is brought back through the normal start path.
-    pub(super) fn apply_phone_companion_gate(&self) -> bool {
-        if crate::feature_flags::is_phone_companion_enabled(&self.core.config.user_data_path) {
+    pub(super) fn apply_bridge_feature_gate(&self) -> bool {
+        if self.core.config.mode.enabled(&self.core.config.user_data_path) {
             if self
                 .core
                 .suspended_by_feature_gate

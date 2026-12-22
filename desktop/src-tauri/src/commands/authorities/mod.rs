@@ -68,6 +68,7 @@ pub mod platform;
 pub mod power;
 pub mod power_events;
 pub mod pty;
+pub mod remote_pcs;
 // Credential custody is owned by its crate; the shell keeps the paths it always used.
 pub use codevalanche_platform::{connections_store, private_acl, secrets_custody, secrets_store};
 #[cfg(test)]
@@ -984,6 +985,8 @@ pub fn register_all(
         Arc::new(move |path: &str, request: &Value| registered_bridge.invoke(path, request)),
     );
 
+    remote_pcs::register(authorities, config.user_data_path.clone());
+
     // ── appShell: the native activity notifications ────────────────────────
     //
     // ITEM 12. This group was the one the module header called "no backing
@@ -1131,6 +1134,7 @@ mod tests {
             HostGroup::Platform,
             HostGroup::Power,
             HostGroup::Pty,
+            HostGroup::RemotePcs,
             HostGroup::SecurityState,
             HostGroup::Update,
             HostGroup::WorkspaceSelection,

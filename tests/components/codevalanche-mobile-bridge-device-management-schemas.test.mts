@@ -5,7 +5,12 @@ import test from "node:test"
 
 import {
   CODEVALANCHE_DESKTOP_MOBILE_BRIDGE_CUTOVER_SCHEMA_IDS,
+  codevalanchePairingKeyOf,
+  isCodevalancheDesktopMobileBridgeApproveDeviceResult,
   isCodevalancheDesktopMobileBridgeDevice,
+  isCodevalancheDesktopMobileBridgeDeviceRequest,
+  isCodevalancheDesktopMobileBridgeListDevicesResult,
+  isCodevalancheDesktopMobileBridgeOpenPairingResult,
   isCodevalancheDesktopMobileBridgeRenameDeviceRequest,
   isCodevalancheDesktopMobileBridgeRenameDeviceResult,
   isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult,
@@ -88,6 +93,7 @@ test("the shell wires both methods end to end: Tauri command, permission, preloa
   for (const [command, contractPath] of [
     ["mobile_bridge_rename_device", "mobileBridge.renameDevice"],
     ["mobile_bridge_revoke_all_devices", "mobileBridge.revokeAllDevices"],
+    ["mobile_bridge_approve_device", "mobileBridge.approveDevice"],
   ]) {
     assert.ok(read("desktop/src-tauri/build.rs").includes(`"${command}"`), `build.rs ${command}`)
     assert.ok(read("desktop/src-tauri/permissions/desktop-host.toml").includes(`"${command}"`), `permission ${command}`)
@@ -106,4 +112,32 @@ test("TypeScript and Rust share the Devices screen corpus", () => {
   for (const result of corpus.invalidRenameResults) assert.equal(isCodevalancheDesktopMobileBridgeRenameDeviceResult(result), false, JSON.stringify(result))
   for (const result of corpus.validRevokeAllResults) assert.equal(isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult(result), true, JSON.stringify(result))
   for (const result of corpus.invalidRevokeAllResults) assert.equal(isCodevalancheDesktopMobileBridgeRevokeAllDevicesResult(result), false, JSON.stringify(result))
+})
+
+test("several PCs: the pairing key, a PC waiting for approval and Allow share the Rust corpus", () => {
+  assert.deepEqual(CODEVALANCHE_DESKTOP_MOBILE_BRIDGE_CUTOVER_SCHEMA_IDS["mobileBridge.approveDevice"], [
+    "CodevalancheDesktopMobileBridgeDeviceRequest",
+    "CodevalancheDesktopMobileBridgeApproveDeviceResult",
+  ])
+  const corpus = JSON.parse(readFileSync(path.join(repoRoot, "desktop/src-tauri/tests/mobile-bridge-result-parity.json"), "utf8")).pcs
+  for (const result of corpus.validPairingResults) assert.equal(isCodevalancheDesktopMobileBridgeOpenPairingResult(result), true, JSON.stringify(result))
+  for (const result of corpus.invalidPairingResults) assert.equal(isCodevalancheDesktopMobileBridgeOpenPairingResult(result), false, JSON.stringify(result))
+  for (const result of corpus.validDeviceLists) assert.equal(isCodevalancheDesktopMobileBridgeListDevicesResult(result), true, JSON.stringify(result))
+  for (const result of corpus.invalidDeviceLists) assert.equal(isCodevalancheDesktopMobileBridgeListDevicesResult(result), false, JSON.stringify(result))
+  for (const request of corpus.validApproveRequests) assert.equal(isCodevalancheDesktopMobileBridgeDeviceRequest(request), true, JSON.stringify(request))
+  for (const request of corpus.invalidApproveRequests) assert.equal(isCodevalancheDesktopMobileBridgeDeviceRequest(request), false, JSON.stringify(request))
+  for (const result of corpus.validApproveResults) assert.equal(isCodevalancheDesktopMobileBridgeApproveDeviceResult(result), true, JSON.stringify(result))
+  for (const result of corpus.invalidApproveResults) assert.equal(isCodevalancheDesktopMobileBridgeApproveDeviceResult(result), false, JSON.stringify(result))
+})
+
+test("the pairing key encodes the UTF-8 bytes of the QR payload, as the host does", () => {
+  // A host name outside ASCII must survive: base64url over UTF-8, no padding.
+  const payload = JSON.stringify({ v: 3, hostName: "Biroul lui Ștefan" })
+  const key = codevalanchePairingKeyOf(payload)
+  assert.match(key, /^cva-pair:[A-Za-z0-9_-]+$/u)
+  const decoded = Buffer.from(key.slice("cva-pair:".length), "base64url").toString("utf8")
+  assert.equal(decoded, payload)
+  assert.equal(isCodevalancheDesktopMobileBridgeDevice({
+    deviceId: DEVICE_ID, name: "Birou", createdAt: 1, lastSeenAt: 2, deviceKind: "pc", approval: "pending", matchNumber: "0042",
+  }), true)
 })

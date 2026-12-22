@@ -15,7 +15,7 @@ use codevalanche_phone_bridge::registry::*;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-const ENV: PairEnvironment<'static> = PairEnvironment { host_name: "MAINTAINER-PC", relay_public: None, legacy_browser: None };
+const ENV: PairEnvironment<'static> = PairEnvironment { host_name: "DESK-PC", relay_public: None, legacy_browser: None, device_kinds: DeviceKinds::PHONES_ONLY };
 
 fn pair(devices: &BridgeDevices, body: Value, user_agent: Option<&str>) -> PairResponse {
     let body = body.to_string();
@@ -134,7 +134,7 @@ fn end_to_end_pair_then_read_and_every_step_refuses_the_unpaired() {
     assert_eq!(reply.status, 200);
     let body = reply.body.as_object().unwrap();
     assert_eq!(body.keys().cloned().collect::<Vec<_>>().len(), 4, "{body:?}");
-    assert_eq!(body["host"], "MAINTAINER-PC");
+    assert_eq!(body["host"], "DESK-PC");
     assert!(body.get("relay").is_none(), "no relay configured, no relay block");
     let device_id = body["deviceId"].as_str().unwrap();
     let secret = body["deviceSecret"].as_str().unwrap();
@@ -405,7 +405,7 @@ fn the_qr_may_name_the_pc_top_level_host_name_optional_1_64_chars_never_address_
 // and refused names, through the builder (a refused name is left out).
 #[test]
 fn the_pairing_envelope_accepts_an_optional_pc_name_and_refuses_an_address_like_one() {
-    for ok in ["Studio-PC", "Birou Maintainer", &"x".repeat(64), "ПК-Михай"] {
+    for ok in ["Studio-PC", "Birou Studio", &"x".repeat(64), "ПК-офис"] {
         assert_eq!(normalize_pairing_host_name(Some(ok)).as_deref(), Some(ok), "{ok}");
     }
     for bad in ["", &"x".repeat(65), "192.168.1.5", "pc:7788", "https://pc", "a/b", "a\\b", "me@pc", "a\nb", "a\u{202e}b"] {

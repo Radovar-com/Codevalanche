@@ -6,7 +6,7 @@
 //! terminal that silently does nothing.
 //!
 //! So `bridge_execution_harness.mjs` runs the real bridge under node, enumerates
-//! its 87 methods, and exercises host commands with fixed sentinel arguments.
+//! its 102 methods, and exercises host commands with fixed sentinel arguments.
 //! It records command, payload, subscription channel, unsubscribe, delivered
 //! frame. `bridge-execution.expected.json` is that recording, CAPTURED from the
 //! bridge (not hand-written), and these tests assert the bridge still produces
@@ -190,8 +190,8 @@ fn the_bridge_surface_is_the_methods_the_fixture_pins() {
     );
     assert_eq!(
         actual["methodNames"].as_array().map(|names| names.len()),
-        Some(92),
-        "the bridge no longer exposes 83 DesktopHost methods plus 5 Computer Use and 4 PC-resources methods"
+        Some(108),
+        "the bridge no longer exposes 103 DesktopHost methods plus 5 Computer Use methods"
     );
     // Owner, 11 Oct 2026: no revert anywhere, neither for a CLI nor for the app.
     for retired in ["cliUpdates.revert", "updates.rollbackInfo", "updates.rollbackInstall"] {

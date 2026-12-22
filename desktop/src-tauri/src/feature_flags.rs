@@ -27,10 +27,17 @@
 use std::path::{Path, PathBuf};
 
 pub const PHONE_COMPANION: &str = "phoneCompanion";
+/// Several PCs (phase 2, 18 Dec 2026): another Codevalanche desktop may pair
+/// with this one as a `pc` device (and must then be allowed on this PC). Its
+/// own switch, OFF by default, resolved exactly like `phoneCompanion`: the
+/// remote kill switch, then `CODEVALANCHE_FEATURE_REMOTE_PCS`, then a local
+/// choice that can only switch it off, then the shared build default.
+pub const REMOTE_PCS: &str = "remotePcs";
 pub const FEATURE_FLAGS_FILE_NAME: &str = "feature-flags.json";
 pub const FEATURE_DISABLED_ERROR: &str = "feature_disabled";
 const SCHEMA: &str = "codevalanche.feature-flags@1";
 const PHONE_COMPANION_ENV: &str = "CODEVALANCHE_FEATURE_PHONE_COMPANION";
+const REMOTE_PCS_ENV: &str = "CODEVALANCHE_FEATURE_REMOTE_PCS";
 const DEFAULTS_JSON: &str = include_str!("../../../lib/desktop/codevalancheFeatureFlagDefaults.json");
 
 pub fn feature_flags_path(user_data_path: &Path) -> PathBuf {
@@ -62,6 +69,85 @@ fn web_access_permitted(profile: &Path, build_enabled: bool) -> bool {
                 [PHONE_COMPANION, "webRemote"].iter().all(|id| flags.get(*id).is_none_or(|v| v.as_bool() == Some(true)))
             })
         }
+    }
+}
+
+/// The build default of the several-PCs switch. A damaged file is OFF.
+pub fn remote_pcs_default_enabled() -> bool {
+    default_from_json(DEFAULTS_JSON, REMOTE_PCS)
+}
+
+/// May another PC pair with this one (and use what a phone may)? Never panics.
+/// Unlike the phone companion, unit tests get the real build default here.
+pub fn is_remote_pcs_enabled(user_data_path: &Path) -> bool {
+    #[cfg(test)]
+    if test_seam::remote_pcs_on(user_data_path) {
+        return true;
+    }
+    let environment = std::env::var(REMOTE_PCS_ENV).ok().as_deref().and_then(parse_override);
+    let default = remote_pcs_default_enabled();
+    // A profile may opt out, never in. When neither the build nor the
+    // environment requests PCs, no profile or remote policy I/O is needed.
+    if !environment.unwrap_or(default) {
+        return false;
+    }
+    resolve(
+        crate::remote_features::is_codevalanche_feature_remotely_disabled(user_data_path, REMOTE_PCS),
+        environment,
+        read_local_choice(user_data_path, REMOTE_PCS),
+        default,
+    )
+}
+
+/// The listener chosen at launch is a ceiling. Rechecking preferences can
+/// suspend that listener, never turn a phone listener into a PC listener.
+///
+/// - `Phone`: phone access decides, as before PCs existed: the LAN listener
+///   and the relay whenever access is on. With `remotePcs` also on, PCs pair
+///   with that same listener.
+/// - `Pcs`: phone access off, `remotePcs` on. The listener stays on
+///   127.0.0.1 and goes on the LAN (and the relay) only while a pairing
+///   window is open or a PC is paired (`LanExposure::OnDemand`). Phones and
+///   browsers are refused.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum BridgeMode {
+    Phone,
+    Pcs,
+}
+
+impl BridgeMode {
+    pub fn for_profile(profile: &Path) -> Self {
+        if !is_phone_companion_enabled(profile) && is_remote_pcs_enabled(profile) { Self::Pcs } else { Self::Phone }
+    }
+
+    pub fn enabled(self, profile: &Path) -> bool {
+        match self {
+            Self::Phone => is_phone_companion_enabled(profile),
+            Self::Pcs => is_remote_pcs_enabled(profile),
+        }
+    }
+}
+
+/// Unit tests switch `remotePcs` on for one temporary profile at a time (the
+/// build default is OFF and a local choice can only switch it off; an
+/// environment variable would leak into every test of the process).
+#[cfg(test)]
+pub(crate) mod test_seam {
+    use std::path::{Path, PathBuf};
+    use std::sync::Mutex;
+
+    static REMOTE_PCS_ON: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+    pub(crate) fn set_remote_pcs(profile: &Path, on: bool) {
+        let mut profiles = REMOTE_PCS_ON.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        profiles.retain(|known| known != profile);
+        if on {
+            profiles.push(profile.to_path_buf());
+        }
+    }
+
+    pub(super) fn remote_pcs_on(profile: &Path) -> bool {
+        REMOTE_PCS_ON.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter().any(|known| known == profile)
     }
 }
 
@@ -198,6 +284,34 @@ mod feature_flags_tests {
         std::fs::write(feature_flags_path(root), "{")?;
         assert!(!web_access_permitted(root, true));
         Ok(())
+    }
+
+    #[test]
+    fn remote_pcs_stay_off_until_the_owner_ships_them() {
+        // Owner, 18 Dec 2026: several PCs are built behind their own switch;
+        // the public default stays OFF (phone access stays OFF too).
+        let value: serde_json::Value = serde_json::from_str(DEFAULTS_JSON).expect("defaults json");
+        assert_eq!(value.get(REMOTE_PCS), Some(&serde_json::json!(false)), "the shared defaults file names the switch");
+        assert!(!remote_pcs_default_enabled());
+        assert!(!phone_companion_default_enabled());
+    }
+
+    #[test]
+    fn remote_pcs_resolve_like_every_flag_and_a_local_on_never_beats_the_off_default() {
+        if std::env::var(REMOTE_PCS_ENV).ok().as_deref().and_then(parse_override).is_some() {
+            return; // an explicit override on this machine decides by design
+        }
+        let directory = std::env::temp_dir().join(format!("codevalanche-feature-flags-pcs-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).expect("temp dir");
+        assert!(!is_remote_pcs_enabled(&directory));
+        std::fs::write(
+            feature_flags_path(&directory),
+            br#"{"schema":"codevalanche.feature-flags@1","flags":{"remotePcs":true}}"#,
+        )
+        .expect("write");
+        assert!(!is_remote_pcs_enabled(&directory));
+        let _ = std::fs::remove_file(feature_flags_path(&directory));
+        let _ = std::fs::remove_dir(&directory);
     }
 
     #[test]

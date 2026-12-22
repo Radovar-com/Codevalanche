@@ -715,6 +715,14 @@ impl Dispatcher {
 
     async fn read(&self, route_id: &'static str, params: super::Params, upstream_path: &str, inbound: Inbound<'_>, authorized: crate::events::delivery::Authorized) -> RouteResponse {
         let query = parse_path(inbound.raw_path).map(|p| p.query).unwrap_or_default();
+        // Several PCs: `view=placement` is a one-shot read of the workspaces
+        // (with repoKey) and nothing else. It combines with no other key.
+        if route_id == "companion-options" && query.get_all("view") > 0 {
+            if query.0.len() != 1 || query.get("view") != Some("placement") {
+                return refusal(400, "catalog_view_invalid");
+            }
+            return self.read_placement_view(upstream_path, authorized).await;
+        }
         // Agent D: only the catalog read speaks text deltas, and only to a client that asked.
         // A garbled or unknown delta query is refused; the phone then stops asking.
         let delta = if route_id == "companion-options" {
@@ -774,6 +782,44 @@ impl Dispatcher {
         }
         relay_response(status, text)
     }
+}
+
+impl Dispatcher {
+    async fn read_placement_view(&self, upstream_path: &str, authorized: crate::events::delivery::Authorized) -> RouteResponse {
+        let answer = match self.reader.get(super::COMPANION_PLACEMENT_UPSTREAM.to_owned()).await {
+            Ok(answer) => answer,
+            Err(message) => {
+                self.log("upstream_error", json!({ "message": message, "path": upstream_path }));
+                return refusal(502, "upstream_unreachable");
+            }
+        };
+        let text = placement_view(answer.status, answer.text);
+        if !authorized() {
+            return refusal(401, "unauthorized");
+        }
+        relay_response(answer.status, text)
+    }
+}
+
+/// The placement view of a catalog answer: `{ok, view, workspaces}` with the
+/// workspaces' own fields only. An older engine that ignores `view` and
+/// sends the full catalog is narrowed here, so no conversation crosses.
+pub fn placement_view(status: u16, text: String) -> String {
+    let Some(catalog) = parse_json_object(&text).filter(|catalog| status == 200 && catalog.get("ok") == Some(&Value::Bool(true))) else { return text };
+    let workspaces: Vec<Value> = catalog
+        .get("workspaces")
+        .and_then(Value::as_array)
+        .map(|rows| {
+            rows.iter()
+                .filter_map(Value::as_object)
+                .map(|row| {
+                    let kept = row.iter().filter(|(key, _)| matches!(key.as_str(), "id" | "name" | "slug" | "rootDir" | "updatedAt" | "repoKey"));
+                    Value::Object(kept.map(|(key, value)| (key.clone(), value.clone())).collect())
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    json!({ "ok": true, "view": "placement", "workspaces": workspaces }).to_string()
 }
 
 #[cfg(test)]

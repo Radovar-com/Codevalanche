@@ -193,7 +193,7 @@ async fn start_bridge_with(
     // Streams re-read rarely, so only the revocation signal can end one fast.
     options.dispatch.timing.poll_interval = Duration::from_secs(10);
     let components = Arc::new(PhoneBridgeComponents::new(options));
-    let runtime = Arc::new(BridgeRuntime::new(components, lan_interfaces()));
+    let runtime = Arc::new(BridgeRuntime::new(components, lan_interfaces()).lan_sockets_on_loopback_for_tests());
     let minted = mint(root);
     let port = reserve_port();
     let registry = root.join("profile").join("mobile-bridge").join("devices.json");
@@ -340,7 +340,8 @@ async fn the_registry_survives_a_restart_and_a_revoke_works_with_phone_access_of
     let offline = BridgeRuntime::new(
         Arc::new(PhoneBridgeComponents::new(PhoneBridgeOptions::new(Arc::new(Factory(Arc::new(FakeEngine::default())))))),
         lan_interfaces(),
-    );
+    )
+    .lan_sockets_on_loopback_for_tests();
     let state = offline.open_registry(json!({ "registryPath": registry.to_string_lossy() })).await;
     assert_eq!(state["deviceCount"], 1, "{state}");
     let revoked = offline.revoke_device(Some(&json!(phone.device_id))).await;

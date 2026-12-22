@@ -1,6 +1,6 @@
 [package]
 name = "codevalanche-desktop-shell"
-version = "1.1.89"
+version = "1.1.90"
 edition = "2021"
 publish = false
 description = "Codevalanche Tauri shell: lifecycle, authenticated loopback proxy, windows, splash and application menu."
@@ -48,6 +48,9 @@ codevalanche-voice = { path = "../native/rust/codevalanche-voice" }
 # The phone bridge, hosted in process (owner, 17 Dec 2026).
 codevalanche-phone-bridge = { path = "../native/rust/codevalanche-phone-bridge" }
 codevalanche-host-load = { path = "../native/rust/codevalanche-host-load" }
+# Several PCs, part 4 (18 Dec 2026): this PC as a client of other PCs.
+codevalanche-remote-pc = { path = "../native/rust/codevalanche-remote-pc" }
+codevalanche-repo-key = { path = "../native/rust/codevalanche-repo-key" }
 codevalanche-desktop-domain-api = { path = "../domains/api" }
 codevalanche-desktop-host-domain = { path = "../domains/host" }
 codevalanche-agent-runtime = { path = "../native/rust/codevalanche-agent-runtime" }
@@ -174,6 +177,7 @@ libc = { workspace = true }
 gtk = "0.19"
 
 [dev-dependencies]
+codevalanche-bridge-tls = { path = "../native/rust/codevalanche-bridge-tls" }
 codevalanche-native-secret-store = { path = "../native/rust/codevalanche-native-secret-store", features = ["test-support"] }
 # The `test` feature carries `MockRuntime` and `get_ipc_response`, which is what
 # lets `tests/live_registration.rs` build a REAL `App` — real capabilities, real

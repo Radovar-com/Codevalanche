@@ -58,6 +58,8 @@ export type CodevalancheMobilePairingResult = {
   expiresAt?: number
   endpoints?: string[]
   qrPayload?: string
+  /** Several PCs: the same envelope as one line (`cva-pair:` + base64url), present while PCs may pair. */
+  pairingKey?: string
   error?: string
 }
 
@@ -72,8 +74,18 @@ export type CodevalancheMobileBridgeDevice = {
    * its push-token registration. Absent: not known, never guessed.
    */
   platform?: "android" | "ios"
-  /** What the record says the device is; absent for an unclassified old record. */
-  deviceKind?: "phone" | "browser"
+  /** What the record says the device is; absent for an unclassified old record.
+   * `pc`: another Codevalanche desktop (several PCs, 18 Dec 2026). */
+  deviceKind?: "phone" | "browser" | "pc"
+  /** A PC that waits for the owner's "Allow" on this PC. */
+  approval?: "pending"
+  /** The 4 digits the waiting PC shows too; present exactly while waiting. */
+  matchNumber?: string
+}
+
+/** Is this device a PC still waiting for the owner's approval? */
+export function isCodevalancheMobileDeviceAwaitingApproval(device: CodevalancheMobileBridgeDevice): boolean {
+  return device.approval === "pending" && typeof device.matchNumber === "string"
 }
 
 export type CodevalancheMobileDeviceListResult = {
@@ -108,12 +120,14 @@ type CodevalancheMobileAccessResult = {
 }
 
 export type CodevalancheMobileBridgeApi = {
-  getState(): Promise<CodevalancheMobileBridgeState>
+  getState(request?: { scope: "local_pc" }): Promise<CodevalancheMobileBridgeState>
   openPairing(): Promise<CodevalancheMobilePairingResult>
   listDevices?(): Promise<CodevalancheMobileDeviceListResult>
   revokeDevice?(deviceId: string): Promise<CodevalancheMobileBridgeActionResult>
   /** Devices screen. Optional: an older shell cannot rename, and then offers no rename. */
   renameDevice?(deviceId: string, name: string): Promise<CodevalancheMobileRenameResult>
+  /** "Allow" on a PC waiting for approval. Optional: an older shell has no PCs. */
+  approveDevice?(deviceId: string): Promise<CodevalancheMobileBridgeActionResult>
   /** "Revoke all others": every paired device, i.e. every device other than this PC. */
   revokeAllDevices?(): Promise<CodevalancheMobileRevokeAllResult>
   /**
@@ -368,6 +382,7 @@ export type CodevalancheMobileBridgeErrorContext =
   | "revoke"
   | "revoke-all"
   | "rename"
+  | "approve"
   | "list"
   | "pairing"
 
@@ -377,6 +392,7 @@ const CODEVALANCHE_MOBILE_BRIDGE_ERROR_FALLBACK_KEYS: Readonly<Record<Codevalanc
   revoke: "settings.connections.error.revokeFailed",
   "revoke-all": "settings.connections.error.revokeAllFailed",
   rename: "settings.connections.error.renameFailed",
+  approve: "settings.connections.error.approveFailed",
   list: "settings.connections.error.deviceListFailed",
   pairing: "settings.connections.error.pairingFailed",
 }

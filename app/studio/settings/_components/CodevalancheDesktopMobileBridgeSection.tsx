@@ -498,6 +498,23 @@ export function CodevalancheDesktopMobileBridgeSection() {
     return answer
   }
 
+  /** "Allow" on a waiting PC; "Refuse" is `revoke`. */
+  async function approve(deviceId: string) {
+    const bridge = readMobileBridge()
+    if (!bridge || typeof bridge.approveDevice !== "function" || busy) return
+    setBusy(true)
+    setDeviceError(null)
+    try {
+      const result = await bridge.approveDevice(deviceId)
+      if (result.ok !== true) setDeviceError(describeBridgeError(result.error, "approve"))
+    } catch {
+      setDeviceError(describeBridgeError(null, "approve"))
+    } finally {
+      setBusy(false)
+    }
+    await refresh()
+  }
+
   async function revokeAll() {
     const bridge = readMobileBridge()
     if (!bridge || typeof bridge.revokeAllDevices !== "function" || busy) return
@@ -668,6 +685,7 @@ export function CodevalancheDesktopMobileBridgeSection() {
           busy={busy}
           onRename={typeof bridgeApi?.renameDevice === "function" ? rename : null}
           onRevoke={(deviceId) => void revoke(deviceId)}
+          onApprove={typeof bridgeApi?.approveDevice === "function" ? (deviceId) => void approve(deviceId) : null}
           onRevokeAll={typeof bridgeApi?.revokeAllDevices === "function" ? () => void revokeAll() : null}
         />
 

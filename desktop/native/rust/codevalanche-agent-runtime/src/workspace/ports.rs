@@ -65,6 +65,12 @@ pub trait TurnMutationOwner: Send + Sync {
         Ok(None)
     }
     fn reserve_recovery<'a>(&'a self, ctx:&ProjectsContext, manifest:&Value) -> ProjectsResult<Box<dyn TurnRecoveryGuard+'a>>;
+    /// Repeat the turn's own tests on copies of its old and new code. True when
+    /// they failed before and pass now, with the tests' names; None says nothing.
+    fn recheck(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str, _store: &codevalanche_fs_journal::turn::TurnStore,
+        _record: &codevalanche_fs_journal::turn::TurnRecord, _folder: &std::path::Path) -> ProjectsResult<Option<(bool, Vec<String>)>> {
+        Ok(None)
+    }
     /// Stop this turn's own writer and close its snapshot before undo or redo.
     fn prepare_mutation(&self, ctx: &ProjectsContext, manifest: &Value, store: &codevalanche_fs_journal::turn::TurnStore, turn_id: &str) -> ProjectsResult<()>;
 }

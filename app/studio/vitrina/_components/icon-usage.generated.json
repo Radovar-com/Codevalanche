@@ -48,6 +48,7 @@
     "app/studio/_components/CodevalancheStudioGitHistory.tsx",
     "app/studio/_components/CodevalancheStudioProjectSidebarList.tsx",
     "app/studio/_components/CodevalancheStudioProjectsMemory.tsx",
+    "app/studio/_components/CodevalancheStudioRemotePcViews.tsx",
     "web-remote/ui/WebRemoteConversationView.tsx"
   ],
   "ArrowLeftRight": [
@@ -70,7 +71,8 @@
     "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx",
     "app/studio/_components/CodevalancheStudioMissingWorkspace.tsx",
     "app/studio/_components/CodevalancheStudioPageAskBar.tsx",
-    "app/studio/_components/CodevalancheStudioPageEditor.tsx"
+    "app/studio/_components/CodevalancheStudioPageEditor.tsx",
+    "app/studio/_components/CodevalancheStudioRemotePcViews.tsx"
   ],
   "ArrowUpDown": [
     "app/studio/_components/CodevalancheStudioArtifactTable.tsx",
@@ -232,6 +234,8 @@
     "app/studio/_components/CodevalancheStudioPageToolbar.tsx",
     "app/studio/_components/CodevalancheStudioPaneConversationPicker.tsx",
     "app/studio/_components/CodevalancheStudioPublishedPageCards.tsx",
+    "app/studio/_components/CodevalancheStudioRemotePcViews.tsx",
+    "app/studio/_components/CodevalancheStudioRunOnPicker.tsx",
     "app/studio/_components/CodevalancheStudioRunPlanHud.tsx",
     "app/studio/_components/CodevalancheStudioSidebarFocusSection.tsx",
     "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
@@ -810,7 +814,8 @@
   ],
   "Laptop": [
     "app/studio/_components/CodevalancheStudioActivityGitSection.tsx",
-    "app/studio/_components/CodevalancheStudioComposerEnvironmentPicker.tsx"
+    "app/studio/_components/CodevalancheStudioComposerEnvironmentPicker.tsx",
+    "app/studio/_components/CodevalancheStudioRunOnPicker.tsx"
   ],
   "Layers": [
     "app/studio/_components/CodevalancheStudioImageCompare.tsx",
@@ -957,7 +962,10 @@
     "app/studio/_components/CodevalancheStudioCommandPalette.tsx",
     "app/studio/_components/CodevalancheStudioPageToolbar.tsx",
     "app/studio/_components/CodevalancheStudioProjectIcon.tsx",
-    "app/studio/_components/PageAnnotationRecheck.tsx"
+    "app/studio/_components/CodevalancheStudioRemotePcViews.tsx",
+    "app/studio/_components/PageAnnotationRecheck.tsx",
+    "app/studio/settings/_components/CodevalancheMobileBridgeDeviceList.tsx",
+    "app/studio/settings/_components/CodevalancheRemotePcList.tsx"
   ],
   "MonitorCog": [
     "app/studio/settings/_components/AiConnectionsSection.tsx",
@@ -1275,6 +1283,7 @@
     "app/studio/_components/CodevalancheStudioChatTranscriptView.tsx",
     "app/studio/_components/CodevalancheStudioNativePermissionPicker.tsx",
     "app/studio/_components/CodevalancheStudioProjectIcon.tsx",
+    "app/studio/_components/CodevalancheStudioRunOnPicker.tsx",
     "app/studio/_components/CodevalancheStudioSidebarAccountMenu.tsx",
     "app/studio/_components/CodevalancheStudioSidebarSetupNotice.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
@@ -1288,6 +1297,7 @@
     "app/studio/_components/CodevalancheStudioActivityEnvironmentRows.tsx",
     "app/studio/_components/CodevalancheStudioGoalCard.tsx",
     "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
+    "app/studio/_components/CodevalancheStudioRemotePcViews.tsx",
     "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
     "app/studio/_components/codevalancheStudioAutomationList.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx",
@@ -1468,6 +1478,7 @@
     "app/studio/_components/CodevalancheStudioMergeCard.tsx",
     "app/studio/_components/CodevalancheStudioNativePermissionPicker.tsx",
     "app/studio/_components/CodevalancheStudioPageToolbar.tsx",
+    "app/studio/_components/CodevalancheStudioRemotePcNotice.tsx",
     "app/studio/_components/CodevalancheStudioRunPlanHud.tsx",
     "app/studio/_components/CodevalancheStudioWorkspaceDurabilityBanner.ts",
     "app/studio/_components/PageAnnotationRecheck.tsx",

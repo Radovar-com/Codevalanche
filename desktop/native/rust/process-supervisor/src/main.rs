@@ -2148,6 +2148,8 @@ mod tests {
         let worker_done = Arc::clone(&done);
         let worker = std::thread::spawn(move || {
             let input = input;
+            // First rendezvous: this thread has finished starting. Second: it may read.
+            worker_before_read.wait();
             worker_before_read.wait();
             let (mut byte, mut read) = (0u8, 0u32);
             // SAFETY: The test retains input_owner until this worker joins;
@@ -2157,6 +2159,9 @@ mod tests {
         });
         let thread = worker.as_raw_handle() as HANDLE;
         let mut first_result = None;
+        // A thread that is still starting can have synchronous I/O of its own to
+        // cancel, so the first cancellation is judged only after it has started.
+        before_read.wait();
         let settled = super::super::settle_watcher(&done, true, Duration::from_secs(5), || {
             // SAFETY: The worker JoinHandle retains this live thread handle.
             let cancelled = unsafe { CancelSynchronousIo(thread) };

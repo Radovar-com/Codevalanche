@@ -34,8 +34,8 @@ import { PAINTED_COLORS } from "../../ui/painted-colors.ts"
  * `caretFromPoint`, `paintTextRange`, `hideTextRange`, `readRangeEvidence`.
  */
 export function buildCodevalanchePreviewInspectorNoteScript() {
-  return String.raw`
-  const NOTE_INK = ${JSON.stringify(PAINTED_COLORS.inspectorNoteInk)};
+  // The colour is joined outside the template so the script stays one literal.
+  return "\n  const NOTE_INK = " + JSON.stringify(PAINTED_COLORS.inspectorNoteInk) + ";" + String.raw`
   const NOTE_MAX_CHARS = 2000;
   const NOTE_WIDTH_PX = 288;
   // The host's words for the card, in the person's language; null: no card on this page.

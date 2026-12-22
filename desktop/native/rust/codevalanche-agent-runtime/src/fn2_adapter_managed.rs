@@ -51,11 +51,13 @@ pub(super) fn acquire_facts(
             || legacy_alias(ANTHROPIC).as_deref() == Some(choice.connection_id.as_str())))
         .then(|| AnthropicAdmissionSource(port.connections.capture(&choice.connection_id, ANTHROPIC)));
     let facts = port.facts(snapshot, choice, || match &scope {
-        Some(source) => source.model_catalog(&port.owner, &snapshot.context),
+        Some(source) => source.model_catalog(&port.owner, &snapshot.context)
+            .map(|metadata| port.owner.admit_listed_model(metadata, &choice.driver_id, &choice.model_id)),
         None => port.owner.run_selection_models(
             &snapshot.context, &choice.driver_id, &choice.harness_id,
             &choice.connection_id, &choice.model_id,
-        ).map_err(|_| super::refusal("native_metadata_unavailable")),
+        ).map(|metadata| port.owner.admit_listed_model(metadata, &choice.driver_id, &choice.model_id))
+        .map_err(|_| super::refusal("native_metadata_unavailable")),
     })?;
     Ok((facts, scope))
 }

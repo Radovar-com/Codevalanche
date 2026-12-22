@@ -15,7 +15,7 @@ pub const NO_TEXT_BACKEND: &str = "anthropic-cli runs only through its native ag
 
 const FULL: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 /// (model id after `claude:`, supported efforts).
-const MODELS: [(&str, &[&str]); 12] = [
+const MODELS: [(&str, &[&str]); 14] = [
     ("claude-haiku-4-5-20251001", &[]),
     ("claude-fable-5-2", &FULL),
     ("claude-fable-5-1", &FULL),
@@ -24,7 +24,9 @@ const MODELS: [(&str, &[&str]); 12] = [
     ("claude-opus-4-8", &FULL),
     ("claude-sonnet-5", &FULL),
     ("claude-opus-4-7", &FULL),
+    ("claude-opus-5-6", &FULL),
     ("claude-opus-5-5", &FULL),
+    ("claude-sonnet-5-6", &FULL),
     ("claude-sonnet-5-5", &FULL),
     ("claude-haiku-5-5", &FULL),
     // The harness's own default keeps its levels for a saved run.

@@ -6,6 +6,11 @@ use base64::Engine;
 use sha2::{Digest, Sha256, Sha512};
 use std::{fs, process::Command, sync::atomic::AtomicBool, time::Duration};
 mod metadata;
+pub(crate) mod channel;
+mod llama_upgrade;
+pub(crate) use llama_upgrade::retire_older_llama_payloads;
+use llama_upgrade::restore_previous_llama;
+pub use llama_upgrade::{llama_pointer_is_stale, llama_upgrade_pending, upgrade_stale_llama};
 use metadata::Source;
 
 pub struct PreparedPack {
@@ -135,7 +140,11 @@ impl RuntimePackService {
         let id = crate::trim_ecma(b["packId"].as_str().unwrap_or(""));
         let id = requested_pack(id, ARM64);
         let from = b["from"].as_str();
-        let result = self.install(ctx, id, from);
+        let result = if id == LLAMA_PACK && from.is_none() && restore_previous_llama(ctx) {
+            packs::resolve_active(ctx, id).map(|(_,root)| root).map_err(|_|pack_error("recovery_failed"))
+        } else {
+            self.install(ctx, id, from)
+        };
         match result {
             Ok(root) => Response::json(
                 200,
@@ -263,7 +272,10 @@ impl RuntimePackService {
             if !recovered_torn_pointer && storage::read_json(&pointer)? != previous {
                 return Err("runtime_pack_busy".into());
             }
-            if let Some(old) = &previous {
+            // A repair at the same revision must not discard the known-good fallback.
+            if let Some(old) = previous.as_ref().filter(|old| id != LLAMA_PACK ||
+                (old["packRevision"] != prepared.descriptor["packRevision"]
+                 && packs::validate_pointer(ctx, LLAMA_PACK, old).is_ok())) {
                 storage::write_json_atomic(
                     &ctx.user_data
                         .join("runtime-packs")
@@ -285,7 +297,7 @@ impl RuntimePackService {
                 LocalError::new(503, &code, "The runtime pack could not be activated.")
             })?
         };
-        if id == LLAMA_PACK {
+        if id == LLAMA_PACK && prepared.manifest.is_none() && previous.is_none() {
             if let Some(revision) = prepared.descriptor["packRevision"].as_u64() {
                 retire_older_llama_payloads(
                     &ctx.user_data.join("runtime-packs").join("payloads"),
@@ -694,6 +706,9 @@ fn check_candidate(
         packs::verify_codex_publisher(ctx, &root.join("bin/codex.exe"), thumbprint)
             .map_err(|_| pack_error("publisher_invalid"))?;
     }
+    if id == LLAMA_PACK && descriptor["packRevision"].as_u64().unwrap_or(0) >= 4 {
+        return channel::probe(ctx, descriptor, root);
+    }
     canary(ctx, id, descriptor, root)
 }
 
@@ -901,79 +916,6 @@ fn canary(ctx: &Context, id: &str, descriptor: &Value, root: &Path) -> Result<()
             }
         }
     }
-}
-
-/// 1.1.79.1 (Maintainer, 6 Dec 2026: "facem sa se instaleze"): after an app update
-/// a PC that already used the local engine still points at the older llama
-/// pack revision, which the new pinned descriptor no longer verifies, so every
-/// local model refused to start until the user found the install button.
-/// True when `pointer` is an activation of an OLDER revision of the pinned pack:
-/// a PC that never installed the engine (no pointer) is never sent a download.
-pub fn llama_pointer_is_stale(pointer: &Value, pinned: &Value) -> bool {
-    let older = |p: &Value| p["packRevision"].as_u64().filter(|n| *n > 0);
-    pointer["packId"] == LLAMA_PACK
-        && matches!((older(pointer), older(pinned)), (Some(active), Some(pin)) if active < pin)
-}
-
-/// Installs the pinned llama pack when the active one is an older revision (see
-/// [`llama_pointer_is_stale`]), through the same verified install as the
-/// "Install" button. True only when it installed now; any refusal leaves the
-/// state as it was and the caller reports the missing runtime as before.
-pub fn upgrade_stale_llama(ctx: &Context) -> bool {
-    if !llama_upgrade_pending(ctx) {
-        return false;
-    }
-    static SERVICE: std::sync::OnceLock<RuntimePackService> = std::sync::OnceLock::new();
-    match SERVICE.get_or_init(RuntimePackService::new).install(ctx, LLAMA_PACK, None) {
-        Ok(_) => {
-            if let Some(pinned) = packs::descriptor(LLAMA_PACK).ok().and_then(|d| d["packRevision"].as_u64()) {
-                retire_older_llama_payloads(&ctx.user_data.join("runtime-packs").join("payloads"), pinned);
-            }
-            true
-        }
-        // Settings' Install (or another start) is installing it right now: wait
-        // for that one instead of refusing this start.
-        Err(error) if error.code == "runtime_pack_busy" => {
-            let key = (ctx.user_data.clone(), LLAMA_PACK.to_string());
-            let deadline = std::time::Instant::now() + Duration::from_secs(600);
-            while std::time::Instant::now() < deadline
-                && shared_flights().lock().map(|flights| flights.contains(&key)).unwrap_or(false)
-            {
-                std::thread::sleep(Duration::from_millis(250));
-            }
-            packs::resolve_active(ctx, LLAMA_PACK).is_ok()
-        }
-        Err(_) => false,
-    }
-}
-
-/// 6 Dec 2026 (1.1.79.2, Neon): after the upgrade, the older llama revisions
-/// (r1, r2: about 40 MB each) stayed on disk for good. Each one below `pinned`
-/// is removed; one still open by a running engine refuses and stays for the
-/// next upgrade. Only this pack's own `-r<n>` folders are ever touched.
-pub(crate) fn retire_older_llama_payloads(payloads: &Path, pinned: u64) -> Vec<String> {
-    let prefix = format!("{LLAMA_PACK}-r");
-    let mut retired = Vec::new();
-    for entry in fs::read_dir(payloads).into_iter().flatten().filter_map(Result::ok) {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let Some(revision) = name.strip_prefix(&prefix).and_then(|n| n.parse::<u64>().ok()) else { continue };
-        let is_dir = entry.file_type().is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
-        if revision < pinned && is_dir && fs::remove_dir_all(entry.path()).is_ok() {
-            retired.push(name);
-        }
-    }
-    retired.sort();
-    retired
-}
-
-/// True when the active llama pack is an older revision of the pinned one (an
-/// app update moved past it): a start upgrades it instead of refusing (412).
-pub fn llama_upgrade_pending(ctx: &Context) -> bool {
-    if packs::resolve_active(ctx, LLAMA_PACK).is_ok() {
-        return false;
-    }
-    let pointer = storage::read_json(&ctx.user_data.join("runtime-packs").join(format!("active-{LLAMA_PACK}.json")));
-    matches!((pointer, packs::descriptor(LLAMA_PACK)), (Ok(Some(pointer)), Ok(pinned)) if llama_pointer_is_stale(&pointer, &pinned))
 }
 
 #[cfg(test)]

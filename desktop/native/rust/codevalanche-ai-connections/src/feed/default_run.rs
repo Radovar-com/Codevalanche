@@ -170,10 +170,11 @@ fn directory_identity(directory: &Path) -> Result<String, ()> {
     Ok(format!("{}\u{1f}{}\u{1f}{}", fsx::resolve(directory).to_string_lossy(), stat.dev, stat.ino))
 }
 
-fn settings_files(driver: &str) -> (&'static [&'static str], &'static [&'static str]) {
+pub(crate) fn settings_files(driver: &str) -> (&'static [&'static str], &'static [&'static str]) {
     if driver == "codex" {
         (&["config.toml"], &["CODEX_PROFILE", "CODEX_CONFIG"])
     } else {
+        // The first one is the person's own settings file.
         (&["settings.json", "settings.local.json"], &["ANTHROPIC_MODEL", "CLAUDE_CODE_EFFORT_LEVEL"])
     }
 }

@@ -10,8 +10,12 @@ import { isCodevalancheDesktopHostCliVersionToken } from "./host-contract/codeva
  * while that CLI has no run. The doors are the ones a Settings click uses (the
  * runtime-pack route for Codex), so the
  * update gate, the canary and the rollback a failed start triggers are theirs,
- * not a second copy here. Claude Code is never touched: the native install keeps
- * its own updater. Other CLIs use the owner's installation.
+ * not a second copy here. Claude Code's own updater runs only in an interactive
+ * session and Codevalanche runs it headless, so its official native install is
+ * moved here too, by the vendor's own `claude update`, to the version its release
+ * channel publishes (22 Dec 2026: it had stayed behind and did not know the new
+ * models). An install the person turned updates off for, or that came from npm, is
+ * never touched. Other CLIs use the owner's installation.
  *
  * Ticked by the sidebar's existing update poll (it is the surface that is always
  * mounted): once shortly after launch, then on the app update check's cadence.
@@ -25,10 +29,11 @@ import { isCodevalancheDesktopHostCliVersionToken } from "./host-contract/codeva
  * own, after a failed activation.
  */
 
-export type CodevalancheDesktopCliAutoUpdateCliId = "codex"
+export type CodevalancheDesktopCliAutoUpdateCliId = "codex" | "claude"
 
 const AUTOMATIC_ROUTES: Readonly<Record<CodevalancheDesktopCliAutoUpdateCliId, string>> = {
   codex: "codevalanche_release",
+  claude: "claude_native_self_update",
 }
 
 /** The CLIs the app itself updates in the background; the Settings switch names exactly these. */
@@ -156,9 +161,10 @@ export function readCodevalancheDesktopCliAutoUpdateRunReport(value: unknown): C
 /**
  * What the inventory allows, before anything is asked of the machine: a newer
  * qualified version on an automatic route, recommended by an accepted, current
- * manifest this build can activate. Bundled pins, an expired, missing or
- * unverifiable manifest and Claude Code are never candidates. Every automatic
- * CLI that is not a candidate is named with its reason.
+ * manifest this build can activate; for Claude Code, a newer version on its own
+ * release channel. Bundled pins and an expired, missing or unverifiable manifest
+ * are never candidates. Every automatic CLI that is not a candidate is named with
+ * its reason.
  */
 export function selectCodevalancheDesktopCliAutoUpdateCandidates(inventory: CodevalancheDesktopRuntimeInventory): {
   readonly candidates: readonly CodevalancheDesktopCliAutoUpdateCandidate[]
@@ -181,6 +187,14 @@ export function selectCodevalancheDesktopCliAutoUpdateCandidates(inventory: Code
     if (route?.kind !== AUTOMATIC_ROUTES[automaticId]) {
       const detail = typeof route?.reason === "string" && CODE.test(route.reason) ? { detail: route.reason } : {}
       skipped.push({ cliId, reason: "route_unavailable", ...about, ...detail })
+      continue
+    }
+    if (automaticId === "claude") {
+      const update = cli.update
+      const latest = update && update.kind !== "unknown" && isCodevalancheDesktopHostCliVersionToken(update.latestVersion) ? update.latestVersion : null
+      if (!latest) skipped.push({ cliId, reason: "not_qualified", ...(update?.kind === "unknown" && CODE.test(update.reason) ? { detail: update.reason } : {}) })
+      else if (update?.kind === "update_available") candidates.push({ cliId: automaticId, target: latest })
+      else skipped.push({ cliId, reason: "up_to_date", target: latest })
       continue
     }
     const recommendation = cli.recommendation

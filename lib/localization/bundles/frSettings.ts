@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_FR: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "Éviter les répétitions",
   "settings.cli.harness.check": "Rechercher des mises à jour",
   "settings.cli.autoUpdate.label": "Mettre à jour les CLI automatiquement",
-  "settings.cli.autoUpdate.description": "Codex se met à jour en arrière-plan lorsqu’il est inactif.",
+  "settings.cli.autoUpdate.description": "Codex et Claude Code se mettent à jour en arrière-plan lorsqu’ils sont inactifs.",
   "settings.cli.autoUpdate.unavailableHere": "Sur ce système, Codex est mis à jour avec Codevalanche, pas séparément.",
   "settings.aiConnections.secretStoreUnavailableLinux": "La clé n’a pas été enregistrée : cet ordinateur n’a pas de trousseau (Secret Service) et Codevalanche n’enregistre jamais de clés en clair. Lancez ou installez un trousseau comme GNOME Keyring, puis réessayez.",
   "settings.voice.localEngineUnavailableOnLinux": "La dictée sur cet ordinateur n’est pas encore disponible sous Linux. Pour dicter, choisissez ci-dessous une option cloud et ajoutez votre clé.",
@@ -1319,7 +1319,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_FR: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "Outils",
   "settings.localModels.discover.capabilityReasoning": "Raisonnement",
   "settings.localModels.discover.capabilityEmbedding": "Représentation numérique du texte",
-  "settings.localModels.discover.architectureLocked": "Le moteur intégré de Codevalanche ne peut pas encore exécuter l’architecture {architecture}. Elle sera débloquée automatiquement dans une future mise à jour.",
+  "settings.localModels.discover.architectureLocked": "Aucun moteur local vérifié ne prend encore en charge {architecture}. Codevalanche recherche automatiquement les mises à jour compatibles.",
   "settings.localModels.discover.downloadOptionsHeading": "Options de téléchargement",
   "settings.localModels.discover.noSingleFileQuants": "Ce dépôt ne publie aucun téléchargement GGUF en fichier unique.",
   "settings.localModels.discover.shardedNote": {

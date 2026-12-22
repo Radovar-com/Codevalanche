@@ -105,6 +105,32 @@ mod tests {
     }
 
     #[test]
+    fn a_claude_update_holds_new_turns_back_until_it_is_over() {
+        let held = Arc::new(AtomicUsize::new(0));
+        let config = |queue: Vec<Value>| {
+            let (taken, dropped, during) = (held.clone(), held.clone(), held.clone());
+            CliUpdateConfig {
+                resolve_route: scripted_resolver(Arc::new(Mutex::new(queue))),
+                acquire_cli_lease: Arc::new(move |cli_id| {
+                    assert_eq!(cli_id, "claude");
+                    taken.fetch_add(1, AtomicOrdering::SeqCst);
+                    Ok("c".repeat(64))
+                }),
+                release_cli_lease: Arc::new(move |_, _| dropped.fetch_sub(1, AtomicOrdering::SeqCst) == 1),
+                runner: Arc::new(move |_| {
+                    assert_eq!(during.load(AtomicOrdering::SeqCst), 1, "the swap ran without its hold");
+                    HostOutcome::Updated { before_version: "1.0.0".to_owned(), after_version: "1.1.0".to_owned() }
+                }),
+                ..fixture_cli_update_config()
+            }
+        };
+        let route = || claude_route("claude_native_self_update", "1.0.0", "1.1.0");
+        let authority = CliUpdateAuthorityImpl::new(config(vec![route(), claude_route("claude_native_self_update", "1.1.0", "1.1.0")]));
+        assert_eq!(authority.invoke("cliUpdates.update", &json!({"cliId":"claude"}))["ok"], json!(true));
+        assert_eq!(held.load(AtomicOrdering::SeqCst), 0, "the hold outlived the update");
+    }
+
+    #[test]
     fn a_codex_release_request_binds_the_exact_acquired_lease_and_state_root() {
         let directory = tempdir().expect("state root");
         let queue = Arc::new(Mutex::new(vec![
@@ -141,7 +167,7 @@ mod tests {
     }
 
     #[test]
-    fn native_claude_never_acquires_the_lease() {
+    fn a_running_claude_never_stops_its_own_update() {
         let directory = tempdir().expect("state root");
         let queue = Arc::new(Mutex::new(vec![
             claude_route("claude_native_self_update", "1.0.0", "1.1.0"),
@@ -156,7 +182,7 @@ mod tests {
                 Err(CLI_IN_USE.to_owned())
             }),
             runner: Arc::new(|request| {
-                assert!(request.state_root.is_none());
+                assert!(request.state_root.is_none() && request.lease_id.is_none());
                 HostOutcome::Updated {
                     before_version: "1.0.0".to_owned(),
                     after_version: "1.1.0".to_owned(),
@@ -168,7 +194,7 @@ mod tests {
             authority.invoke("cliUpdates.update", &json!({"cliId":"claude"}))["ok"],
             json!(true)
         );
-        assert_eq!(leases.load(AtomicOrdering::SeqCst), 0);
+        assert_eq!(leases.load(AtomicOrdering::SeqCst), 1);
     }
 
     #[test]

@@ -346,62 +346,101 @@ fn discover_claude_observation(ctx: &Context) -> Result<Vec<Value>, String> {
         json!({"models":declared,"settings":{"applied":{"ultracodeAvailable":settings["applied"]["ultracodeAvailable"]}}}),
     ])
 }
+/// The effort levels a declared Claude row offers.
+fn claude_effort_levels(row: &Value, workflows: bool) -> Vec<String> {
+    let mut levels = if row["supportsEffort"] == true {
+        row["supportedEffortLevels"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .filter(|s| {
+                *s != "ultracode"
+                    && !s.is_empty()
+                    && s.len() <= 32
+                    && s.bytes().all(|b| {
+                        b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-'
+                    })
+            })
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    } else {
+        Vec::new()
+    };
+    levels.dedup();
+    if workflows && levels.iter().any(|s| s == "xhigh") {
+        levels.push("ultracode".into());
+    }
+    levels
+}
+/// The concrete `claude-…` model a declared row runs, without a `[1m]`-style variant.
+fn claude_declared_id(row: &Value) -> Option<&str> {
+    [&row["resolvedModel"], &row["value"]]
+        .into_iter()
+        .filter_map(Value::as_str)
+        .map(|id| id.split('[').next().unwrap_or(""))
+        .find(|id| {
+            id.len() <= 128
+                && id.strip_prefix("claude-").is_some_and(|rest| !rest.is_empty())
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"-.".contains(&b))
+        })
+}
+/// `claude-opus-5-6` reads "Opus 5.6"; a trailing release date is left out.
+fn claude_label(id: &str) -> String {
+    let mut words: Vec<String> = Vec::new();
+    let mut version: Vec<&str> = Vec::new();
+    for part in id.trim_start_matches("claude-").split('-').filter(|part| !part.is_empty()) {
+        if !part.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
+            words.push(part[..1].to_uppercase() + &part[1..]);
+        } else if part.len() < 8 {
+            version.push(part);
+        }
+    }
+    if !version.is_empty() {
+        words.push(version.join("."));
+    }
+    words.join(" ")
+}
+/// What the installed Claude Code declares decides the list: the shipped rows it
+/// names are live, the ones it does not name stay as shipped, and a model this
+/// build has never heard of gets a row of its own.
 fn project_claude_declarations(
     static_rows: &[Value],
     observation: &Value,
 ) -> Result<Vec<Value>, String> {
     let declared = observation["models"]
         .as_array()
-        .cloned()
         .ok_or("native_model_declaration_unavailable")?;
-    let settings = &observation["settings"];
-    let workflows = settings["applied"]["ultracodeAvailable"] == true;
-    let mut models = static_rows.to_vec();
+    let workflows = observation["settings"]["applied"]["ultracodeAvailable"] == true;
+    let mut models: Vec<Value> = static_rows
+        .iter()
+        .filter(|m| m["providerId"] == "anthropic-cli")
+        .cloned()
+        .collect();
     for model in &mut models {
-        if model["providerId"] != "anthropic-cli" {
-            continue;
-        }
-        let Some(id) = model["id"].as_str().and_then(|s| s.strip_prefix("claude:")) else {
-            continue;
-        };
-        let declaration = declared
-            .iter()
-            .find(|row| row["resolvedModel"] == id || row["value"] == id);
-        if let Some(row) = declaration {
-            let mut levels = if row["supportsEffort"] == true {
-                row["supportedEffortLevels"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .filter(|s| {
-                        *s != "ultracode"
-                            && !s.is_empty()
-                            && s.len() <= 32
-                            && s.bytes().all(|b| {
-                                b.is_ascii_lowercase()
-                                    || b.is_ascii_digit()
-                                    || b == b'_'
-                                    || b == b'-'
-                            })
-                    })
-                    .map(str::to_string)
-                    .collect::<Vec<_>>()
-            } else {
-                Vec::new()
-            };
-            levels.dedup();
-            if workflows && levels.iter().any(|s| s == "xhigh") {
-                levels.push("ultracode".into());
-            }
-            model["reasoningEfforts"] = json!(levels);
-            model["defaultReasoningEffort"] = Value::Null;
-        }
         model["descriptorSource"] = json!("static-snapshot");
     }
-    models.retain(|m| m["providerId"] == "anthropic-cli");
+    for row in declared {
+        let Some(bare) = claude_declared_id(row) else {
+            continue;
+        };
+        let id = format!("claude:{bare}");
+        let levels = json!(claude_effort_levels(row, workflows));
+        if let Some(model) = models.iter_mut().find(|m| m["id"] == *id) {
+            // The first row that names a model speaks for it.
+            if model["descriptorSource"] != "live-discovery" {
+                model["reasoningEfforts"] = levels;
+                model["defaultReasoningEffort"] = Value::Null;
+                model["descriptorSource"] = json!("live-discovery");
+            }
+            continue;
+        }
+        models.push(json!({"id":id,"label":claude_label(bare),"providerId":"anthropic-cli","requiresApiKey":false,"isLocalOfflineCapable":false,"isStaticPlaceholder":false,"reasoningEfforts":levels,"defaultReasoningEffort":null,"descriptorSource":"live-discovery"}));
+    }
     let mut aliases = Vec::new();
-    for row in &declared {
+    for row in declared {
         let Some(alias) = row["value"]
             .as_str()
             .map(crate::trim_ecma)
@@ -420,9 +459,8 @@ fn project_claude_declarations(
         {
             continue;
         }
-        let resolved = row["resolvedModel"].as_str().map(|s| format!("claude:{s}"));
-        let existing = resolved
-            .as_ref()
+        let existing = claude_declared_id(row)
+            .map(|id| format!("claude:{id}"))
             .and_then(|id| models.iter().find(|m| m["id"] == *id));
         let Some(mut model) = existing.or(models.first()).cloned() else {
             continue;
@@ -432,6 +470,8 @@ fn project_claude_declarations(
             .as_str()
             .map(|s| json!(s.chars().take(200).collect::<String>()))
             .unwrap_or_else(|| json!(alias));
+        model["reasoningEfforts"] = json!(claude_effort_levels(row, workflows));
+        model["defaultReasoningEffort"] = Value::Null;
         model["storedOnly"] = json!(existing.is_some());
         model["descriptorSource"] = json!("static-snapshot");
         aliases.push(model);
@@ -524,3 +564,6 @@ pub(super) fn fast_mode(row: &Value) -> Option<Value> {
     }
     None
 }
+#[cfg(test)]
+#[path = "claude_declared_tests.rs"]
+mod claude_declared_tests;

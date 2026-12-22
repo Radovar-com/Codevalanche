@@ -5,6 +5,7 @@ import { readNotificationSettings } from "@/lib/desktop/notifications/notificati
 import { isCodevalancheDesktopAutomaticCliUpdateEnabled } from "@/lib/desktop/updates/codevalancheDesktopUpdateAutoDownload"
 import {
   readCodevalancheDesktopCliUpdateInUse,
+  runCodevalancheDesktopCliUpdate,
   reportCodevalancheDesktopCliAutoUpdateRun,
   runCodevalancheDesktopCodexRuntimePackInstall,
 } from "@/app/studio/settings/_components/codevalancheDesktopCliMaintenanceActions"
@@ -15,8 +16,8 @@ const lifecycleKey = Symbol.for("codevalanche.studio.cli-auto-update-lifecycle.v
 
 /**
  * The one automatic CLI update lifecycle of this renderer, wired to the doors a
- * Settings click uses: the runtime-pack route (manifest target) for Codex,
- * and the provider-runtime
+ * Settings click uses: the runtime-pack route (manifest target) for Codex, the
+ * host's native update for Claude Code, and the provider-runtime
  * publish afterwards. Its decisions go to sidecar.log, and a failure also to
  * the CLI's Settings row (#151). One per page, so a
  * remounted sidebar never starts a second schedule or forgets a backoff.
@@ -31,7 +32,9 @@ export function getCodevalancheStudioCliAutoUpdateLifecycle(): CodevalancheStudi
     readInventory: async () => (await fetchCodevalancheDesktopRuntimeInventory({ refresh: false })).inventory,
     readInUse: (cliId) => readCodevalancheDesktopCliUpdateInUse(cliId),
     apply: async (candidate) => readCodevalancheDesktopCliAutoUpdateApplyResult(candidate,
-      await runCodevalancheDesktopCodexRuntimePackInstall(undefined, "manifest")),
+      candidate.cliId === "claude"
+        ? await runCodevalancheDesktopCliUpdate("claude")
+        : await runCodevalancheDesktopCodexRuntimePackInstall(undefined, "manifest")),
     onUpdated: (update) => publishCodevalancheDesktopCliAutoUpdated(update),
     // #151: the CLI's Settings row says when automatic updates keep failing.
     onFailed: (failure) => publishCodevalancheDesktopCliAutoUpdateFailed(failure),

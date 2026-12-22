@@ -76,7 +76,29 @@ pub fn sidecar_env(source: &Env) -> Env {
             env.insert(key.into(), value.clone());
         }
     }
+    // A Windows launcher may spell SystemRoot as SYSTEMROOT. A Rust map
+    // compares case-sensitively. Without it Winsock fails to bind (10106).
+    #[cfg(windows)]
+    for key in ["SystemRoot", "ComSpec"] {
+        if let Some((_, value)) = source.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)) {
+            env.entry(key.to_owned()).or_insert_with(|| value.clone());
+        }
+    }
     env
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn keep_windows_system_paths_without_inheriting_other_variables() {
+    let source = Env::from([
+        ("SYSTEMROOT".into(), r"C:\Windows".into()),
+        ("COMSPEC".into(), "cmd.exe".into()),
+        ("NOT_ALLOWED".into(), "private".into()),
+    ]);
+    let env = sidecar_env(&source);
+    assert_eq!(env["SystemRoot"], source["SYSTEMROOT"]);
+    assert_eq!(env["ComSpec"], source["COMSPEC"]);
+    assert!(!env.contains_key("NOT_ALLOWED"));
 }
 
 // ---------------------------------------------------------------------------

@@ -27,6 +27,8 @@ mod projection;
 mod resource;
 pub mod zcode;
 pub use local_launch::{activation_refusal, local_server_launch, provider_activation, LocalLaunch, Refusal as LocalRefusal};
+/// The route that answers with every model the chat offers.
+pub const MODELS_PATH: &str = "/api/codevalanche-desktop/models";
 #[derive(Clone, Copy)]
 pub(crate) struct Selection<'a> {
     pub driver: &'a str,
@@ -74,6 +76,8 @@ impl ModelsService {
         catalog::ensure(ctx, Arc::clone(&self.generation));
         #[cfg(feature = "qualification")]
         crate::qualification::manifest::ensure(ctx, Arc::clone(&self.generation));
+        #[cfg(feature = "connections")]
+        crate::qualification::claude_channel::ensure(ctx, Arc::clone(&self.generation));
     }
     /// While a signed remote catalog is accepted, the picker options it gives
     /// `provider_id` (`listCodevalancheDesktopConnectionModelOptions`); without
@@ -176,6 +180,8 @@ impl ModelsService {
         {
             #[cfg(feature = "qualification")]
             crate::qualification::manifest::ensure(ctx, Arc::clone(&self.generation));
+            #[cfg(feature = "connections")]
+            crate::qualification::claude_channel::ensure(ctx, Arc::clone(&self.generation));
             return Some(self.inventory_cache.resolve(self, ctx, request));
         }
         if route.owner != "models" {
@@ -197,7 +203,7 @@ impl ModelsService {
     }
     #[cfg(feature = "connections")]
     pub(crate) fn metadata_models(&self, ctx: &Context, selection: Option<Selection<'_>>) -> Result<Arc<Value>, Response> {
-        let request = Request::new("GET", "/api/codevalanche-desktop/models", Value::Null);
+        let request = Request::new("GET", MODELS_PATH, Value::Null);
         catalog::ensure(ctx, Arc::clone(&self.generation));
         self.cache.resolve(self, ctx, &request, false, selection).map(|answer| answer.payload)
     }

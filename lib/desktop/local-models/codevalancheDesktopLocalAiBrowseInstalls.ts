@@ -6,7 +6,7 @@ import path from "node:path"
 import { readFileForUpdateSync, writeFileAtomicDurableSync, isMissingFsError, quarantineUnreadableFileSync } from "../../../desktop/bridge/durable-file-io.mjs"
 
 import type { CodevalancheDesktopLocalAiCatalogModel } from "../codevalancheDesktopLocalAiCatalog.ts"
-import { CODEVALANCHE_ENGINE_SUPPORTED_ARCHITECTURES } from "./codevalancheDesktopManagedLocalEngineSupportedArchitectures.ts"
+import { CODEVALANCHE_ENGINE_SUPPORTED_ARCHITECTURES, isLocalModelCompanion } from "./codevalancheDesktopManagedLocalEngineSupportedArchitectures.ts"
 import { resolveCodevalancheDesktopLocalAiLaunchQualification } from "./codevalancheDesktopLocalAiLaunchQualification.ts"
 import { resolveCodevalancheManagedLocalEnginePaths } from "./codevalancheDesktopManagedLocalEngineConfig.ts"
 import {
@@ -168,6 +168,7 @@ export function normalizeCodevalancheDesktopLocalAiBrowseArtifact(
   }
   const file = input.file.trim()
   if (
+    isLocalModelCompanion(file) ||
     file.length === 0 ||
     file.length > 255 ||
     file.includes("/") ||

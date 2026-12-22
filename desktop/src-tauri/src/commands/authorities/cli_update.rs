@@ -686,26 +686,26 @@ impl CliUpdateAuthorityImpl {
             state_root: None,
             lease_id: None,
         };
-        let _lease = if codex_release {
+        // Held until the recheck is over: a turn started meanwhile waits for the new version
+        // instead of launching a program being replaced. Claude Code's own updater works beside
+        // running sessions, so for it a hold that cannot be taken stops nothing.
+        let lease = match (self.config.acquire_cli_lease)(cli_id) {
+            Ok(lease_id) => Some(CliUpdateLease {
+                cli_id: cli_id.to_owned(),
+                lease_id,
+                release: self.config.release_cli_lease.clone(),
+            }),
+            Err(code) if codex_release => return self.fail(cli_id, operation_id, &code, Some(&before.kind)),
+            Err(_) => None,
+        };
+        if codex_release {
             request.state_root = self
                 .config
                 .user_data_path
                 .as_ref()
                 .map(|root| root.to_string_lossy().into_owned());
-            match (self.config.acquire_cli_lease)(cli_id) {
-                Ok(lease_id) => {
-                    request.lease_id = Some(lease_id.clone());
-                    Some(CliUpdateLease {
-                        cli_id: cli_id.to_owned(),
-                        lease_id,
-                        release: self.config.release_cli_lease.clone(),
-                    })
-                }
-                Err(code) => return self.fail(cli_id, operation_id, &code, Some(&before.kind)),
-            }
-        } else {
-            None
-        };
+            request.lease_id = lease.as_ref().map(|lease| lease.lease_id.clone());
+        }
 
         self.publish(
             cli_id,

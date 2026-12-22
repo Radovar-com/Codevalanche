@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_ES: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "Evitar repeticiones",
   "settings.cli.harness.check": "Buscar actualizaciones",
   "settings.cli.autoUpdate.label": "Actualizar las CLI automáticamente",
-  "settings.cli.autoUpdate.description": "Codex se actualiza en segundo plano cuando no está en uso.",
+  "settings.cli.autoUpdate.description": "Codex y Claude Code se actualizan en segundo plano cuando no están en uso.",
   "settings.cli.autoUpdate.unavailableHere": "En este sistema, Codex se actualiza junto con Codevalanche, no por separado.",
   "settings.aiConnections.secretStoreUnavailableLinux": "La clave no se guardó: este equipo no tiene un llavero (Secret Service) y Codevalanche nunca guarda claves en texto sin cifrar. Inicia o instala un llavero como GNOME Keyring e inténtalo de nuevo.",
   "settings.voice.localEngineUnavailableOnLinux": "El dictado en este equipo aún no está disponible en Linux. Para dictar, elige abajo una opción en la nube y añade tu clave.",
@@ -1319,7 +1319,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_ES: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "Herramientas",
   "settings.localModels.discover.capabilityReasoning": "Razonamiento",
   "settings.localModels.discover.capabilityEmbedding": "Representación numérica del texto",
-  "settings.localModels.discover.architectureLocked": "El motor integrado de Codevalanche aún no puede ejecutar la arquitectura {architecture}. Se desbloqueará automáticamente en una actualización futura.",
+  "settings.localModels.discover.architectureLocked": "Ningún motor local verificado admite aún {architecture}. Codevalanche busca actualizaciones compatibles automáticamente.",
   "settings.localModels.discover.downloadOptionsHeading": "Opciones de descarga",
   "settings.localModels.discover.noSingleFileQuants": "Este repositorio no publica descargas GGUF de un solo archivo.",
   "settings.localModels.discover.shardedNote": {

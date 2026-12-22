@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_JA: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "繰り返しを抑える",
   "settings.cli.harness.check": "更新を確認",
   "settings.cli.autoUpdate.label": "CLI を自動的に更新",
-  "settings.cli.autoUpdate.description": "Codex は使用されていないときにバックグラウンドで更新されます。",
+  "settings.cli.autoUpdate.description": "Codex と Claude Code は使用されていないときにバックグラウンドで更新されます。",
   "settings.cli.autoUpdate.unavailableHere": "このシステムでは、Codex は単独ではなく Codevalanche と一緒に更新されます。",
   "settings.aiConnections.secretStoreUnavailableLinux": "キーは保存されませんでした。このコンピューターにはキーリング（Secret Service）がなく、Codevalanche はキーを平文で保存しません。GNOME Keyring などのキーリングを起動またはインストールしてから、もう一度お試しください。",
   "settings.voice.localEngineUnavailableOnLinux": "このコンピューターでの音声入力は、Linux ではまだ利用できません。音声入力するには、下でクラウドのオプションを選び、キーを追加してください。",
@@ -1319,7 +1319,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_JA: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "ツール",
   "settings.localModels.discover.capabilityReasoning": "推論",
   "settings.localModels.discover.capabilityEmbedding": "埋め込み",
-  "settings.localModels.discover.architectureLocked": "Codevalanche の内蔵エンジンは {architecture} アーキテクチャをまだ実行できません。今後のアップデートで自動的に利用可能になります。",
+  "settings.localModels.discover.architectureLocked": "現在、{architecture} に対応する検証済みのローカルエンジンはありません。Codevalanche は互換性のある更新を自動的に確認します。",
   "settings.localModels.discover.downloadOptionsHeading": "ダウンロードオプション",
   "settings.localModels.discover.noSingleFileQuants": "このリポジトリは単一ファイルの GGUF ダウンロードを公開していません。",
   "settings.localModels.discover.shardedNote": {

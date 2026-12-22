@@ -28,7 +28,7 @@
 const NOT_CHAT_WORDS: ReadonlySet<string> = new Set([
   "moderation", "transcribe", "transcription", "whisper", "tts", "speech", "audio", "realtime", "live", "voice",
   "embedding", "embeddings", "embed", "image", "images", "imagen", "dall", "veo", "sora",
-  "search", "computer", "rerank", "ocr",
+  "search", "computer", "rerank", "ocr", "robotics", "lyria", "banana", "aqa",
 ])
 /** OpenAI variants the provider no longer serves for chat. */
 const OPENAI_RETIRED_VARIANTS: ReadonlySet<string> = new Set(["nano", "codex", "chat", "latest", "spark", "instruct", "preview", "turbo"])

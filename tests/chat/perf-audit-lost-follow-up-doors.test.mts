@@ -10,13 +10,11 @@
  * „Send again” putea ajunge printr-o randare veche într-o conversație închisă.
  *
  * Testul simulează exact tiparul containerului (o ușă pe randare, cheia
- * conversației deschise) cu modulul din BASE și cu cel actual și măsoară heapul
- * reținut după GC.
+ * conversației deschise) fără eliberarea ușii, cum era înainte, și cu ea, cum e
+ * acum, și măsoară heapul reținut după GC.
  */
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import os from "node:os"
+import { readFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import { pathToFileURL } from "node:url"
@@ -24,7 +22,6 @@ import v8 from "node:v8"
 import vm from "node:vm"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
-const BASE = "549274aaf500bbe38cfa764b05c57fb43f9f4426"
 const MODULE = "app/studio/_components/containers/agentChatLostFollowUps.ts"
 const CONVERSATIONS = 60
 /** Un raport de conversație de mărime obișnuită: 120 de intrări a ~1 KB. */
@@ -35,21 +32,14 @@ const gc = vm.runInNewContext("gc") as () => void
 
 type DoorModule = {
   registerAgentChatLostFollowUpDoor: (key: string, door: (send: unknown) => void) => void
-  releaseAgentChatLostFollowUpDoor?: (key: string) => void
+  releaseAgentChatLostFollowUpDoor: (key: string) => void
   keepAgentChatLostFollowUp: (input: { conversationKey: string; words: string; send: Record<string, unknown> }) => { id: string } | null
   sendAgentChatLostFollowUpAgain: (id: string) => boolean
 }
 
-async function loadBase(t: test.TestContext): Promise<DoorModule> {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "perf-audit-doors-"))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
-  const file = path.join(directory, "agentChatLostFollowUps.base.ts")
-  writeFileSync(file, execFileSync("git", ["show", `${BASE}:${MODULE}`], { cwd: ROOT, encoding: "utf8" }))
-  return await import(pathToFileURL(file).href) as DoorModule
-}
-
-async function loadCurrent(): Promise<DoorModule> {
-  return await import(`${pathToFileURL(path.join(ROOT, MODULE)).href}?audit=${Date.now()}`) as DoorModule
+let loads = 0
+async function loadModule(): Promise<DoorModule> {
+  return await import(`${pathToFileURL(path.join(ROOT, MODULE)).href}?audit=${++loads}`) as DoorModule
 }
 
 function report(conversation: number) {
@@ -58,7 +48,7 @@ function report(conversation: number) {
 }
 
 /** Ce face containerul: la fiecare conversație deschisă, o randare înregistrează ușa ei. */
-function visitConversations(module: DoorModule): number {
+function visitConversations(module: DoorModule, releases: boolean): number {
   gc()
   const before = process.memoryUsage().heapUsed
   let previous: string | null = null
@@ -66,28 +56,28 @@ function visitConversations(module: DoorModule): number {
     const key = `workspace-perf:conversation-${conversation}`
     const props = { conversation: report(conversation) }
     module.registerAgentChatLostFollowUpDoor(key, (send) => { void props.conversation.entries.length; void send })
-    // Efectul containerului la schimbarea cheii (numai în versiunea reparată).
-    if (previous && module.releaseAgentChatLostFollowUpDoor) module.releaseAgentChatLostFollowUpDoor(previous)
+    // Efectul containerului la schimbarea cheii.
+    if (previous && releases) module.releaseAgentChatLostFollowUpDoor(previous)
     previous = key
   }
   gc()
   return process.memoryUsage().heapUsed - before
 }
 
-test("schimbarea a 60 de conversații nu mai reține raportul fiecăreia", async (t) => {
-  const retainedBefore = visitConversations(await loadBase(t))
-  const retainedAfter = visitConversations(await loadCurrent())
+test("schimbarea a 60 de conversații nu mai reține raportul fiecăreia", async () => {
+  const retainedBefore = visitConversations(await loadModule(), false)
+  const retainedAfter = visitConversations(await loadModule(), true)
   const mib = (bytes: number) => (bytes / 1024 / 1024).toFixed(2)
   console.log(`PERF lost_follow_up_doors conversations=${CONVERSATIONS} retained_before_mib=${mib(retainedBefore)} retained_after_mib=${mib(retainedAfter)}`)
-  // Baza reține rapoartele tuturor conversațiilor vizitate (≈ 60 × 120 KB).
-  assert.ok(retainedBefore > CONVERSATIONS * REPORT_BYTES * 0.4, `baza trebuia să rețină rapoartele, a reținut ${retainedBefore} B`)
+  // Fără eliberare rămân rapoartele tuturor conversațiilor vizitate (≈ 60 × 120 KB).
+  assert.ok(retainedBefore > CONVERSATIONS * REPORT_BYTES * 0.4, `fără eliberare trebuiau reținute rapoartele, a reținut ${retainedBefore} B`)
   // După: numai conversația deschisă (plus zgomotul heapului).
   assert.ok(retainedAfter < 4 * REPORT_BYTES, `după reparație rămân ${retainedAfter} B reținuți`)
   assert.ok(retainedBefore > 10 * Math.max(retainedAfter, REPORT_BYTES))
 })
 
 test("o conversație care nu mai e deschisă nu are ușă: bula rămâne, nu pleacă printr-o randare veche", async () => {
-  const module = await loadCurrent()
+  const module = await loadModule()
   const first = "workspace-perf:conversation-closed"
   const second = "workspace-perf:conversation-open"
   const sent: unknown[] = []
@@ -96,7 +86,7 @@ test("o conversație care nu mai e deschisă nu are ușă: bula rămâne, nu ple
   assert.ok(item)
   // Persoana trece în altă conversație: containerul eliberează ușa primei.
   module.registerAgentChatLostFollowUpDoor(second, (payload) => { sent.push(payload) })
-  module.releaseAgentChatLostFollowUpDoor!(first)
+  module.releaseAgentChatLostFollowUpDoor(first)
   assert.equal(module.sendAgentChatLostFollowUpAgain(item.id), false)
   // Revine: noua randare are ușa ei, iar mesajul pleacă o dată.
   module.registerAgentChatLostFollowUpDoor(first, (payload) => { sent.push(payload) })
@@ -105,6 +95,8 @@ test("o conversație care nu mai e deschisă nu are ușă: bula rămâne, nu ple
 })
 
 test("containerul eliberează ușa la schimbarea cheii și la demontare", () => {
-  const source = readFileSync(path.join(ROOT, "app/studio/_components/containers/AgentChatContainer.tsx"), "utf8")
+  const source = readFileSync(path.join(ROOT, "app/studio/_components/containers/agentChatFollowUpQueueActions.ts"), "utf8")
+  const container = readFileSync(path.join(ROOT, "app/studio/_components/containers/AgentChatContainer.tsx"), "utf8")
+  assert.match(container, /= useAgentChatFollowUpQueueActions\(\{/u)
   assert.match(source, /useEffect\(\(\) => \(\) => releaseAgentChatLostFollowUpDoor\(activeConversationKey\), \[activeConversationKey\]\)/u)
 })

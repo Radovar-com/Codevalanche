@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_ZH_HANS: Readonly<Record<string, Cod
   "settings.localModels.modelSettings.repeatPenalty": "避免重复",
   "settings.cli.harness.check": "检查更新",
   "settings.cli.autoUpdate.label": "自动更新 CLI",
-  "settings.cli.autoUpdate.description": "Codex 会在空闲时于后台更新。",
+  "settings.cli.autoUpdate.description": "Codex 和 Claude Code 会在空闲时于后台更新。",
   "settings.cli.autoUpdate.unavailableHere": "在此系统上，Codex 随 Codevalanche 一起更新，不会单独更新。",
   "settings.aiConnections.secretStoreUnavailableLinux": "密钥未保存：这台电脑没有密钥环（Secret Service），而 Codevalanche 从不以明文保存密钥。请启动或安装 GNOME Keyring 等密钥环，然后重试。",
   "settings.voice.localEngineUnavailableOnLinux": "Linux 上暂不支持在这台电脑上听写。如需听写，请在下方选择云端选项并添加你的密钥。",
@@ -1286,7 +1286,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_ZH_HANS: Readonly<Record<string, Cod
   "settings.localModels.discover.capabilityTools": "工具",
   "settings.localModels.discover.capabilityReasoning": "推理",
   "settings.localModels.discover.capabilityEmbedding": "嵌入",
-  "settings.localModels.discover.architectureLocked": "Codevalanche 的内置引擎暂时无法运行 {architecture} 架构。它将在未来的更新中自动解锁。",
+  "settings.localModels.discover.architectureLocked": "目前没有经过验证的本地引擎支持 {architecture}。Codevalanche 会自动检查兼容的更新。",
   "settings.localModels.discover.downloadOptionsHeading": "下载选项",
   "settings.localModels.discover.noSingleFileQuants": "此仓库未发布单文件 GGUF 下载。",
   "settings.localModels.discover.shardedNote": {

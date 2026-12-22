@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_KO: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "반복 피하기",
   "settings.cli.harness.check": "업데이트 확인",
   "settings.cli.autoUpdate.label": "CLI 자동 업데이트",
-  "settings.cli.autoUpdate.description": "Codex는 사용 중이 아닐 때 백그라운드에서 업데이트됩니다.",
+  "settings.cli.autoUpdate.description": "Codex와 Claude Code는 사용 중이 아닐 때 백그라운드에서 업데이트됩니다.",
   "settings.cli.autoUpdate.unavailableHere": "이 시스템에서는 Codex가 따로가 아니라 Codevalanche와 함께 업데이트됩니다.",
   "settings.aiConnections.secretStoreUnavailableLinux": "키가 저장되지 않았습니다. 이 컴퓨터에 키링(Secret Service)이 없으며 Codevalanche는 키를 일반 텍스트로 저장하지 않습니다. GNOME Keyring 같은 키링을 시작하거나 설치한 뒤 다시 시도하세요.",
   "settings.voice.localEngineUnavailableOnLinux": "이 컴퓨터에서의 받아쓰기는 아직 Linux에서 사용할 수 없습니다. 받아쓰려면 아래에서 클라우드 옵션을 선택하고 키를 추가하세요.",
@@ -1319,7 +1319,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_KO: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "도구",
   "settings.localModels.discover.capabilityReasoning": "추론",
   "settings.localModels.discover.capabilityEmbedding": "임베딩",
-  "settings.localModels.discover.architectureLocked": "Codevalanche의 내장 엔진은 아직 {architecture} 아키텍처를 실행할 수 없습니다. 향후 업데이트에서 자동으로 잠금 해제됩니다.",
+  "settings.localModels.discover.architectureLocked": "아직 {architecture}을 지원하는 검증된 로컬 엔진이 없습니다. Codevalanche가 호환되는 업데이트를 자동으로 확인합니다.",
   "settings.localModels.discover.downloadOptionsHeading": "다운로드 옵션",
   "settings.localModels.discover.noSingleFileQuants": "이 리포지토리는 단일 파일 GGUF 다운로드를 제공하지 않습니다.",
   "settings.localModels.discover.shardedNote": {

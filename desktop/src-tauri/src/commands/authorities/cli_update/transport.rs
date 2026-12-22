@@ -32,9 +32,13 @@ pub fn build_host_env(
     };
     let mut env = BTreeMap::new();
     for name in names {
-        // Exact-name lookup, matching the `.cjs`; `PATH` and `Path` are BOTH in
-        // the native list precisely because the spelling varies.
-        if let Some(value) = source.get(name).filter(|value| !value.is_empty()) {
+        // Windows names are case-insensitive: without `SystemRoot`, however it is
+        // spelled, Claude Code's updater has no network.
+        let found = source.get(name).or_else(|| {
+            let spelled = |key: &&String| cfg!(windows) && key.eq_ignore_ascii_case(name);
+            source.keys().find(spelled).and_then(|key| source.get(key))
+        });
+        if let Some(value) = found.filter(|value| !value.is_empty()) {
             env.insert(name.to_owned(), value.clone());
         }
     }

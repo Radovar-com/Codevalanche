@@ -238,3 +238,72 @@ fn check_independent_selection(driver: &str, other: &str) {
     assert_eq!(transport.unrelated.load(Ordering::SeqCst), 1);
     assert!(independent, "local Claude metadata waited for an unrelated catalog read");
 }
+
+/// The provider of every saved key lists one model this build never heard of.
+struct Released;
+impl fn2::HttpTransport for Released {
+    fn execute(&self, request: fn2::HttpRequest) -> Result<fn2::HttpResponse, fn2::TransportError> {
+        let body = if request.url.contains("api.anthropic.com") { r#"{"data":[{"id":"claude-opus-9"}]}"# } else { r#"{"data":[{"id":"gpt-9-sol"}]}"# };
+        Ok(fn2::HttpResponse { status: 200, headers: Default::default(), body: body.into() })
+    }
+}
+#[test]
+fn a_model_the_saved_key_lists_starts_a_run_without_an_app_release() {
+    const INCARNATION: &str = "9d1f4c52-7d3e-4c1a-9a55-0c2b6a1f7e10";
+    let recorded: Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/fixtures/fn7-l7c/connections-verification-node.json"))).unwrap();
+    let case = recorded["cases"].as_array().unwrap().iter().find(|case| case["id"] == "anthropic-paging").unwrap();
+    let authority = Arc::new(fn2::connections_runtime::RuntimeAuthority::with_incarnation(INCARNATION));
+    for step in case["steps"].as_array().unwrap().iter().take_while(|step| step["op"] == "apply") {
+        assert_eq!(authority.publish_bytes(step["body"].to_string().replace("$INC", INCARNATION).as_bytes()).status, 200);
+    }
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().canonicalize().unwrap();
+    let mut env = std::collections::BTreeMap::from([("PATH".to_owned(), String::new()), ("CODEVALANCHE_DESKTOP_CURRENT_VERSION".to_owned(), "1.1.89".to_owned())]);
+    for name in ["HOME", "USERPROFILE", "CODEX_HOME", "CLAUDE_CONFIG_DIR"] {
+        env.insert(name.into(), home.display().to_string());
+    }
+    let context = fn2::Context::new(home, env, 1_800_000_000_000, Arc::new(Released), Arc::new(Fixture::default())).unwrap();
+    let owner = AiConnections::new(&context).with_runtime_authority(authority);
+
+    let row = |id: &str, harness: &str, executable: bool| {
+        let (driver, model) = id.split_once(':').unwrap();
+        json!({"id":id,"label":id,"provider":driver,"providerStatus":"ready","reasoningEfforts":["high"],
+            "harnessAvailability":[{"harnessId":harness,"executable":executable}],
+            "modelChoice":{"connectionId":"legacy","driverId":driver,"modelId":model,"harnessId":harness}})
+    };
+    let catalog = |rows: Vec<Value>| Arc::new(fn2::json_compat::from_host(&json!({"models":rows,"connections":[{"connectionId":"legacy","driverId":"anthropic"}]})));
+    let pick = |driver: &str, model: &str, harness: &str| ModelChoice {
+        connection_id: "legacy".into(), driver_id: driver.into(), model_id: model.into(), harness_id: harness.into(),
+    };
+    let start = |metadata: &Arc<CatalogValue>, choice: &ModelChoice| {
+        managed::offered(&context, &owner.admit_listed_model(metadata.clone(), &choice.driver_id, &choice.model_id), choice)
+    };
+    let known = catalog(vec![row("anthropic:claude-opus-5-5", "claude-code", true)]);
+    let released = pick("anthropic", "claude-opus-9", "claude-code");
+    // Nothing read the key's list yet: the model is not offered.
+    assert_eq!(start(&known, &released).unwrap_err().code, "model_choice_not_offered");
+
+    let request = fn2::Request::new("GET", fn2::models::MODELS_PATH, fn2::json_compat::from_host(&Value::Null));
+    let asked = Instant::now();
+    let model = loop {
+        assert_eq!(owner.handle(&context, &request).unwrap().status, 200);
+        match start(&known, &released) {
+            Ok((model, _)) => break model,
+            Err(error) => assert!(asked.elapsed() < Duration::from_secs(20), "{}", error.code),
+        }
+        std::thread::yield_now();
+    };
+    assert_eq!(model["modelChoice"], json!({"connectionId":"legacy","driverId":"anthropic","modelId":"claude-opus-9","harnessId":"claude-code"}));
+    assert!(model["reasoningEfforts"].is_null(), "another model's levels are not this one's");
+    // What the provider does not list, another harness and a harness that cannot run here stay refused.
+    for (metadata, choice) in [
+        (&known, pick("anthropic", "claude-opus-10", "claude-code")),
+        (&known, pick("anthropic", "claude-opus-9", "codex")),
+        (&known, pick("deepseek", "claude-opus-9", "claude-code")),
+        (&catalog(vec![row("anthropic:claude-opus-5-5", "claude-code", false)]), released.clone()),
+    ] {
+        assert!(start(metadata, &choice).is_err(), "{}:{}", choice.driver_id, choice.model_id);
+    }
+    // A known model costs no copy of the catalog.
+    assert!(Arc::ptr_eq(&known, &owner.admit_listed_model(known.clone(), "anthropic", "claude-opus-5-5")));
+}

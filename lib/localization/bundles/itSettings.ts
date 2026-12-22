@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_IT: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "Evita ripetizioni",
   "settings.cli.harness.check": "Controlla aggiornamenti",
   "settings.cli.autoUpdate.label": "Aggiorna automaticamente le CLI",
-  "settings.cli.autoUpdate.description": "Codex si aggiorna in background quando non è in uso.",
+  "settings.cli.autoUpdate.description": "Codex e Claude Code si aggiornano in background quando non sono in uso.",
   "settings.cli.autoUpdate.unavailableHere": "Su questo sistema Codex si aggiorna insieme a Codevalanche, non da solo.",
   "settings.aiConnections.secretStoreUnavailableLinux": "La chiave non è stata salvata: questo computer non ha un portachiavi (Secret Service) e Codevalanche non salva mai le chiavi in chiaro. Avvia o installa un portachiavi come GNOME Keyring, poi riprova.",
   "settings.voice.localEngineUnavailableOnLinux": "La dettatura su questo computer non è ancora disponibile su Linux. Per dettare, scegli qui sotto un’opzione cloud e aggiungi la tua chiave.",
@@ -1319,7 +1319,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_IT: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "Strumenti",
   "settings.localModels.discover.capabilityReasoning": "Ragionamento",
   "settings.localModels.discover.capabilityEmbedding": "Rappresentazione numerica del testo",
-  "settings.localModels.discover.architectureLocked": "Il motore integrato di Codevalanche non può ancora eseguire l'architettura {architecture}. Verrà sbloccata automaticamente in un futuro aggiornamento.",
+  "settings.localModels.discover.architectureLocked": "Nessun motore locale verificato supporta ancora {architecture}. Codevalanche cerca automaticamente aggiornamenti compatibili.",
   "settings.localModels.discover.downloadOptionsHeading": "Opzioni di download",
   "settings.localModels.discover.noSingleFileQuants": "Questo repository non pubblica download GGUF in file singolo.",
   "settings.localModels.discover.shardedNote": {

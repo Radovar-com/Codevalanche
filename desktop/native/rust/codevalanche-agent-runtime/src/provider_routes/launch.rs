@@ -469,7 +469,12 @@ pub fn engine_environment_with(input: &LaunchInput<'_>, trusted_codex: Option<&c
         // The ready wait returned a binding, so the instance is bound.
         let traced = input.run_id.trim();
         crate::runtime::run_trace::trace(if traced.is_empty() { "codex-run-unknown" } else { traced }, "local_terminal_contract", codex_managed::describe_terminal(trusted_codex, true));
+        // The catalog must describe the leased model, never a similarly
+        // named download, a different quantization or an external endpoint.
+        let sees_images = codevalanche_ai_connections::local_ai::installed_models(input.ctx)
+            .iter().any(|m| m.model_id == selected && m.tag == runtime_tag && m.sees_images);
         let home = codex_managed::create_managed_home(&codex_managed::ManagedInput {
+            sees_images,
             base: &grant.base,
             token: &grant.token,
             model_tag: &tag,

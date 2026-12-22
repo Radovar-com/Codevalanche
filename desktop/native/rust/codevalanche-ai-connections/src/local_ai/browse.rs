@@ -79,7 +79,12 @@ fn repo_file(path: &str) -> Option<(Option<&str>, &str)> {
 fn repo_valid(repo: &str) -> bool {
     projection::repo_valid(repo)
 }
+#[cfg(test)]
 pub fn artifact_spec(v: &Value, now: i64) -> Result<Value, LocalError> {
+    resolve_spec(None, v, now)
+}
+
+pub(super) fn resolve_spec(ctx: Option<&Context>, v: &Value, now: i64) -> Result<Value, LocalError> {
     let invalid = |code: &str| {
         LocalError::new(
             400,
@@ -96,6 +101,9 @@ pub fn artifact_spec(v: &Value, now: i64) -> Result<Value, LocalError> {
     let Some((folder, file)) = repo_file(repo_path).filter(|_| repo_path.len() <= 255) else {
         return Err(invalid("browse_file_invalid"));
     };
+    if super::engine_architectures::companion(file) {
+        return Err(invalid("browse_file_invalid"));
+    }
     let quant = text("quant");
     if quant.is_empty()
         || quant.len() > 32
@@ -172,12 +180,12 @@ pub fn artifact_spec(v: &Value, now: i64) -> Result<Value, LocalError> {
         .map(crate::trim_ecma)
         .filter(|s| !s.is_empty());
     if architecture.is_some_and(|a| {
-        !crate::local_ai::engine_architectures::engine_runs(a)
+        !ctx.map_or_else(|| super::engine_architectures::engine_runs(a), |c| super::runtime_packs::channel::supports(c,a))
     }) {
         return Err(invalid("browse_architecture_unsupported"));
     }
     let tag = tag(repo, quant);
-    let (publisher, name) = repo.split_once('/').unwrap();
+    let (publisher, name) = repo.split_once('/').ok_or_else(|| invalid("browse_repo_invalid"))?;
     let mut id = format!(
         "hf-{}-{}-{}",
         sanitize(publisher),
@@ -195,15 +203,15 @@ pub fn artifact_spec(v: &Value, now: i64) -> Result<Value, LocalError> {
         )
     }
     let resolve = |folder: Option<&str>, file: &str| {
-        let mut url = url::Url::parse("https://huggingface.co").unwrap();
+        let mut url = url::Url::parse("https://huggingface.co").map_err(|_| invalid("browse_file_invalid"))?;
         url.path_segments_mut()
-            .unwrap()
+            .map_err(|()| invalid("browse_file_invalid"))?
             .extend([publisher, name, "resolve", revision])
             .extend(folder)
             .push(file);
-        url.to_string()
+        Ok::<_, LocalError>(url.to_string())
     };
-    let url = resolve(folder, file);
+    let url = resolve(folder, file)?;
     // The stored spec keeps the request's own shape (`artifact_spec` re-reads it
     // on resume); the transfer reads `localFile`/`firstSizeBytes` and `extraParts`.
     let first_size = parts.first().map_or(size, |part| part.3);
@@ -211,9 +219,9 @@ pub fn artifact_spec(v: &Value, now: i64) -> Result<Value, LocalError> {
         .iter()
         .skip(1)
         .map(|(_, part_name, part_sha, part_size)| {
-            json!({"file":part_name,"url":resolve(folder, part_name),"sha256":part_sha,"sizeBytes":part_size})
+            Ok(json!({"file":part_name,"url":resolve(folder, part_name)?,"sha256":part_sha,"sizeBytes":part_size}))
         })
-        .collect::<Vec<_>>();
+        .collect::<Result<Vec<_>, LocalError>>()?;
     // The vision adapter (`mmproj-*.gguf`, published at the repo root) is
     // downloaded beside the weights like a further part, so the engine can be
     // started with `--mmproj` and the model can read images.
@@ -228,7 +236,7 @@ pub fn artifact_spec(v: &Value, now: i64) -> Result<Value, LocalError> {
         else {
             return Err(invalid("browse_mmproj_invalid"));
         };
-        further.push(json!({"file":adapter_name,"url":resolve(None, adapter_name),"sha256":adapter_sha,"sizeBytes":adapter_size}));
+        further.push(json!({"file":adapter_name,"url":resolve(None, adapter_name)?,"sha256":adapter_sha,"sizeBytes":adapter_size}));
     }
     let caps = ["vision", "tools", "reasoning", "embedding"]
         .iter()
@@ -311,4 +319,31 @@ mod reasoning_channel_tests {
 mod reads;
 pub fn handle(ctx: &Context, req: &Request, cancel: crate::Cancellation) -> Response {
     reads::handle(ctx, req, cancel)
+}
+
+#[cfg(test)]
+mod discovery_regressions {
+    use super::*;
+    #[test]
+    fn muse_is_a_single_choice_with_vision_and_without_the_draft() {
+        let payload=json!({"id":"lmstudio-community/Muse-Glimmer-1.5-30B-GGUF","sha":"b".repeat(40),
+            "gguf":{"architecture":"muse-glimmer"},
+            "siblings":[
+                {"rfilename":"dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf","size":1883987712u64,"lfs":{"sha256":"d".repeat(64)}},
+                {"rfilename":"Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf","size":15686273760u64,"lfs":{"sha256":"a".repeat(64)}},
+                {"rfilename":"mmproj-Muse-Glimmer-1.5-30B-INT4.gguf","size":1664294272u64,"lfs":{"sha256":"c".repeat(64)}}]});
+        let detail=normalize_detail(&payload,&json!({}));
+        assert_eq!(detail["quants"].as_array().unwrap().len(),1);
+        assert_eq!(detail["quants"][0]["downloadBytes"],17350568032u64);
+        assert_eq!(detail["architectureRunnable"],true);
+        let mut unknown=payload;
+        unknown["gguf"]["architecture"]=json!("future-model");
+        let d=normalize_detail(&unknown,&json!({}));
+        assert_eq!(d["architectureRunnable"],false);
+        assert_eq!(d["quants"][0]["recommended"],false);
+        assert!(d["quants"][0]["estimatedTokPerSec"].is_null());
+        for name in ["mtp-test.gguf","dflash-X.gguf","x-DFlash-2.gguf","mmproj-X.gguf","x-LiLiCorr.gguf"] {
+            assert!(crate::local_ai::engine_architectures::companion(name));
+        }
+    }
 }

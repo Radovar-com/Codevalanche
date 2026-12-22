@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_EN: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "Avoid repetition",
   "settings.cli.harness.check": "Check for updates",
   "settings.cli.autoUpdate.label": "Update CLIs automatically",
-  "settings.cli.autoUpdate.description": "Codex updates in the background while idle.",
+  "settings.cli.autoUpdate.description": "Codex and Claude Code update in the background while idle.",
   "settings.cli.autoUpdate.unavailableHere": "On this system, Codex is updated together with Codevalanche, not on its own.",
   "settings.aiConnections.secretStoreUnavailableLinux": "The key was not saved: this computer has no keyring (Secret Service), and Codevalanche never stores keys in plain text. Start or install a keyring such as GNOME Keyring, then try again.",
   "settings.voice.localEngineUnavailableOnLinux": "Dictation on this computer is not available on Linux yet. To dictate, choose a cloud option below and add your key.",
@@ -1320,7 +1320,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_EN: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "Tools",
   "settings.localModels.discover.capabilityReasoning": "Reasoning",
   "settings.localModels.discover.capabilityEmbedding": "Embedding",
-  "settings.localModels.discover.architectureLocked": "Codevalanche's built-in engine can't run the {architecture} architecture yet. It unlocks automatically in a future update.",
+  "settings.localModels.discover.architectureLocked": "No verified local engine supports {architecture} yet. Codevalanche checks for compatible updates automatically.",
   "settings.localModels.discover.downloadOptionsHeading": "Download options",
   "settings.localModels.discover.noSingleFileQuants": "This repository publishes no single-file GGUF downloads.",
   "settings.localModels.discover.shardedNote": {

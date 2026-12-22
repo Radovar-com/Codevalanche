@@ -20,8 +20,8 @@ async function bundles(): Promise<[string, string][]> {
   }))
 }
 
-test("the app's automatic CLI list is Codex today, and every id in it has a name the text can carry", () => {
-  assert.deepEqual([...CODEVALANCHE_DESKTOP_AUTOMATIC_CLI_IDS], ["codex"])
+test("the app's automatic CLI list is Codex and Claude Code today, and every id in it has a name the text can carry", () => {
+  assert.deepEqual([...CODEVALANCHE_DESKTOP_AUTOMATIC_CLI_IDS], ["codex", "claude"])
   for (const id of CODEVALANCHE_DESKTOP_AUTOMATIC_CLI_IDS) assert.ok(NAMES[id], `${id} needs a display name in this test`)
 })
 

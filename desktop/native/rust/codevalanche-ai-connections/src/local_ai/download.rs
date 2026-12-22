@@ -5,17 +5,20 @@ use std::{collections::BTreeMap, sync::Arc};
 pub struct GovernedDownloadSource {
     transport: Arc<dyn HttpTransport>,
     timeout_ms: u64,
+    inspect: Option<(String,crate::Context)>,
 }
 impl GovernedDownloadSource {
     pub fn new(transport: Arc<dyn HttpTransport>) -> Self {
         Self {
             transport,
+            inspect: None,
             timeout_ms: 24 * 60 * 60 * 1000,
         }
     }
     pub fn for_model_job(transport: Arc<dyn HttpTransport>) -> Self {
         Self {
             transport,
+            inspect: None,
             timeout_ms: 45 * 60 * 1000,
         }
     }
@@ -27,6 +30,11 @@ fn header<'a>(headers: &'a BTreeMap<String, String>, key: &str) -> Option<&'a st
         .map(|(_, v)| v.as_str())
 }
 impl GovernedDownloadSource {
+    /// The first bytes of `url`, when given, are checked against what the engine can load.
+    pub fn inspecting(mut self, url: Option<&str>, ctx: &crate::Context) -> Self {
+        self.inspect = url.map(|url| (url.to_owned(), ctx.clone()));
+        self
+    }
     pub fn open_stream(
         &self,
         url: &str,
@@ -91,7 +99,10 @@ impl GovernedDownloadSource {
 }
 impl DownloadSource for GovernedDownloadSource {
     fn open(&self, url: &str, start: u64, total: u64) -> Result<DownloadResponse, String> {
-        let response = self.open_stream(url, start, total)?;
+        let mut response = self.open_stream(url, start, total)?;
+        if let Some((_,ctx))=self.inspect.as_ref().filter(|(u,_)|u==url && start==0) {
+            response.reader=Box::new(super::gguf_prefix::Inspect::new(response.reader,ctx.clone()));
+        }
         Ok(DownloadResponse {
             status: response.status,
             content_range: header(&response.headers, "content-range").map(str::to_owned),

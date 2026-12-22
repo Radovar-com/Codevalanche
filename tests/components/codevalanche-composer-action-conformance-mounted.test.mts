@@ -1,16 +1,9 @@
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
-import path from "node:path"
 import test, { type TestContext } from "node:test"
-import postcss from "postcss"
-import tailwind from "@tailwindcss/postcss"
-import ts from "typescript"
-import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_TEST_REPO_ROOT } from "../_helpers/codevalancheChromiumComponentBundle.mts"
+import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
 import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
 
-const baselineSha = "c03ff672cef1fdad600adafcfa5668cbbc6b0695"
-const providerIconFile = "app/studio/_components/ProviderIcon.tsx"
 const chosenAccountAlias = "Fixture work account with preserved source metrics"
 const consumers = {
   mode: "app/studio/_components/CodevalancheComposerVoiceMode.tsx",
@@ -22,63 +15,8 @@ const consumers = {
   usage: "app/studio/_components/CodevalancheStudioUsageLimitBanner.tsx",
   context: "app/studio/_components/ContextWindowMeter.tsx",
 }
-// `git show <commit>:<file>` is content-addressed: the same commit and path always
-// yield the same bytes, so each baseline file is read (and transpiled) once per process
-// instead of once per mounted case.
-const historicalSources = new Map<string, string>()
-function historicalSource(file: string) {
-  let source = historicalSources.get(file)
-  if (source === undefined) {
-    source = execFileSync("git", ["show", `${baselineSha}:${file}`], { cwd: CODEVALANCHE_TEST_REPO_ROOT, encoding: "utf8" })
-    historicalSources.set(file, source)
-  }
-  return source
-}
-const historicalConsumers = new Map<string, string>()
-function historicalConsumer(file: string) {
-  let code = historicalConsumers.get(file)
-  if (code === undefined) {
-    code = ts.transpileModule(historicalSource(file), {
-      fileName: file, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
-    }).outputText.replace(/require\((['"])(\.[^'"]+)\1\)/gu, (_match, quote, relative) =>
-      `require(${quote}@/${path.posix.normalize(path.posix.join(path.posix.dirname(file), relative))}${quote})`)
-    // The historical picker must use the historical 14 px provider glyph.
-    // Today's glyph references a size token absent from c03's stylesheet.
-    if (file === consumers.model) code = code.replaceAll(`@/${providerIconFile}`, "composer-baseline-provider-icon")
-    historicalConsumers.set(file, code)
-  }
-  return code
-}
-let baselineCssPromise: Promise<string> | undefined
-function baselineCss() {
-  return baselineCssPromise ??= (async () => {
-    const source = historicalSource("app/globals.css").replace('@import "./motion.css";', historicalSource("app/motion.css"))
-    return (await postcss([tailwind({ optimize: false })]).process(source, { from: path.join(CODEVALANCHE_TEST_REPO_ROOT, "app/globals.css") })).css
-  })()
-}
-
 async function mountComposerActions(t: TestContext) {
   return mountMotionRegression(t, {
-    stubsBySpec: {
-      ...Object.fromEntries(Object.entries(consumers).map(([name, file]) => [`composer-baseline-${name}`, historicalConsumer(file)])),
-      "composer-baseline-provider-icon": historicalConsumer(providerIconFile),
-      // c03's recorder drew a waveform; the module left with the recording
-      // strip (owner, 12 Oct 2026), so c03's recorder reads c03's copy.
-      "@/lib/codevalanche/voice/codevalancheVoiceWaveform.ts": historicalConsumer("lib/codevalanche/voice/codevalancheVoiceWaveform.ts"),
-      // Same for the recording state machine: nothing in the product imported it
-      // any more (R3 dead-code lot, 13 Oct 2026), so c03's recorder reads c03's copy.
-      "@/lib/codevalanche/voice/codevalancheVoiceRecording.ts": historicalConsumer("lib/codevalanche/voice/codevalancheVoiceRecording.ts"),
-      // And the changed-hunks preview the c03 queue panel renders: the product's
-      // panels that used it were removed, so c03's queue panel reads c03's copy.
-      "@/app/studio/_components/CodevalancheStudioCoordinationDiffPreview": historicalConsumer("app/studio/_components/CodevalancheStudioCoordinationDiffPreview.tsx"),
-      // And the separate Claude voice dialogue c03's voice button mounted: it
-      // was removed with the conversationMode setting (hands-free stage 2,
-      // 22 Oct 2026). c03's button is mounted without a dialogue binding, so
-      // its hook only ever answered with no session; that answer stands in.
-      "@/app/studio/_components/useCodevalancheVoiceDialogue.ts": `const idle = Object.freeze({ reply: null, error: null, running: false, hasSession: false,
-        send: () => "refused", stop() {}, interrupt() {}, onPlaybackProgress() {}, observeWorker() {} });
-        exports.useCodevalancheVoiceDialogue = () => idle;`,
-    },
     stubsByModule: {
       "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB + `
         // The context popover is also rendered once in Romanian, from the
@@ -132,10 +70,9 @@ async function mountComposerActions(t: TestContext) {
       import { TooltipProvider } from "@/components/ui/tooltip";
       import { resolveCodevalancheComposerFastModeAvailability } from "@/lib/ai/codevalancheComposerFastModeCapability";
       import { publishCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef";
-      ${Object.entries(consumers).map(([name, file]) => `import * as current_${name} from "@/${file.replace(/\.tsx$/u, "")}"; import * as baseline_${name} from "composer-baseline-${name}";`).join("\n")}
+      ${Object.entries(consumers).map(([name, file]) => `import * as current_${name} from "@/${file.replace(/\.tsx$/u, "")}";`).join("\n")}
       const current = { ${Object.keys(consumers).map(name => `${name}: current_${name}`).join(",")} };
-      const baseline = { ${Object.keys(consumers).map(name => `${name}: baseline_${name}`).join(",")} };
-      const state = window.__composerActions = { owner: "current", patch: {}, calls: [], events: [], captureCalls: [], captureResolvers: [], captureMode: "ready", transcriptions: [], transcriptResolvers: [], folders: [], surface: {}, publishTimePresentation: publishCodevalancheTimePresentation };
+      const state = window.__composerActions = { patch: {}, calls: [], events: [], captureCalls: [], captureResolvers: [], captureMode: "ready", transcriptions: [], transcriptResolvers: [], folders: [], surface: {}, publishTimePresentation: publishCodevalancheTimePresentation };
       window.fetch = async (url, options) => {
         if (String(url).startsWith("/api/codevalanche-desktop/folders")) {
           state.folders.push([url, options.cache]);
@@ -158,11 +95,11 @@ async function mountComposerActions(t: TestContext) {
       const root = createRoot(document.getElementById("root"));
       function Suite() {
         const [patch, setPatch] = React.useState(state.patch);
-        const api = state.owner === "baseline" ? baseline : current;
+        const api = current;
         const modelRef = React.useRef(null);
         const [modelOpen, setModelOpen] = React.useState(false);
         React.useLayoutEffect(() => { state.update = next => flushSync(() => setPatch(previous => state.patch = { ...previous, ...next })); state.modelRef = modelRef; });
-        const voice = state.surface = { active: true, starting: false, phase: "listening", level: 0.05, blocked: null, refusal: null, speechFailed: false, speechAvailability: { kind: "available" }, pendingUtterances: ["Retain this speech"], deliveryFailed: true, stop: call("voice-stop"), retryPending: call("voice-retry"), toggle: call("voice-toggle"), togglePause: call("voice-pause"), ...patch.surface };
+        const voice = state.surface = { active: true, starting: false, phase: "listening", level: 0.05, blocked: null, refusal: null, speechFailed: false, speechAvailability: { kind: "available" }, pendingUtterances: ["Retain this speech"], deliveryFailed: true, preferences: { muted: false }, stop: call("voice-stop"), retryPending: call("voice-retry"), toggle: call("voice-toggle"), togglePause: call("voice-pause"), ...patch.surface };
         const chosenAccount = { connectionId: "fixture-account", profileId: "fixture-work", alias: ${JSON.stringify(chosenAccountAlias)}, isActive: true };
         const model = patch.modelSelected ? {
           id: "codex:fixture-model", label: "Fixture model", provider: "codex",
@@ -191,10 +128,10 @@ async function mountComposerActions(t: TestContext) {
           } : undefined}/>
         </main></TooltipProvider>;
       }
-      state.paint = (owner, patch = {}) => { state.owner = owner; state.patch = patch; flushSync(() => root.render(<Suite key={owner + JSON.stringify(patch)}/>)); };
-      state.paint("current"); window.__ready = true;
+      state.paint = (patch = {}) => { state.patch = patch; flushSync(() => root.render(<Suite key={JSON.stringify(patch)}/>)); };
+      state.paint(); window.__ready = true;
     `,
-  }, { viewport: { width: 900, height: 900 }, baselineFiles: Object.values(consumers), baselineSha })
+  }, { viewport: { width: 900, height: 900 } })
 }
 
 type Fixture = Awaited<ReturnType<typeof mountComposerActions>>
@@ -283,7 +220,7 @@ const untouchedByComposerScale = ({ name, display, flexShrink, alignItems, justi
 })
 const composerScaleMeasures = (value: ActionGeometry) => ({ name: value.name, ...Object.fromEntries(COMPOSER_SCALE_FIELDS.filter(key => key !== "width").map(key => [key, value[key]])), svg: value.svg.map(({ width, height }) => [width, height]) })
 
-// The idle bar's scale half (900 px, both themes): 32 px controls with the 6 px control corner (the c03 corners were
+// The idle bar's scale half (900 px, both themes): 32 px controls with the 6 px control corner (earlier corners were
 // 8 and 10 px), the 14/22 body and 12/18 caption, the 16 px icon. One scale (16 Nov 2026, the composer pass): the
 // leftovers once pinned here as they were are now on the scale: the microphone's glyph and the voice menu's chevron
 // 14/12 -> the 16 icon, the effort/model triggers' line 12 -> the caption's 18 and their glyphs 14/12 -> 16, the
@@ -303,31 +240,58 @@ const IDLE_BAR_ON_SCALE = [
   pinRow("codevalanche-context-window-meter", 32, "16px", "24px", "3.35544e+07px", [0, 0], "normal", [[16, 16]]),
 ]
 
-// Pin the exact approved differences that aren't owned by the spacing scale.
-const REVIEWED_ACTION_PRESENTATION: Readonly<Record<string, Partial<ReturnType<typeof untouchedByComposerScale>>>> = {
+// What the composer's buttons were before the scale (measured on the revision this test used to mount beside today's
+// code): display, shrink, alignment, justification, wrapping, weight and the hit-testing of each icon. The same at
+// 900 and 390 px, in both themes and in every state below. Comments name each change approved since.
+const pinOutside = (display: string, flexShrink: string, alignItems: string, justifyContent: string, whiteSpace: string, fontWeight: string, icons: readonly string[]) =>
+  ({ display, flexShrink, alignItems, justifyContent, whiteSpace, fontWeight, pointerEvents: "auto", svg: icons.map(pointerEvents => ({ pointerEvents })) })
+const ACTIONS_OUTSIDE_THE_SCALE: Readonly<Record<string, ReturnType<typeof pinOutside>>> = {
+  "shared-probe": pinOutside("block", "1", "normal", "normal", "normal", "400", []),
+  "semantic-probe": pinOutside("flex", "0", "center", "center", "nowrap", "500", []),
+  "composer-voice-record": pinOutside("flex", "0", "center", "center", "normal", "400", ["auto"]),
+  // The install button carries a gear beside the microphone (1.1.88), so it does not read as a recording button.
+  "composer-voice-install": pinOutside("flex", "0", "center", "center", "normal", "400", ["auto", "auto"]),
+  "composer-voice-menu": pinOutside("flex", "0", "center", "center", "normal", "400", ["auto"]),
   // 522c2fdfa0 moved both queue choices to the shared DecisionButton.
-  "studio-queue-conflict-keep-server": { display: "flex", flexShrink: "0", alignItems: "center", justifyContent: "center", fontWeight: "500" },
-  "studio-queue-conflict-enqueue-legacy": { display: "flex", flexShrink: "0", alignItems: "center", justifyContent: "center", fontWeight: "500" },
-  // 5fe070ee24 moved the close action to Banner's grid-centered button.
-  "Dismiss usage limit warning": { display: "grid", justifyContent: "normal" },
-  // d2b9b02199 added the decorative disclosure chevron.
-  "Project context": { svg: [{ pointerEvents: "none" }, { pointerEvents: "none" }] },
+  "studio-queue-conflict-keep-server": pinOutside("flex", "0", "center", "center", "normal", "500", []),
+  "studio-queue-conflict-enqueue-legacy": pinOutside("flex", "0", "center", "center", "normal", "500", []),
+  "codevalanche-effort-picker": pinOutside("flex", "1", "center", "normal", "normal", "400", []),
   // 54603dd8cc replaced the square glyph with the labelled pill.
-  "codevalanche-fast-mode-toggle": { display: "flex", flexShrink: "0", fontWeight: "500" },
+  "codevalanche-fast-mode-toggle": pinOutside("flex", "0", "center", "normal", "normal", "500", ["auto"]),
+  "playlist-model-picker-trigger": pinOutside("inline-flex", "1", "center", "normal", "normal", "400", ["auto", "auto"]),
+  // d2b9b02199 added the decorative disclosure chevron.
+  "Project context": pinOutside("flex", "0", "center", "center", "nowrap", "500", ["none", "none"]),
+  // 5fe070ee24 moved the close action to Banner's grid-centered button.
+  "Dismiss usage limit warning": pinOutside("grid", "0", "center", "normal", "normal", "400", ["auto"]),
+  "codevalanche-context-window-meter": pinOutside("flex", "1", "center", "center", "normal", "400", ["auto"]),
+  "Up one folder": pinOutside("flex", "1", "center", "normal", "normal", "400", ["auto"]),
+  "Open Nested fixture": pinOutside("flex", "0", "center", "center", "normal", "400", ["auto"]),
+  "codevalanche-model-picker-retry": pinOutside("flex", "1", "center", "center", "normal", "500", []),
 }
+const IDLE_ACTIONS = ["shared-probe", "semantic-probe", "composer-voice-record", "composer-voice-menu", "studio-queue-conflict-keep-server",
+  "studio-queue-conflict-enqueue-legacy", "codevalanche-effort-picker", "playlist-model-picker-trigger", "Project context",
+  "Dismiss usage limit warning", "codevalanche-context-window-meter"]
+/** The one-account trigger's label and chrome, icons aside, on that same revision. */
+const ONE_ACCOUNT_TRIGGER_WIDTH_WITHOUT_ICONS = 156.328125
 
 const VOICE_DOCK_BUTTONS = new Set(["composer-voice-mode-stop", "composer-voice-mode-pause", "Retry speech"])
 
-test("composer actions preserve actual c03 CSS geometry in light, dark and narrow states", async t => {
+test("composer actions keep their pinned geometry in light, dark and narrow states", async t => {
   const { page, errors } = await mountComposerActions(t)
   await page.emulateMedia({ reducedMotion: "reduce" })
-  const currentStyles = await page.locator("style").elementHandles()
-  const states = [{}, { engine: { kind: "none", message: "Fixture engine absent", offerLocalInstall: true } },
-    { modelSelected: true }, { modelSelected: true, singleModelAccount: true },
-    { effortOpen: true }, { projectOpen: true }, { modelOpen: true }]
+  const withAfter = (name: string, added: string) => IDLE_ACTIONS.flatMap(value => value === name ? [value, added] : [value])
+  const states: { state: Record<string, unknown>; names: string[] }[] = [
+    { state: {}, names: IDLE_ACTIONS },
+    { state: { engine: { kind: "none", message: "Fixture engine absent", offerLocalInstall: true } }, names: IDLE_ACTIONS.map(name => name === "composer-voice-record" ? "composer-voice-install" : name) },
+    { state: { modelSelected: true }, names: IDLE_ACTIONS },
+    { state: { modelSelected: true, singleModelAccount: true }, names: IDLE_ACTIONS },
+    { state: { effortOpen: true }, names: withAfter("codevalanche-effort-picker", "codevalanche-fast-mode-toggle") },
+    { state: { projectOpen: true }, names: [...IDLE_ACTIONS, "Up one folder", "Open Nested fixture"] },
+    { state: { modelOpen: true }, names: [...IDLE_ACTIONS, "codevalanche-model-picker-retry"] },
+  ]
   const recorderPhases = [{ kind: "recording" }, { kind: "opening" }, { kind: "transcribing" }, { kind: "refused", message: "A long engine refusal which must retain its bounded row and button metrics", retryable: true }]
-  const paint = async (owner: string, state: Record<string, unknown>) => {
-    await page.evaluate(({ owner, state }) => (window as any).__composerActions.paint(owner, state), { owner, state })
+  const paint = async (state: Record<string, unknown>) => {
+    await page.evaluate(state => (window as any).__composerActions.paint(state), state)
     if (state.effortOpen) await page.locator('[data-region="effort"] > div > button').click()
     if (state.modelOpen) await page.locator('[data-region="model"] > div > button').click()
     if (state.projectOpen) await page.getByRole("button", { name: "Open Nested fixture", exact: true }).waitFor()
@@ -337,8 +301,8 @@ test("composer actions preserve actual c03 CSS geometry in light, dark and narro
     await page.setViewportSize({ width, height: 900 })
     for (const dark of [false, true]) {
       await page.evaluate(dark => document.documentElement.classList.toggle("dark", dark), dark)
-      for (const state of states) {
-        await paint("current", state)
+      for (const { state, names } of states) {
+        await paint(state)
         const actual = await actionGeometry(page)
         if (state.modelSelected) {
           const trigger = page.getByTestId("playlist-model-picker-trigger")
@@ -349,7 +313,10 @@ test("composer actions preserve actual c03 CSS geometry in light, dark and narro
           const face = await trigger.evaluate(element => {
             const alias = [...element.querySelectorAll("span")].find(span => span.textContent?.startsWith("· "))
             const box = element.getBoundingClientRect()
-            return { text: element.textContent, width: box.width, row: element.closest("section")?.getBoundingClientRect().width,
+            // The provider badge draws its letters inside a decorative glyph.
+            const words = element.cloneNode(true) as Element
+            words.querySelectorAll("[aria-hidden=true]").forEach(mark => mark.remove())
+            return { text: words.textContent, width: box.width, row: element.closest("section")?.getBoundingClientRect().width,
               alias: alias ? { visible: alias.clientWidth, intrinsic: alias.scrollWidth } : null }
           })
           assert.equal(face.text, state.singleModelAccount ? "Fixture model long label" : `Fixture model long label· ${chosenAccountAlias}`)
@@ -358,27 +325,13 @@ test("composer actions preserve actual c03 CSS geometry in light, dark and narro
             assert.ok(face.alias && face.alias.visible > 0 && face.alias.visible < face.alias.intrinsic, "the long account name truncates inside the narrow model row")
           }
         }
-        for (const style of currentStyles) await style.evaluate(e => { (e as HTMLStyleElement).sheet!.disabled = true })
-        const historicalStyle = await page.addStyleTag({ content: await baselineCss() })
-        await paint("baseline", state)
-        const expected = await actionGeometry(page)
-        await historicalStyle.evaluate(e => (e as HTMLStyleElement).remove())
-        for (const style of currentStyles) await style.evaluate(e => { (e as HTMLStyleElement).sheet!.disabled = false })
         if (state.singleModelAccount) {
           const currentModel = actual.find(value => value.name === "playlist-model-picker-trigger")!
-          const historicalModel = expected.find(value => String(value.name).startsWith("Select AI model:"))!
           assert.deepEqual(currentModel.svg.map(icon => icon.width), [16, 16])
-          assert.deepEqual(historicalModel.svg.map(icon => icon.width), [14, 12])
-          const widthOutsideIcons = (model: ActionGeometry) => model.width - model.svg.reduce((total, icon) => total + icon.width, 0)
-          assert.ok(widthOutsideIcons(currentModel) <= widthOutsideIcons(historicalModel), "the one-account trigger's label and chrome never grow")
+          assert.ok(currentModel.width - currentModel.svg.reduce((total, icon) => total + icon.width, 0) <= ONE_ACCOUNT_TRIGGER_WIDTH_WITHOUT_ICONS, "the one-account trigger's label and chrome never grow")
         }
-        // CHANGED ON PURPOSE (owner-approved voice dock, 23 Oct 2026): c03's
-        // voice-mode strip (gear, round stop, inline retry) is replaced by the
-        // dock — the sphere that pauses, "End" in the toolbar, retry on the hint
-        // line — so those buttons leave the c03 comparison and are held to the
-        // approved sizes instead. Every other button still matches c03 exactly.
         const dockRows = actual.filter(value => VOICE_DOCK_BUTTONS.has(String(value.name)))
-        // CHANGED ON PURPOSE (owner-approved composer redesign, 9 Nov 2026): the
+        // Owner-approved composer redesign, 9 Nov 2026: the
         // dock, End and the pausing sphere are gone; Stop lives in the
         // composer's send slot (tests/components/codevalanche-composer-voice-
         // slot-mounted.test.mts). Only retry stays here, on the notice line.
@@ -386,32 +339,22 @@ test("composer actions preserve actual c03 CSS geometry in light, dark and narro
           [["Retry speech", 18]],
           `width=${width} dark=${dark} dock=${JSON.stringify(dockRows)}`)
         const kept = (rows: typeof actual) => rows.filter(value => !VOICE_DOCK_BUTTONS.has(String(value.name)) && value.name !== "composer-voice-mode-settings")
-        // At 390 px c03's strip was wider than the column and stretched the
-        // full-width probes with it; the dock fits. A row exactly as wide as
-        // c03's stretched column is compared at today's column width.
-        const column = (rows: typeof actual) => rows.find(value => value.name === "shared-probe")?.width
-        const [actualColumn, expectedColumn] = [column(actual), column(expected)]
         const actualKept = kept(actual)
-        const expectedKept = kept(expected).map(value => ({
-          ...value,
-          name: String(value.name).startsWith("Select AI model:") ? "playlist-model-picker-trigger" : value.name,
-          width: expectedColumn !== undefined && actualColumn !== undefined && actualColumn < expectedColumn && value.width === expectedColumn ? actualColumn : value.width,
-        }))
         // THE SCALE (owner, 16 Nov 2026: "peste tot, și la modele") owns sizes, insets, gaps, text sizes, lines and
-        // corners: c03 is compared without them (display, alignment, wrapping, weight, hit-testing, names, icon count
+        // corners: the pinned rows leave them out (display, alignment, wrapping, weight, hit-testing, names, icon count
         // stay exact) and the scale's half is pinned for the idle bar below.
         if (width === 900 && Object.keys(state).length === 0) assert.deepEqual(actualKept.map(composerScaleMeasures), IDLE_BAR_ON_SCALE, `dark=${dark}: the idle bar's measures are the scale's`)
         const actualOutside = actualKept.map(untouchedByComposerScale)
-        const expectedOutside = expectedKept.map(value => ({ ...untouchedByComposerScale(value), ...REVIEWED_ACTION_PRESENTATION[String(value.name)] }))
+        const expectedOutside = names.map(name => ({ name, ...ACTIONS_OUTSIDE_THE_SCALE[name] }))
         const differences = actualOutside.flatMap((value, index) => JSON.stringify(value) === JSON.stringify(expectedOutside[index]) ? [] : [{ index, actual: value, expected: expectedOutside[index] }])
         assert.deepEqual(actualOutside, expectedOutside, `width=${width} dark=${dark} state=${JSON.stringify(state)} differences=${JSON.stringify(differences)}`)
       }
       // 4265f41ce3 replaces the recorder controls with a 32 px live pill.
       // Controls outside the recorder must still keep their idle geometry.
-      await paint("current", {})
+      await paint({})
       const idle = await actionGeometry(page)
       for (const recorderPhase of recorderPhases) {
-        await paint("current", { recorderPhase })
+        await paint({ recorderPhase })
         const active = recorderPhase.kind !== "refused"
         const recorderNames = new Set(["composer-voice-record", "composer-voice-menu", "Cancel voice recording"])
         const comparable = (rows: typeof idle) => rows.filter(value => value.name !== "composer-voice-dismiss" && !(active && recorderNames.has(String(value.name))))
@@ -430,7 +373,7 @@ test("composer actions preserve actual c03 CSS geometry in light, dark and narro
       }
     }
   }
-  await page.evaluate(() => (window as any).__composerActions.paint("current"))
+  await page.evaluate(() => (window as any).__composerActions.paint())
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.locator('[data-region="effort"] > div > button').click()
   await settleComposerGeometry(page)
@@ -512,8 +455,10 @@ test("recorder actions retain local capture, permission and device refusal, busy
   const record = page.getByTestId("composer-voice-record")
   assert.equal(await record.getAttribute("aria-describedby"), "voice-notice-fixture")
   for (const gate of [{ workspace: false }, { capability: null }, { capability: { hasGetUserMedia: false, hasAudioContext: true, hasAudioWorklet: true, isSecureContext: true } }, { capability: { hasGetUserMedia: true, hasAudioContext: false, hasAudioWorklet: true, isSecureContext: true } }, { capability: { hasGetUserMedia: true, hasAudioContext: true, hasAudioWorklet: false, isSecureContext: true } }, { capability: { hasGetUserMedia: true, hasAudioContext: true, hasAudioWorklet: true, isSecureContext: false } }]) {
-    await patch(page, { workspace: true, capability: undefined, ...gate }); assert.equal(await record.isDisabled(), true)
-    await record.click({ force: true }); assert.equal(await page.evaluate(() => (window as any).__composerActions.captureCalls.length), 0)
+    await patch(page, { workspace: true, capability: undefined, ...gate })
+    // Where it cannot record, the composer keeps only the voice menu.
+    await page.getByTestId("composer-voice-menu").waitFor(); assert.equal(await record.count(), 0)
+    assert.equal(await page.evaluate(() => (window as any).__composerActions.captureCalls.length), 0)
   }
   await patch(page, { workspace: true, capability: undefined })
   const menu = page.getByTestId("composer-voice-menu")
@@ -599,7 +544,7 @@ test("recorder actions retain local capture, permission and device refusal, busy
   assert.equal(await page.evaluate(() => (window as any).__composerActions.calls.filter((row: unknown[]) => row[0] === "install").length), 1)
   await patch(page, { engine: { kind: "none", message: "Provider credentials unavailable", offerLocalInstall: false } })
   assert.equal(await page.getByTestId("composer-voice-install").count(), 0)
-  assert.equal(await record.isDisabled(), true)
+  assert.equal(await record.count(), 0)
   assert.deepEqual(errors, [])
 })
 

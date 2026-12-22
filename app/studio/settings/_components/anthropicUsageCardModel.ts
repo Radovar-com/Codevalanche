@@ -71,7 +71,7 @@ export type ProviderRateLimitWindowRow = {
   label: string
   /** "62% used" — null when the provider reported no percentage. */
   percentText: string | null
-  /** Bounded 0-100 for a fill bar; null when unreported. */
+  /** Bounded 0-100 for a fill bar, matching `percentText` ("62% left" draws 62); null when unreported. */
   percentValue: number | null
   /** Reset phrase from the shared describer, or null when unusable. */
   resetText: string | null

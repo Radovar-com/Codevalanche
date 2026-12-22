@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_PT_BR: Readonly<Record<string, Codev
   "settings.localModels.modelSettings.repeatPenalty": "Evitar repetições",
   "settings.cli.harness.check": "Verificar atualizações",
   "settings.cli.autoUpdate.label": "Atualizar as CLIs automaticamente",
-  "settings.cli.autoUpdate.description": "O Codex é atualizado em segundo plano quando não está em uso.",
+  "settings.cli.autoUpdate.description": "O Codex e o Claude Code são atualizados em segundo plano quando não estão em uso.",
   "settings.cli.autoUpdate.unavailableHere": "Neste sistema, o Codex é atualizado junto com o Codevalanche, não separadamente.",
   "settings.aiConnections.secretStoreUnavailableLinux": "A chave não foi salva: este computador não tem um chaveiro (Secret Service), e o Codevalanche nunca guarda chaves em texto simples. Inicie ou instale um chaveiro como o GNOME Keyring e tente novamente.",
   "settings.voice.localEngineUnavailableOnLinux": "O ditado neste computador ainda não está disponível no Linux. Para ditar, escolha abaixo uma opção na nuvem e adicione sua chave.",
@@ -1319,7 +1319,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_PT_BR: Readonly<Record<string, Codev
   "settings.localModels.discover.capabilityTools": "Ferramentas",
   "settings.localModels.discover.capabilityReasoning": "Raciocínio",
   "settings.localModels.discover.capabilityEmbedding": "Representação numérica do texto",
-  "settings.localModels.discover.architectureLocked": "O mecanismo integrado do Codevalanche ainda não consegue executar a arquitetura {architecture}. Ela será desbloqueada automaticamente em uma atualização futura.",
+  "settings.localModels.discover.architectureLocked": "Nenhum mecanismo local verificado é compatível com {architecture} por enquanto. O Codevalanche procura atualizações compatíveis automaticamente.",
   "settings.localModels.discover.downloadOptionsHeading": "Opções de download",
   "settings.localModels.discover.noSingleFileQuants": "Este repositório não publica downloads GGUF de arquivo único.",
   "settings.localModels.discover.shardedNote": {

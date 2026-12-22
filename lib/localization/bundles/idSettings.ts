@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_ID: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "Hindari pengulangan",
   "settings.cli.harness.check": "Periksa pembaruan",
   "settings.cli.autoUpdate.label": "Perbarui CLI secara otomatis",
-  "settings.cli.autoUpdate.description": "Codex diperbarui di latar belakang saat tidak digunakan.",
+  "settings.cli.autoUpdate.description": "Codex dan Claude Code diperbarui di latar belakang saat tidak digunakan.",
   "settings.cli.autoUpdate.unavailableHere": "Di sistem ini, Codex diperbarui bersama Codevalanche, bukan secara terpisah.",
   "settings.aiConnections.secretStoreUnavailableLinux": "Kunci tidak disimpan: komputer ini tidak memiliki keyring (Secret Service), dan Codevalanche tidak pernah menyimpan kunci sebagai teks biasa. Jalankan atau pasang keyring seperti GNOME Keyring, lalu coba lagi.",
   "settings.voice.localEngineUnavailableOnLinux": "Dikte di komputer ini belum tersedia di Linux. Untuk mendikte, pilih opsi cloud di bawah dan tambahkan kunci Anda.",
@@ -1286,7 +1286,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_ID: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "Alat",
   "settings.localModels.discover.capabilityReasoning": "Penalaran",
   "settings.localModels.discover.capabilityEmbedding": "Pemetaan makna",
-  "settings.localModels.discover.architectureLocked": "Mesin bawaan Codevalanche belum dapat menjalankan arsitektur {architecture}. Arsitektur ini akan terbuka otomatis pada pembaruan mendatang.",
+  "settings.localModels.discover.architectureLocked": "Belum ada mesin lokal terverifikasi yang mendukung {architecture}. Codevalanche otomatis memeriksa pembaruan yang kompatibel.",
   "settings.localModels.discover.downloadOptionsHeading": "Opsi Unduhan",
   "settings.localModels.discover.noSingleFileQuants": "Repositori ini tidak menerbitkan unduhan GGUF file tunggal.",
   "settings.localModels.discover.shardedNote": {

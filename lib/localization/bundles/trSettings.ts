@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_TR: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "Tekrardan kaçın",
   "settings.cli.harness.check": "Güncellemeleri kontrol et",
   "settings.cli.autoUpdate.label": "CLI'ları otomatik güncelle",
-  "settings.cli.autoUpdate.description": "Codex kullanılmadığı sırada arka planda güncellenir.",
+  "settings.cli.autoUpdate.description": "Codex ve Claude Code kullanılmadığı sırada arka planda güncellenir.",
   "settings.cli.autoUpdate.unavailableHere": "Bu sistemde Codex ayrı değil, Codevalanche ile birlikte güncellenir.",
   "settings.aiConnections.secretStoreUnavailableLinux": "Anahtar kaydedilmedi: bu bilgisayarda anahtarlık (Secret Service) yok ve Codevalanche anahtarları asla düz metin olarak saklamaz. GNOME Keyring gibi bir anahtarlığı başlatın veya kurun, sonra tekrar deneyin.",
   "settings.voice.localEngineUnavailableOnLinux": "Bu bilgisayarda dikte Linux'ta henüz kullanılamıyor. Dikte için aşağıdan bir bulut seçeneği seçin ve anahtarınızı ekleyin.",
@@ -1286,7 +1286,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_TR: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "Araçlar",
   "settings.localModels.discover.capabilityReasoning": "Akıl yürütme",
   "settings.localModels.discover.capabilityEmbedding": "Anlama göre eşleştirme",
-  "settings.localModels.discover.architectureLocked": "Codevalanche’ın yerleşik motoru {architecture} mimarisini henüz çalıştıramıyor. Gelecekteki bir güncellemede otomatik olarak açılacak.",
+  "settings.localModels.discover.architectureLocked": "Henüz {architecture} destekleyen doğrulanmış bir yerel motor yok. Codevalanche uyumlu güncellemeleri otomatik olarak kontrol eder.",
   "settings.localModels.discover.downloadOptionsHeading": "İndirme Seçenekleri",
   "settings.localModels.discover.noSingleFileQuants": "Bu depo tek dosyalık GGUF indirmesi yayımlamıyor.",
   "settings.localModels.discover.shardedNote": {

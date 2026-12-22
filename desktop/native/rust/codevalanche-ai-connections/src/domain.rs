@@ -142,7 +142,11 @@ impl AiConnections {
                     .unwrap_or_else(|| self.models.provider_catalog_generation(ctx)),
             ),
         };
-        let published = self.feed.publish(ctx, answer, &settings, options);
+        let reading_lists = !options.read_only && self.verifier.as_ref().is_some_and(|verifier| verifier.refresh_lists(ctx));
+        let mut published = self.feed.publish(ctx, answer, &settings, options);
+        if let Some(answer) = published.as_object_mut().filter(|_| reading_lists) {
+            answer.insert("revalidating".into(), serde_json::json!(true));
+        }
         let mut response = Response::json(200, published);
         response.headers.insert("content-length".into(), response.body.len().to_string());
         response
@@ -259,6 +263,45 @@ impl AiConnections {
             && matches!(driver, "openai-compatible-local" | "lmstudio"))
             .then_some((connection, model));
         self.read_models(context, Some(Selection { driver, local_claude }))
+    }
+    /// `metadata` with the model of a run added when the person's saved key lists it and
+    /// this build has no row for it (22 Dec 2026). The chat offers those models by the
+    /// same rule (`codevalancheDesktopConfiguredKeyModels.ts`); without this every run on
+    /// one was refused `model_choice_not_offered`. It runs like the provider's own rows here.
+    pub fn admit_listed_model(&self, metadata: Arc<serde_json::Value>, driver: &str, model: &str) -> Arc<serde_json::Value> {
+        let rows = metadata["models"].as_array().map(Vec::as_slice).unwrap_or_default();
+        let id = format!("{driver}:{model}");
+        if rows.iter().any(|row| row["id"] == id.as_str()) {
+            return metadata;
+        }
+        let template = rows.iter().find(|row| {
+            row["provider"] == driver && row["providerStatus"] == "ready" && row["modelChoice"]["driverId"] == driver
+                && row["harnessAvailability"].as_array().is_some_and(|all| {
+                    all.iter().any(|one| one["harnessId"] == row["modelChoice"]["harnessId"] && one["executable"] == true)
+                })
+        });
+        let Some(mut added) = template.cloned() else { return metadata };
+        // An OpenAI key runs in Codex, which refuses a model its own list does not name.
+        let mut codex = rows.iter().filter(|row| driver == "openai" && row["provider"] == "codex").peekable();
+        if codex.peek().is_some() && !codex.any(|row| row["id"].as_str().and_then(|id| id.split_once(':')).is_some_and(|(_, bare)| bare == model)) {
+            return metadata;
+        }
+        if !self.verifier.as_ref().is_some_and(|verifier| verifier.lists_model(driver, model)) {
+            return metadata;
+        }
+        let Some(row) = added.as_object_mut() else { return metadata };
+        for field in ["reasoningEfforts", "defaultReasoningEffort", "nativeFastMode"] {
+            row.remove(field);
+        }
+        row.insert("id".into(), id.into());
+        row.insert("label".into(), model.into());
+        row.insert("source".into(), "live-discovery".into());
+        added["modelChoice"]["modelId"] = model.into();
+        let mut metadata = Arc::unwrap_or_clone(metadata);
+        if let Some(rows) = metadata["models"].as_array_mut() {
+            rows.push(added);
+        }
+        Arc::new(metadata)
     }
     fn read_models(&self, context: &Context, selection: Option<Selection<'_>>) -> Result<Arc<serde_json::Value>, &'static str> {
         for _ in 0..2 {

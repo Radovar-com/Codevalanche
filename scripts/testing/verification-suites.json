@@ -177,7 +177,8 @@
     "test:account-ecosystem": {
       "profile": "ts-mock-node-test-serial",
       "args": [
-        "tests/settings/codevalanche-feedback-submit.test.mts"
+        "tests/settings/codevalanche-feedback-submit.test.mts",
+        "tests/chat/new-models-reach-the-chat.test.mts"
       ]
     },
     "lint": {

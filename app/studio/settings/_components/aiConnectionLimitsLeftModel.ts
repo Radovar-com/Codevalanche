@@ -30,8 +30,11 @@ export function buildAiConnectionLimitsLeft(input: {
 }): AiConnectionLimitsLeft {
   const translate = input.translate ?? settingsT
   const rows = buildProviderRateLimitWindowRows({ windows: input.usage?.rateLimitWindows, nowMs: input.nowMs, observedAtMs: input.usage?.rateLimitObservedAt })
-    .map(row => ({ ...row, percentText: row.percentValue === null ? null
-      : translate("settings.aiConnections.limitsPercentLeft", { count: Math.max(0, 100 - Math.round(row.percentValue)) }) }))
+    .map(row => {
+      // The bar says the same as the text beside it: what is left, so a fresh window is a full bar.
+      const left = row.percentValue === null ? null : Math.max(0, 100 - Math.round(row.percentValue))
+      return { ...row, percentValue: left, percentText: left === null ? null : translate("settings.aiConnections.limitsPercentLeft", { count: left }) }
+    })
   const claude = input.providerId === "anthropic-cli" ? buildAnthropicUsageCardModel({ usage: input.usage, nowMs: input.nowMs, translate }) : null
   // A window Claude Code stopped (and extra usage is not serving it), or warned about without a percentage.
   const notice = claude?.limitNotice ?? claude?.warningNotice ?? null

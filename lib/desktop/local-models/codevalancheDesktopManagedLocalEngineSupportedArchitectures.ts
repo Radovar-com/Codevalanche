@@ -1,12 +1,12 @@
-// The pinned llama.cpp b12977 runtime can load these
-// model architectures. A GGUF downloads fine regardless, but it can only be
-// loaded and run locally if its architecture is in this set — so we gate
-// "available to download" on runnability to avoid multi-GB dead-end downloads.
-// This set describes THE ENGINE BUILD and is the only thing to touch when the
-// bundled runtime is upgraded. Which architecture a MODEL needs lives
-// in the local catalog (`architecture` field) — adding a future model is
-// catalog data only, never an engine refactor.
+import channel from "../../../desktop/runtime-packs/llama-x64.v1.json" with { type: "json" }
+
+// The native service also reads newer signed channel records. Legacy callers
+// use the embedded inventory plus the original qualified catalog aliases.
+export function isLocalModelCompanion(file: string): boolean {
+  return /(?:^|[-_.])(dflash|mtp|mmproj|draft|lilicorr)(?:[-_.]|$)/i.test(file)
+}
 export const CODEVALANCHE_ENGINE_SUPPORTED_ARCHITECTURES: ReadonlySet<string> = new Set<string>([
+  ...channel.architectures,
   "llama",
   "qwen2",
   "qwen3",

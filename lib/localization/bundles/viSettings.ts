@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_VI: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "Tránh lặp lại",
   "settings.cli.harness.check": "Kiểm tra bản cập nhật",
   "settings.cli.autoUpdate.label": "Tự động cập nhật CLI",
-  "settings.cli.autoUpdate.description": "Codex được cập nhật ở chế độ nền khi không được sử dụng.",
+  "settings.cli.autoUpdate.description": "Codex và Claude Code được cập nhật ở chế độ nền khi không được sử dụng.",
   "settings.cli.autoUpdate.unavailableHere": "Trên hệ thống này, Codex được cập nhật cùng Codevalanche, không cập nhật riêng.",
   "settings.aiConnections.secretStoreUnavailableLinux": "Khóa chưa được lưu: máy tính này không có keyring (Secret Service) và Codevalanche không bao giờ lưu khóa dưới dạng văn bản thuần. Hãy khởi động hoặc cài một keyring như GNOME Keyring rồi thử lại.",
   "settings.voice.localEngineUnavailableOnLinux": "Đọc chính tả trên máy tính này chưa có trên Linux. Để đọc chính tả, hãy chọn một tùy chọn đám mây bên dưới và thêm khóa của bạn.",
@@ -1286,7 +1286,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_VI: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "Công cụ",
   "settings.localModels.discover.capabilityReasoning": "Suy luận",
   "settings.localModels.discover.capabilityEmbedding": "Biểu diễn ý nghĩa",
-  "settings.localModels.discover.architectureLocked": "Engine tích hợp của Codevalanche chưa thể chạy kiến trúc {architecture}. Kiến trúc này sẽ được mở khóa tự động trong một bản cập nhật tương lai.",
+  "settings.localModels.discover.architectureLocked": "Chưa có bộ máy cục bộ đã xác minh nào hỗ trợ {architecture}. Codevalanche tự động kiểm tra các bản cập nhật tương thích.",
   "settings.localModels.discover.downloadOptionsHeading": "Tùy chọn tải xuống",
   "settings.localModels.discover.noSingleFileQuants": "Kho lưu trữ này không phát hành bản tải GGUF dạng một tệp.",
   "settings.localModels.discover.shardedNote": {

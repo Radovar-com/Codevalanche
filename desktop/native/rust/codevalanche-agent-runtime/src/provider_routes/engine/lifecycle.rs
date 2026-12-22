@@ -215,7 +215,7 @@ pub fn start_model(model_id: &str, replan: bool, deps: &dyn LifecycleDeps) -> Li
     let mut inference = deps.inference_runtime();
     // After an app update the active runtime can be an older pack revision:
     // upgrade it here, once, instead of refusing until the user finds Install.
-    if inference.status != "ready" && inference.installable && deps.upgrade_stale_inference_runtime() {
+    if (inference.status == "ready" || inference.installable) && deps.upgrade_stale_inference_runtime() {
         let adopted = adopt_inference_runtime(deps);
         if !adopted.ok {
             return adopted;

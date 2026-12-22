@@ -27,7 +27,7 @@
 import type { CodevalancheChatModelOption } from "./codevalancheStudioModelPickerCatalog.ts"
 import { isCodevalancheStudioModelHarnessExecutable } from "./codevalancheStudioModelPickerCatalog.ts"
 import { getCodevalancheStudioModelDriverId } from "./codevalancheStudioModelPickerGroups.ts"
-import { buildCodevalancheDesktopSelectedModelUnavailableMessage } from "./containers/studioChatModelRouting.ts"
+import { buildCodevalancheDesktopSelectedModelUnavailableMessage } from "./codevalancheStudioModelUnavailableMessage.ts"
 import {
   findCodevalancheHarness,
   listBlockedCodevalancheHarnessCombinationsForDriver,

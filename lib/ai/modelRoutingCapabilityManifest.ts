@@ -149,6 +149,18 @@ export const CODEVALANCHE_MODEL_CAPABILITY_MANIFEST: readonly ModelCapabilityMan
   // 1M context, 128K output. Without these rows a fresh Claude session had no
   // known window, so a model-switch handoff fell back to a 16K estimate (#52).
   {
+    modelId: "claude:claude-opus-5-6",
+    toolLoopReliable: true,
+    supportsCodeEdit: true,
+    supportsAttachments: false,
+    contextWindowTokens: 1_000_000,
+    maxOutputTokens: 128_000,
+    privacyClass: "cloud",
+    costTier: 4,
+    qualityTier: 5,
+    speedTier: 2,
+  },
+  {
     modelId: "claude:claude-opus-5-5",
     toolLoopReliable: true,
     supportsCodeEdit: true,
@@ -159,6 +171,18 @@ export const CODEVALANCHE_MODEL_CAPABILITY_MANIFEST: readonly ModelCapabilityMan
     costTier: 4,
     qualityTier: 5,
     speedTier: 2,
+  },
+  {
+    modelId: "claude:claude-sonnet-5-6",
+    toolLoopReliable: true,
+    supportsCodeEdit: true,
+    supportsAttachments: false,
+    contextWindowTokens: 1_000_000,
+    maxOutputTokens: 128_000,
+    privacyClass: "cloud",
+    costTier: 4,
+    qualityTier: 5,
+    speedTier: 3,
   },
   {
     modelId: "claude:claude-sonnet-5-5",

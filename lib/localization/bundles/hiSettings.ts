@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_HI: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "दोहराव से बचें",
   "settings.cli.harness.check": "अपडेट जाँचें",
   "settings.cli.autoUpdate.label": "CLI अपने-आप अपडेट करें",
-  "settings.cli.autoUpdate.description": "Codex उपयोग में न होने पर बैकग्राउंड में अपडेट होता है।",
+  "settings.cli.autoUpdate.description": "Codex और Claude Code उपयोग में न होने पर बैकग्राउंड में अपडेट होते हैं।",
   "settings.cli.autoUpdate.unavailableHere": "इस सिस्टम पर Codex अलग से नहीं, बल्कि Codevalanche के साथ अपडेट होता है।",
   "settings.aiConnections.secretStoreUnavailableLinux": "कुंजी सहेजी नहीं गई: इस कंप्यूटर पर कोई कीरिंग (Secret Service) नहीं है, और Codevalanche कुंजियाँ कभी सादे टेक्स्ट में नहीं रखता। GNOME Keyring जैसी कोई कीरिंग शुरू या इंस्टॉल करें, फिर दोबारा कोशिश करें।",
   "settings.voice.localEngineUnavailableOnLinux": "इस कंप्यूटर पर डिक्टेशन अभी Linux पर उपलब्ध नहीं है। डिक्टेट करने के लिए नीचे कोई क्लाउड विकल्प चुनें और अपनी कुंजी जोड़ें।",
@@ -1319,7 +1319,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_HI: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "टूल्स",
   "settings.localModels.discover.capabilityReasoning": "रीज़निंग",
   "settings.localModels.discover.capabilityEmbedding": "एम्बेडिंग",
-  "settings.localModels.discover.architectureLocked": "Codevalanche का बिल्ट-इन इंजन अभी {architecture} आर्किटेक्चर नहीं चला सकता। यह भविष्य के अपडेट में अपने आप अनलॉक हो जाएगा।",
+  "settings.localModels.discover.architectureLocked": "अभी कोई सत्यापित स्थानीय इंजन {architecture} का समर्थन नहीं करता। Codevalanche संगत अपडेट अपने आप खोजता है।",
   "settings.localModels.discover.downloadOptionsHeading": "डाउनलोड विकल्प",
   "settings.localModels.discover.noSingleFileQuants": "यह रिपॉज़िटरी एकल-फ़ाइल GGUF डाउनलोड प्रकाशित नहीं करती।",
   "settings.localModels.discover.shardedNote": {

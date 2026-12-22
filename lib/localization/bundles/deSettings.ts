@@ -76,7 +76,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_DE: Readonly<Record<string, Codevala
   "settings.localModels.modelSettings.repeatPenalty": "Wiederholungen vermeiden",
   "settings.cli.harness.check": "Nach Updates suchen",
   "settings.cli.autoUpdate.label": "CLIs automatisch aktualisieren",
-  "settings.cli.autoUpdate.description": "Codex wird im Hintergrund aktualisiert, wenn es nicht verwendet wird.",
+  "settings.cli.autoUpdate.description": "Codex und Claude Code werden im Hintergrund aktualisiert, wenn sie nicht verwendet werden.",
   "settings.cli.autoUpdate.unavailableHere": "Auf diesem System wird Codex zusammen mit Codevalanche aktualisiert, nicht eigenständig.",
   "settings.aiConnections.secretStoreUnavailableLinux": "Der Schlüssel wurde nicht gespeichert: Auf diesem Computer gibt es keinen Schlüsselbund (Secret Service), und Codevalanche speichert Schlüssel nie im Klartext. Starte oder installiere einen Schlüsselbund wie GNOME Keyring und versuche es erneut.",
   "settings.voice.localEngineUnavailableOnLinux": "Diktieren auf diesem Computer ist unter Linux noch nicht verfügbar. Wähle zum Diktieren unten eine Cloud-Option und füge deinen Schlüssel hinzu.",
@@ -1286,7 +1286,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_DE: Readonly<Record<string, Codevala
   "settings.localModels.discover.capabilityTools": "Werkzeuge",
   "settings.localModels.discover.capabilityReasoning": "Schlussfolgern",
   "settings.localModels.discover.capabilityEmbedding": "Text als Zahlen abbilden",
-  "settings.localModels.discover.architectureLocked": "Die integrierte Engine von Codevalanche kann die Architektur {architecture} noch nicht ausführen. Sie wird in einem zukünftigen Update automatisch freigeschaltet.",
+  "settings.localModels.discover.architectureLocked": "Noch keine geprüfte lokale Engine unterstützt {architecture}. Codevalanche sucht automatisch nach kompatiblen Updates.",
   "settings.localModels.discover.downloadOptionsHeading": "Download-Optionen",
   "settings.localModels.discover.noSingleFileQuants": "Dieses Repository veröffentlicht keine GGUF-Downloads als Einzeldatei.",
   "settings.localModels.discover.shardedNote": {

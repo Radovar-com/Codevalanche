@@ -21,7 +21,9 @@ const MODEL_LABELS = new Map(
   listCodevalancheDesktopPickerGroupModelDescriptors().map((model) => [model.qualifiedId, model.displayName]),
 )
 const MODEL_ID_LABEL_ALIASES: Readonly<Record<string, string>> = {
+  "claude:claude-sonnet-5-6": "Claude Sonnet 5.6",
   "claude:claude-sonnet-5-5": "Claude Sonnet 5.5",
+  "claude:claude-opus-5-6": "Claude Opus 5.6",
   "claude:claude-opus-5-5": "Claude Opus 5.5",
   "claude:claude-haiku-5-5": "Claude Haiku 5.5",
 }

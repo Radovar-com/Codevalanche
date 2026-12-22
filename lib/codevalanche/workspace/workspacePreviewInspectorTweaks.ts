@@ -19,8 +19,8 @@ import { PAINTED_COLORS } from "../../ui/painted-colors.ts"
  * `finishTweakText`.
  */
 export function buildCodevalanchePreviewInspectorTweaksScript() {
-  return String.raw`
-  const UNKNOWN_COLOR = ${JSON.stringify(PAINTED_COLORS.inspectorUnknownColor)};
+  // The colour is joined outside the template so the script stays one literal.
+  return "\n  const UNKNOWN_COLOR = " + JSON.stringify(PAINTED_COLORS.inspectorUnknownColor) + ";" + String.raw`
   // The element whose words are being edited in place, or null.
   let tweakEditing = null;
   // Track each target separately, including targets added by Shift after the first edit.

@@ -22,6 +22,13 @@ permissions and perform no signing or publication.
 `npm run desktop:tauri:publish:public -- --dry-run` previews the publisher's
 checks. Omitting the dry-run flag can write to `Radovar-com/codevalanche-desktop-releases`.
 Do not publish test builds or reuse release credentials for development.
+
+A stable version is published only from a commit already on the main branch of
+`Radovar-com/Codevalanche`, with the same version number; the publisher refuses
+anything else and has no override. Afterwards
+`node scripts/release/public-release-check.mjs <version>` confirms that the
+source, the downloads, the website and the app's update all show that version.
+
 The [signing registry](operations/github-migration-and-capacity.md) explains
 how to compare public fingerprints.
 

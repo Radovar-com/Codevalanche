@@ -74,6 +74,12 @@ if (args[0] === "release" && args[1] === "view") {
   process.stdout.write(JSON.stringify(state))
   process.exit(0)
 }
+if (args[0] === "api") {
+  const source = JSON.parse(process.env.FAKE_GH_PUBLIC_SOURCE)
+  if (!source.status) { process.stderr.write("HTTP 404: Not Found\\n"); process.exit(1) }
+  process.stdout.write(args[1].includes("/compare/") ? source.status : JSON.stringify({ version: source.version }))
+  process.exit(0)
+}
 if (args[0] === "release" && args[1] === "download" && process.env.FAKE_GH_LIVE_FEED) {
   process.stdout.write(process.env.FAKE_GH_LIVE_FEED)
   process.exit(0)
@@ -100,6 +106,7 @@ function runPublish(input: {
   channel?: "dev" | "stable"
   dryRun?: boolean
   liveFeed?: { version: string; commit: string }
+  publicSource?: { status?: string; version?: string }
   ownerWaiver?: Record<string, unknown>
   feedFileName?: string
   extraAssets?: (distDir: string) => { name: string; path: string; sha256: string }[]
@@ -209,6 +216,7 @@ function runPublish(input: {
     CODEVALANCHE_DESKTOP_GIT_EXECUTABLE: process.execPath,
     CODEVALANCHE_DESKTOP_GIT_EXECUTABLE_ARGS: JSON.stringify([fakeGit]),
     FAKE_GH_LOG: ghLog,
+    FAKE_GH_PUBLIC_SOURCE: JSON.stringify({ status: "ahead", version: PACKAGE_VERSION, ...input.publicSource }),
     FAKE_GH_RELEASE_STATE: releaseStatePath,
     // B1: these order tests use an unsigned feed against a substituted gh, so
     // they run as a loud rehearsal past the feed trust gate (proven below).
@@ -535,4 +543,18 @@ test("an extra asset whose local bytes are not the named SHA-256 is refused befo
   assert.notEqual(run.status, 0)
   assert.match(run.stderr, /extra_asset_bytes_mismatch/u)
   assert.deepEqual(run.calls.filter((call) => call[0] === "release" && !["view", "download"].includes(call[1]!)), [])
+})
+
+test("a public version whose source is not already public, with the same number, is refused before any GitHub write", () => {
+  for (const [publicSource, reason] of [
+    [{ status: "diverged" }, /public_source_missing/u],
+    [{ status: "behind" }, /public_source_missing/u],
+    [{ version: "0.1.9" }, /public_source_version_mismatch: .* is 0\.1\.9, not 0\.2\.0/u],
+    [{ status: "" }, /public_source_unreadable: /u],
+  ] as const) {
+    const run = runPublish({ channel: "stable", ownerWaiver: {}, publicSource })
+    assert.notEqual(run.status, 0, JSON.stringify(publicSource))
+    assert.match(run.stderr, reason)
+    assert.deepEqual(run.calls.filter((call) => call[0] !== "api"), [])
+  }
 })

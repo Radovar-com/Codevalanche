@@ -5294,7 +5294,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 182,
+          "line": 183,
           "key": "CODEVALANCHE_DESKTOP_DEFENDER_SCAN_RECEIPT_PATH",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
@@ -5324,7 +5324,7 @@
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 103,
+          "line": 104,
           "key": "CODEVALANCHE_DESKTOP_DIST_DIR",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
@@ -5407,7 +5407,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 332,
+          "line": 333,
           "key": "CODEVALANCHE_DESKTOP_GH_EXECUTABLE_ARGS",
           "kind": "read",
           "fallback": null
@@ -6123,7 +6123,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 295,
+          "line": 296,
           "key": "CODEVALANCHE_DESKTOP_PRODUCTION_READINESS_INDEX_PATH",
           "kind": "read",
           "fallback": null
@@ -6155,7 +6155,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 163,
+          "line": 164,
           "key": "CODEVALANCHE_DESKTOP_PUBLIC_RELEASE_TAG",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
@@ -6178,7 +6178,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 139,
+          "line": 140,
           "key": "CODEVALANCHE_DESKTOP_PUBLISH_ALLOW_DIRTY",
           "kind": "read",
           "fallback": null
@@ -6210,7 +6210,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 94,
+          "line": 95,
           "key": "CODEVALANCHE_DESKTOP_PUBLISH_DRY_RUN",
           "kind": "read",
           "fallback": null
@@ -6226,7 +6226,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 282,
+          "line": 283,
           "key": "CODEVALANCHE_DESKTOP_PUBLISH_EXTRA_ASSETS_PATH",
           "kind": "read",
           "fallback": null
@@ -6242,7 +6242,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 296,
+          "line": 297,
           "key": "CODEVALANCHE_DESKTOP_PUBLISH_OWNER_READINESS_WAIVER_PATH",
           "kind": "read",
           "fallback": null
@@ -6258,7 +6258,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 331,
+          "line": 332,
           "key": "CODEVALANCHE_DESKTOP_PUBLISH_REHEARSAL_SKIP_FEED_TRUST_GATE",
           "kind": "read",
           "fallback": null
@@ -6341,7 +6341,7 @@
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 150,
+          "line": 151,
           "key": "CODEVALANCHE_DESKTOP_RELEASE_CHANNEL",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
@@ -6516,7 +6516,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 285,
+          "line": 286,
           "key": "CODEVALANCHE_DESKTOP_RELEASE_NOTES_PATH",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
@@ -7020,7 +7020,7 @@
       "reads": [
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 106,
+          "line": 107,
           "key": "CODEVALANCHE_DESKTOP_TAURI_BUILD_RECEIPT_PATH",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
@@ -7368,7 +7368,7 @@
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 194,
+          "line": 195,
           "key": "CODEVALANCHE_DESKTOP_UPDATE_FEED_PATH",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
@@ -7608,7 +7608,7 @@
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 104,
+          "line": 105,
           "key": "CODEVALANCHE_DESKTOP_UPDATE_MANIFEST_PATH",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
@@ -37086,28 +37086,28 @@
     },
     {
       "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-      "line": 110,
+      "line": 111,
       "key": null,
       "kind": "object",
       "fallback": null
     },
     {
       "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-      "line": 129,
+      "line": 130,
       "key": null,
       "kind": "object",
       "fallback": null
     },
     {
       "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-      "line": 562,
+      "line": 579,
       "key": null,
       "kind": "dynamic",
       "fallback": "[contextual; vezi sursa]"
     },
     {
       "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-      "line": 563,
+      "line": 580,
       "key": null,
       "kind": "dynamic",
       "fallback": null
@@ -39284,7 +39284,7 @@
     },
     {
       "file": "tests/updates/codevalanche-desktop-public-release-publish-order.test.mts",
-      "line": 193,
+      "line": 200,
       "key": null,
       "kind": "object",
       "fallback": null
@@ -39567,7 +39567,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 919,
+          "line": 921,
           "usage": "cod"
         },
         {
@@ -40302,7 +40302,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 785,
+          "line": 787,
           "usage": "cod"
         },
         {
@@ -40404,7 +40404,7 @@
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 373,
+          "line": 389,
           "usage": "EXE/build"
         },
         {
@@ -41054,7 +41054,7 @@
         },
         {
           "file": "docs/LOCAL-RELEASE-PUBLISH.md",
-          "line": 34,
+          "line": 41,
           "usage": "oameni/documentație"
         },
         {
@@ -41494,7 +41494,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1019,
+          "line": 1021,
           "usage": "cod"
         }
       ],
@@ -42910,6 +42910,11 @@
           "usage": "harness/test"
         },
         {
+          "file": "scripts/release/public-release-check.mjs",
+          "line": 28,
+          "usage": "EXE/build"
+        },
+        {
           "file": "scripts/super-regression/lib/census.mjs",
           "line": 45,
           "usage": "cod"
@@ -44120,6 +44125,21 @@
           "usage": "harness/test"
         },
         {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 13,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 15,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 32,
+          "usage": "EXE/build"
+        },
+        {
           "file": "tools/design-review/README.md",
           "line": 12,
           "usage": "oameni/documentație"
@@ -44261,12 +44281,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 829,
+          "line": 831,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 832,
+          "line": 834,
           "usage": "cod"
         }
       ],
@@ -45167,6 +45187,11 @@
           "usage": "harness/test"
         },
         {
+          "file": "scripts/release/public-release-check.mjs",
+          "line": 28,
+          "usage": "EXE/build"
+        },
+        {
           "file": "scripts/super-regression/lib/census.mjs",
           "line": 45,
           "usage": "cod"
@@ -46377,6 +46402,21 @@
           "usage": "harness/test"
         },
         {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 13,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 15,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 32,
+          "usage": "EXE/build"
+        },
+        {
           "file": "tools/design-review/README.md",
           "line": 12,
           "usage": "oameni/documentație"
@@ -46455,7 +46495,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1019,
+          "line": 1021,
           "usage": "cod"
         }
       ],
@@ -47404,6 +47444,11 @@
           "usage": "harness/test"
         },
         {
+          "file": "scripts/release/public-release-check.mjs",
+          "line": 28,
+          "usage": "EXE/build"
+        },
+        {
           "file": "scripts/super-regression/lib/census.mjs",
           "line": 45,
           "usage": "cod"
@@ -48612,6 +48657,21 @@
           "file": "tests/updates/public-docs-current-version.test.mts",
           "line": 13,
           "usage": "harness/test"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 13,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 15,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 32,
+          "usage": "EXE/build"
         },
         {
           "file": "tools/design-review/README.md",
@@ -57546,6 +57606,11 @@
           "usage": "harness/test"
         },
         {
+          "file": "scripts/release/public-release-check.mjs",
+          "line": 28,
+          "usage": "EXE/build"
+        },
+        {
           "file": "scripts/super-regression/lib/census.mjs",
           "line": 45,
           "usage": "cod"
@@ -58756,6 +58821,21 @@
           "usage": "harness/test"
         },
         {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 13,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 15,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 32,
+          "usage": "EXE/build"
+        },
+        {
           "file": "tools/design-review/README.md",
           "line": 12,
           "usage": "oameni/documentație"
@@ -58876,12 +58956,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1130,
+          "line": 1132,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1148,
+          "line": 1150,
           "usage": "cod"
         }
       ],
@@ -59016,7 +59096,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1089,
+          "line": 1091,
           "usage": "cod"
         },
         {
@@ -59310,7 +59390,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1163,
+          "line": 1165,
           "usage": "cod"
         }
       ],
@@ -59437,12 +59517,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 523,
+          "line": 525,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1157,
+          "line": 1159,
           "usage": "cod"
         },
         {
@@ -59755,12 +59835,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1130,
+          "line": 1132,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1148,
+          "line": 1150,
           "usage": "cod"
         }
       ],
@@ -60865,7 +60945,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 977,
+          "line": 979,
           "usage": "cod"
         }
       ],
@@ -61616,6 +61696,11 @@
           "file": "scripts/harness-manifest/assemble-pins.mjs",
           "line": 2,
           "usage": "harness/test"
+        },
+        {
+          "file": "scripts/release/public-release-check.mjs",
+          "line": 28,
+          "usage": "EXE/build"
         },
         {
           "file": "scripts/super-regression/lib/census.mjs",
@@ -62828,6 +62913,21 @@
           "usage": "harness/test"
         },
         {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 13,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 15,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 32,
+          "usage": "EXE/build"
+        },
+        {
           "file": "tools/design-review/README.md",
           "line": 12,
           "usage": "oameni/documentație"
@@ -62867,7 +62967,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1016,
+          "line": 1018,
           "usage": "cod"
         }
       ],
@@ -63184,7 +63284,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 532,
+          "line": 534,
           "usage": "cod"
         }
       ],
@@ -63993,6 +64093,11 @@
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
           "line": 88,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "scripts/release/public-release-check.mjs",
+          "line": 8,
           "usage": "EXE/build"
         },
         {
@@ -65800,7 +65905,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1019,
+          "line": 1021,
           "usage": "cod"
         }
       ],
@@ -65832,7 +65937,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1004,
+          "line": 1006,
           "usage": "cod"
         }
       ],
@@ -66399,7 +66504,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 958,
+          "line": 960,
           "usage": "cod"
         }
       ],
@@ -66723,12 +66828,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 961,
+          "line": 963,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 983,
+          "line": 985,
           "usage": "cod"
         }
       ],
@@ -67176,7 +67281,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1019,
+          "line": 1021,
           "usage": "cod"
         }
       ],
@@ -67352,12 +67457,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 961,
+          "line": 963,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 983,
+          "line": 985,
           "usage": "cod"
         }
       ],
@@ -67492,7 +67597,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1022,
+          "line": 1024,
           "usage": "cod"
         }
       ],
@@ -67674,7 +67779,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1049,
+          "line": 1051,
           "usage": "cod"
         }
       ],
@@ -67822,7 +67927,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1034,
+          "line": 1036,
           "usage": "cod"
         }
       ],
@@ -67873,7 +67978,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1046,
+          "line": 1048,
           "usage": "cod"
         }
       ],
@@ -67967,7 +68072,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1061,
+          "line": 1063,
           "usage": "cod"
         }
       ],
@@ -68084,17 +68189,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 980,
+          "line": 982,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1001,
+          "line": 1003,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1028,
+          "line": 1030,
           "usage": "cod"
         }
       ],
@@ -68760,7 +68865,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1055,
+          "line": 1057,
           "usage": "cod"
         }
       ],
@@ -68859,7 +68964,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1031,
+          "line": 1033,
           "usage": "cod"
         }
       ],
@@ -69303,7 +69408,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1052,
+          "line": 1054,
           "usage": "cod"
         }
       ],
@@ -69441,7 +69546,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1043,
+          "line": 1045,
           "usage": "cod"
         }
       ],
@@ -69636,7 +69741,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1040,
+          "line": 1042,
           "usage": "cod"
         }
       ],
@@ -69754,7 +69859,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1037,
+          "line": 1039,
           "usage": "cod"
         }
       ],
@@ -69865,7 +69970,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1025,
+          "line": 1027,
           "usage": "cod"
         }
       ],
@@ -69973,7 +70078,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1058,
+          "line": 1060,
           "usage": "cod"
         }
       ],
@@ -70981,17 +71086,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 546,
+          "line": 548,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 549,
+          "line": 551,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 552,
+          "line": 554,
           "usage": "cod"
         },
         {
@@ -72539,6 +72644,11 @@
           "usage": "harness/test"
         },
         {
+          "file": "scripts/release/public-release-check.mjs",
+          "line": 28,
+          "usage": "EXE/build"
+        },
+        {
           "file": "scripts/super-regression/lib/census.mjs",
           "line": 45,
           "usage": "cod"
@@ -73749,6 +73859,21 @@
           "usage": "harness/test"
         },
         {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 13,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 15,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 32,
+          "usage": "EXE/build"
+        },
+        {
           "file": "tools/design-review/README.md",
           "line": 12,
           "usage": "oameni/documentație"
@@ -74461,7 +74586,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1067,
+          "line": 1069,
           "usage": "cod"
         },
         {
@@ -74688,7 +74813,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 986,
+          "line": 988,
           "usage": "cod"
         }
       ],
@@ -76291,7 +76416,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1089,
+          "line": 1091,
           "usage": "cod"
         },
         {
@@ -76955,12 +77080,12 @@
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 90,
+          "line": 91,
           "usage": "EXE/build"
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 189,
+          "line": 190,
           "usage": "EXE/build"
         },
         {
@@ -77092,7 +77217,7 @@
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 299,
+          "line": 300,
           "usage": "EXE/build"
         }
       ],
@@ -77146,7 +77271,7 @@
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 309,
+          "line": 310,
           "usage": "EXE/build"
         },
         {
@@ -77168,6 +77293,45 @@
           "file": "tests/updates/codevalanche-desktop-publication-qualification.test.mts",
           "line": 22,
           "usage": "harness/test"
+        }
+      ],
+      "status": "referințe găsite",
+      "purpose": "Utilitar; vezi referințele și sursa"
+    },
+    {
+      "file": "scripts/release/public-release-check.mjs",
+      "references": [
+        {
+          "file": "docs/LOCAL-RELEASE-PUBLISH.md",
+          "line": 29,
+          "usage": "oameni/documentație"
+        },
+        {
+          "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
+          "line": 576,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 3,
+          "usage": "EXE/build"
+        }
+      ],
+      "status": "referințe găsite",
+      "purpose": "Verificare sau calificare; vezi referințele"
+    },
+    {
+      "file": "scripts/release/public-source-gate.mjs",
+      "references": [
+        {
+          "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
+          "line": 90,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "scripts/release/public-release-check.mjs",
+          "line": 9,
+          "usage": "EXE/build"
         }
       ],
       "status": "referințe găsite",
@@ -77899,7 +78063,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 532,
+          "line": 534,
           "usage": "cod"
         }
       ],
@@ -77938,7 +78102,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 819,
+          "line": 821,
           "usage": "cod"
         }
       ],
@@ -78745,6 +78909,11 @@
           "file": "scripts/harness-manifest/assemble-pins.mjs",
           "line": 2,
           "usage": "harness/test"
+        },
+        {
+          "file": "scripts/release/public-release-check.mjs",
+          "line": 28,
+          "usage": "EXE/build"
         },
         {
           "file": "scripts/super-regression/lib/census.mjs",
@@ -79957,6 +80126,21 @@
           "usage": "harness/test"
         },
         {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 13,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 15,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/public-release-check.test.mts",
+          "line": 32,
+          "usage": "EXE/build"
+        },
+        {
           "file": "tools/design-review/README.md",
           "line": 12,
           "usage": "oameni/documentație"
@@ -80776,7 +80960,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 558,
+          "line": 560,
           "usage": "cod"
         }
       ],
@@ -80805,7 +80989,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 555,
+          "line": 557,
           "usage": "cod"
         }
       ],
@@ -80884,17 +81068,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 546,
+          "line": 548,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 549,
+          "line": 551,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 552,
+          "line": 554,
           "usage": "cod"
         },
         {
@@ -80931,7 +81115,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 907,
+          "line": 909,
           "usage": "cod"
         }
       ],
@@ -80970,7 +81154,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 865,
+          "line": 867,
           "usage": "cod"
         }
       ],
@@ -80982,7 +81166,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 800,
+          "line": 802,
           "usage": "cod"
         }
       ],
@@ -81006,7 +81190,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 944,
+          "line": 946,
           "usage": "cod"
         }
       ],
@@ -81028,7 +81212,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 520,
+          "line": 522,
           "usage": "cod"
         },
         {
@@ -81075,7 +81259,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 517,
+          "line": 519,
           "usage": "cod"
         },
         {
@@ -81108,7 +81292,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 862,
+          "line": 864,
           "usage": "cod"
         }
       ],
@@ -81356,7 +81540,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1064,
+          "line": 1066,
           "usage": "cod"
         }
       ],
@@ -81471,7 +81655,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 612,
+          "line": 614,
           "usage": "cod"
         }
       ],
@@ -81799,7 +81983,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 797,
+          "line": 799,
           "usage": "cod"
         },
         {
@@ -81903,7 +82087,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 532,
+          "line": 534,
           "usage": "cod"
         },
         {
@@ -82193,7 +82377,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 794,
+          "line": 796,
           "usage": "cod"
         },
         {
@@ -82414,12 +82598,12 @@
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 197,
+          "line": 198,
           "usage": "EXE/build"
         },
         {
           "file": "scripts/publish-codevalanche-desktop-public-release.mjs",
-          "line": 249,
+          "line": 250,
           "usage": "EXE/build"
         },
         {

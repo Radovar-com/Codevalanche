@@ -34,7 +34,7 @@ export function CodevalancheStudioPagePins({ threads, marks, selected, frameTop,
       const active = selected === thread.id || hover === thread.id
       const label = index + " · " + (thread.comments[0]?.text ?? "").slice(0,150)
       return <div key={thread.id} className="contents">
-        {area && (active || showAreas) && <span aria-hidden data-testid="page-mark-area" className="pointer-events-none absolute rounded-md border border-[var(--ui-brand-accent)] bg-[color-mix(in_srgb,var(--ui-brand-accent)_8%,transparent)]"
+        {area && (active || showAreas) && <span aria-hidden data-testid="page-mark-area" className="pointer-events-none absolute rounded-cv-control border border-[var(--ui-brand-accent)] bg-[color-mix(in_srgb,var(--ui-brand-accent)_8%,transparent)]"
           style={{ ...area, top: frameTop + area.top, opacity: active ? 1 : .65 }} />}
         <Button type="button" size="unstyled" variant="unstyled" data-testid="page-comment-mark" title={label}
           aria-label={label} aria-expanded={thread.id === selected} aria-haspopup="dialog"

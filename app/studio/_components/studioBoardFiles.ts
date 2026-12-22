@@ -5,6 +5,7 @@ import { readStudioPage } from "./codevalancheStudioPageRequests.ts"
 import {capturePageBitmap} from "./usePageCommentImages"
 import {readPageDocument} from "./codevalancheStudioPublishedPages"
 import {bottom,right,type StudioBoard,type StudioFrame} from "./studioBoard"
+import {PAINTED_COLORS} from "@/lib/ui/painted-colors.ts"
 
 export function download(file:Blob,name:string){
   const a=document.createElement("a")
@@ -39,7 +40,7 @@ export async function exportBoard(workspaceId:string,board:StudioBoard,kind:"zip
   const ctx=canvas.getContext("2d")
   if(!ctx)throw Error()
   ctx.scale(scale,scale);ctx.translate(-left,-top)
-  ctx.fillStyle="#f5f6f7";ctx.fillRect(left,top,width,height)
+  ctx.fillStyle=PAINTED_COLORS.boardPaper;ctx.fillRect(left,top,width,height)
   for(const frame of frames){
     const ratio=Math.min(1,2400/frame.width,2400/frame.height)
     const bitmap=await capturePageBitmap({workspaceId,pageId:frame.pageId,version:frame.version},{
@@ -47,12 +48,12 @@ export async function exportBoard(workspaceId:string,board:StudioBoard,kind:"zip
     },new AbortController().signal)
     if(!bitmap)throw Error()
     ctx.drawImage(bitmap,frame.x,frame.y,frame.width,frame.height);bitmap.close()
-    if(!png){ctx.fillStyle="#343c48";ctx.font="600 16px system-ui";ctx.fillText(frame.name,frame.x,frame.y-12,frame.width)}
+    if(!png){ctx.fillStyle=PAINTED_COLORS.boardFrameTitle;ctx.font="600 16px system-ui";ctx.fillText(frame.name,frame.x,frame.y-12,frame.width)}
   }
   if(png&&single){download(await blob(canvas,"image/png"),fileName(single.name)+".png");return}
   for(const n of board.notes){
-    if(n.kind==="note"){ctx.fillStyle="#fff3b7";ctx.fillRect(n.x,n.y,210,112)}
-    ctx.fillStyle="#303444";ctx.font=n.kind==="note"?"15px system-ui":"bold 18px system-ui"
+    if(n.kind==="note"){ctx.fillStyle=PAINTED_COLORS.boardNote;ctx.fillRect(n.x,n.y,210,112)}
+    ctx.fillStyle=PAINTED_COLORS.boardNoteInk;ctx.font=n.kind==="note"?"15px system-ui":"bold 18px system-ui"
     const lines=n.text.split("\n").flatMap(s=>s.match(/.{1,24}/gu)??[""])
     lines.slice(0,5).forEach((line,i)=>ctx.fillText(line,n.x+8,n.y+22+i*20,195))
   }

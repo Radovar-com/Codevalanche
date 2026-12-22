@@ -64,7 +64,7 @@ export function CodevalancheWelcomeView<CancelResult>(input: Props<CancelResult>
         <AsciiCanvas variant="avalanche" quietZone={false} reducedMotion={reducedMotion} />
       </div>
       {intro === "open" ? <CodevalancheFirstRunIntro studioT={studioT} onStart={startFromIntro} /> : null}
-      {intro === "closed" ? <div data-testid="codevalanche-welcome-window" className="cv-first-run-window relative z-10 flex w-full max-w-[var(--cv-size-dialog-compact)] flex-col items-center rounded-[var(--ui-radius-xl)] border border-[var(--ui-border-subtle)] px-6 pb-8 pt-8 text-center">
+      {intro === "closed" ? <div data-testid="codevalanche-welcome-window" className="cv-first-run-window relative z-10 flex w-full max-w-[var(--cv-size-dialog-compact)] flex-col items-center rounded-cv-surface border border-[var(--ui-border-subtle)] px-6 pb-8 pt-8 text-center">
         <CodevalancheWelcomeLogo label={studioT("studio.account.logoLabel")} />
         <h1 id="codevalanche-welcome-title" className="mt-6 text-platform-h1 font-semibold tracking-tight text-[var(--ui-text-primary)]">{title ?? studioT("studio.account.welcomeTitle")}</h1>
         <p className="mt-2 text-platform-body-md text-[var(--ui-text-muted)]">{subtitle ?? studioT("studio.account.welcomeSubtitle")}</p>

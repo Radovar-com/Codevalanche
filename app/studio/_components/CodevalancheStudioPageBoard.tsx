@@ -114,7 +114,7 @@ export function CodevalancheStudioPageBoard({ board, edits, canvas, control, top
   return <>
     <div className="flex min-h-9 items-center justify-between gap-2 px-3 pt-1 text-[var(--ui-text-muted)]">
       <span>{t("studio.artifacts.arrangeHint")}<span className="sr-only">{t("studio.artifacts.frameKeyboard")}</span></span>
-      {edits.changes.some(c => c.layout) && !edits.saving && <Button size="unstyled" variant="unstyled" className="grid size-7 place-items-center rounded-md hover:bg-[var(--ui-bg-muted)]" data-testid="page-reset-layout"
+      {edits.changes.some(c => c.layout) && !edits.saving && <Button size="unstyled" variant="unstyled" className="ui-hover-surface grid size-7 place-items-center rounded-cv-control" data-testid="page-reset-layout"
         title={t("studio.artifacts.resetLayout")} aria-label={t("studio.artifacts.resetLayout")} onClick={() => edits.arrange(board.frames)}><RotateCcw /></Button>}
     </div>
     {createPortal(<div data-testid="page-board" role="group" aria-label={t("studio.artifacts.arrange")}
@@ -125,11 +125,11 @@ export function CodevalancheStudioPageBoard({ board, edits, canvas, control, top
       {frames.map(({ label, selector, x, y, w, h }, index) => {
         const chosen = index === active
         const caption = label + " · " + w + " × " + h
-        return <div key={selector} className={`absolute rounded-[var(--ui-radius-md)] ${chosen ? "z-10" : ""}`}
+        return <div key={selector} className={`absolute rounded-cv-panel ${chosen ? "z-10" : ""}`}
           style={{ left: rect.x + (x-1)*unit, top: top + rect.y + (y-1)*40, width: w*unit-12, height: h*40-12 }}>
           <Button size="unstyled" variant="unstyled" aria-label={caption} title={t("studio.artifacts.frameKeyboard")}
             aria-pressed={chosen} data-testid="page-move-frame" {...handlers(index, false)}
-            className={`pointer-events-auto absolute inset-0 cursor-grab touch-none rounded-[inherit] border bg-transparent select-none active:cursor-grabbing hover:border-[var(--ui-brand-accent)] ${chosen ? "border-[var(--ui-brand-accent)] ring-1 ring-[var(--ui-brand-accent)]" : "border-dashed border-[color-mix(in_srgb,var(--ui-border-strong)_55%,transparent)]"}`}>
+            className={`pointer-events-auto absolute inset-0 cursor-grab touch-none rounded-[inherit] border bg-transparent select-none active:cursor-grabbing ui-hover-card [--cv-border-strong:var(--ui-brand-accent)] ${chosen ? "border-[var(--ui-brand-accent)] ring-1 ring-[var(--ui-brand-accent)]" : "border-dashed border-[color-mix(in_srgb,var(--ui-border-strong)_55%,transparent)]"}`}>
             {chosen && <span aria-hidden className="absolute -top-3 left-3 flex h-5 cv-page-frame-title overflow-hidden items-center gap-1 bg-[var(--ui-brand-accent)] px-1.5 font-medium tabular-nums text-[var(--ui-brand-accent-contrast)] shadow-xs">
               <GripVertical className="size-3" /><span className="truncate">{label}</span><span className="opacity-80">{w} × {h}</span>
             </span>}
@@ -140,8 +140,8 @@ export function CodevalancheStudioPageBoard({ board, edits, canvas, control, top
             const name = t("studio.artifacts.resizeFrame") + " · " + label + " " + directions[edge]
             return <Button key={edge} size="unstyled" variant="unstyled" data-testid={edge === "se" ? "page-resize-frame" : undefined}
               data-resize-edge={edge} aria-label={name} title={name} {...handlers(index, edge)}
-              className="cv-frame-handle cv-page-handle group pointer-events-auto absolute grid size-6 touch-none place-items-center">
-              <span aria-hidden className={`cv-frame-grip border-2 border-[var(--ui-brand-accent)] bg-[var(--ui-bg-surface)] shadow-xs group-hover:bg-[var(--ui-brand-accent)] ${!side ? "size-3" : horizontal ? "h-2 w-5" : "h-5 w-2"}`} />
+              className="cv-frame-handle cv-page-handle ui-hover-surface [--cv-surface-hover:transparent] [--cv-hover-surface-ink:var(--ui-brand-accent)] pointer-events-auto absolute grid size-6 touch-none place-items-center text-[var(--ui-bg-surface)]">
+              <span aria-hidden className={`cv-frame-grip border-2 border-[var(--ui-brand-accent)] bg-current shadow-xs ${!side ? "size-3" : horizontal ? "h-2 w-5" : "h-5 w-2"}`} />
             </Button>
           })}
         </div>

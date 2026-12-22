@@ -45,7 +45,7 @@ export function CodevalancheStudioPageCommentComposer({ pick, text, canSend, com
   return <div data-testid={pick ? "page-comment-box" : "page-reply-box"} className={pick ? "flex flex-col gap-2 p-3 text-platform-caption" : "flex flex-col gap-2 text-platform-caption"}>
     {pick && <div className="flex items-center justify-between gap-2">
       <span className="truncate font-medium text-[var(--ui-text-muted)]" title={target || undefined}>{target || t("studio.artifacts.comment")}</span>
-      <Button variant="unstyled" size="unstyled" className="grid size-6 shrink-0 place-items-center rounded-md text-[var(--ui-text-muted)] hover:bg-[var(--ui-bg-muted)]" aria-label={t("studio.core.cancel")} onClick={cancel}><X className="size-4" /></Button>
+      <Button variant="unstyled" size="unstyled" className="ui-hover-surface grid size-6 shrink-0 place-items-center rounded-cv-control text-[var(--ui-text-muted)]" aria-label={t("studio.core.cancel")} onClick={cancel}><X className="size-4" /></Button>
     </div>}
     <div className="flex items-center gap-1">
       <Textarea ref={box} autoFocus={!!pick} readOnly={busy} onPointerDown={() => setMentionAt(null)} aria-label={placeholder} placeholder={placeholder}
@@ -69,7 +69,7 @@ export function CodevalancheStudioPageCommentComposer({ pick, text, canSend, com
       {children}
     </div>
     {!busy && canSend && mentionAt !== null && <Button data-testid="page-mention-agent" variant="unstyled" size="unstyled"
-      className="flex items-center gap-2 rounded-md bg-[var(--ui-bg-muted)] p-2 text-start" onPointerDown={event => event.preventDefault()} onClick={mention}>
+      className="flex items-center gap-2 rounded-cv-control bg-[var(--ui-bg-muted)] p-2 text-start" onPointerDown={event => event.preventDefault()} onClick={mention}>
       <strong dir="auto">{agentMention}</strong><span className="text-[var(--ui-text-muted)]">{label}</span>
     </Button>}
     {busy ? <span role="status" className="text-[var(--ui-text-muted)]">{t("studio.artifacts.loading")}</span> : (pick || text.trim() || send) && <div className="flex flex-wrap items-center justify-between gap-2">
@@ -78,7 +78,7 @@ export function CodevalancheStudioPageCommentComposer({ pick, text, canSend, com
         <span aria-hidden className="font-semibold text-[var(--ui-brand-accent)]">@</span>{label}
       </label>}
       {text.trim() && <Button variant="unstyled" size="unstyled" onClick={submit}
-        className="ms-auto h-7 rounded-[var(--ui-radius-md)] bg-[var(--ui-text-primary)] px-2.5 font-medium text-[var(--ui-bg-surface)] hover:opacity-85">
+        className="ms-auto h-7 rounded-cv-panel bg-[var(--ui-text-primary)] px-2.5 font-medium text-[var(--ui-bg-surface)] hover:opacity-85">
         {t(pick ? "studio.artifacts.addComment" : "studio.artifacts.reply")}
       </Button>}
     </div>}

@@ -13,7 +13,7 @@
 .cv-page-changes { max-height: 25%; }
 .cv-page-thread-list { max-height: 36%; }
 .cv-page-thread-popover { width: min(21rem, calc(100vw - 1.5rem)); }
-.cv-page-pin { border-bottom-left-radius: 5px; }
+.cv-page-pin { border-bottom-left-radius: var(--cv-radius-control); }
 .cv-page-pin, .cv-page-count, .cv-page-frame-title { font-size: 11px; }
 
 .cv-page-editor { max-height: 50%; }
@@ -22,13 +22,13 @@
 .cv-page-font { min-width: 88px; }
 .cv-page-ink { font-size: 17px; }
 .cv-page-swatch { width: 18px; height: 18px; }
-.cv-page-swatch, .cv-page-frame-title { border-radius: 5px; }
+.cv-page-swatch, .cv-page-frame-title { border-radius: var(--cv-radius-control); }
 .cv-page-number { width: 4ch; }
 .cv-page-slider {
   appearance: none;
   height: 3px;
   border: none;
-  border-radius: var(--radius-full, 9999px);
+  border-radius: var(--cv-radius-pill);
   background: var(--ui-border-subtle);
 }
 .cv-page-slider::-webkit-progress-bar { background: transparent; border-radius: inherit; }
@@ -46,7 +46,7 @@
   opacity: .36;
 }
 .cv-page-frame-title { max-width: calc(50% - 1.75rem); }
-.cv-board-frame, .cv-frame-grip { border-radius: 3px; }
+.cv-board-frame, .cv-frame-grip { border-radius: var(--cv-radius-control); }
 
 /* Edge codes are physical directions in the document, including in RTL. */
 .cv-frame-handle { left: 50%; top: 50%; transform: translate(-50%, -50%); }

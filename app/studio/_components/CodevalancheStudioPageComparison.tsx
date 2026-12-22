@@ -105,7 +105,7 @@ export function CodevalancheStudioPageComparison({ workspaceId, document: doc, v
           const name = t(prior ? "studio.visualProof.before" : "studio.visualProof.after")
           const number = prior ? version : doc.version
           return <div key={side} data-testid={`page-comparison-${side}`}
-            className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--ui-radius-lg)] border border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)]">
+            className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-cv-surface border border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)]">
             <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--ui-border-subtle)] px-3">
               <strong className="truncate font-medium">{name}</strong>
               {prior && versions.length > 1 ? <DropdownMenu>

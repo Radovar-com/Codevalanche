@@ -57,7 +57,7 @@ export function CodevalancheStudioPageAskBar({ targets, targetName, send, compos
       className="pointer-events-auto rounded-full bg-[var(--ui-bg-surface)] px-3 py-1 text-platform-caption text-[var(--ui-text-muted)] shadow-sm ring-1 ring-[var(--ui-border-subtle)]">
       {working ? <><span aria-hidden className="me-1.5 inline-block size-1.5 animate-pulse rounded-full bg-[var(--ui-brand-accent)] align-middle" />{t("studio.artifacts.agentWorking")}</> : t("studio.artifacts.sendRefused")}
     </p>}
-    <form className="pointer-events-auto flex w-full max-w-xl items-end gap-1 rounded-[var(--ui-radius-xl)] bg-[var(--ui-bg-surface)] p-1.5 shadow-md ring-1 ring-[var(--ui-border-subtle)]"
+    <form className="pointer-events-auto flex w-full max-w-xl items-end gap-1 rounded-cv-surface bg-[var(--ui-bg-surface)] p-1.5 shadow-md ring-1 ring-[var(--ui-border-subtle)]"
       onPointerDown={event => event.stopPropagation()} onSubmit={event => { event.preventDefault(); void submit() }}>
       <Textarea aria-label={placeholder} placeholder={placeholder} rows={1} maxLength={MAX} value={text} readOnly={state === "sending"}
         className="max-h-32 min-h-8 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 text-platform-body shadow-none [field-sizing:content] focus-visible:ring-0"

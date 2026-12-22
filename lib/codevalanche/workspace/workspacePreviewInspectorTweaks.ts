@@ -1,3 +1,5 @@
+import { PAINTED_COLORS } from "../../ui/painted-colors.ts"
+
 /**
  * THE QUICK VISUAL TWEAKS - a part of the preview inspector's overlay script
  * (`buildCodevalanchePreviewInspectorOverlayScript`), spliced into its closure
@@ -18,6 +20,7 @@
  */
 export function buildCodevalanchePreviewInspectorTweaksScript() {
   return String.raw`
+  const UNKNOWN_COLOR = ${JSON.stringify(PAINTED_COLORS.inspectorUnknownColor)};
   // The element whose words are being edited in place, or null.
   let tweakEditing = null;
   // Track each target separately, including targets added by Shift after the first edit.
@@ -221,7 +224,7 @@ export function buildCodevalanchePreviewInspectorTweaksScript() {
 
   function toHexColor(value) {
     const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(String(value || ""));
-    if (!match) return "#000000";
+    if (!match) return UNKNOWN_COLOR;
     return "#" + [match[1], match[2], match[3]].map((part) => Math.max(0, Math.min(255, Number(part))).toString(16).padStart(2, "0")).join("");
   }
 `

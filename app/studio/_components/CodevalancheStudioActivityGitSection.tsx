@@ -245,7 +245,7 @@ function ActivityGitControls({ workspaceId, enabled = true }: ActivityGitProps) 
     </> : <CodevalancheStudioActivityRow icon={<GitBranch aria-hidden className="size-[var(--cv-icon)]" />}
       wrapLabel
       label={state.gitMissing ? studioT("studio.git.notInstalled") : state.containingRepositoryRoot ? studioT("studio.git.insideAnotherRepository") : studioT("studio.git.notARepositoryYet")}
-      action={!controlsBusy && !state.gitMissing && !state.containingRepositoryRoot && state.canInitialize !== false ? <Button variant="native" size="unstyled" type="button" className="h-[22px] rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[color-mix(in_srgb,var(--cv-fg)_8%,transparent)] px-2 text-[11.5px] font-medium text-[var(--cv-fg)] transition-colors hover:bg-[color-mix(in_srgb,var(--cv-fg)_14%,transparent)]"
+      action={!controlsBusy && !state.gitMissing && !state.containingRepositoryRoot && state.canInitialize !== false ? <Button variant="native" size="unstyled" type="button" className="h-[22px] rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[color-mix(in_srgb,var(--cv-fg)_8%,transparent)] px-2 text-[11.5px] font-medium text-[var(--cv-fg)] transition-colors ui-hover-surface [--cv-surface-hover:color-mix(in_srgb,var(--cv-fg)_14%,transparent)]"
         onClick={() => void execute({ action: "init", defaultBranch: "main" })}>{studioT("studio.remaining.initializeGit")}</Button> : undefined} />}
     {!controlsBusy ? <DropdownMenu onOpenChange={(open) => { if (open) setActionsPlace(placeCodevalancheActivityMenuFrom(actionsTrigger.current?.parentElement ?? actionsTrigger.current, 176)) }}>
       <DropdownMenuTrigger asChild><CodevalancheStudioActivityRow ref={actionsTrigger} icon={<MoreHorizontal aria-hidden className="size-[var(--cv-icon)]" />} label={studioT("studio.remaining.gitActions")} interactive /></DropdownMenuTrigger>
@@ -268,7 +268,7 @@ function ActivityGitControls({ workspaceId, enabled = true }: ActivityGitProps) 
   </section>
 }
 
-const INLINE_PILL_BUTTON_CLASS = "h-[22px] rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[color-mix(in_srgb,var(--cv-fg)_8%,transparent)] px-2 text-[11.5px] font-medium text-[var(--cv-fg)] transition-colors hover:bg-[color-mix(in_srgb,var(--cv-fg)_14%,transparent)]"
+const INLINE_PILL_BUTTON_CLASS = "h-[22px] rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[color-mix(in_srgb,var(--cv-fg)_8%,transparent)] px-2 text-[11.5px] font-medium text-[var(--cv-fg)] transition-colors ui-hover-surface [--cv-surface-hover:color-mix(in_srgb,var(--cv-fg)_14%,transparent)]"
 
 /** Calm read failures retain one retryable row; red belongs to user actions. */
 export function ActivityUnavailableRow(input: { icon: ReactNode; label: string; onRetry: () => void }) {

@@ -81,7 +81,7 @@ export function CodevalancheStudioPageProposals({ workspaceId, doc, previous, pr
       {proposals.map((p, index) => {
         const choice = choices[p.id]
         return <li key={p.id} data-testid="page-proposal" data-choice={choice ?? "open"}
-          className="flex items-start gap-2 rounded-[var(--ui-radius-md)] px-2 py-1.5 data-[choice=refused]:opacity-60 hover:bg-[var(--ui-bg-muted)]">
+          className="ui-hover-surface flex items-start gap-2 rounded-cv-panel px-2 py-1.5 data-[choice=refused]:opacity-60">
           <span className="mt-0.5 w-5 shrink-0 font-semibold tabular-nums text-[var(--ui-brand-accent)]">{index + 1}</span>
           <div className="min-w-0 flex-1">
             <span className="text-[var(--ui-text-muted)]">{label(p)}</span>

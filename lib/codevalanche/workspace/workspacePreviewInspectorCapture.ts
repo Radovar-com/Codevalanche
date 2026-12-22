@@ -1,3 +1,4 @@
+import { PAINTED_COLORS } from "../../ui/painted-colors.ts"
 import { buildCodevalanchePreviewInspectorScreenshotScript } from "./workspacePreviewInspectorScreenshot.ts"
 import { buildCodevalanchePreviewInspectorVisibilityScript } from "./workspacePreviewInspectorVisibility.ts"
 
@@ -5,6 +6,8 @@ import { buildCodevalanchePreviewInspectorVisibilityScript } from "./workspacePr
  * overlay closure on both transports. No node or page state is cached by Studio. */
 export function buildCodevalanchePreviewInspectorCaptureScript() {
   return `${buildCodevalanchePreviewInspectorVisibilityScript()}
+  // Pin and pick colours (lib/ui/painted-colors.ts): they paint inside the page.
+  const PIN_WORKING = ${JSON.stringify(PAINTED_COLORS.inspectorPinWorking)}, PIN_WORKING_INK = ${JSON.stringify(PAINTED_COLORS.inspectorPinWorkingInk)}, PIN_DONE = ${JSON.stringify(PAINTED_COLORS.inspectorPinDone)}, READY_EDGE = ${JSON.stringify(PAINTED_COLORS.inspectorReadyEdge)};
   // The box being drawn: the accent, a dark ring, and nothing that takes the pointer.
   function paintBox(box) {
     if (!boxOverlay) {
@@ -141,7 +144,7 @@ export function buildCodevalanchePreviewInspectorCaptureScript() {
   // Annotation wave 2: the number's color says where its request is - the
   // accent while it waits in the composer, amber while the agent works on it,
   // green once that turn has finished. Nothing else on the page changes.
-  const PIN_STATE_COLORS = { working: ["#F59E0B", "#1F1300"], done: ["#16A34A", ACCENT_INK] };
+  const PIN_STATE_COLORS = { working: [PIN_WORKING, PIN_WORKING_INK], done: [PIN_DONE, ACCENT_INK] };
   function paintPinState(badge, state) {
     const key = state === "working" || state === "done" ? state : "ready";
     if (badge.getAttribute("data-pin-state") === key) return;
@@ -151,7 +154,7 @@ export function buildCodevalanchePreviewInspectorCaptureScript() {
     badge.style.color = colors[1];
     // One thin teal edge separates the bright accent from a white page.
     // Keep the sent states' light edge and the same soft shadow.
-    const edge = key === "ready" ? "#288985" : "rgba(255, 255, 255, 0.95)";
+    const edge = key === "ready" ? READY_EDGE : "rgba(255, 255, 255, 0.95)";
     badge.style.boxShadow = "0 0 0 1.5px " + edge + ", 0 1px 3px rgba(" + RING_RGB + ", 0.3), 0 2px 8px rgba(" + RING_RGB + ", 0.18)";
   }
 

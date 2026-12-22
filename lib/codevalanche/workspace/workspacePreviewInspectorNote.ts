@@ -1,3 +1,5 @@
+import { PAINTED_COLORS } from "../../ui/painted-colors.ts"
+
 /**
  * THE NOTE ON THE PAGE - a part of the preview inspector's overlay script
  * (`buildCodevalanchePreviewInspectorOverlayScript`), spliced into its closure
@@ -33,6 +35,7 @@
  */
 export function buildCodevalanchePreviewInspectorNoteScript() {
   return String.raw`
+  const NOTE_INK = ${JSON.stringify(PAINTED_COLORS.inspectorNoteInk)};
   const NOTE_MAX_CHARS = 2000;
   const NOTE_WIDTH_PX = 288;
   // The host's words for the card, in the person's language; null: no card on this page.
@@ -54,7 +57,7 @@ export function buildCodevalanchePreviewInspectorNoteScript() {
     const card = document.createElement("div");
     card.setAttribute("style", [
       "box-sizing:border-box", "width:100%", "padding:8px 10px 6px", "border-radius:10px",
-      "background:rgb(" + RING_RGB + ")", "color:#F2F7F7", "box-shadow:0 8px 24px rgba(0,0,0,.28), 0 0 0 1px rgba(" + ACCENT_RGB + ",.45)",
+      "background:rgb(" + RING_RGB + ")", "color:" + NOTE_INK, "box-shadow:0 8px 24px rgba(0,0,0,.28), 0 0 0 1px rgba(" + ACCENT_RGB + ",.45)",
       "font:13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif", "text-align:left", "direction:auto",
     ].join(";"));
     const row = document.createElement("div");

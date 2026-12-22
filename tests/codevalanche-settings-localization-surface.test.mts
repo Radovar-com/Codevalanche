@@ -525,7 +525,7 @@ function isReviewedToken(value: string): boolean {
   if (/^`\$\{(?:provider\.label|model\.label)\} \(\$\{/.test(normalized)) return true
   if (/^`\$\{.*\} (?:B|KB|MB)`$/.test(normalized)) return true
   if (/^`(?:mt|rounded|text|border|ring|w)-/.test(normalized)) return true
-  if (/^`\$\{.*\}(?:\s*[-:·()/—]\s*\$\{.*\})*`$/.test(normalized)) return true
+  if (/^`\$\{.*\}`$/.test(normalized)) return true
   if (/^`\$\{.*\}(?:s|k|m|b|\/s|:00)`$/.test(normalized)) return true
   return false
 }

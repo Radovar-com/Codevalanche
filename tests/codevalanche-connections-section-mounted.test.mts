@@ -873,8 +873,8 @@ test("fresh contexts isolate cookies, storage, globals, clocks and routes in the
   const contexts: Array<Awaited<ReturnType<ConnectionsBrowser["newContext"]>>> = []
   const closed = new Set<Awaited<ReturnType<ConnectionsBrowser["newContext"]>>>()
   const server = createServer((request, response) => {
-    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" })
-    response.end(`<!doctype html><body>server:${request.url}</body>`)
+    response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" })
+    response.end(`server:${request.url}`)
   })
   try {
     await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve) })

@@ -558,7 +558,7 @@
    "es-define-property@1.0.1",
    "es-errors@1.3.0",
    "es-object-atoms@1.1.2",
-   "es-toolkit@1.53.0",
+   "es-toolkit@1.54.0",
    "esbuild@0.28.2",
    "escalade@3.2.0",
    "escape-html@1.0.3",
@@ -638,7 +638,7 @@
    "hastscript@9.0.1",
    "hermes-estree@0.25.1",
    "hermes-parser@0.25.1",
-   "hono@4.13.16",
+   "hono@4.13.27",
    "html-escaper@2.0.2",
    "html-url-attributes@3.0.1",
    "http-cache-semantics@4.3.0",
@@ -1889,6 +1889,15 @@
    "versiuniVerificate": 7,
    "avize": 0,
    "dovadaSha256": "2372374e78fe4f0353060607535146e5f178ecd4c3dc15337423ef8b5fdb8469"
+  },
+  {
+   "ecosistem": "npm",
+   "sursa": "https://api.osv.dev/v1/querybatch",
+   "facut": "2026-12-22T20:40:54.965Z",
+   "pin": "b84e3fb087167fb7ef85f2730132cead5c1a97de",
+   "versiuniVerificate": 2,
+   "avize": 0,
+   "dovadaSha256": "6c867295da4e0f2a1d6a6213645b9954eef894ca013080496018ee043ecb0d33"
   }
  ]
 }

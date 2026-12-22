@@ -421,7 +421,7 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | es-define-property | 1.0.1 | MIT |
 | es-errors | 1.3.0 | MIT |
 | es-object-atoms | 1.1.2 | MIT |
-| es-toolkit | 1.53.0 | MIT |
+| es-toolkit | 1.54.0 | MIT |
 | escape-html | 1.0.3 | MIT |
 | escape-string-regexp | 4.0.0 | MIT |
 | escape-string-regexp | 5.0.0 | MIT |
@@ -467,7 +467,7 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | hast-util-to-text | 4.0.2 | MIT |
 | hast-util-whitespace | 3.0.0 | MIT |
 | hastscript | 9.0.1 | MIT |
-| hono | 4.13.16 | MIT |
+| hono | 4.13.27 | MIT |
 | html-url-attributes | 3.0.1 | MIT |
 | http-errors | 2.0.1 | MIT |
 | https-proxy-agent | 7.0.6 | MIT |

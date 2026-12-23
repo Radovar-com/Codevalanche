@@ -1806,7 +1806,7 @@ export const CODEVALANCHE_STUDIO_MESSAGES_KO = {
   "studio.remaining.weekly": "주간",
   "studio.remaining.wholeWord": "전체 말",
   "studio.remaining.working": "작업 중…",
-  "studio.remaining.worktree": "일나무",
+  "studio.remaining.worktree": "워크트리",
   "studio.remaining.yourBufferIsStillOpenButCodevalancheCouldNotPersistThisDraft": "버퍼는 여전히 열려 있지만, Codevalanche는 복구하기 위해 이 드래프트를 지속할 수 없었습니다. 앱을 닫기 전에 저장하거나 복사하십시오.",
   "studio.remaining.automation.attempt": "시도 {attempt}",
   "studio.remaining.automation.attemptOf": "{attempt}의 시도 {maxAttempts}",

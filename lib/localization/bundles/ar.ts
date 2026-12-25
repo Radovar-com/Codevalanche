@@ -99,7 +99,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_AR: CodevalancheLocaleBundle = {
       two: "قبل يومين",
       few: "قبل ⁦{count}⁩ أيام",
       many: "قبل ⁦{count}⁩ يومًا",
-      other: "قبل ⁦{count}⁩ يومًا",
+      other: "قبل ⁦{count}⁩ يوم",
     },
     "settings.archive.autoArchive.label": "الأرشفة التلقائية",
     "settings.archive.autoArchive.description": "تؤرشف المحادثة بعد انقضاء عدد الأيام المختار من دون رسالة أو تشغيل أو نتيجة محفوظة. قراءة المحادثة لا تعيد بدء العد.",

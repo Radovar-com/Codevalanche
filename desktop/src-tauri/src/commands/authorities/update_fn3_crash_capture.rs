@@ -15,7 +15,7 @@ pub fn begin_after_closed_crash(
     owner: u32,
     scope: &[std::path::PathBuf],
     watch_outside: bool,
-    mut prove_closed_dead: impl FnMut(&TurnRecord) -> AgentResult<()>,
+    mut prove_closed_dead: impl FnMut(&TurnRecord) -> AgentResult<Option<i64>>,
 ) -> AgentResult<TurnRecord> {
     // n10-G2b: only the turns whose zone overlaps this one's hold its files;
     // agents in other zones of the same folder keep theirs.
@@ -34,13 +34,14 @@ pub fn begin_after_closed_crash(
         if prior.owner_pid == owner && turns.owner_alive(&prior).map_err(|error| refusal(error.code.as_str()))? {
             return Err(refusal("lock_busy"));
         }
-        prove_closed_dead(&prior).map_err(|error| match error.code.as_str() {
+        // When its agent was last heard: what changed later may be the person's, and stays out of it.
+        let last_sign = prove_closed_dead(&prior).map_err(|error| match error.code.as_str() {
             // Its guardian was killed with the app, so nobody can say its writer ended. The folder is
             // held, as by another run: this one goes on without Undo and that turn is left as it is.
             "turn_guardian_writer_not_closed" => refusal("lock_busy"),
             _ => error,
         })?;
-        match turns.finish_if_unchanged(&prior, now) {
+        match turns.close_crashed(&prior, now, last_sign) {
             Ok(_) => {}
             Err(error) if error.code == FsErrorCode::StaleBaseline => {
                 // A concurrent owner may already have sealed precisely this

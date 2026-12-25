@@ -2,6 +2,10 @@
 mod capture;
 use codevalanche_agent_runtime::AgentError;
 use codevalanche_fs_journal::turn::{TurnStatus, TurnStore};
+/// The agent was heard until now.
+fn last_sign() -> Option<i64> {
+    Some(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64)
+}
 fn fixture(
     owner: u32,
 ) -> (
@@ -28,7 +32,7 @@ fn closed_dead_capture_preserves_partial_bytes_and_undo_before_admitting_once() 
     capture::begin_after_closed_crash(&turns, "new-run", 2, std::process::id(), &[], true, |old: &codevalanche_fs_journal::turn::TurnRecord| {
         assert_eq!((old.id.as_str(), old.owner_pid), ("old-run", 0));
         calls.set(calls.get() + 1);
-        Ok(())
+        Ok(last_sign())
     })
     .expect("a verified dead producer's closed partial capture must not block the new run");
     assert_eq!(calls.get(), 1);
@@ -102,7 +106,7 @@ fn uncertain_restore_intent_is_not_bypassed_or_rolled_back_by_new_capture() {
         .path();
     std::fs::write(state.join("restore.json"), b"uncertain restore fixture").unwrap();
     let refused =
-        capture::begin_after_closed_crash(&turns, "new-run", 2, std::process::id(), &[], true, |_| Ok(()))
+        capture::begin_after_closed_crash(&turns, "new-run", 2, std::process::id(), &[], true, |_| Ok(last_sign()))
             .unwrap_err();
     assert_eq!(refused.code, "transaction_state");
     assert_eq!(
@@ -116,9 +120,9 @@ fn uncertain_restore_intent_is_not_bypassed_or_rolled_back_by_new_capture() {
 fn concurrent_seal_is_idempotent_and_never_captures_later_human_edits() {
     let (_temporary, root, _profile, turns) = fixture(0);
     capture::begin_after_closed_crash(&turns, "new-run", 4, std::process::id(), &[], true, |old: &codevalanche_fs_journal::turn::TurnRecord| {
-        turns.finish_if_unchanged(old, 2).unwrap();
+        turns.close_crashed(old, 2, last_sign()).unwrap();
         std::fs::write(root.join("file.txt"), b"later human edit\n").unwrap();
-        Ok(())
+        Ok(last_sign())
     })
     .unwrap();
     assert_eq!(
@@ -141,12 +145,12 @@ fn stale_closure_proof_never_finishes_a_resumed_live_interval() {
     let (_temporary, root, _profile, turns) = fixture(0);
     let refused =
         capture::begin_after_closed_crash(&turns, "new-run", 4, std::process::id(), &[], true, |old: &codevalanche_fs_journal::turn::TurnRecord| {
-            turns.finish_if_unchanged(old, 2).unwrap();
+            turns.close_crashed(old, 2, last_sign()).unwrap();
             turns
                 .begin_with_owner("old-run", 3, std::process::id())
                 .unwrap();
             std::fs::write(root.join("file.txt"), b"live owner bytes\n").unwrap();
-            Ok(())
+            Ok(last_sign())
         })
         .unwrap_err();
     assert_eq!(refused.code, "stale_baseline");
@@ -253,14 +257,14 @@ fn a_restore_cut_off_by_a_second_crash_ends_before_the_next_message() {
     use codevalanche_fs_journal::turn::TurnObserver;
     let (_temporary, root, profile, mut turns) = fixture(0);
     let dead = turns.record("old-run").unwrap().unwrap();
-    turns.set_observer(Some(TurnObserver::new(|point| assert!(point != "recovery:intent-durable", "simulated crash"))));
-    let restore = std::panic::AssertUnwindSafe(|| turns.recover_turn(&dead, 2, true));
+    turns.set_observer(Some(TurnObserver::new(|point| assert!(point != "restore:intent-durable", "simulated crash"))));
+    let restore = std::panic::AssertUnwindSafe(|| turns.recover_turn(&dead, 2, true, last_sign()));
     assert!(std::panic::catch_unwind(restore).is_err());
     drop(turns);
     let turns = TurnStore::open(&root, &profile).unwrap();
-    capture::begin_after_closed_crash(&turns, "new-run", 3, std::process::id(), &[], true, |_| Ok(())).unwrap();
+    capture::begin_after_closed_crash(&turns, "new-run", 3, std::process::id(), &[], true, |_| Ok(last_sign())).unwrap();
     assert_eq!(std::fs::read(root.join("file.txt")).unwrap(), b"before\n");
-    assert_eq!(turns.record("old-run").unwrap().unwrap().status, TurnStatus::Interrupted);
+    assert_eq!(turns.record("old-run").unwrap().unwrap().status, TurnStatus::Undone);
     assert_eq!(turns.record("new-run").unwrap().unwrap().status, TurnStatus::Active);
 }
 /// The app came back after a crash with the process number it had. The dead process' turn is
@@ -280,7 +284,7 @@ fn a_dead_turn_with_this_process_own_number_is_closed_only_with_its_proof() {
     }).unwrap_err();
     assert_eq!(refused.code, "turn_custody_writer_alive");
     assert_eq!(turns.record("old-run").unwrap().unwrap().status, TurnStatus::Active);
-    capture::begin_after_closed_crash(&turns, "new-run", 3, owner, &[], true, |_| Ok(())).unwrap();
+    capture::begin_after_closed_crash(&turns, "new-run", 3, owner, &[], true, |_| Ok(last_sign())).unwrap();
     assert_eq!(turns.record("old-run").unwrap().unwrap().status, TurnStatus::Complete);
     assert_eq!(turns.record("new-run").unwrap().unwrap().status, TurnStatus::Active);
 }
